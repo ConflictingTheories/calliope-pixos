@@ -12,7 +12,7 @@ import { rotate, translate } from '@Engine/utils/math/matrix4.js';
 import { evaluateGLTFAnimation } from '@Engine/utils/loaders/gltf.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
 import { degToRad } from '../../utils/math/vector.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 import { buildSpeechBubbleVertices, drawEntitySpeechBubble } from '../scene/spriteDraw.js';
 
 /**
@@ -128,7 +128,7 @@ export default class ModelObject extends Loadable {
           const z = this.zone.getHeight(hx, hy);
           this.pos.z = typeof z === 'number' ? z : 0;
         } catch (err) {
-          console.warn('Error computing object height from zone', err);
+          debugWarn('ModelObject', 'Error computing object height from zone', err);
           this.pos.z = 0;
         }
       }
@@ -245,7 +245,7 @@ export default class ModelObject extends Loadable {
           const z = this.zone.getHeight(hx, hy);
           this.pos.z = typeof z === 'number' ? z : 0;
         } catch (err) {
-          console.warn('Error computing object height from zone', err);
+          debugWarn('ModelObject', 'Error computing object height from zone', err);
           this.pos.z = 0;
         }
       }
@@ -322,7 +322,10 @@ export default class ModelObject extends Loadable {
       const mesh = instanceData.mesh;
       const meshVerts = mesh?.positions || mesh?.vertices;
       if (!mesh || !meshVerts) {
-        console.warn(`ModelObject.onLoadFromZip: No valid mesh data for object ${this.id}`);
+        debugWarn(
+          'ModelObject',
+          `ModelObject.onLoadFromZip: No valid mesh data for object ${this.id}`
+        );
         return;
       }
 
@@ -465,7 +468,7 @@ export default class ModelObject extends Loadable {
     const rm = engine.renderManager;
 
     if (!this.gltfMeshes || this.gltfMeshes.length === 0) {
-      console.warn('ModelObject.drawGLTF: No GLTF mesh data');
+      debugWarn('ModelObject', 'ModelObject.drawGLTF: No GLTF mesh data');
       return;
     }
 
@@ -1004,7 +1007,7 @@ export default class ModelObject extends Loadable {
     if (this.isGLTF) {
       this.drawGLTF();
     } else if (!mesh || !uvs) {
-      console.warn(`ModelObject.draw: No valid mesh data`);
+      debugWarn('ModelObject', `ModelObject.draw: No valid mesh data`);
       engine.renderManager.mvPopMatrix();
       return;
     } else if (!uvs.length) {

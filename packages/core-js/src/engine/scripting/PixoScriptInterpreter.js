@@ -10,6 +10,7 @@ import ScriptBoundary, {
 } from '@Engine/scripting/ScriptBoundary.js';
 import { createApiAdapter, FORBIDDEN_PATTERNS } from '@Engine/scripting/scriptApi.js';
 import * as pixoscript from 'pixoscript';
+import { debugError } from '../utils/debugLogger.js';
 
 // Host-escape patterns that must never execute even in in-process virtual-FS mode
 // (excludes PixoScript's own virtual-FS `require('module')` when virtual scripts are registered).
@@ -276,14 +277,14 @@ export default class PixoScriptInterpreter {
         else if (e.message.includes('maximum call depth')) e.code = 'stack-overflow';
         else if (e.message.includes('execution budget')) e.code = 'iteration-limit';
       }
-      console.error('[PixoScript] Runtime Error:', e.message);
+      debugError('PixoScriptInterpreter', '[PixoScript] Runtime Error:', e.message);
 
       // Attempt to extract line number from typical Lua error format: [string "..."]:line: message
       const match = e.message && typeof e.message === 'string' ? e.message.match(/:(\d+):/) : null;
       if (match) {
         const lineNum = parseInt(match[1]);
         const lines = source.split('\n');
-        console.error(`Error at line ${lineNum}:`);
+        debugError('PixoScriptInterpreter', `Error at line ${lineNum}:`);
 
         // Print context (previous line, error line, next line)
         const start = Math.max(0, lineNum - 2);
@@ -291,7 +292,7 @@ export default class PixoScriptInterpreter {
 
         for (let i = start; i < end; i++) {
           const marker = i === lineNum - 1 ? '> ' : '  ';
-          console.error(`${marker}${i + 1}: ${lines[i]}`);
+          debugError('PixoScriptInterpreter', `${marker}${i + 1}: ${lines[i]}`);
         }
       }
       throw e;

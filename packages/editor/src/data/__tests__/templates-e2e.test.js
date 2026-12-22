@@ -6,8 +6,12 @@ import { runPreflightValidation } from '../../core/validation/preflightValidator
 import PixoScriptInterpreter from '../../../../core-js/src/engine/scripting/PixoScriptInterpreter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATES_PATH = path.resolve(__dirname, '../templates.json');
-const { templates } = JSON.parse(fs.readFileSync(TEMPLATES_PATH, 'utf8'));
+const TEMPLATES_INDEX_PATH = path.resolve(__dirname, '../templates-index.json');
+const TEMPLATES_DIR = path.resolve(__dirname, '../templates');
+const indexData = JSON.parse(fs.readFileSync(TEMPLATES_INDEX_PATH, 'utf8'));
+const templates = (indexData.templates || []).map(meta =>
+  JSON.parse(fs.readFileSync(path.join(TEMPLATES_DIR, `${meta.id}.json`), 'utf8'))
+);
 
 function parseFile(val) {
   return typeof val === 'string' ? JSON.parse(val) : val;

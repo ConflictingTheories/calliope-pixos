@@ -4,6 +4,7 @@
  */
 
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * Attaches live-session, lockstep turn-commit, vote, shared-data, and custom-event
@@ -30,7 +31,7 @@ export function emitSessionEvent(mgr, event, payload) {
     try {
       cb(payload);
     } catch (e) {
-      console.warn('Session listener error:', e);
+      debugWarn('networkSessionProtocol', 'Session listener error:', e);
     }
   }
 }

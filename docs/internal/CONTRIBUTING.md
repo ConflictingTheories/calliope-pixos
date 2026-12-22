@@ -16,7 +16,7 @@ npm run dev:console     # Web Console Player
 npm run start:server    # WebSocket multiplayer & ecosystem server
 
 # Regenerating derived artifacts
-node scripts/build-templates.mjs   # Rebuild & validate editor templates.json
+node scripts/build-templates.mjs   # Rebuild & validate split editor starter templates
 node scripts/build-catalog.mjs     # Rebuild website/catalog.json from demos/
 
 # Verification & CI gates

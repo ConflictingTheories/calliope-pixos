@@ -1,4 +1,4 @@
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * PixoScript bindings for music, sound effects, crossfading, and layered stems.
@@ -13,7 +13,7 @@ export function createAudioBindings({ engine, toPlainVal }) {
         return engine.audioSystem.play(src, { channel: 'sfx', loop: Boolean(loop) });
       }
     } catch (e) {
-      console.warn('pixos.play_sound failed', e);
+      debugWarn('audioBindings', 'pixos.play_sound failed', e);
     }
   };
 
@@ -25,7 +25,7 @@ export function createAudioBindings({ engine, toPlainVal }) {
         return engine.audioSystem.playMusic(src, o);
       }
     } catch (e) {
-      console.warn('pixos.play_music failed', e);
+      debugWarn('audioBindings', 'pixos.play_music failed', e);
     }
     return null;
   };
@@ -36,7 +36,7 @@ export function createAudioBindings({ engine, toPlainVal }) {
         return engine.audioSystem.stopMusic(fadeOut);
       }
     } catch (e) {
-      console.warn('pixos.stop_music failed', e);
+      debugWarn('audioBindings', 'pixos.stop_music failed', e);
     }
     return null;
   };
@@ -55,7 +55,7 @@ export function createAudioBindings({ engine, toPlainVal }) {
           }
         }
       } catch (e) {
-        console.warn('pixos.stop_audio failed', e);
+        debugWarn('audioBindings', 'pixos.stop_audio failed', e);
       }
     },
     set_volume: volume => {
@@ -67,7 +67,7 @@ export function createAudioBindings({ engine, toPlainVal }) {
           debug('PixoScript', 'set_volume: AudioSystem not available', v);
         }
       } catch (e) {
-        console.warn('pixos.set_volume failed', e);
+        debugWarn('audioBindings', 'pixos.set_volume failed', e);
       }
     },
     crossfade_music: (src, opts) => {

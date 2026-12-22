@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import glEngine from '@Engine/core/index.js';
 import { minecraftia } from '@Engine/core/hud/index.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugError } from '../engine/utils/debugLogger.js';
 import TacticalHudOverlay, { themeToCssVars } from '@pixospritz/ui/runtime';
 
 const NARROW_VIEWPORT_QUERY = '(max-width: 900px)';
@@ -245,7 +245,7 @@ const WebGLView = ({
 
         // Connect error handler & live boot progress stages
         engine.triggerError = err => {
-          console.error('Engine Triggered Error:', err);
+          debugError('WebGLView', 'Engine Triggered Error:', err);
           setError(err);
         };
         engine.onBootProgress = info => {
@@ -324,7 +324,7 @@ const WebGLView = ({
           markReady();
         }
       } catch (e) {
-        console.error('WebGLView initialization error:', e);
+        debugError('WebGLView', 'WebGLView initialization error:', e);
         setError(e);
       }
     };

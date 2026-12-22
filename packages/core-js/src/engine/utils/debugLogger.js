@@ -33,8 +33,57 @@ const isDebugMode = () => {
   return typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development';
 };
 
-// Cache the debug state
+export const LOG_LEVELS = Object.freeze({
+  silent: 0,
+  error: 1,
+  warn: 2,
+  info: 3,
+  debug: 4,
+});
+
+const resolveCompileTimeLevel = () => {
+  if (typeof process !== 'undefined' && process.env) {
+    const envLevel = String(process.env.PIXOS_LOG_LEVEL || '').toLowerCase();
+    if (envLevel in LOG_LEVELS) return LOG_LEVELS[envLevel];
+    if (process.env.NODE_ENV === 'production') return LOG_LEVELS.error;
+  }
+  return isDebugMode() ? LOG_LEVELS.debug : LOG_LEVELS.warn;
+};
+
+// Cache the debug state & log level so production frames skip formatting/allocations
 let _debugEnabled = isDebugMode();
+let _logLevel = resolveCompileTimeLevel();
+
+/**
+ * Set runtime log level ('silent' | 'error' | 'warn' | 'info' | 'debug' or numeric 0..4).
+ * @param {string|number} level
+ */
+export function setLogLevel(level) {
+  if (typeof level === 'number' && level >= 0 && level <= 4) {
+    _logLevel = level;
+  } else if (typeof level === 'string' && level.toLowerCase() in LOG_LEVELS) {
+    _logLevel = LOG_LEVELS[level.toLowerCase()];
+  }
+  _debugEnabled = _logLevel >= LOG_LEVELS.debug;
+}
+
+/**
+ * Get current numeric log level (0=silent .. 4=debug).
+ * @returns {number}
+ */
+export function getLogLevel() {
+  return _logLevel;
+}
+
+/**
+ * Fast-path gate check so hot loops can skip string allocation entirely.
+ * @param {'silent'|'error'|'warn'|'info'|'debug'|number} level
+ * @returns {boolean}
+ */
+export function isLevelEnabled(level) {
+  const numeric = typeof level === 'number' ? level : (LOG_LEVELS[level] ?? LOG_LEVELS.debug);
+  return _logLevel >= numeric || listeners.length > 0;
+}
 
 /**
  * Enable/disable debug logging at runtime
@@ -42,6 +91,7 @@ let _debugEnabled = isDebugMode();
  */
 export function setDebugEnabled(enabled) {
   _debugEnabled = enabled;
+  _logLevel = enabled ? LOG_LEVELS.debug : LOG_LEVELS.warn;
   if (typeof window !== 'undefined') {
     window.PIXOS_DEBUG = enabled;
     if (typeof localStorage !== 'undefined') {
@@ -61,7 +111,7 @@ export function setDebugEnabled(enabled) {
  * @returns {boolean}
  */
 export function isDebugEnabled() {
-  return _debugEnabled;
+  return _debugEnabled || _logLevel >= LOG_LEVELS.debug;
 }
 
 // Listeners for log events (e.g. for Editor Console)
@@ -151,11 +201,19 @@ function notifyListeners(level, component, args) {
  * @param {string} component - Component name (e.g., 'Zone', 'Sprite')
  * @param  {...any} args - Log arguments
  */
-export function debug(component, ...args) {
-  if (_debugEnabled) {
-    console.log(`[${component}]`, ...args);
+function emitConsole(fn, component, args) {
+  if (typeof args[0] === 'string' && args[0].startsWith('[')) {
+    fn(...args);
+  } else {
+    fn(`[${component}]`, ...args);
   }
-  notifyListeners('debug', component, args);
+}
+
+export function debug(component, ...args) {
+  if (_logLevel >= LOG_LEVELS.debug) {
+    emitConsole(console.log, component, args);
+  }
+  if (listeners.length > 0) notifyListeners('debug', component, args);
 }
 
 /**
@@ -164,20 +222,22 @@ export function debug(component, ...args) {
  * @param  {...any} args - Log arguments
  */
 export function debugWarn(component, ...args) {
-  if (_debugEnabled) {
-    console.warn(`[${component}]`, ...args);
+  if (_logLevel >= LOG_LEVELS.warn) {
+    emitConsole(console.warn, component, args);
   }
-  notifyListeners('warn', component, args);
+  if (listeners.length > 0) notifyListeners('warn', component, args);
 }
 
 /**
- * Log an error (always shown, regardless of debug mode)
+ * Log an error (gated by log level >= error)
  * @param {string} component - Component name (e.g., 'Zone', 'Sprite')
  * @param  {...any} args - Log arguments
  */
 export function debugError(component, ...args) {
-  console.error(`[${component}]`, ...args);
-  notifyListeners('error', component, args);
+  if (_logLevel >= LOG_LEVELS.error) {
+    emitConsole(console.error, component, args);
+  }
+  if (listeners.length > 0) notifyListeners('error', component, args);
 }
 
 /**
@@ -240,12 +300,16 @@ if (typeof window !== 'undefined') {
     enable: () => setDebugEnabled(true),
     disable: () => setDebugEnabled(false),
     isEnabled: isDebugEnabled,
+    setLogLevel,
+    getLogLevel,
+    LOG_LEVELS,
   };
   window.pixosDebug = api;
   window.pixospritzDebug = api;
 }
 
 export default {
+  LOG_LEVELS,
   debug,
   debugWarn,
   debugError,
@@ -256,6 +320,9 @@ export default {
   debugTable,
   setDebugEnabled,
   isDebugEnabled,
+  setLogLevel,
+  getLogLevel,
+  isLevelEnabled,
   addLogListener,
   removeLogListener,
 };

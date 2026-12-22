@@ -137,10 +137,56 @@ function secretScan() {
   console.log(`[verify] OK secret-scan (${files.length} files)`);
 }
 
+// Cartridge (.pxz) archive size gate: fail if any demo .pxz is < 10 KB (broken/empty)
+// or > 6 MB without an explicit grandfathered override.
+const PXZ_MIN_BYTES = 10 * 1024;
+const PXZ_MAX_BYTES = 6 * 1024 * 1024;
+const PXZ_SIZE_OVERRIDES = new Set([
+  'demos/astral-sanctum/astral-sanctum.pxz',
+  'demos/balamb-garden/balamb-garden.pxz',
+  'demos/emberfall-haven/emberfall-haven.pxz',
+  'demos/example-spritz/elemental-trials.pxz',
+  'demos/traverse-town/traverse-town.pxz',
+  'demos/verdant-sanctum/verdant-sanctum.pxz',
+  'demos/yuletide-nocturne/yuletide-nocturne.pxz',
+]);
+
+function checkDemoPxzSizes() {
+  console.log('[verify] STEP pxz-size-gate');
+  const demosDir = join(root, 'demos');
+  if (!existsSync(demosDir)) return;
+  const failures = [];
+  let checked = 0;
+  for (const entry of readdirSync(demosDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const subDir = join(demosDir, entry.name);
+    for (const file of readdirSync(subDir)) {
+      if (!file.endsWith('.pxz')) continue;
+      checked += 1;
+      const rel = `demos/${entry.name}/${file}`;
+      const size = statSync(join(subDir, file)).size;
+      if (size < PXZ_MIN_BYTES) {
+        failures.push(`${rel}: ${size} bytes (< 10 KB minimum — likely broken/empty archive)`);
+      } else if (size > PXZ_MAX_BYTES && !PXZ_SIZE_OVERRIDES.has(rel)) {
+        failures.push(
+          `${rel}: ${(size / (1024 * 1024)).toFixed(2)} MB (> 6 MB limit without explicit override)`
+        );
+      }
+    }
+  }
+  if (failures.length) {
+    console.error('[verify] FAILED pxz-size-gate:');
+    for (const f of failures) console.error('  - ' + f);
+    process.exit(1);
+  }
+  console.log(`[verify] OK pxz-size-gate (${checked} archives checked)`);
+}
+
 sh('versions', 'node', ['scripts/sync-versions.mjs', '--check']);
 sh('format', 'npm', ['run', 'format:check']);
 sh('lint', 'npm', ['run', 'lint']);
 sh('demos', 'npm', ['run', 'build:demos', '--', '--if-missing']);
+checkDemoPxzSizes();
 sh('unit', 'npm', ['test']);
 sh('build', 'npm', ['run', 'build']);
 sh('contracts', 'npm', ['run', 'contracts']);

@@ -118,9 +118,17 @@
     if (state.session?.token) {
       headers.Authorization = `Bearer ${state.session.token}`;
     }
-    const res = await fetch(`${state.apiBase}${path}`, { ...options, headers });
+    const res = await fetch(`${state.apiBase}${path}`, {
+      credentials: 'same-origin',
+      ...options,
+      headers,
+    });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    if (!res.ok) {
+      const err = new Error(data.error || `Request failed (${res.status})`);
+      err.status = res.status;
+      throw err;
+    }
     return data;
   }
 
@@ -145,35 +153,42 @@
   }
 
   /**
-   * Loads ecosystem data.
+   * Loads ecosystem data from the canonical Edge API (`/api/catalog`, `/api/community/*`)
+   * and restores HttpOnly cookie sessions via `/api/auth/me`. Falls back to static
+   * `data/ecosystem.json` only when no live API server is mounted (e.g. offline preview).
    * @returns {Promise<void>}
    */
   async function loadEcosystemData() {
     await loadCatalogMetadata();
 
     try {
-      const [cat, uni, ann, tut] = await Promise.all([
-        apiFetch('/store/catalog'),
+      const [cat, uni] = await Promise.all([
+        apiFetch('/catalog'),
         apiFetch('/community/universes'),
-        apiFetch('/community/announcements'),
-        apiFetch('/community/tutorials'),
       ]);
       state.apiAvailable = true;
+      state.apiError = null;
       state.catalog = cat.items || [];
       state.universes = uni.universes || [];
-      state.announcements = ann.announcements || [];
-      state.tutorials = tut.tutorials || [];
+      if (!state.session?.user || !state.session?.isPreview) {
+        const me = await apiFetch('/auth/me').catch(() => null);
+        if (me?.user) {
+          saveSession({ user: me.user, token: state.session?.token || null });
+        }
+      }
       await refreshDashboardFromApi();
-    } catch {
+    } catch (apiErr) {
       state.apiAvailable = false;
+      state.apiError = apiErr?.status >= 500 ? apiErr.message : null;
+      if (state.apiError) {
+        console.error('[Ecosystem] Live API returned server error:', state.apiError);
+      }
       try {
         const res = await fetch('data/ecosystem.json');
         const fallback = await res.json();
         const local = loadLocalOverlay();
         state.catalog = [...(fallback.catalog || []), ...(local.customListings || [])];
         state.universes = fallback.universes || [];
-        state.announcements = fallback.announcements || [];
-        state.tutorials = fallback.tutorials || [];
       } catch (err) {
         console.warn('[Ecosystem] Failed to load fallback data:', err);
       }
@@ -210,88 +225,10 @@
     return { spritzCount, packCount };
   }
 
-  /* ---------- Homepage Hero Cartridge Showcase ---------- */
-
-  /**
-   * Renders hero showcase.
-   */
-  function renderHeroShowcase() {
-    const stage = document.getElementById('heroCartridgeStage');
-    if (!stage) return;
-
-    const { esc, consolePlayUrl, studioRemixUrl, worldArtworkUrl } = site();
-    const games = state.catalog.filter(i => i.type === 'game');
-    const picks = [
-      'game-emberfall-haven',
-      'game-astral-sanctum',
-      'game-verdant-sanctum',
-      'game-lantern-plaza-mp',
-    ]
-      .map(id => games.find(g => g.id === id))
-      .filter(Boolean);
-
-    if (picks.length === 0) return;
-    const active = picks.find(p => p.id === state.heroSelectedId) || picks[0];
-    const meta = state.cartridgeMetaById.get(active.id);
-    const shortTitle = name => name.split('—')[0].split('(')[0].trim();
-
-    stage.innerHTML = `
-      <div class="cartridge-stage__bar">
-        <span class="cartridge-stage__dots" aria-hidden="true">
-          <span class="cartridge-stage__dot cartridge-stage__dot--ember"></span>
-          <span class="cartridge-stage__dot cartridge-stage__dot--gold"></span>
-          <span class="cartridge-stage__dot cartridge-stage__dot--teal"></span>
-        </span>
-        <span>SPRITZ // ${esc((active.id || '').replace(/^game-/, '').toUpperCase())}.PXZ</span>
-      </div>
-      <div class="cartridge-stage__cover">
-        <img src="${esc(worldArtworkUrl(active))}" alt="${esc(active.title)} 2.5HD diorama showcase">
-        <div class="cartridge-stage__cover-badges">
-          <span class="badge badge--ember">${esc(active.previewBadge || active.category)}</span>
-          <span class="badge">${esc(active.format || '.pxz')}</span>
-        </div>
-      </div>
-      <div class="cartridge-stage__body">
-        <div class="cartridge-stage__info">
-          <h2 class="cartridge-stage__name">${esc(active.title)}</h2>
-          <p class="cartridge-stage__desc">${esc(active.description)}</p>
-          <div class="cartridge-stage__specs">
-            ${meta ? `<span>${Number(meta.zones) || 0} zones</span>` : ''}
-            ${meta ? `<span>${Number(meta.uncompressedMB) || 0} MB</span>` : ''}
-            ${meta?.modes?.length ? `<span>modes: ${esc(meta.modes.join(', '))}</span>` : ''}
-          </div>
-          <div class="cartridge-stage__actions">
-            <a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(active))}" target="_blank" rel="noopener">
-              Play in Console
-            </a>
-            <a class="btn btn-secondary btn-sm" href="${esc(studioRemixUrl(active))}" target="_blank" rel="noopener">
-              Remix in Studio
-            </a>
-          </div>
-        </div>
-        <div class="cartridge-switcher" role="tablist" aria-label="Featured cartridges">
-          ${picks
-            .map(
-              p => `
-            <button type="button"
-                    class="cartridge-switcher__btn ${p.id === active.id ? 'is-active' : ''}"
-                    data-hero-pick="${esc(p.id)}"
-                    role="tab"
-                    aria-selected="${p.id === active.id}">
-              <img src="${esc(worldArtworkUrl(p))}" alt="">
-              <span>${esc(shortTitle(p.title))}</span>
-            </button>`
-            )
-            .join('')}
-        </div>
-      </div>`;
-
-    stage.querySelectorAll('[data-hero-pick]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.heroSelectedId = btn.getAttribute('data-hero-pick');
-        renderHeroShowcase();
-      });
-    });
+  function safeLinkHref(rawHref) {
+    const href = String(rawHref || '').trim();
+    if (!href || /^(?:javascript|data|vbscript):/i.test(href)) return '#';
+    return href;
   }
 
   /* ---------- Shared Card Builders ---------- */
@@ -449,57 +386,6 @@
       const picks = (featuredPacks.length >= 4 ? featuredPacks : allPacks).slice(0, 6);
       homePacks.innerHTML = picks.map(buildAssetCard).join('');
     }
-  }
-
-  /**
-   * Renders announcements.
-   */
-  function renderAnnouncements() {
-    const el = document.getElementById('announcementsGrid');
-    if (!el) return;
-    const { esc } = site();
-    el.innerHTML = state.announcements
-      .map(
-        a => `
-      <article class="info-card">
-        <div class="info-card__meta">
-          <span class="badge badge--ember">${esc(a.tag)}</span>
-          <span>${esc(a.date)}</span>
-        </div>
-        <h3>${esc(a.title)}</h3>
-        <p>${esc(a.summary)}</p>
-      </article>`
-      )
-      .join('');
-  }
-
-  /**
-   * Renders tutorials.
-   */
-  function safeLinkHref(rawHref) {
-    const href = String(rawHref || '').trim();
-    if (!href || /^(?:javascript|data|vbscript):/i.test(href)) return '#';
-    return href;
-  }
-
-  function renderTutorials() {
-    const el = document.getElementById('tutorialsGrid');
-    if (!el) return;
-    const { esc } = site();
-    el.innerHTML = state.tutorials
-      .map(
-        t => `
-      <article class="info-card">
-        <div class="info-card__meta">
-          <span class="badge badge--teal">${esc(t.level)}</span>
-          <span>${esc(t.duration)} · ${esc(t.category)}</span>
-        </div>
-        <h3>${esc(t.title)}</h3>
-        <p>${esc(t.summary)}</p>
-        <a href="${esc(safeLinkHref(t.href))}" class="text-link">Read walkthrough →</a>
-      </article>`
-      )
-      .join('');
   }
 
   /* ---------- Universes ---------- */
@@ -861,10 +747,7 @@
    * Renders all.
    */
   function renderAll() {
-    renderHeroShowcase();
     renderHomePreviews();
-    renderAnnouncements();
-    renderTutorials();
     renderUniverses();
     renderAssetStore();
     renderGameStore();
@@ -908,6 +791,7 @@
         }
         const resp = await fetch(`${state.apiBase}/auth/login`, {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
         });

@@ -774,4 +774,53 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
     expect(await homeRes.text()).toBe('STATIC:/index.html');
     expect(homeRes.headers.get('content-security-policy')).not.toContain("'unsafe-eval'");
   });
+
+  it('sets and authenticates HttpOnly session cookies and exposes OAuth parity routes', async () => {
+    const regRes = await worker.fetch(
+      new Request('https://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'cookie-user@pixospritz.dev',
+          username: 'cookieuser',
+          password: 'cookie-password-123',
+          displayName: 'Cookie User',
+        }),
+      }),
+      env
+    );
+    expect(regRes.status).toBe(201);
+    const setCookie = regRes.headers.get('set-cookie') || '';
+    expect(setCookie).toContain('pixos_session=');
+    expect(setCookie).toContain('HttpOnly');
+    expect(setCookie).toContain('SameSite=Lax');
+    expect(setCookie).toContain('Secure');
+
+    const cookiePair = setCookie.split(';')[0];
+    const meRes = await worker.fetch(
+      new Request('https://localhost/api/auth/me', {
+        headers: { Cookie: cookiePair },
+      }),
+      env
+    );
+    expect(meRes.status).toBe(200);
+    const meData = await meRes.json();
+    expect(meData.user.username).toBe('cookieuser');
+
+    const logoutRes = await worker.fetch(
+      new Request('https://localhost/api/auth/logout', {
+        method: 'POST',
+        headers: { Cookie: cookiePair },
+      }),
+      env
+    );
+    expect(logoutRes.status).toBe(200);
+    expect(logoutRes.headers.get('set-cookie') || '').toContain('Max-Age=0');
+
+    const oauthRes = await worker.fetch(
+      new Request('https://localhost/api/auth/login/discord'),
+      env
+    );
+    expect(oauthRes.status).toBe(501);
+  });
 });

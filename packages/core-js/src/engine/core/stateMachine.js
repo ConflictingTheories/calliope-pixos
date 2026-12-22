@@ -1,3 +1,4 @@
+import { debugError } from '../utils/debugLogger.js';
 /*
  * ---------------------------------------------------------------
  *       PixoSpritz – Core JS – Finite State Machine (Lite)
@@ -60,7 +61,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
     try {
       initialEntry(ctx, undefined);
     } catch (err) {
-      console.error(`[state-machine] entry action for "${initial}" threw:`, err);
+      debugError('stateMachine', `[state-machine] entry action for "${initial}" threw:`, err);
     }
   }
 
@@ -96,7 +97,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
       try {
         exit(ctx, payload);
       } catch (err) {
-        console.error(`[state-machine] exit action for "${prevState}" threw:`, err);
+        debugError('stateMachine', `[state-machine] exit action for "${prevState}" threw:`, err);
       }
     }
 
@@ -104,7 +105,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
       try {
         transition.action(ctx, payload);
       } catch (err) {
-        console.error(`[state-machine] transition action "${eventName}" threw:`, err);
+        debugError('stateMachine', `[state-machine] transition action "${eventName}" threw:`, err);
       }
     }
 
@@ -115,7 +116,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
       try {
         entry(ctx, payload);
       } catch (err) {
-        console.error(`[state-machine] entry action for "${current}" threw:`, err);
+        debugError('stateMachine', `[state-machine] entry action for "${current}" threw:`, err);
       }
     }
 
@@ -131,7 +132,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
       try {
         fn(notification);
       } catch (err) {
-        console.error('[state-machine] listener threw:', err);
+        debugError('stateMachine', '[state-machine] listener threw:', err);
       }
     }
 

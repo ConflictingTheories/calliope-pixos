@@ -3232,5 +3232,6 @@
         "heal": "H (Ember Flask · Refills at Bonfire)"
       }
     }
-  }
+  },
+  "tier": "community-labs"
 }

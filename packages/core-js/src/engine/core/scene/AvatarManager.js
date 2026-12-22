@@ -13,7 +13,7 @@
  * - Persists position, facing, active character, party, inventory, stats, and flags across maps
  */
 
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
 import { openWorldZone } from './worldZoneStack.js';
 
@@ -298,7 +298,7 @@ export default class AvatarManager {
   placeInMap(mapId, options = {}) {
     const avatar = this.avatar;
     if (!avatar) {
-      console.warn('AvatarManager: no avatar created yet');
+      debugWarn('AvatarManager', 'AvatarManager: no avatar created yet');
       return;
     }
 

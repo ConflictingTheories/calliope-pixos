@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { debug } from '../../utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * @typedef {object} ModeHandlers
@@ -76,7 +76,7 @@ export default class ModeManager {
             }
           }
         } catch (e) {
-          console.warn(`Mode late-register setup failed for mode "${name}":`, e);
+          debugWarn('ModeManager', `Mode late-register setup failed for mode "${name}":`, e);
         }
       })();
     }
@@ -108,12 +108,12 @@ export default class ModeManager {
       try {
         await this.currentMode.handlers.teardown(params);
       } catch (e) {
-        console.warn(`Mode teardown failed for mode "${this.currentMode.name}":`, e);
+        debugWarn('ModeManager', `Mode teardown failed for mode "${this.currentMode.name}":`, e);
       }
     }
 
     if (!this.registered[name]) {
-      console.warn(`Warning: Mode "${name}" has not been registered.`);
+      debugWarn('ModeManager', `Warning: Mode "${name}" has not been registered.`);
     }
 
     const handlers = this.registered[name] || {};
@@ -139,7 +139,7 @@ export default class ModeManager {
           this.currentMode.handlers = handlers;
         }
       } catch (e) {
-        console.warn(`Mode setup failed for mode "${name}":`, e);
+        debugWarn('ModeManager', `Mode setup failed for mode "${name}":`, e);
       }
     }
   }
@@ -190,7 +190,7 @@ export default class ModeManager {
       try {
         await h.update(time, this.currentMode.params);
       } catch (e) {
-        console.warn(`Mode update failed for mode "${this.currentMode.name}":`, e);
+        debugWarn('ModeManager', `Mode update failed for mode "${this.currentMode.name}":`, e);
       } finally {
         this._isUpdating = false;
       }
@@ -214,7 +214,7 @@ export default class ModeManager {
         return Array.isArray(res) ? Boolean(res[0]) : Boolean(res);
       }
     } catch (e) {
-      console.warn(`Mode input handler failed for mode "${this.currentMode.name}":`, e);
+      debugWarn('ModeManager', `Mode input handler failed for mode "${this.currentMode.name}":`, e);
     }
     return false;
   }
@@ -237,7 +237,11 @@ export default class ModeManager {
         return Array.isArray(res) ? Boolean(res[0]) : Boolean(res);
       }
     } catch (e) {
-      console.warn(`Mode onSelect handler failed for mode "${this.currentMode.name}":`, e);
+      debugWarn(
+        'ModeManager',
+        `Mode onSelect handler failed for mode "${this.currentMode.name}":`,
+        e
+      );
     }
     return false;
   }

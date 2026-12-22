@@ -8,7 +8,7 @@ import * as JSZip from 'jszip';
 import fs from '@Engine/shaders/fs.js';
 import vs from '@Engine/shaders/vs.js';
 import World from '@Engine/core/scene/World.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 import { migrateManifest } from 'pixospritz-specs/migrations';
 import { validateManifest } from 'pixospritz-specs/validator';
 import { createAvatarDoc } from 'pixospritz-specs/byoc';
@@ -258,7 +258,7 @@ export default class Spritz {
       try {
         gp.listen(e);
       } catch (err) {
-        console.warn('touchHandler error', err);
+        debugWarn('Spritz', 'touchHandler error', err);
       }
     }
   };

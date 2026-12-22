@@ -10,13 +10,13 @@ import {
   generateFF8MonsterSheet,
   generateFF8Portrait,
   generateFF8PropSheet,
-} from './art-renderer.mjs';
+} from '../../tools/balamb-garden/art-renderer.mjs';
 import {
   buildCatSpriteConfig,
   generateCatPortrait,
   generateCatSpriteSheet,
-} from './cat-sprites.mjs';
-import { generateFF8Models } from './models-builder.mjs';
+} from '../../tools/balamb-garden/cat-sprites.mjs';
+import { generateFF8Models } from '../../tools/balamb-garden/models-builder.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;

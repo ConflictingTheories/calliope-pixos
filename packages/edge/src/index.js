@@ -130,16 +130,68 @@ function parseHosts(env) {
   }
 }
 
+const SESSION_COOKIE_NAME = 'pixos_session';
+const SESSION_COOKIE_MAX_AGE = 7 * 24 * 60 * 60; // 7 days
+
+function parseCookies(cookieHeader) {
+  const out = {};
+  if (!cookieHeader) return out;
+  for (const part of String(cookieHeader).split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) {
+      try {
+        out[k] = decodeURIComponent(v);
+      } catch {
+        out[k] = v;
+      }
+    }
+  }
+  return out;
+}
+
+function extractRequestToken(request) {
+  const authHeader = request.headers.get('authorization') || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const t = authHeader.slice(7).trim();
+    if (t) return t;
+  }
+  const cookies = parseCookies(request.headers.get('cookie') || '');
+  return cookies[SESSION_COOKIE_NAME] || null;
+}
+
+function extractAuthHeaderOrCookie(request) {
+  const authHeader = request.headers.get('authorization') || '';
+  if (authHeader.startsWith('Bearer ')) return authHeader;
+  const token = extractRequestToken(request);
+  return token ? `Bearer ${token}` : '';
+}
+
+function buildSessionCookieHeaders(request, token) {
+  const isHttps = String(request?.url || '').startsWith('https://');
+  const secure = isHttps ? '; Secure' : '';
+  if (!token) {
+    return {
+      'Set-Cookie': `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
+    };
+  }
+  return {
+    'Set-Cookie': `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_COOKIE_MAX_AGE}${secure}`,
+  };
+}
+
 /**
- * Extracts and verifies a Bearer JWT against `env.JWT_SECRET` and the D1 `revoked_tokens` table.
+ * Extracts and verifies a Bearer JWT or HttpOnly session cookie against `env.JWT_SECRET`
+ * and the D1 `revoked_tokens` table.
  * @param {Request} request
  * @param {any} env
  * @returns {Promise<{ id: string, email: string, role: string, displayName: string }|null>}
  */
 async function authenticateRequest(request, env) {
-  const authHeader = request.headers.get('authorization') || '';
-  if (!authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7).trim();
+  const token = extractRequestToken(request);
+  if (!token) return null;
   const verified = await verifyJwt(token, env.JWT_SECRET);
   const subject = verified.payload?.sub || verified.payload?.userId;
   if (!verified.valid || !subject) return null;
@@ -337,6 +389,38 @@ async function handleEdgeRequest(request, env, corsHeaders) {
   // 2b. D1 Auth & Account Lifecycle
   if (pathname.startsWith('/api/auth/')) {
     if (!env.DB || !env.JWT_SECRET) return json({ error: 'Auth service unavailable.' }, 503);
+    const oauthMatch = pathname.match(/^\/api\/auth\/login\/(discord|github|google|itch)$/);
+    if (oauthMatch && request.method === 'GET') {
+      const provider = oauthMatch[1];
+      const upper = provider.toUpperCase();
+      const clientId = env[`OAUTH_${upper}_CLIENT_ID`];
+      const authorizeBase = env[`OAUTH_${upper}_AUTH_URL`];
+      if (!clientId || !authorizeBase) {
+        return json(
+          { error: `OAuth provider "${provider}" is not configured on this Edge deployment.` },
+          501
+        );
+      }
+      const redirectUri = `${url.origin}/api/auth/callback?provider=${provider}`;
+      const target = new URL(authorizeBase);
+      target.searchParams.set('client_id', clientId);
+      target.searchParams.set('redirect_uri', redirectUri);
+      target.searchParams.set('response_type', 'code');
+      return Response.redirect(target.toString(), 302);
+    }
+    if (pathname === '/api/auth/callback' && request.method === 'GET') {
+      const provider = searchParams.get('provider') || '';
+      const code = searchParams.get('code') || '';
+      if (!provider || !code) {
+        return json({ error: 'Missing OAuth provider or authorization code.' }, 400);
+      }
+      return json(
+        {
+          error: `OAuth callback exchange for "${provider}" requires configured provider secrets.`,
+        },
+        501
+      );
+    }
     if (pathname === '/api/auth/me' && request.method === 'GET') {
       const user = await authenticateRequest(request, env);
       if (!user) return json({ error: 'Authentication required.' }, 401);
@@ -363,8 +447,8 @@ async function handleEdgeRequest(request, env, corsHeaders) {
     if (pathname === '/api/auth/me' && request.method === 'DELETE') {
       const user = await authenticateRequest(request, env);
       if (!user) return json({ error: 'Authentication required.' }, 401);
-      const res = await deleteEdgeAccount(env, user.id, request.headers.get('authorization'));
-      return json(res.body, res.status);
+      const res = await deleteEdgeAccount(env, user.id, extractAuthHeaderOrCookie(request));
+      return json(res.body, res.status, buildSessionCookieHeaders(request, null));
     }
     if (pathname === '/api/auth/export' && request.method === 'GET') {
       const user = await authenticateRequest(request, env);
@@ -373,12 +457,13 @@ async function handleEdgeRequest(request, env, corsHeaders) {
       return json(res.body, res.status);
     }
     if (pathname === '/api/auth/refresh' && request.method === 'POST') {
-      const res = await refreshEdgeToken(env, request.headers.get('authorization'));
-      return json(res.body, res.status);
+      const res = await refreshEdgeToken(env, extractAuthHeaderOrCookie(request));
+      const cookieHdr = res.body?.token ? buildSessionCookieHeaders(request, res.body.token) : {};
+      return json(res.body, res.status, cookieHdr);
     }
     if (pathname === '/api/auth/logout' && request.method === 'POST') {
-      const res = await logoutEdgeUser(env, request.headers.get('authorization'));
-      return json(res.body, res.status);
+      const res = await logoutEdgeUser(env, extractAuthHeaderOrCookie(request));
+      return json(res.body, res.status, buildSessionCookieHeaders(request, null));
     }
     if (request.method === 'POST') {
       let body = {};
@@ -389,11 +474,13 @@ async function handleEdgeRequest(request, env, corsHeaders) {
       }
       if (pathname === '/api/auth/register') {
         const res = await registerEdgeUser(env, body);
-        return json(res.body, res.status);
+        const cookieHdr = res.body?.token ? buildSessionCookieHeaders(request, res.body.token) : {};
+        return json(res.body, res.status, cookieHdr);
       }
       if (pathname === '/api/auth/login') {
         const res = await loginEdgeUser(env, body);
-        return json(res.body, res.status);
+        const cookieHdr = res.body?.token ? buildSessionCookieHeaders(request, res.body.token) : {};
+        return json(res.body, res.status, cookieHdr);
       }
       if (pathname === '/api/auth/change-password') {
         const user = await authenticateRequest(request, env);
@@ -402,9 +489,10 @@ async function handleEdgeRequest(request, env, corsHeaders) {
           env,
           user.id,
           body,
-          request.headers.get('authorization')
+          extractAuthHeaderOrCookie(request)
         );
-        return json(res.body, res.status);
+        const cookieHdr = res.body?.token ? buildSessionCookieHeaders(request, res.body.token) : {};
+        return json(res.body, res.status, cookieHdr);
       }
       if (
         pathname === '/api/auth/forgot-password' ||
@@ -751,6 +839,7 @@ async function handleEdgeRequest(request, env, corsHeaders) {
         creator: user,
         payload: { slug, title, type: 'game' },
         binary,
+        requireVerifiedEmail: env.REQUIRE_VERIFIED_EMAIL === '1',
       });
       return json({ listing, item: listing }, 201);
     } catch (err) {

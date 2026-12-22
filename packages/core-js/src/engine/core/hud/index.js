@@ -6,7 +6,7 @@
 import InventoryUI from './InventoryUI.js';
 import DamagePopupManager from './DamagePopupManager.js';
 import { ensureContrastColor } from '../../utils/color.js';
-import { debug } from '../../utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 import { projectWorldToScreen as projectWorldToScreenShared } from '../render/CameraProjection.js';
 
 export const minecraftia =
@@ -78,7 +78,7 @@ export default class Hud {
           element.render();
         }
       } catch (e) {
-        console.warn(`Error rendering HUD element ${id}:`, e);
+        debugWarn('index', `Error rendering HUD element ${id}:`, e);
       }
     }
     if (this.damagePopups && this.ctx) {
@@ -448,7 +448,7 @@ export default class Hud {
         }
       });
     } catch (e) {
-      console.warn('drawHeightDebugOverlay error:', e);
+      debugWarn('index', 'drawHeightDebugOverlay error:', e);
     }
   };
 
@@ -521,7 +521,7 @@ export default class Hud {
         drawFootprint(s.pos.x + 0.5, s.pos.y + 0.5, s.pos.z || 0, 0.35, 0.35, '#4ade80', s.id);
       });
     } catch (e) {
-      console.warn('drawHitboxDebugOverlay error:', e);
+      debugWarn('index', 'drawHitboxDebugOverlay error:', e);
     }
   };
 

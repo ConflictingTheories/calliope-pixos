@@ -4,6 +4,7 @@
  */
 
 import { invert, mul } from '../../utils/math/matrix4.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * Deterministic 24-bit color-picking ID allocator, non-stalling CPU ray-AABB/cell picker,
@@ -56,7 +57,7 @@ export default class ScenePicker {
       this._nextZoneObjId = 1;
       if (!this._zoneObjIdWrapped) {
         this._zoneObjIdWrapped = true;
-        console.warn('[Picker] 63 zones reached; tile-picking zone IDs will wrap');
+        debugWarn('ScenePicker', '[Picker] 63 zones reached; tile-picking zone IDs will wrap');
       }
     } else {
       this._nextZoneObjId = id + 1;
@@ -81,16 +82,23 @@ export default class ScenePicker {
    * @param {number} screenY
    * @returns {{ origin: number[], dir: number[] }|null}
    */
-  screenToWorldRay(screenX, screenY) {
+  screenToWorldRay(screenX, screenY, options = {}) {
     const rm = this.engine?.renderManager;
-    const canvas = this.engine?.gl?.canvas;
+    const canvas = this.engine?.gl?.canvas || this.engine?.canvas;
     if (!rm?.uProjMat || !rm?.camera?.uViewMat || !canvas) return null;
 
-    const rect = canvas.getBoundingClientRect
-      ? canvas.getBoundingClientRect()
-      : { width: canvas.width || 1, height: canvas.height || 1 };
-    const w = Math.max(1, rect.width || canvas.width || 1);
-    const h = Math.max(1, rect.height || canvas.height || 1);
+    let w;
+    let h;
+    if (options.isBufferPixels) {
+      w = Math.max(1, canvas.width || 1);
+      h = Math.max(1, canvas.height || 1);
+    } else {
+      const rect = canvas.getBoundingClientRect
+        ? canvas.getBoundingClientRect()
+        : { width: canvas.width || 1, height: canvas.height || 1 };
+      w = Math.max(1, rect.width || canvas.width || 1);
+      h = Math.max(1, rect.height || canvas.height || 1);
+    }
     const ndcX = (screenX / w) * 2 - 1;
     const ndcY = 1 - (screenY / h) * 2;
 
@@ -116,6 +124,27 @@ export default class ScenePicker {
     const len = Math.hypot(dx, dy, dz);
     if (len < 1e-8) return null;
     return { origin: nearPt, dir: [dx / len, dy / len, dz / len] };
+  }
+
+  /**
+   * Unprojects DOM viewport coordinates `(clientX, clientY)` into a world-space ray
+   * using a fresh `getBoundingClientRect()` measurement (immune to HiDPI scaling and
+   * stale layout caches).
+   * @param {number} clientX
+   * @param {number} clientY
+   * @returns {{ origin: number[], dir: number[] }|null}
+   */
+  clientToWorldRay(clientX, clientY) {
+    const canvas = this.engine?.gl?.canvas || this.engine?.canvas;
+    if (!canvas) return null;
+    const rect =
+      typeof canvas.getBoundingClientRect === 'function'
+        ? canvas.getBoundingClientRect()
+        : { left: 0, top: 0, width: canvas.width || 1, height: canvas.height || 1 };
+    if (!rect.width || !rect.height) return null;
+    return this.screenToWorldRay(clientX - rect.left, clientY - rect.top, {
+      isBufferPixels: false,
+    });
   }
 
   /**
@@ -182,122 +211,444 @@ export default class ScenePicker {
   }
 
   /**
-   * Non-stalling 3D CPU ray-AABB / heightfield picker.
-   * Uses exact inverse View-Projection ray casting when matrices are available,
-   * avoiding synchronous `gl.readPixels` GPU pipeline flushes.
+   * Resolves the canonical world-space ground anchor `[x, y, z]` of a runtime sprite,
+   * matching `Sprite.getGroundAnchorWorldPos()` (`pos + [0.5, 0.5, 0] + drawOffset`).
+   * @private
+   */
+  _resolveSpriteAnchor(sp) {
+    if (typeof sp?.getGroundAnchorWorldPos === 'function') {
+      const anchor = sp.getGroundAnchorWorldPos();
+      if (Array.isArray(anchor) && anchor.length >= 3) return anchor;
+    }
+    const px = Array.isArray(sp?.pos) ? (sp.pos[0] ?? 0) : (sp?.pos?.x ?? 0);
+    const py = Array.isArray(sp?.pos) ? (sp.pos[1] ?? 0) : (sp?.pos?.y ?? 0);
+    const pz = Array.isArray(sp?.pos) ? (sp.pos[2] ?? 0) : (sp?.pos?.z ?? 0);
+    const ox = Array.isArray(sp?.drawOffset)
+      ? Number(sp.drawOffset[0]) || 0
+      : Number(sp?.drawOffset?.x) || 0;
+    const oy = Array.isArray(sp?.drawOffset)
+      ? Number(sp.drawOffset[1]) || 0
+      : Number(sp?.drawOffset?.y) || 0;
+    const oz = Array.isArray(sp?.drawOffset)
+      ? Number(sp.drawOffset[2]) || 0
+      : Number(sp?.drawOffset?.z) || 0;
+    return [px + 0.5 + ox, py + 0.5 + oy, pz + oz];
+  }
+
+  /**
+   * Resolves the canonical world-space anchor `[x, y, z]` of a 3D ModelObject,
+   * matching `ModelObject.draw()` (`pos + drawOffset` where drawOffset defaults to `[0.5, 0.5, 0]`).
+   * @private
+   */
+  _resolveObjectAnchor(obj) {
+    const px = Array.isArray(obj?.pos) ? (obj.pos[0] ?? 0) : (obj?.pos?.x ?? 0);
+    const py = Array.isArray(obj?.pos) ? (obj.pos[1] ?? 0) : (obj?.pos?.y ?? 0);
+    const pz = Array.isArray(obj?.pos) ? (obj.pos[2] ?? 0) : (obj?.pos?.z ?? 0);
+    const ox = Array.isArray(obj?.drawOffset)
+      ? (obj.drawOffset[0] ?? 0.5)
+      : typeof obj?.drawOffset?.x === 'number'
+        ? obj.drawOffset.x
+        : 0.5;
+    const oy = Array.isArray(obj?.drawOffset)
+      ? (obj.drawOffset[1] ?? 0.5)
+      : typeof obj?.drawOffset?.y === 'number'
+        ? obj.drawOffset.y
+        : 0.5;
+    const oz = Array.isArray(obj?.drawOffset)
+      ? (obj.drawOffset[2] ?? 0)
+      : typeof obj?.drawOffset?.z === 'number'
+        ? obj.drawOffset.z
+        : 0;
+    return [px + ox, py + oy, pz + oz];
+  }
+
+  /**
+   * Tests a world ray against a sprite's camera-facing billboard quad matching
+   * `Sprite.draw()` / `spriteDraw.js` (`getGroundAnchorWorldPos` + `_quadBounds`
+   * rotated to face the active camera). Falls back to AABB if view matrix is absent.
+   * @private
+   */
+  _rayTestSprite(ray, sp, anchor, viewMat) {
+    const [ax, ay, az] = anchor;
+    const sx =
+      typeof sp.scale === 'number'
+        ? Math.abs(sp.scale) || 1
+        : Array.isArray(sp.scale)
+          ? Math.abs(Number(sp.scale[0])) || 1
+          : Math.abs(Number(sp.scale?.x)) || 1;
+    const sz =
+      typeof sp.scale === 'number'
+        ? Math.abs(sp.scale) || 1
+        : Array.isArray(sp.scale)
+          ? Math.abs(Number(sp.scale[2] ?? sp.scale[1] ?? sp.scale[0])) || 1
+          : Math.abs(Number(sp.scale?.z ?? sp.scale?.y ?? sp.scale?.x)) || 1;
+
+    const wWorld =
+      sp._worldSize?.[0] ?? (Array.isArray(sp.worldSize) ? Number(sp.worldSize[0]) : 0);
+    const hWorld =
+      sp._worldSize?.[1] ?? (Array.isArray(sp.worldSize) ? Number(sp.worldSize[1]) : 0);
+    const left = sp._quadBounds
+      ? (sp._quadBounds.left ?? -0.5) * sx
+      : -(Number(sp.pickRadius) || (wWorld > 0 ? wWorld * 0.5 : 0.45) * sx);
+    const right = sp._quadBounds
+      ? (sp._quadBounds.right ?? 0.5) * sx
+      : Number(sp.pickRadius) || (wWorld > 0 ? wWorld * 0.5 : 0.45) * sx;
+    const bottom = sp._quadBounds ? (sp._quadBounds.bottom ?? 0) * sz : 0;
+    const top = sp._quadBounds
+      ? (sp._quadBounds.top ?? 1.2) * sz
+      : Number(sp.pickHeight) || Math.max(0.8, (hWorld > 0 ? hWorld : 1.2) * sz);
+
+    // Camera horizontal right vector in world XY from viewMatrix row 0: (m[0], m[4], 0)
+    if (viewMat && viewMat.length >= 8) {
+      let rx = Number(viewMat[0]) || 1;
+      let ry = Number(viewMat[4]) || 0;
+      const rLen = Math.hypot(rx, ry);
+      if (rLen > 1e-4) {
+        rx /= rLen;
+        ry /= rLen;
+        // Billboard plane normal in XY is perpendicular to camera right vector
+        const nx = ry;
+        const ny = -rx;
+        const denom = ray.dir[0] * nx + ray.dir[1] * ny;
+        if (Math.abs(denom) > 1e-6) {
+          const t =
+            ((ax - ray.origin[0]) * nx + (ay - ray.origin[1]) * ny) / denom;
+          if (t >= 0) {
+            const hx = ray.origin[0] + ray.dir[0] * t - ax;
+            const hy = ray.origin[1] + ray.dir[1] * t - ay;
+            const hz = ray.origin[2] + ray.dir[2] * t - az;
+            const localX = hx * rx + hy * ry;
+            if (localX >= left && localX <= right && hz >= bottom && hz <= top) {
+              return t;
+            }
+          }
+        }
+        return null;
+      }
+    }
+
+    const halfW = Math.max(Math.abs(left), Math.abs(right), 0.3);
+    return this._rayAABB(
+      ray.origin,
+      ray.dir,
+      ax - halfW,
+      ay - halfW,
+      az + bottom,
+      ax + halfW,
+      ay + halfW,
+      az + top
+    );
+  }
+
+  /**
+   * Tests a world ray against a 3D ModelObject's oriented bounding box.
+   * Uses `obj.getAABB()` directly when available (matching `ModelObject`'s
+   * normalized `this.size * this.scale`, `contactFootprint`, and `drawOffset`)
+   * and applies Euler degree yaw rotation matching `ModelObject.draw()`.
+   * @private
+   */
+  _rayTestObject(ray, obj, anchor) {
+    let cx = anchor[0];
+    let cy = anchor[1];
+    const az = anchor[2];
+    let minX;
+    let maxX;
+    let minY;
+    let maxY;
+    let minZ;
+    let maxZ;
+
+    const aabb = typeof obj.getAABB === 'function' ? obj.getAABB() : null;
+    if (
+      aabb?.min &&
+      aabb?.max &&
+      Number.isFinite(aabb.min.x) &&
+      Number.isFinite(aabb.max.x) &&
+      Number.isFinite(aabb.min.z) &&
+      Number.isFinite(aabb.max.z)
+    ) {
+      cx = (aabb.min.x + aabb.max.x) * 0.5;
+      cy = (aabb.min.y + aabb.max.y) * 0.5;
+      const hx = Math.max(0.18, (aabb.max.x - aabb.min.x) * 0.5);
+      const hy = Math.max(0.18, (aabb.max.y - aabb.min.y) * 0.5);
+      minX = -hx;
+      maxX = hx;
+      minY = -hy;
+      maxY = hy;
+      minZ = aabb.min.z - az;
+      maxZ = Math.max(minZ + 0.25, aabb.max.z - az);
+    } else if (obj.size && obj.scale) {
+      const sx = Math.abs(Number(obj.scale?.x ?? obj.scale?.[0] ?? obj.scale ?? 1)) || 1;
+      const sy = Math.abs(Number(obj.scale?.y ?? obj.scale?.[1] ?? obj.scale ?? 1)) || 1;
+      const sz = Math.abs(Number(obj.scale?.z ?? obj.scale?.[2] ?? obj.scale ?? 1)) || 1;
+      const hx = Math.max(0.18, Math.abs(Number(obj.size.x ?? 1)) * sx * 0.5);
+      const hy = Math.max(0.18, Math.abs(Number(obj.size.y ?? 1)) * sy * 0.5);
+      const h = Math.max(0.25, Math.abs(Number(obj.size.z ?? 1)) * sz);
+      minX = -hx;
+      maxX = hx;
+      minY = -hy;
+      maxY = hy;
+      minZ = 0;
+      maxZ = h;
+    } else {
+      const uScale = Array.isArray(obj.userScale)
+        ? obj.userScale
+        : Array.isArray(obj.scale)
+          ? obj.scale
+          : typeof obj.scale === 'number'
+            ? [obj.scale, obj.scale, obj.scale]
+            : [obj.scale?.x ?? 1, obj.scale?.y ?? 1, obj.scale?.z ?? 1];
+      const sx = Math.max(0.1, Math.abs(Number(uScale[0]) || 1));
+      const sy = Math.max(0.1, Math.abs(Number(uScale[1]) || 1));
+      const sz = Math.max(0.1, Math.abs(Number(uScale[2]) || 1));
+      const halfW = (Number(obj.pickRadius) || 0.5) * Math.max(sx, sy);
+      const height = (Number(obj.pickHeight) || 1.2) * sz;
+      minX = -halfW;
+      maxX = halfW;
+      minY = -halfW;
+      maxY = halfW;
+      minZ = 0;
+      maxZ = height;
+    }
+
+    // ModelObject.draw() applies rotate(90 deg, X) before Euler degrees (rx, ry, rz),
+    // so model Y becomes world Z: ry is world-Z yaw for ModelObject instances,
+    // while plain mock/data objects may supply yaw in rotation[2] / rotation.z.
+    let yawRad = 0;
+    if (typeof obj.rotation === 'number') {
+      yawRad = Math.abs(obj.rotation) > Math.PI * 2 ? (obj.rotation * Math.PI) / 180 : obj.rotation;
+    } else if (Array.isArray(obj.rotation)) {
+      const ry = Number(obj.rotation[1]) || 0;
+      const rz = Number(obj.rotation[2]) || 0;
+      const deg = Math.abs(ry) > 1e-4 ? ry : rz;
+      yawRad = (deg * Math.PI) / 180;
+    } else if (obj.rotation && typeof obj.rotation === 'object') {
+      const ry = Number(obj.rotation.y) || 0;
+      const rz = Number(obj.rotation.z) || 0;
+      const deg = Math.abs(ry) > 1e-4 ? ry : rz;
+      yawRad = (deg * Math.PI) / 180;
+    } else if (typeof obj.rotate === 'number' && Math.abs(obj.rotate) > 1e-5) {
+      yawRad = Math.abs(obj.rotate) > Math.PI * 2 ? (obj.rotate * Math.PI) / 180 : obj.rotate;
+    }
+
+    const rx0 = ray.origin[0] - cx;
+    const ry0 = ray.origin[1] - cy;
+    const rz0 = ray.origin[2] - az;
+    let loX = rx0;
+    let loY = ry0;
+    let ldX = ray.dir[0];
+    let ldY = ray.dir[1];
+    if (Math.abs(yawRad) > 1e-5) {
+      const c = Math.cos(-yawRad);
+      const s = Math.sin(-yawRad);
+      loX = rx0 * c - ry0 * s;
+      loY = rx0 * s + ry0 * c;
+      ldX = ray.dir[0] * c - ray.dir[1] * s;
+      ldY = ray.dir[0] * s + ray.dir[1] * c;
+    }
+    return this._rayAABB(
+      [loX, loY, rz0],
+      [ldX, ldY, ray.dir[2]],
+      minX,
+      minY,
+      minZ,
+      maxX,
+      maxY,
+      maxZ
+    );
+  }
+
+  /**
+   * Unified 3D CPU ray-picker across sprites, 3D objects, and elevated terrain tiles
+   * from DOM viewport `(clientX, clientY)` coordinates.
+   * @param {number} clientX
+   * @param {number} clientY
+   * @returns {{ kind: 'sprite'|'object'|'tile', id: number, entityId?: string|null, entity?: object|null, cell: { x: number, y: number, z: number }|null, worldPos?: [number, number, number], distance?: number }|null}
+   */
+  pickByClientPoint(clientX, clientY) {
+    const canvas = this.engine?.gl?.canvas || this.engine?.canvas;
+    if (!canvas) return null;
+    const rect =
+      typeof canvas.getBoundingClientRect === 'function'
+        ? canvas.getBoundingClientRect()
+        : { left: 0, top: 0, width: canvas.width || 1, height: canvas.height || 1 };
+    if (!rect.width || !rect.height) return null;
+    return this.pickByRay(clientX - rect.left, clientY - rect.top, { isBufferPixels: false });
+  }
+
+  /**
+   * Non-stalling 3D CPU ray-AABB / elevated-heightfield picker.
+   * Tests sprites (using canonical `getGroundAnchorWorldPos` + camera-facing billboard quad),
+   * 3D objects (using canonical `getAABB` + Euler yaw OBB), and elevated terrain tile columns
+   * in one unified world-space raycast, returning the closest hit by ray distance `t`.
+   *
    * @param {number} screenX
    * @param {number} screenY
-   * @returns {{ kind: string, id: number, cell: { x: number, y: number }|null, distance?: number }|null}
+   * @param {{ isBufferPixels?: boolean }} [options]
+   * @returns {{ kind: string, id: number, entityId?: string|null, entity?: object|null, cell: { x: number, y: number, z?: number }|null, worldPos?: [number, number, number], distance?: number }|null}
    */
-  pickByRay(screenX, screenY) {
+  pickByRay(screenX, screenY, options = {}) {
     const engine = this.engine;
     const world = engine?.spritz?.world;
     const zone = world?.currentZone || world?.zoneList?.[0];
-    const canvas = engine?.gl?.canvas;
+    const canvas = engine?.gl?.canvas || engine?.canvas;
     const rm = engine?.renderManager;
     if (!zone || !canvas || !rm?.camera) return null;
 
-    const sprites = world.spriteList || [];
-    const objects = world.objectList || [];
-    const ray = this.screenToWorldRay(screenX, screenY);
+    const sprites =
+      Array.isArray(zone.spriteList) && zone.spriteList.length > 0
+        ? zone.spriteList
+        : (world.spriteList || []).filter(s => !s?.zone || s.zone === zone);
+    const objects =
+      Array.isArray(zone.objectList) && zone.objectList.length > 0
+        ? zone.objectList
+        : (world.objectList || []).filter(o => !o?.zone || o.zone === zone);
+    const ray = this.screenToWorldRay(screenX, screenY, options);
+    const viewMat = rm.camera.uViewMat;
 
     if (ray) {
-      let best = null;
-      let bestT = Infinity;
+      let bestEntity = null;
+      let bestEntityT = Infinity;
 
       for (const sp of sprites) {
-        if (!sp?.objId || sp.visible === false || sp.removed) continue;
-        const sx = sp.pos?.x ?? 0;
-        const sy = sp.pos?.y ?? 0;
-        const sz = sp.pos?.z ?? 0;
-        const halfW = Number(sp.pickRadius) || 0.48;
-        const height = Number(sp.pickHeight) || 1.4;
-        const t = this._rayAABB(
-          ray.origin,
-          ray.dir,
-          sx - halfW,
-          sy - halfW,
-          sz,
-          sx + halfW,
-          sy + halfW,
-          sz + height
-        );
-        if (t !== null && t < bestT) {
-          bestT = t;
-          best = {
+        if (!sp || sp.visible === false || sp.removed) continue;
+        if (!sp.objId && !sp.id) continue;
+        const anchor = this._resolveSpriteAnchor(sp);
+        const [ax, ay, az] = anchor;
+        const t = this._rayTestSprite(ray, sp, anchor, viewMat);
+        if (t !== null && t < bestEntityT) {
+          bestEntityT = t;
+          bestEntity = {
             kind: 'sprite',
-            id: sp.objId,
-            cell: { x: Math.floor(sx), y: Math.floor(sy) },
+            id: sp.objId || 0,
+            entityId: sp.id || null,
+            entity: sp,
+            cell: { x: Math.floor(ax), y: Math.floor(ay), z: az },
+            worldPos: [
+              ray.origin[0] + ray.dir[0] * t,
+              ray.origin[1] + ray.dir[1] * t,
+              ray.origin[2] + ray.dir[2] * t,
+            ],
             distance: t,
           };
         }
       }
 
       for (const obj of objects) {
-        if (!obj?.objId || obj.visible === false || obj.removed) continue;
-        const ox = obj.pos?.x ?? 0;
-        const oy = obj.pos?.y ?? 0;
-        const oz = obj.pos?.z ?? 0;
-        const halfW = Number(obj.pickRadius) || 0.5;
-        const height = Number(obj.pickHeight) || 1.2;
-        const t = this._rayAABB(
-          ray.origin,
-          ray.dir,
-          ox - halfW,
-          oy - halfW,
-          oz,
-          ox + halfW,
-          oy + halfW,
-          oz + height
-        );
-        if (t !== null && t < bestT) {
-          bestT = t;
-          best = {
+        if (!obj || obj.visible === false || obj.removed) continue;
+        if (!obj.objId && !obj.id) continue;
+        const anchor = this._resolveObjectAnchor(obj);
+        const t = this._rayTestObject(ray, obj, anchor);
+        if (t !== null && t < bestEntityT) {
+          bestEntityT = t;
+          bestEntity = {
             kind: 'object',
-            id: obj.objId,
-            cell: { x: Math.floor(ox), y: Math.floor(oy) },
+            id: obj.objId || 0,
+            entityId: obj.id || null,
+            entity: obj,
+            cell: { x: Math.floor(anchor[0]), y: Math.floor(anchor[1]), z: anchor[2] },
+            worldPos: [
+              ray.origin[0] + ray.dir[0] * t,
+              ray.origin[1] + ray.dir[1] * t,
+              ray.origin[2] + ray.dir[2] * t,
+            ],
             distance: t,
           };
         }
       }
 
-      if (best) return best;
+      // Elevated tile column ray-AABB pass (aligned with the exact same ray as sprites & objects)
+      let bestTile = null;
+      let bestTileT = Infinity;
+      const bx = zone.bounds?.[0] ?? 0;
+      const by = zone.bounds?.[1] ?? 0;
+      const w = zone.size?.[0] ?? 0;
+      const h = zone.size?.[1] ?? 0;
+      const zoneObjId = (zone.objId ?? 1) & 0x3f;
 
-      // Ground-plane cell pick fallback (z = 0)
-      if (Math.abs(ray.dir[2]) > 1e-6) {
+      if (w > 0 && h > 0) {
+        const zoneHit = this._rayAABB(ray.origin, ray.dir, bx, by, -16, bx + w, by + h, 64);
+        if (zoneHit !== null) {
+          const hasHeightFn = typeof zone.getHeight === 'function';
+          for (let j = 0; j < h; j++) {
+            for (let i = 0; i < w; i++) {
+              const cx = bx + i;
+              const cy = by + j;
+              const zTop = hasHeightFn ? zone.getHeight(cx + 0.5, cy + 0.5) : 0;
+              const zMin = Math.min(-0.05, zTop - 1.5);
+              const t = this._rayAABB(ray.origin, ray.dir, cx, cy, zMin, cx + 1, cy + 1, zTop);
+              if (t !== null && t < bestTileT) {
+                bestTileT = t;
+                const tileId = (i & 0xff) | ((j & 0xff) << 8) | (zoneObjId << 16);
+                bestTile = {
+                  kind: 'tile',
+                  id: tileId,
+                  entityId: null,
+                  entity: null,
+                  cell: { x: cx, y: cy, z: zTop },
+                  worldPos: [
+                    ray.origin[0] + ray.dir[0] * t,
+                    ray.origin[1] + ray.dir[1] * t,
+                    ray.origin[2] + ray.dir[2] * t,
+                  ],
+                  distance: t,
+                };
+              }
+            }
+          }
+        }
+      }
+
+      // Ground-plane z = 0 fallback if no elevated column matched
+      if (!bestTile && Math.abs(ray.dir[2]) > 1e-6) {
         const tGround = -ray.origin[2] / ray.dir[2];
         if (tGround >= 0) {
           const gx = ray.origin[0] + ray.dir[0] * tGround;
           const gy = ray.origin[1] + ray.dir[1] * tGround;
-          const bx = zone.bounds?.[0] ?? 0;
-          const by = zone.bounds?.[1] ?? 0;
-          const cellX = Math.floor(gx - bx);
-          const cellY = Math.floor(gy - by);
-          const w = zone.size?.[0] ?? 0;
-          const h = zone.size?.[1] ?? 0;
-          if (cellX >= 0 && cellY >= 0 && cellX < w && cellY < h) {
-            const zoneObjId = (zone.objId ?? 1) & 0x3f;
-            const tileId = (cellX & 0xff) | ((cellY & 0xff) << 8) | (zoneObjId << 16);
-            return {
+          const localX = Math.floor(gx - bx);
+          const localY = Math.floor(gy - by);
+          if (localX >= 0 && localY >= 0 && localX < w && localY < h) {
+            const cx = bx + localX;
+            const cy = by + localY;
+            const zTop =
+              typeof zone.getHeight === 'function' ? zone.getHeight(cx + 0.5, cy + 0.5) : 0;
+            const tileId = (localX & 0xff) | ((localY & 0xff) << 8) | (zoneObjId << 16);
+            bestTile = {
               kind: 'tile',
               id: tileId,
-              cell: { x: cellX, y: cellY },
+              entityId: null,
+              entity: null,
+              cell: { x: cx, y: cy, z: zTop },
+              worldPos: [gx, gy, zTop],
               distance: tGround,
             };
+            bestTileT = tGround;
           }
         }
       }
-      return null;
+
+      // Return nearest hit by ray distance (small 0.08 epsilon lets floor-mounted entities win ties)
+      if (bestEntity && (!bestTile || bestEntityT <= bestTileT + 0.08)) {
+        return bestEntity;
+      }
+      return bestTile;
     }
 
     // Fallback approximation when projection/view matrices are not yet initialized
     const cam = rm.camera;
     const target = cam.target || cam.position || { x: 0, y: 0, z: 0 };
-    const rect = canvas.getBoundingClientRect
-      ? canvas.getBoundingClientRect()
-      : { width: canvas.width || 1, height: canvas.height || 1 };
-    const w = Math.max(1, rect.width || canvas.width || 1);
-    const h = Math.max(1, rect.height || canvas.height || 1);
+    let w;
+    let h;
+    if (options.isBufferPixels) {
+      w = Math.max(1, canvas.width || 1);
+      h = Math.max(1, canvas.height || 1);
+    } else {
+      const rect = canvas.getBoundingClientRect
+        ? canvas.getBoundingClientRect()
+        : { width: canvas.width || 1, height: canvas.height || 1 };
+      w = Math.max(1, rect.width || canvas.width || 1);
+      h = Math.max(1, rect.height || canvas.height || 1);
+    }
     const nx = (screenX / w) * 2 - 1;
     const ny = 1 - (screenY / h) * 2;
     const dist = cam.distance ?? 18;
@@ -307,23 +658,33 @@ export default class ScenePicker {
     let best = null;
     let bestDist = 0.85;
     for (const sp of sprites) {
-      const sx = (sp?.pos?.x ?? 0) + 0.5;
-      const sy = (sp?.pos?.y ?? 0) + 0.5;
+      const [sx, sy, sz] = this._resolveSpriteAnchor(sp);
       const d = Math.hypot(worldX - sx, worldY - sy);
-      if (d < bestDist && sp.objId) {
+      if (d < bestDist && (sp.objId || sp.id)) {
         bestDist = d;
-        best = { kind: 'sprite', id: sp.objId, cell: { x: Math.floor(sx), y: Math.floor(sy) } };
+        best = {
+          kind: 'sprite',
+          id: sp.objId || 0,
+          entityId: sp.id || null,
+          entity: sp,
+          cell: { x: Math.floor(sx), y: Math.floor(sy), z: sz },
+        };
       }
     }
     if (best) return best;
 
     for (const obj of objects) {
-      const ox = (obj?.pos?.x ?? 0) + 0.5;
-      const oy = (obj?.pos?.y ?? 0) + 0.5;
+      const [ox, oy, oz] = this._resolveObjectAnchor(obj);
       const d = Math.hypot(worldX - ox, worldY - oy);
-      if (d < bestDist && obj.objId) {
+      if (d < bestDist && (obj.objId || obj.id)) {
         bestDist = d;
-        best = { kind: 'object', id: obj.objId, cell: { x: Math.floor(ox), y: Math.floor(oy) } };
+        best = {
+          kind: 'object',
+          id: obj.objId || 0,
+          entityId: obj.id || null,
+          entity: obj,
+          cell: { x: Math.floor(ox), y: Math.floor(oy), z: oz },
+        };
       }
     }
     return best;
@@ -415,20 +776,28 @@ export default class ScenePicker {
     }
 
     const isSelectPressed = Boolean(engine.inputManager?.isActionPressed?.('select'));
-    if (!isSelectPressed && !this.useGpuReadbackOnHover) {
-      const mousePos = engine.inputManager?.mouse?.position;
-      if (mousePos && Number.isFinite(mousePos.x) && Number.isFinite(mousePos.y)) {
-        return this.pickByRay(mousePos.x, mousePos.y)?.id ?? 0;
+    const mouse = engine.inputManager?.mouse;
+    const pickFromMouse = () => {
+      const clientPos = mouse?.clientPosition;
+      if (clientPos && Number.isFinite(clientPos.x) && Number.isFinite(clientPos.y)) {
+        return this.pickByClientPoint(clientPos.x, clientPos.y);
       }
-      return 0;
+      const mousePos = mouse?.position;
+      if (mousePos && Number.isFinite(mousePos.x) && Number.isFinite(mousePos.y)) {
+        return this.pickByRay(mousePos.x, mousePos.y, { isBufferPixels: true });
+      }
+      return null;
+    };
+
+    if (!isSelectPressed && !this.useGpuReadbackOnHover) {
+      return pickFromMouse()?.id ?? 0;
     }
 
     let id = 0;
     let data = null;
     if (this.preferCpuRayPicking) {
-      const mousePos = engine.inputManager?.mouse?.position;
-      if (mousePos && Number.isFinite(mousePos.x) && Number.isFinite(mousePos.y)) {
-        const hit = this.pickByRay(mousePos.x, mousePos.y);
+      const hit = pickFromMouse();
+      if (hit !== null || mouse?.clientPosition || mouse?.position) {
         id = hit?.id ?? 0;
         data = new Uint8Array([id & 0xff, (id >> 8) & 0xff, (id >> 16) & 0xff, 255]);
       }

@@ -49,6 +49,7 @@ import pickerInit from '../../shaders/picker/init.js';
 import shadowVs from '../../shaders/shadow/vs.js';
 import shadowFs from '../../shaders/shadow/fs.js';
 import shadowInit from '../../shaders/shadow/init.js';
+import { debugError, debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * @typedef {object} ShaderSource
@@ -323,7 +324,7 @@ export default class RenderManager {
         try {
           spritz.effectPrograms[i] = this.initShaderEffects(spritz.effects[i]);
         } catch (e) {
-          console.error(`Failed to initialize effect "${i}":`, e);
+          debugError('RenderManager', `Failed to initialize effect "${i}":`, e);
         }
       }
     }
@@ -691,7 +692,7 @@ export default class RenderManager {
         this.fullscreen = Boolean(target);
       } catch (e) {
         if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') {
-          console.warn('Failed to enter fullscreen:', e);
+          debugWarn('RenderManager', 'Failed to enter fullscreen:', e);
         }
       }
     } else {
@@ -699,7 +700,7 @@ export default class RenderManager {
         document.exitFullscreen();
       } catch (e) {
         if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') {
-          console.warn('Failed to exit fullscreen:', e);
+          debugWarn('RenderManager', 'Failed to exit fullscreen:', e);
         }
       }
       this.fullscreen = false;

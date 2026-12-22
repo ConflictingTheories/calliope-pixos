@@ -19,7 +19,7 @@ import {
 } from '@Engine/utils/loaders/index.js';
 import { loadMap, dynamicCells } from '@Engine/dynamic/map.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugError, debugWarn } from '../../utils/debugLogger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import RemotePackage from '@Engine/utils/RemotePackage.js';
 import { applyZoneSkybox } from '@Engine/core/render/SkyboxManager.js';
@@ -273,7 +273,7 @@ export default class Zone extends Loadable {
       const cellData = await cellRes.json();
       await this.loadZoneFromZip(data, cellData, RemotePackage);
     } catch (e) {
-      console.error('Error parsing zone ' + this.id, e);
+      debugError('Zone', 'Error parsing zone ' + this.id, e);
     }
   };
 
@@ -327,16 +327,16 @@ export default class Zone extends Loadable {
       try {
         if (data.mode) await this.loadMode(data.mode);
       } catch (e) {
-        console.warn('zone mode load failed', e);
+        debugWarn('Zone', 'zone mode load failed', e);
       }
 
       try {
         this.engine.networkManager.joinZone(this.id);
       } catch (e) {
-        console.warn('Network Error :: could not send zone command to server');
+        debugWarn('Zone', 'Network Error :: could not send zone command to server');
       }
     } catch (e) {
-      console.error('Error parsing zone ' + this.id, e);
+      debugError('Zone', 'Error parsing zone ' + this.id, e);
     }
   };
 
@@ -372,7 +372,7 @@ export default class Zone extends Loadable {
         }
       }
     } catch (e) {
-      console.warn('Script module preloading failed', e);
+      debugWarn('Zone', 'Script module preloading failed', e);
     }
   };
 
@@ -400,7 +400,7 @@ export default class Zone extends Loadable {
         };
       }
     } catch (e) {
-      if (this.engine?.debug) console.warn('Lua trigger load failed', e);
+      if (this.engine?.debug) debugWarn('Zone', 'Lua trigger load failed', e);
     }
 
     // SANDBOX-BY-DEFAULT: No JS fallback. Only sandboxed interpreters (Lua, PixoScript)
@@ -442,7 +442,7 @@ export default class Zone extends Loadable {
             this.engine.inputManager.setModeMappings(modeName, modeJson.mappings);
           }
         } catch (e) {
-          console.warn('Failed to parse mode.json for', modeName, e);
+          debugWarn('Zone', 'Failed to parse mode.json for', modeName, e);
         }
       }
       const setupFile = await getOptionalFile(`modes/${modeName}/setup.pxs`);
@@ -476,14 +476,14 @@ export default class Zone extends Loadable {
           const res = await interpreter.run(updateScript);
           if (typeof res === 'function') updateFn = res;
         } catch (e) {
-          console.warn('mode update chunk failed for mode', modeName, e);
+          debugWarn('Zone', 'mode update chunk failed for mode', modeName, e);
         }
         if (updateFn) {
           handlers.update = async (time, params) => {
             try {
               await updateFn(time, params);
             } catch (e) {
-              console.warn('mode update exec failed', e);
+              debugWarn('Zone', 'mode update exec failed', e);
             }
           };
         } else {
@@ -493,7 +493,7 @@ export default class Zone extends Loadable {
             try {
               await interpreter.run(updateScript);
             } catch (e) {
-              console.warn('mode update exec failed', e);
+              debugWarn('Zone', 'mode update exec failed', e);
             }
           };
         }
@@ -507,7 +507,7 @@ export default class Zone extends Loadable {
             // if there is a returned callback, we can run it
             if (typeof res === 'function') res(params);
           } catch (e) {
-            console.warn('mode teardown failed', e);
+            debugWarn('Zone', 'mode teardown failed', e);
           }
         };
       }
@@ -526,7 +526,7 @@ export default class Zone extends Loadable {
         await mm.set(modeName, {});
       }
     } catch (e) {
-      console.warn('loadModeFromZip failed', modeName, e);
+      debugWarn('Zone', 'loadModeFromZip failed', modeName, e);
     }
   };
 
@@ -539,7 +539,7 @@ export default class Zone extends Loadable {
       const world = this.world;
       await this.loadModeFromZip(modeName, world.spritz.zip);
     } catch (e) {
-      console.warn('loadMode failed', modeName, e);
+      debugWarn('Zone', 'loadMode failed', modeName, e);
     }
   };
 
@@ -571,7 +571,7 @@ export default class Zone extends Loadable {
           debug('Zone', `No heights.json found for ${this.id}, using default geometry heights`);
         }
       } catch (e) {
-        console.warn(`[Zone] Failed to load heights.json for ${this.id}:`, e.message);
+        debugWarn('Zone', `[Zone] Failed to load heights.json for ${this.id}:`, e.message);
       }
 
       // Menus
@@ -611,7 +611,7 @@ export default class Zone extends Loadable {
           this.attributes = JSON.parse(attrStr);
         }
       } catch (e) {
-        console.warn(`[Zone] Failed to load attributes.json for ${this.id}:`, e.message);
+        debugWarn('Zone', `[Zone] Failed to load attributes.json for ${this.id}:`, e.message);
       }
 
       const map = await loadMap.call(this, zoneJson, cells, zip, heightsJson);
@@ -626,7 +626,7 @@ export default class Zone extends Loadable {
               'Cells must be provided as data arrays, not code strings.'
           );
         } catch (e) {
-          console.error('error loading cell function', e);
+          debugError('Zone', 'error loading cell function', e);
         }
       }
 
@@ -638,7 +638,7 @@ export default class Zone extends Loadable {
         try {
           this.mode = zoneJson.mode;
         } catch (e) {
-          console.error('audio load', e);
+          debugError('Zone', 'audio load', e);
         }
       }
 
@@ -664,7 +664,7 @@ export default class Zone extends Loadable {
             }
           }
         } catch (e) {
-          console.error('audio load', e);
+          debugError('Zone', 'audio load', e);
         }
       }
 
@@ -684,7 +684,7 @@ export default class Zone extends Loadable {
             volume: 0.6,
           });
         } catch (e) {
-          console.warn('ambient audio load failed', e);
+          debugWarn('Zone', 'ambient audio load failed', e);
         }
       }
 
@@ -719,7 +719,7 @@ export default class Zone extends Loadable {
           );
         }
       } catch (e) {
-        console.error('lights', e);
+        debugError('Zone', 'lights', e);
       }
 
       // Tileset + size
@@ -735,7 +735,7 @@ export default class Zone extends Loadable {
               'Sprites must be provided as data, not code strings.'
           );
         } catch (e) {
-          console.error('sprite fn', e);
+          debugError('Zone', 'sprite fn', e);
         }
       }
       this.sprites = this.sprites || [];
@@ -806,14 +806,14 @@ export default class Zone extends Loadable {
           try {
             await this.loadMode(targetMode);
           } catch (e) {
-            console.warn('zone mode load failed', e);
+            debugWarn('Zone', 'zone mode load failed', e);
           }
         }
       }
 
       await this.finalize();
     } catch (e) {
-      console.error('Error parsing json zone ' + this.id, e);
+      debugError('Zone', 'Error parsing json zone ' + this.id, e);
     }
   };
 
@@ -921,7 +921,8 @@ export default class Zone extends Loadable {
 
     // Guard: Check if cells are loaded
     if (!this.cells || this.cells.length === 0) {
-      console.error(
+      debugError(
+        'Zone',
         '[Zone.onTilesetDefinitionLoaded] No cells data - tileset may be missing tiles definition'
       );
       return;
@@ -945,7 +946,7 @@ export default class Zone extends Loadable {
           1.0,
         ];
         if (!cell || !Array.isArray(cell)) {
-          console.warn(`[Zone] Cell [${j},${i}] is undefined - missing tile in tileset`);
+          debugWarn('Zone', `[Zone] Cell [${j},${i}] is undefined - missing tile in tileset`);
           this.walkability[k] = 0;
           continue;
         }
@@ -1049,7 +1050,7 @@ export default class Zone extends Loadable {
         try {
           x.trigger.call(zone);
         } catch (e) {
-          console.error(`[Zone.loadScripts] Error calling trigger "${x.id}":`, e);
+          debugError('Zone', `[Zone.loadScripts] Error calling trigger "${x.id}":`, e);
         }
       }
     }
@@ -1173,7 +1174,7 @@ export default class Zone extends Loadable {
         if (x.currentStep > seq.length) continue;
         if (x.id === id) await this.runActions(x.actions);
       } catch (e) {
-        console.error(e);
+        debugError('Zone', e);
       }
     }
   };

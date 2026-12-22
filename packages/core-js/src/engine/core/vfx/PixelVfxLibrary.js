@@ -21,6 +21,7 @@ import {
   BUILTIN_PXFX_TEMPLATES,
   buildPxfxFromDefinition,
 } from './pxfxBuiltinLibrary.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 export {
   BUILTIN_PXFX_EFFECTS,
@@ -247,7 +248,12 @@ export function registerVfxDefinitions(definitions) {
     try {
       ids.push(registerVfxDefinition(def));
     } catch (err) {
-      console.warn('[PixelVfxLibrary] Skipped invalid VFX definition:', def?.id, err?.message);
+      debugWarn(
+        'PixelVfxLibrary',
+        '[PixelVfxLibrary] Skipped invalid VFX definition:',
+        def?.id,
+        err?.message
+      );
     }
   }
   return ids;

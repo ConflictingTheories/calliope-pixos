@@ -1,4 +1,4 @@
-import { debug } from '../../../utils/debugLogger.js';
+import { debug, debugError, debugWarn } from '../../../utils/debugLogger.js';
 
 /**
  * @param {PxcPlayer} player - Player.
@@ -37,7 +37,7 @@ export async function playBgm(player, audioPath) {
       await audio.playMusic(audioUrl, { fadeIn: 0.5, fadeOut: 0.5 });
       player._bgmAudioSystem = true;
     } catch (e) {
-      console.error('[PxcPlayer] Failed to load BGM via AudioSystem:', e);
+      debugError('audioHandlers', '[PxcPlayer] Failed to load BGM via AudioSystem:', e);
     }
   } else {
     player
@@ -47,9 +47,11 @@ export async function playBgm(player, audioPath) {
         player.bgmAudio = new Audio(audioUrl);
         player.bgmAudio.loop = true;
         player.bgmAudio.volume = 0.7;
-        player.bgmAudio.play().catch(e => console.warn('[PxcPlayer] BGM autoplay blocked:', e));
+        player.bgmAudio
+          .play()
+          .catch(e => debugWarn('audioHandlers', '[PxcPlayer] BGM autoplay blocked:', e));
       })
-      .catch(e => console.error('[PxcPlayer] Failed to load BGM:', e));
+      .catch(e => debugError('audioHandlers', '[PxcPlayer] Failed to load BGM:', e));
   }
 }
 
@@ -72,7 +74,7 @@ export async function playSfx(player, audioPath, options = {}) {
       const pos = options.position || null;
       await audio.play(audioUrl, { volume: vol, position: pos });
     } catch (e) {
-      console.error('[PxcPlayer] Failed to load SFX via AudioSystem:', e);
+      debugError('audioHandlers', '[PxcPlayer] Failed to load SFX via AudioSystem:', e);
     }
   } else {
     player
@@ -81,9 +83,9 @@ export async function playSfx(player, audioPath, options = {}) {
         if (!audioUrl) return;
         const sfx = new Audio(audioUrl);
         sfx.volume = 0.8;
-        sfx.play().catch(e => console.warn('[PxcPlayer] SFX autoplay blocked:', e));
+        sfx.play().catch(e => debugWarn('audioHandlers', '[PxcPlayer] SFX autoplay blocked:', e));
       })
-      .catch(e => console.error('[PxcPlayer] Failed to load SFX:', e));
+      .catch(e => debugError('audioHandlers', '[PxcPlayer] Failed to load SFX:', e));
   }
 }
 
@@ -123,7 +125,7 @@ export async function playVoiceBlocking(player, audioPath) {
         });
       }
     } catch (err) {
-      console.error('[PxcPlayer] Failed to load voice via AudioSystem:', err);
+      debugError('audioHandlers', '[PxcPlayer] Failed to load voice via AudioSystem:', err);
     }
   } else {
     try {
@@ -147,12 +149,12 @@ export async function playVoiceBlocking(player, audioPath) {
         };
 
         player.voiceAudio.play().catch(e => {
-          console.warn('[PxcPlayer] Voice autoplay blocked:', e);
+          debugWarn('audioHandlers', '[PxcPlayer] Voice autoplay blocked:', e);
           resolve();
         });
       });
     } catch (err) {
-      console.error('[PxcPlayer] Failed to load voice:', err);
+      debugError('audioHandlers', '[PxcPlayer] Failed to load voice:', err);
     }
   }
 }

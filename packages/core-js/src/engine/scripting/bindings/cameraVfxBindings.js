@@ -1,5 +1,6 @@
 import { normalizeZoneLight } from '../../core/render/LightManager.js';
 import { Direction } from '../../utils/enums.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * PixoScript bindings for camera controls, lighting, atmosphere, fog,
@@ -306,7 +307,7 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
         const ids = engine.registerVfxDefinitions?.(def);
         return Array.isArray(ids) ? ids[0] || null : ids || null;
       } catch (e) {
-        console.warn('[register_vfx_definition] failed:', e);
+        debugWarn('cameraVfxBindings', '[register_vfx_definition] failed:', e);
         return null;
       }
     },
@@ -319,7 +320,7 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
         engine.clearPixelVfx?.(kind ? String(kind) : null);
         return true;
       } catch (e) {
-        console.warn('[clear_pixel_vfx] failed:', e);
+        debugWarn('cameraVfxBindings', '[clear_pixel_vfx] failed:', e);
         return false;
       }
     },

@@ -1,0 +1,39 @@
+/* Shared layout utility classes to replace ad-hoc inline style={{}} blocks in Studio */
+.px-flex {
+  display: flex;
+}
+.px-flex-wrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+.px-flex-col {
+  display: flex;
+  flex-direction: column;
+}
+.px-items-center {
+  align-items: center;
+}
+.px-justify-between {
+  justify-content: space-between;
+}
+.px-gap-xs {
+  gap: 4px;
+}
+.px-gap-sm {
+  gap: 6px;
+}
+.px-gap-md {
+  gap: 10px;
+}
+.editor-empty-state__filter-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.editor-shell__pocket-badge {
+  color: var(--px-success-text);
+  background: var(--px-success-quiet);
+  border-radius: var(--px-radius-xs);
+  padding: 1px 6px;
+  font-weight: 600;
+}

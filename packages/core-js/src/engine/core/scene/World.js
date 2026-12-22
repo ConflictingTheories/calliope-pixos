@@ -10,7 +10,7 @@
 
 import Zone from './Zone.js';
 import { SceneLifecycle } from './SceneLifecycle.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn, debugError } from '../../utils/debugLogger.js';
 import ActionQueue from '../queue/index.js';
 import { Direction } from '@Engine/utils/enums.js';
 import { EventLoader } from '@Engine/utils/loaders/index.js';
@@ -387,7 +387,7 @@ export default class World {
       try {
         await cached.loadMode(cached.mode);
       } catch (e) {
-        console.warn('cached zone mode load failed', e);
+        debugWarn('World', 'cached zone mode load failed', e);
       }
     }
     return cached;
@@ -423,7 +423,7 @@ export default class World {
       try {
         await z.loadMode(z.mode);
       } catch (e) {
-        console.warn('zone mode load failed', e);
+        debugWarn('World', 'zone mode load failed', e);
       }
     }
     try {
@@ -437,7 +437,7 @@ export default class World {
       const allObjects = [...(z.spriteList || []), ...(z.objectList || [])];
       const idIssues = this.behaviorManager.validateIds(allObjects);
       if (idIssues.length > 0) {
-        console.warn(`World: ${idIssues.length} ID issues in ${zoneId}`, idIssues);
+        debugWarn('World', `World: ${idIssues.length} ID issues in ${zoneId}`, idIssues);
       }
       for (const obj of allObjects) {
         const def = obj._definition || obj;
@@ -446,7 +446,7 @@ export default class World {
         }
       }
     } catch (e) {
-      console.warn('World: manager wiring failed for', zoneId, e);
+      debugWarn('World', 'World: manager wiring failed for', zoneId, e);
     }
     z.runWhenLoaded(this.sortZones);
     return z;
@@ -823,7 +823,7 @@ export default class World {
           obj.scripts?.onUpdate
         ) {
           this.behaviorManager.triggerHook(obj, 'onUpdate', ctx).catch(e => {
-            console.warn(`Behavior onUpdate failed for ${obj.id}:`, e);
+            debugWarn('World', `Behavior onUpdate failed for ${obj.id}:`, e);
           });
         }
 
@@ -842,11 +842,11 @@ export default class World {
 
           if (isNear && !wasNear) {
             this.behaviorManager.triggerHook(obj, 'onEnter', ctx).catch(e => {
-              console.warn(`Behavior onEnter failed for ${obj.id}:`, e);
+              debugWarn('World', `Behavior onEnter failed for ${obj.id}:`, e);
             });
           } else if (!isNear && wasNear) {
             this.behaviorManager.triggerHook(obj, 'onExit', ctx).catch(e => {
-              console.warn(`Behavior onExit failed for ${obj.id}:`, e);
+              debugWarn('World', `Behavior onExit failed for ${obj.id}:`, e);
             });
           }
         }
@@ -866,7 +866,7 @@ export default class World {
           targetMap: portal.targetMap || portal.targetZone || null,
         });
         this.avatarManager.travelViaPortal(portal).catch(e => {
-          console.warn('Portal travel failed:', e);
+          debugWarn('World', 'Portal travel failed:', e);
         });
       }
     } else if (!portal) {
@@ -899,7 +899,7 @@ export default class World {
             y: Math.round(nearest.pos?.[1] || nearest.pos?.y || 0),
           });
           this.behaviorManager.triggerHook(nearest, 'onInteract', ctx).catch(e => {
-            console.warn(`Behavior onInteract failed for ${nearest.id}:`, e);
+            debugWarn('World', `Behavior onInteract failed for ${nearest.id}:`, e);
           });
         }
       }
@@ -920,7 +920,7 @@ export default class World {
         try {
           if (this.modeManager.handleInput(time)) return;
         } catch (e) {
-          console.warn('mode input handler error', e);
+          debugWarn('World', 'mode input handler error', e);
         }
       }
       const gp = this.engine?.inputManager?.gamepad;
@@ -958,7 +958,7 @@ export default class World {
     )
       .then(event => this.addEvent(event))
       .catch(error => {
-        console.error('World: failed to load menu event', error);
+        debugError('World', 'World: failed to load menu event', error);
         if (this.engine?.triggerError) this.engine.triggerError(error);
       });
   };
@@ -1189,7 +1189,7 @@ export default class World {
     }
 
     if (!scriptContent) {
-      console.warn(`[World] Script not found: ${scriptPath}`);
+      debugWarn('World', `[World] Script not found: ${scriptPath}`);
       return undefined;
     }
 

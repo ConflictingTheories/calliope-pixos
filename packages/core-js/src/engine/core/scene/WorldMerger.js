@@ -5,6 +5,7 @@
 
 import PermissionEvaluator from '../permissions/PermissionEvaluator.js';
 import Zone from './Zone.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * WorldMerger — "mix and merge and meld" worlds and spritzes.
@@ -147,7 +148,7 @@ export default class WorldMerger {
         world.portalManager.registerPortals(namespacedId, zoneJson.portals);
       }
     } catch (e) {
-      console.warn(`WorldMerger: portal registration failed for ${namespacedId}`, e);
+      debugWarn('WorldMerger', `WorldMerger: portal registration failed for ${namespacedId}`, e);
     }
 
     if (typeof world.sortZones === 'function') {

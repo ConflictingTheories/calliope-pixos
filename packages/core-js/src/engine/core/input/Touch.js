@@ -1,3 +1,4 @@
+import { debugWarn } from '../../utils/debugLogger.js';
 /*
  * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
@@ -125,7 +126,7 @@ export default class Touch {
         setTimeout(() => delete this.gestures['tap'], 100);
         // Forward quick single-finger tap into Mouse tile/sprite picking on iOS Safari
         const mouse = this.engine?.inputManager?.mouse;
-        const canvas = this.engine?.canvas || this._listenersBound;
+        const canvas = this.engine?.gl?.canvas || this.engine?.canvas || this._listenersBound;
         if (mouse && canvas) {
           const rect =
             typeof mouse._getCanvasRect === 'function'
@@ -137,6 +138,7 @@ export default class Touch {
             mouse.position.x = (touch.clientX - rect.left) * scaleX;
             mouse.position.y = (touch.clientY - rect.top) * scaleY;
           }
+          mouse.clientPosition = { x: touch.clientX, y: touch.clientY };
           mouse.justClicked[0] = true;
           mouse._updatePickedTile?.({
             clientX: touch.clientX,
@@ -145,6 +147,9 @@ export default class Touch {
           });
           if (mouse.hoveredTile) {
             mouse.clickedTile = { ...mouse.hoveredTile };
+          }
+          if (mouse.hoveredTarget) {
+            mouse.clickedTarget = { ...mouse.hoveredTarget };
           }
         }
       } else if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
@@ -179,7 +184,7 @@ export default class Touch {
       this.hooks.forEach(h => h(event, type));
     } catch (err) {
       if (process.env.NODE_ENV === 'development') {
-        console.warn(`Error in touch hook (${type}):`, err);
+        debugWarn('Touch', `Error in touch hook (${type}):`, err);
       }
     }
   }

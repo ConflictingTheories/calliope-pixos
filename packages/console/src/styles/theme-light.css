@@ -1,0 +1,776 @@
+/* ==========================================================================
+ * Sky-Prism Console Deck (Tokenized Light-Mode Default + 3D Cartridge Shelf)
+ * ========================================================================== */
+
+.App {
+  justify-content: flex-start;
+  padding: clamp(4px, 0.8vw, 10px);
+}
+
+[data-theme='light'] .App {
+  background-color: var(--px-sky-mist);
+  background-image: var(--px-deck-sky-backdrop);
+  background-attachment: fixed;
+}
+
+.launcher-shell--hub {
+  width: min(100%, 1340px);
+  padding: 0;
+  gap: 18px;
+}
+
+/* Top Floating Glassmorphic Sky-Prism Bar */
+.console-deck-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  box-shadow:
+    var(--px-block-bevel-dark),
+    0 12px 32px rgba(6, 10, 22, 0.36);
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.console-deck-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--px-prism-beam);
+  pointer-events: none;
+}
+
+[data-theme='light'] .console-deck-header {
+  background: var(--px-deck-glass-header-light);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: var(--px-cloud-glass-strong);
+  box-shadow: var(--px-deck-shadow-light);
+}
+
+.console-deck-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.console-deck-brand__emblem {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--px-water-glass) 18%, var(--color-bg-elevated));
+  border: 1px solid color-mix(in srgb, var(--px-water-glass) 45%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 8px 18px color-mix(in srgb, var(--px-cart-sky) 22%, transparent);
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .console-deck-brand__emblem {
+  background: linear-gradient(145deg, var(--px-bg-surface), var(--px-sky-mist));
+  border-color: color-mix(in srgb, var(--px-cart-sky) 28%, transparent);
+  box-shadow:
+    inset 0 2px 0 var(--px-bg-surface),
+    0 8px 20px color-mix(in srgb, var(--px-cart-sky) 20%, transparent);
+}
+
+.console-deck-brand__icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgba(17, 36, 72, 0.24));
+}
+
+.console-deck-brand__eyebrow {
+  font-family: var(--px-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-brand-secondary);
+}
+
+.console-deck-brand__title {
+  margin: 1px 0 0;
+  font-family: var(--px-font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+  line-height: 1.1;
+}
+
+.console-deck-brand__title span {
+  background: linear-gradient(
+    95deg,
+    var(--px-cart-sky),
+    var(--px-foliage) 55%,
+    var(--px-cart-prism)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.memcard-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--px-stone-light) 65%, transparent);
+  flex-shrink: 0;
+}
+
+.memcard-led.is-inserted {
+  background: var(--px-foliage);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--px-foliage) 75%, transparent);
+}
+
+[data-theme='light'] .avatar-slot-pill {
+  background: var(--px-cloud-glass);
+  border-color: color-mix(in srgb, var(--px-cart-sky) 24%, transparent);
+  color: var(--px-brand-secondary-hover);
+  box-shadow: inset 0 1px 0 var(--px-bg-surface);
+}
+
+/* Two-Column Spatial Console Deck Grid */
+.console-deck-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(300px, 0.92fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .console-deck-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.console-stage-panel,
+.memcard-bay,
+.cartridge-slot-bay {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid var(--color-border-default);
+  background: linear-gradient(160deg, var(--color-bg-elevated), var(--color-bg-surface) 75%);
+  box-shadow:
+    var(--px-block-bevel-dark),
+    0 20px 48px rgba(6, 10, 22, 0.4);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.console-stage-panel {
+  padding: clamp(20px, 2.6vw, 28px);
+}
+
+.console-stage-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--px-prism-beam);
+  pointer-events: none;
+}
+
+[data-theme='light'] .console-stage-panel {
+  background: var(--px-deck-glass-light);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: var(--px-cloud-glass-strong);
+  box-shadow: var(--px-deck-shadow-light);
+}
+
+.console-stage-banner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+[data-theme='light'] .console-stage-banner {
+  border-bottom-color: color-mix(in srgb, var(--px-cart-sky) 14%, transparent);
+}
+
+.console-stage-kicker {
+  display: inline-block;
+  font-family: var(--px-font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--color-brand-secondary);
+  margin-bottom: 4px;
+}
+
+.shelf-title {
+  margin: 0;
+  font-family: var(--px-font-display);
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--color-text-primary);
+}
+
+.shelf-sub {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  max-width: 58ch;
+}
+
+.console-browse-btn {
+  padding: 9px 16px !important;
+  font-size: 12px !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--px-cart-sky) 24%, transparent);
+}
+
+/* PS2 Memory-Card-Style 3D Floating Cartridge Shelf */
+.ps2-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 18px;
+  perspective: 1100px;
+  padding: 6px 2px 10px;
+}
+
+.ps2-cartridge {
+  --cart-accent: var(--px-cart-sky);
+  --cart-tint: color-mix(in srgb, var(--cart-accent) 14%, transparent);
+  --cart-glow: color-mix(in srgb, var(--cart-accent) 24%, transparent);
+  --cart-beam: linear-gradient(
+    90deg,
+    var(--px-water-glass),
+    var(--cart-accent),
+    var(--px-prism-cyan)
+  );
+  transform-style: preserve-3d;
+  animation: ps2Float 5.4s ease-in-out var(--cart-delay, 0s) infinite;
+}
+
+.ps2-cartridge--foliage {
+  --cart-accent: var(--px-cart-foliage);
+  --cart-beam: linear-gradient(
+    90deg,
+    var(--px-foliage-bright),
+    var(--px-cart-foliage),
+    var(--px-water-glass)
+  );
+}
+
+.ps2-cartridge--gold {
+  --cart-accent: var(--px-cart-gold);
+  --cart-beam: linear-gradient(90deg, var(--px-gold-bright), var(--px-prism-gold), var(--px-ember));
+}
+
+.ps2-cartridge--prism {
+  --cart-accent: var(--px-cart-prism);
+  --cart-beam: linear-gradient(
+    90deg,
+    var(--px-purple),
+    var(--px-cart-prism),
+    var(--px-prism-magenta)
+  );
+}
+
+.ps2-cartridge--cobalt {
+  --cart-accent: var(--px-cart-cobalt);
+  --cart-beam: linear-gradient(
+    90deg,
+    var(--px-sky-mid),
+    var(--px-cart-cobalt),
+    var(--px-water-glass)
+  );
+}
+
+.ps2-cartridge--coral {
+  --cart-accent: var(--px-cart-coral);
+  --cart-beam: linear-gradient(
+    90deg,
+    var(--px-ember-bright),
+    var(--px-cart-coral),
+    var(--px-prism-gold)
+  );
+}
+
+.ps2-cartridge__body {
+  position: relative;
+  width: 100%;
+  min-height: 186px;
+  padding: 20px 18px 16px;
+  border-radius: 18px 18px 14px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--cart-accent) 34%, var(--color-border-default));
+  background: linear-gradient(
+    155deg,
+    var(--cart-tint) 0%,
+    var(--color-bg-surface) 58%,
+    color-mix(in srgb, var(--cart-accent) 6%, var(--color-bg-surface)) 100%
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -3px 0 color-mix(in srgb, var(--cart-accent) 16%, transparent),
+    0 14px 28px rgba(17, 36, 72, 0.14);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  transform: rotateX(4deg) rotateY(-3deg);
+  transition:
+    transform 240ms var(--px-ease),
+    box-shadow 240ms var(--px-ease),
+    border-color 240ms ease;
+}
+
+[data-theme='light'] .ps2-cartridge__body {
+  background: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--cart-accent) 12%, var(--px-bg-surface)) 0%,
+    var(--px-bg-surface) 54%,
+    color-mix(in srgb, var(--cart-accent) 7%, var(--px-sky-cloud)) 100%
+  );
+  box-shadow:
+    inset 0 2px 0 var(--px-bg-surface),
+    inset 0 -4px 0 color-mix(in srgb, var(--cart-accent) 18%, transparent),
+    0 14px 30px rgba(17, 56, 114, 0.13);
+}
+
+.ps2-cartridge__body::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 65%
+  );
+  transform: translateX(-78%);
+  transition: transform 520ms var(--px-ease);
+  pointer-events: none;
+}
+
+.ps2-cartridge__body:hover,
+.ps2-cartridge__body:focus-visible {
+  transform: translateY(-7px) rotateX(0deg) rotateY(0deg) scale(1.025);
+  border-color: var(--cart-accent);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -4px 0 color-mix(in srgb, var(--cart-accent) 28%, transparent),
+    0 24px 44px var(--cart-glow);
+}
+
+.ps2-cartridge__body:hover::after {
+  transform: translateX(78%);
+}
+
+.ps2-cartridge__prism {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: var(--cart-beam);
+}
+
+/* Tactile physical cartridge grip ridges in upper-right */
+.ps2-cartridge__grip {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  opacity: 0.4;
+}
+
+.ps2-cartridge__grip i {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cart-accent);
+}
+
+.ps2-cartridge__badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cart-accent) 14%, transparent);
+  font-family: var(--px-font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cart-accent);
+}
+
+.ps2-cartridge__title {
+  font-family: var(--px-font-display);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--color-text-primary);
+  padding-right: 22px;
+}
+
+.ps2-cartridge__desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+
+.ps2-cartridge__footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px dashed color-mix(in srgb, var(--cart-accent) 22%, transparent);
+}
+
+.ps2-cartridge__meta {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.ps2-cartridge__play {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--cart-accent);
+  color: var(--px-text-inverse);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Right Hardware Dock */
+.console-hardware-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.memcard-bay,
+.cartridge-slot-bay {
+  padding: 20px;
+}
+
+[data-theme='light'] .memcard-bay {
+  background: linear-gradient(155deg, rgba(232, 247, 255, 0.94), var(--px-cloud-glass-strong));
+  border-color: color-mix(in srgb, var(--px-cart-sky) 24%, transparent);
+  box-shadow: var(--px-deck-shadow-light);
+}
+
+[data-theme='light'] .cartridge-slot-bay {
+  background: var(--px-cloud-glass-strong);
+  border-color: var(--px-cloud-glass-strong);
+  box-shadow: var(--px-deck-shadow-light);
+}
+
+.memcard-bay::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--px-water-glass), var(--px-cart-prism));
+  pointer-events: none;
+}
+
+.memcard-bay__head {
+  margin-bottom: 14px;
+}
+
+.memcard-tray__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.memcard-crystal {
+  width: 30px;
+  height: 38px;
+  border-radius: 7px 7px 4px 4px;
+  background: linear-gradient(
+    145deg,
+    var(--px-water-glass) 0%,
+    var(--px-cart-sky) 52%,
+    var(--px-cart-prism) 100%
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.78),
+    0 8px 18px color-mix(in srgb, var(--px-cart-sky) 30%, transparent);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.memcard-crystal::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 6px;
+  right: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.memcard-tray__title h2 {
+  margin: 0;
+  font-family: var(--px-font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.memcard-bay__meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.memcard-saves-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.memcard-save-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--px-shadow-sm);
+}
+
+[data-theme='light'] .memcard-save-block {
+  background: var(--px-bg-surface);
+  border-color: color-mix(in srgb, var(--px-cart-sky) 16%, transparent);
+}
+
+.memcard-save-block__icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--px-prism-beam);
+  flex-shrink: 0;
+  animation: ps2CubeSpin 7s ease-in-out infinite;
+}
+
+.memcard-save-block__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.memcard-save-block__meta strong {
+  font-size: 13px;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memcard-save-block__meta span {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.memcard-bay__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.memcard-bay__empty-cta p,
+.memcard-tray__empty {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.cartridge-slot-bay .package-picker {
+  min-height: 76px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+}
+
+[data-theme='light'] .package-picker {
+  background: linear-gradient(145deg, var(--px-sky-cloud), var(--px-bg-surface));
+  border: 1.5px dashed color-mix(in srgb, var(--px-cart-sky) 42%, transparent);
+}
+
+[data-theme='light'] .package-picker:hover,
+[data-theme='light'] .package-picker:focus-within {
+  background: var(--px-sky-mist);
+  border-color: var(--px-cart-sky);
+}
+
+[data-theme='light'] .package-icon {
+  background: var(--px-cta-gradient);
+  color: var(--px-text-inverse);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--px-cart-sky) 25%, transparent);
+}
+
+/* Collapsible Horizontal Pixoverse Catalog Carousel */
+.hub-arcade--drawer {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.hub-arcade__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.hub-arcade__head h3 {
+  margin: 0;
+  font-family: var(--px-font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.hub-arcade__head .hub-genre-pills {
+  margin-bottom: 0;
+}
+
+.hub-carousel {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 2px 12px;
+}
+
+.hub-carousel > .hub-cartridge {
+  flex: 0 0 268px;
+  scroll-snap-align: start;
+}
+
+[data-theme='light'] .hub-cartridge {
+  background: var(--px-bg-surface);
+  border-color: color-mix(in srgb, var(--px-cart-sky) 16%, transparent);
+  box-shadow: var(--px-shadow-sm);
+}
+
+[data-theme='light'] .hub-cartridge.is-featured {
+  background: linear-gradient(155deg, var(--px-sky-mist), var(--px-bg-surface) 65%);
+  border-color: color-mix(in srgb, var(--px-cart-sky) 36%, transparent);
+}
+
+[data-theme='light'] .hub-pill {
+  background: var(--px-cloud-glass);
+  border-color: color-mix(in srgb, var(--px-cart-sky) 20%, transparent);
+  color: var(--px-text-secondary);
+}
+
+[data-theme='light'] .hub-pill.is-active {
+  background: var(--px-cart-sky);
+  border-color: var(--px-cart-sky);
+  color: var(--px-text-inverse);
+}
+
+/* Playing View Light-Mode Sky-Glass Console Bezel */
+[data-theme='light'] .console-frame {
+  background: var(--px-deck-glass-light);
+  border-color: var(--px-cloud-glass-strong);
+  box-shadow: var(--px-deck-shadow-light);
+}
+
+[data-theme='light'] .console-header {
+  background: var(--px-deck-glass-header-light);
+  border-color: color-mix(in srgb, var(--px-cart-sky) 16%, transparent);
+}
+
+.console-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.console-title__icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.launcher-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+@keyframes ps2Float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes ps2CubeSpin {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(12deg) scale(1.06);
+  }
+}

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * Builds and validates `packages/editor/src/data/templates.json` (TM-01, TM-02).
+ * Builds and validates split editor starter templates (`templates-index.json` +
+ * `packages/editor/src/data/templates/<id>.json`) (TM-01, TM-02).
  *
- * Ensures every template declares Spritz formatVersion 1.2.0, includes an
- * Action Platformer starter, and passes manifest/map/sprite validation.
+ * Ensures every template declares Spritz formatVersion 1.2.0, tags the curated
+ * 6 starter templates vs. Remix Gallery (community-labs), and passes
+ * manifest/map/sprite validation.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,10 +16,19 @@ import { ACTION_FRONTIER_DEMOS } from './lib/actionFrontierDemos.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
-const TEMPLATES_JSON = path.join(REPO_ROOT, 'packages/editor/src/data/templates.json');
+const TEMPLATES_INDEX_JSON = path.join(REPO_ROOT, 'packages/editor/src/data/templates-index.json');
+const TEMPLATES_DIR = path.join(REPO_ROOT, 'packages/editor/src/data/templates');
 
-const data = JSON.parse(fs.readFileSync(TEMPLATES_JSON, 'utf8'));
-const templates = Array.isArray(data.templates) ? data.templates : [];
+const data = JSON.parse(fs.readFileSync(TEMPLATES_INDEX_JSON, 'utf8'));
+const templates = (Array.isArray(data.templates) ? data.templates : [])
+  .map(meta => {
+    const chunkPath = path.join(TEMPLATES_DIR, `${meta.id}.json`);
+    if (fs.existsSync(chunkPath)) {
+      return JSON.parse(fs.readFileSync(chunkPath, 'utf8'));
+    }
+    return null;
+  })
+  .filter(Boolean);
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -1466,11 +1477,21 @@ for (const tmpl of templates) {
   }
 }
 
-fs.writeFileSync(TEMPLATES_JSON, `${JSON.stringify({ ...data, templates }, null, 2)}\n`, 'utf8');
+// 4 + 6 Curation Rule: mark the 6 clean starter templates for Studio's primary picker
+// and group the remaining genre experiments under the optional Remix Gallery (`community-labs`).
+const CORE_STARTER_IDS = new Set([
+  'hello-world',
+  'tileset-lab',
+  'tactical-grid-rpg',
+  'point-and-click',
+  'dialogue-sequence',
+  'cinema-short',
+]);
+for (const tmpl of templates) {
+  tmpl.tier = CORE_STARTER_IDS.has(tmpl.id) ? 'starter' : 'community-labs';
+}
 
-// Emit lightweight metadata-only index (~4 KB) + per-template lazy JSON chunks
-const TEMPLATES_INDEX_JSON = path.join(REPO_ROOT, 'packages/editor/src/data/templates-index.json');
-const TEMPLATES_DIR = path.join(REPO_ROOT, 'packages/editor/src/data/templates');
+// Emit lightweight metadata-only index (~17 KB) + per-template lazy JSON chunks
 fs.mkdirSync(TEMPLATES_DIR, { recursive: true });
 const indexEntries = templates.map(tmpl => {
   const meta = { ...tmpl };
@@ -1487,5 +1508,5 @@ for (const tmpl of templates) {
   fs.writeFileSync(target, `${JSON.stringify(tmpl, null, 2)}\n`, 'utf8');
 }
 console.log(
-  `Built and validated ${templates.length} templates (+ lazy index & ${templates.length} per-template chunks)`
+  `Built and validated ${templates.length} templates (lazy index + ${templates.length} per-template chunks; monolithic templates.json retired)`
 );

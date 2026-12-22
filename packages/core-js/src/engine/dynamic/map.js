@@ -6,7 +6,7 @@
 import { Direction } from '@Engine/utils/enums.js';
 import { Vector } from '@Engine/utils/math/vector.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugError, debugWarn } from '../utils/debugLogger.js';
 
 /**
  * Loads map information from JSON, cells, and zip data.
@@ -99,7 +99,7 @@ export async function loadMap(json, cells, zip, heights = null) {
 
           return result;
         } catch (e) {
-          console.error(e);
+          debugError('map', e);
           return null;
         }
       })
@@ -174,7 +174,8 @@ export function dynamicCells(cells, Tileset) {
 
   // Guard: Check if Tileset is valid
   if (!Tileset || typeof Tileset !== 'object') {
-    console.error(
+    debugError(
+      'map',
       '[dynamicCells] Tileset is undefined or invalid - tiles.json may be missing from tileset'
     );
     return [];
@@ -189,7 +190,7 @@ export function dynamicCells(cells, Tileset) {
     rawCells = rawCells.cells;
   }
   if (!Array.isArray(rawCells)) {
-    console.warn('[dynamicCells] Expected cells array, got:', typeof rawCells);
+    debugWarn('map', '[dynamicCells] Expected cells array, got:', typeof rawCells);
     return [];
   }
 
@@ -232,7 +233,11 @@ export function dynamicCells(cells, Tileset) {
 
   // Log missing tiles once
   if (missingTiles.size > 0) {
-    console.warn('[dynamicCells] Missing tile definitions:', Array.from(missingTiles).join(', '));
+    debugWarn(
+      'map',
+      '[dynamicCells] Missing tile definitions:',
+      Array.from(missingTiles).join(', ')
+    );
   }
 
   return result;

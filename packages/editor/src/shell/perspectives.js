@@ -211,50 +211,6 @@ export const STUDIO_WORKSPACES = [
   },
 ];
 
-/*
- * Perspectives are a four-way roll-up of the seven workspaces, not a second
- * navigation model. They are derived from STUDIO_WORKSPACES so the two can
- * never drift apart: a tool belongs to a perspective because its workspace does.
- */
-const PERSPECTIVE_META = [
-  {
-    id: 'world',
-    label: 'World',
-    description: 'World Graph, 2.5HD Maps, Skybox, Tileset Atlas & 3D Blocks',
-    workspaces: ['world', 'tilesets'],
-  },
-  {
-    id: 'story',
-    label: 'Story',
-    description: 'Cutscenes, VFX Timelines, State & World Database & Modes',
-    workspaces: ['story', 'systems'],
-  },
-  {
-    id: 'craft',
-    label: 'Craft',
-    description: 'Sprites, 48×64 Character Designer, 3D Baker, HUD Themes & Menus',
-    workspaces: ['characters', 'ui'],
-  },
-  {
-    id: 'code',
-    label: 'Code',
-    description: 'PixoScript, Visual Events, Shaders, Multiplayer, AI Studio & History',
-    workspaces: ['code'],
-  },
-];
-
-export const PERSPECTIVES = PERSPECTIVE_META.map(({ workspaces, ...meta }) => {
-  const ownedWorkspaces = workspaces
-    .map(wsId => STUDIO_WORKSPACES.find(ws => ws.id === wsId))
-    .filter(Boolean);
-  return {
-    ...meta,
-    workspaces,
-    tools: ownedWorkspaces.flatMap(ws => ws.tools.map(t => t.id)),
-    defaultTool: ownedWorkspaces[0]?.defaultTool || 'world-overview',
-  };
-});
-
 /** Flat list of every tool ID owned by the 7 Studio Workspaces. */
 export const ALL_WORKSPACE_TOOL_IDS = STUDIO_WORKSPACES.flatMap(ws => ws.tools.map(t => t.id));
 
@@ -264,21 +220,12 @@ export function isWorkspaceToolId(toolId) {
 }
 
 /**
- * Tools that explicitly own and render their own right-hand inspector pane,
- * opting out of the Shell's unified Right Inspector so they aren't shadowed.
+ * Unified Shell Right Inspector policy: PERSPECTIVES have been retired in favor
+ * of Format Mode + 7 Workspaces, and all tools share the Shell's single Right
+ * Inspector slot (via ShellInspectorProvider / ShellInspectorPortal) rather than
+ * opting out with bespoke sidebars.
  */
-export const TOOLS_WITH_OWN_INSPECTOR = new Set([
-  'tileset-editor',
-  'sprite-editor',
-  'character-builder',
-  'avatar-viewer',
-  'sprite-baker',
-  'cutscene-tool',
-  'vfx-skill-editor',
-  'game-database-editor',
-  'hud-editor',
-  'menu-editor',
-]);
+export const TOOLS_WITH_OWN_INSPECTOR = new Set();
 
 /**
  * Canonical tool ID resolution.
@@ -315,27 +262,12 @@ export function getWorkspaceForTool(toolId) {
 }
 
 /**
- * Resolve the Studio Perspective (world | story | craft | code) that owns a given tool ID.
- * Returns null for unknown tool IDs so callers can handle them explicitly.
- * @param {string} toolId - Tool ID.
- * @returns {*|null}
- */
-export function getPerspectiveForTool(toolId) {
-  if (!toolId) return null;
-  const canonical = normalizeToolId(toolId);
-  const found = PERSPECTIVES.find(p => p.tools.includes(canonical));
-  return found ? found.id : null;
-}
-
-/**
- * Get the default tool ID to activate when switching to a perspective or workspace ID.
- * @param {string} perspectiveId - Perspective ID.
+ * Get the default tool ID to activate when switching to a workspace ID.
+ * @param {string} workspaceId - Workspace ID.
  * @returns {string}
  */
-export function getDefaultToolForPerspective(perspectiveId) {
-  const fromPerspective = PERSPECTIVES.find(p => p.id === perspectiveId);
-  if (fromPerspective) return fromPerspective.defaultTool;
-  const fromWorkspace = STUDIO_WORKSPACES.find(ws => ws.id === perspectiveId);
+export function getDefaultToolForWorkspace(workspaceId) {
+  const fromWorkspace = STUDIO_WORKSPACES.find(ws => ws.id === workspaceId);
   return fromWorkspace ? fromWorkspace.defaultTool : 'world-overview';
 }
 

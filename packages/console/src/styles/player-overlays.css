@@ -1,0 +1,298 @@
+.trophy-toast__icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(245, 196, 81, 0.18);
+  color: var(--px-gold);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.trophy-toast__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trophy-toast__eyebrow {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--px-gold);
+}
+
+.trophy-toast__title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes trophyBadgeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Unified keyboard focus & tactile polish (aligned with @pixospritz/ui) */
+.App button:focus-visible,
+.App a:focus-visible,
+.App input:focus-visible,
+.App select:focus-visible {
+  outline: 2px solid var(--px-brand-secondary);
+  outline-offset: 2px;
+}
+
+.App button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .App *,
+  .App *::before,
+  .App *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Media Transport Bar (Visual Novels, Movies, Podcasts) */
+.media-subtitle-overlay {
+  position: absolute;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  max-width: min(88%, 760px);
+  padding: 10px 22px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(6, 9, 18, 0.72), rgba(6, 9, 18, 0.88));
+  color: var(--px-web-white);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(4px);
+  z-index: 45;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+.media-subtitle-speaker {
+  color: var(--px-gold-bright);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.media-transport-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--px-bg-surface);
+  border: 1px solid var(--px-border-default);
+  box-shadow: var(--px-shadow-md);
+  z-index: 46;
+}
+.media-transport-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-subtle);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.media-transport-btn:hover {
+  border-color: var(--color-brand-secondary);
+  color: var(--color-brand-secondary);
+}
+.media-transport-btn[aria-pressed='true'] {
+  background: var(--px-brand-secondary-muted);
+  border-color: var(--color-brand-secondary);
+  color: var(--color-brand-secondary);
+}
+.media-transport-btn--close {
+  padding: 4px 8px;
+}
+
+/* macOS WKWebView (Tauri) WebGL compositor optimization */
+[data-desktop-runtime='tauri'] .start-menu-overlay {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-desktop-runtime='tauri'] .screen-container::before {
+  display: none;
+}
+
+.clip-share-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--px-border-subtle);
+}
+
+.clip-share-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.clip-share-heading {
+  font-size: 12px;
+  color: var(--color-brand-secondary);
+  letter-spacing: 0.5px;
+}
+
+.clip-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.clip-share-actions a.launcher-button {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Non-blocking floating REC HUD pill (allows live gameplay while recording) */
+.clip-rec-hud {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 12000;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  background: rgba(12, 16, 28, 0.88);
+  border: 1px solid rgba(239, 68, 68, 0.65);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  color: var(--px-text-primary);
+  font-family: var(--px-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.clip-rec-hud__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--px-error);
+  box-shadow: 0 0 8px var(--px-error);
+  animation: clipRecPulse 1s ease-in-out infinite;
+}
+
+@keyframes clipRecPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.clip-rec-hud__time {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.clip-share-preview-video {
+  width: 100%;
+  max-height: 240px;
+  border-radius: var(--px-radius-sm);
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-base);
+}
+
+/* Ultra-slim auto-hiding floating HUD overlay for Console PlayingView */
+.console-frame {
+  padding: 0;
+  border-radius: 14px;
+}
+
+.console-header.console-hud-bar {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  right: max(10px, env(safe-area-inset-right, 0px));
+  left: auto;
+  width: auto;
+  z-index: 60;
+  margin-bottom: 0;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(11, 15, 25, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0.86;
+  transition:
+    opacity 180ms var(--px-ease),
+    background 180ms var(--px-ease);
+}
+
+.console-header.console-hud-bar:hover,
+.console-header.console-hud-bar:focus-within {
+  opacity: 0.98;
+  background: rgba(12, 16, 28, 0.92);
+}
+
+[data-theme='light'] .console-header.console-hud-bar {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(17, 24, 44, 0.14);
+}
+
+[data-theme='light'] .console-header.console-hud-bar:hover,
+[data-theme='light'] .console-header.console-hud-bar:focus-within {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.console-hud-bar__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--px-font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.console-hud-bar__game {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.console-hud-bar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}

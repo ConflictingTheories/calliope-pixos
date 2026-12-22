@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { debug } from '../utils/debugLogger.js';
+import { debug, debugError } from '../utils/debugLogger.js';
 
 /**
  * @typedef {object} CallbackRegistration
@@ -315,7 +315,11 @@ export default class CallbackManager {
             toRemove.push(registration.id);
           }
         } catch (error) {
-          console.error(`CallbackManager: Error in callback for ${event.type}:`, error);
+          debugError(
+            'CallbackManager',
+            `CallbackManager: Error in callback for ${event.type}:`,
+            error
+          );
         }
       }
     } finally {

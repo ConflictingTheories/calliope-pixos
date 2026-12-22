@@ -54,6 +54,7 @@ run_worker_first = true
 
 [vars]
 EMAIL_PROVIDER = "cloudflare"
+REQUIRE_VERIFIED_EMAIL = "1"
 PIXOS_CARTRIDGE_BUCKET = "pixospritz-cartridges"
 PIXOS_MEMORY_CARD_BUCKET = "pixospritz-memory-cards"
 # Optional custom public R2 CDN hostname for public .pxz & .pxpack downloads

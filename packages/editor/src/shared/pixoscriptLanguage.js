@@ -555,6 +555,27 @@ export const PIXOS_API = {
     returns: 'table | nil',
     category: 'Input',
   },
+  'pixos.get_hovered_target': {
+    signature: 'get_hovered_target()',
+    description:
+      'Returns the unified 3D raycast hit under the pointer ({ kind: "sprite"|"object"|"tile", id, objId, x, y, z, worldX, worldY, worldZ }), or nil.',
+    returns: 'table | nil',
+    category: 'Input',
+  },
+  'pixos.get_clicked_target': {
+    signature: 'get_clicked_target()',
+    description:
+      'Returns the most recently clicked unified raycast target (sprite, 3D object, or elevated tile) without clearing it, or nil.',
+    returns: 'table | nil',
+    category: 'Input',
+  },
+  'pixos.consume_clicked_target': {
+    signature: 'consume_clicked_target()',
+    description:
+      'Returns and clears the most recently clicked unified raycast target ({ kind, id, x, y, z, worldX, worldY, worldZ }), or nil.',
+    returns: 'table | nil',
+    category: 'Input',
+  },
 
   // Extended Sprites & Avatar
   'pixos.get_sprite': {

@@ -1,4 +1,4 @@
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 import Pathfinder from '@Engine/core/scene/Pathfinder.js';
 import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 import { openWorldZone } from '@Engine/core/scene/worldZoneStack.js';
@@ -32,7 +32,7 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
         zone.setTileOverlay(layer, list, val);
       }
     } catch (e) {
-      console.warn('highlight_tiles failed', e);
+      debugWarn('zoneBindings', 'highlight_tiles failed', e);
     }
   };
 
@@ -47,7 +47,7 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       zone.clearTileOverlay?.(1);
       zone.clearTileOverlay?.(2);
     } catch (e) {
-      console.warn('clear_highlight failed', e);
+      debugWarn('zoneBindings', 'clear_highlight failed', e);
     }
   };
 
@@ -92,7 +92,7 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
         portal = raw;
       }
       if (!portal) {
-        console.warn('[PixoScript] travel_portal: portal not found:', raw);
+        debugWarn('zoneBindings', '[PixoScript] travel_portal: portal not found:', raw);
         return null;
       }
       if (world.avatarManager?.travelViaPortal) {
@@ -157,7 +157,7 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
             await rm.startTransition({ effect, direction: 'in', duration: Math.round(dur / 2) });
           }
         } catch (e) {
-          console.warn('pixos.transition_zone failed:', zoneId, e);
+          debugWarn('zoneBindings', 'pixos.transition_zone failed:', zoneId, e);
         }
       };
       return run();
@@ -242,7 +242,7 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
         zone._highlightedUnits = units;
         zone._highlightStyle = style || 'targetable';
       } catch (e) {
-        console.warn('highlight_units failed', e);
+        debugWarn('zoneBindings', 'highlight_units failed', e);
       }
     },
     highlight_tiles,
@@ -277,7 +277,7 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
           path.map(p => new pixoscript.Table({ x: Math.floor(p[0]), y: Math.floor(p[1]) }))
         );
       } catch (e) {
-        console.warn('find_path failed', e);
+        debugWarn('zoneBindings', 'find_path failed', e);
         return new pixoscript.Table([]);
       }
     },
@@ -287,6 +287,17 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       const mouse = engine.inputManager?.mouse;
       const t = mouse?.clickedTile || null;
       if (mouse) mouse.clickedTile = null;
+      return toLuaVal(t);
+    },
+    get_hovered_target: () => toLuaVal(engine.inputManager?.mouse?.hoveredTarget || null),
+    get_clicked_target: () => toLuaVal(engine.inputManager?.mouse?.clickedTarget || null),
+    consume_clicked_target: () => {
+      const mouse = engine.inputManager?.mouse;
+      const t = mouse?.clickedTarget || null;
+      if (mouse) {
+        mouse.clickedTarget = null;
+        mouse.clickedTile = null;
+      }
       return toLuaVal(t);
     },
     resolve_geo_chain: (symbolId, x, y, label = 'CHAIN') => {

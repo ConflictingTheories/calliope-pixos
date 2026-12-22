@@ -1684,5 +1684,6 @@
   "genre": "Top-Down Adventure",
   "teaches": ["Multi-Zone Portals", "Flags & Quests", "NPC Dialogue"],
   "category": "beginner",
-  "formatMode": "game"
+  "formatMode": "game",
+  "tier": "community-labs"
 }

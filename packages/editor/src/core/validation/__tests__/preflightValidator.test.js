@@ -191,5 +191,42 @@ describe('M2-01: Automated Pre-Flight Package Validator', () => {
     expect(res.stats.armCompat.customShaders).toBe(1);
     expect(res.stats.armCompat.byocEnabled).toBe(true);
     expect(res.stats.armCompat.notes.length).toBe(2);
+    expect(res.stats.pocketProfile.ready).toBe(true);
+    expect(res.stats.pocketProfile.badge).toBe('Pocket Ready ✓');
+  });
+
+  it('Pre-Flight Cartridge Doctor flags 0 KB audio, out-of-bounds entities, and PixoScript syntax errors', async () => {
+    const brokenFiles = new Map([
+      [
+        'manifest.json',
+        JSON.stringify({
+          formatVersion: '1.2.0',
+          title: 'Doctor Test',
+          version: '1.0.0',
+          maps: ['town'],
+          initialZones: ['town'],
+          sprites: ['hero'],
+        }),
+      ],
+      [
+        'maps/town/map.json',
+        JSON.stringify({
+          bounds: [0, 0, 10, 10],
+          sprites: [{ id: 'hero', type: 'hero', pos: [25, 4, 0] }],
+        }),
+      ],
+      ['maps/town/cells.json', '[]'],
+      ['sprites/hero.json', '{}'],
+      ['audio/empty_theme.wav', new Uint8Array(0)],
+      ['scripts/broken.pxs', 'pixos.show_banner("oops"'],
+    ]);
+
+    const res = await runPreflightValidation(brokenFiles);
+    expect(res.valid).toBe(false);
+    const codes = res.issues.map(i => i.code);
+    expect(codes).toContain('empty-audio-file');
+    expect(codes).toContain('entity-out-of-bounds');
+    expect(codes).toContain('pixoscript-syntax-error');
+    expect(res.issues.every(i => typeof i.filePath === 'string')).toBe(true);
   });
 });

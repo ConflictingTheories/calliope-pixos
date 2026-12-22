@@ -819,5 +819,6 @@
   "teaches": ["Multi-Elevation Heights", "Jump & Gravity Physics", "Relic Pickups"],
   "category": "intermediate",
   "formatMode": "game",
-  "tags": ["intermediate", "platformer", "action", "physics", "2.5hd"]
+  "tags": ["intermediate", "platformer", "action", "physics", "2.5hd"],
+  "tier": "community-labs"
 }

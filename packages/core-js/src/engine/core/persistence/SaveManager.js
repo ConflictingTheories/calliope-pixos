@@ -7,6 +7,7 @@ import SaveSlot from './SaveSlot';
 import SaveMigration from './SaveMigration';
 import { Vector } from '@Engine/utils/math/vector.js';
 import { openWorldZone } from '../scene/worldZoneStack.js';
+import { debugError, debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * SaveManager handles persisting and loading game state.
@@ -147,7 +148,7 @@ export default class SaveManager {
       }
       this.slots = [];
     } catch (e) {
-      console.error('Failed to load save metadata:', e);
+      debugError('SaveManager', 'Failed to load save metadata:', e);
       this.slots = [];
     }
   }
@@ -245,11 +246,15 @@ export default class SaveManager {
             recovered: false,
             reason: retryErr?.message || 'localStorage quota exceeded',
           });
-          console.error('Failed to save compact save metadata after quota error:', retryErr);
+          debugError(
+            'SaveManager',
+            'Failed to save compact save metadata after quota error:',
+            retryErr
+          );
           return;
         }
       }
-      console.error('Failed to save save metadata:', e);
+      debugError('SaveManager', 'Failed to save save metadata:', e);
     }
   }
 
@@ -306,7 +311,7 @@ export default class SaveManager {
 
       return canvas.toDataURL('image/png');
     } catch (e) {
-      console.warn('Failed to capture screenshot:', e);
+      debugWarn('SaveManager', 'Failed to capture screenshot:', e);
       return null;
     }
   }
@@ -326,7 +331,7 @@ export default class SaveManager {
       const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
       return `sha256:${hashHex}`;
     } catch (e) {
-      console.warn('Failed to generate checksum:', e);
+      debugWarn('SaveManager', 'Failed to generate checksum:', e);
       return null;
     }
   }
@@ -355,7 +360,7 @@ export default class SaveManager {
     const manifest = spritz?.manifest || {};
 
     if (!world) {
-      console.error('Cannot save: world not initialized');
+      debugError('SaveManager', 'Cannot save: world not initialized');
       return false;
     }
 
@@ -479,7 +484,7 @@ export default class SaveManager {
           { timestamp: saveData.timestamp }
         );
       } catch (byocErr) {
-        console.warn('Failed to sync save to active BYOC avatar:', byocErr);
+        debugWarn('SaveManager', 'Failed to sync save to active BYOC avatar:', byocErr);
       }
     }
 
@@ -505,7 +510,7 @@ export default class SaveManager {
       const db = this.engine.database || this.engine.db;
       const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
       if (!db?.db && !desktopBridge?.writeSave && typeof memoryCard?.putSave !== 'function') {
-        console.error('Database not initialized');
+        debugError('SaveManager', 'Database not initialized');
         return false;
       }
 
@@ -563,7 +568,7 @@ export default class SaveManager {
       });
       return true;
     } catch (e) {
-      console.error('Failed to save game:', e);
+      debugError('SaveManager', 'Failed to save game:', e);
       return false;
     }
   }
@@ -607,7 +612,7 @@ export default class SaveManager {
       const memoryCard = this.engine.avatarBundleManager || null;
       const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
       if (!db?.db && !desktopBridge?.readSave && typeof memoryCard?.getSave !== 'function') {
-        console.error('Database not initialized');
+        debugError('SaveManager', 'Database not initialized');
         return false;
       }
 
@@ -634,7 +639,7 @@ export default class SaveManager {
       }
 
       if (!saveData) {
-        console.warn(`No save found for slot ${slotId}`);
+        debugWarn('SaveManager', `No save found for slot ${slotId}`);
         return false;
       }
 
@@ -645,7 +650,8 @@ export default class SaveManager {
         delete dataWithoutChecksum.checksum;
         const currentChecksum = await this.generateChecksum(dataWithoutChecksum);
         if (currentChecksum && currentChecksum !== storedChecksum) {
-          console.warn(
+          debugWarn(
+            'SaveManager',
             'Save data checksum mismatch - refusing corrupted save unless allowCorrupted is set'
           );
           this.engine?._callbackManager?.emit?.('save:corrupted', {
@@ -676,7 +682,7 @@ export default class SaveManager {
 
       // 4. Validate save data
       if (!SaveMigration.validate(saveData)) {
-        console.error('Invalid save data format');
+        debugError('SaveManager', 'Invalid save data format');
         return false;
       }
 
@@ -684,7 +690,7 @@ export default class SaveManager {
       const spritz = this.engine.spritz;
       const world = spritz ? spritz.world : null;
       if (!world) {
-        console.error('Cannot load: world not initialized');
+        debugError('SaveManager', 'Cannot load: world not initialized');
         return false;
       }
 
@@ -794,7 +800,7 @@ export default class SaveManager {
 
       return true;
     } catch (e) {
-      console.error('Failed to load game:', e);
+      debugError('SaveManager', 'Failed to load game:', e);
       return false;
     }
   }
@@ -839,7 +845,7 @@ export default class SaveManager {
         !desktopBridge?.deleteSave &&
         typeof memoryCard?.deleteSave !== 'function'
       ) {
-        console.error('Database not initialized');
+        debugError('SaveManager', 'Database not initialized');
         return false;
       }
 
@@ -867,7 +873,7 @@ export default class SaveManager {
       this.saveMetadata();
       return true;
     } catch (e) {
-      console.error('Failed to delete save:', e);
+      debugError('SaveManager', 'Failed to delete save:', e);
       return false;
     }
   }
@@ -894,7 +900,7 @@ export default class SaveManager {
       const entries = await db.db.saves.where('slotId').anyOf(slotId, slotKey).toArray();
       return entries.some(e => (e.gameId || 'default') === gameId);
     } catch (e) {
-      console.error('Failed to check save:', e);
+      debugError('SaveManager', 'Failed to check save:', e);
       return false;
     }
   }
@@ -922,7 +928,7 @@ export default class SaveManager {
       const db = this.engine.database || this.engine.db;
       const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
       if (!db?.db && !desktopBridge?.readSave) {
-        console.error('Database not initialized');
+        debugError('SaveManager', 'Database not initialized');
         return null;
       }
       let parentData = null;
@@ -943,7 +949,7 @@ export default class SaveManager {
         }
       }
       if (!parentData) {
-        console.warn(`No save found for id ${saveId}`);
+        debugWarn('SaveManager', `No save found for id ${saveId}`);
         return null;
       }
       const newId = String(this.generateSaveId());
@@ -988,7 +994,7 @@ export default class SaveManager {
       this.saveMetadata();
       return newId;
     } catch (e) {
-      console.error('Failed to fork save:', e);
+      debugError('SaveManager', 'Failed to fork save:', e);
       return null;
     }
   }

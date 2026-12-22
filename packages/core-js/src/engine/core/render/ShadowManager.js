@@ -5,6 +5,7 @@
 
 import { create, lookAt, mul, normalize } from '../../utils/math/matrix4.js';
 import PixelVfxShadowRenderer from './PixelVfxShadowRenderer.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /** Default shadow texture unit (TEXTURE0 = albedo/diffuse, TEXTURE1 = tile overlay). */
 export const SHADOW_TEXTURE_UNIT = 2;
@@ -228,7 +229,11 @@ export default class ShadowManager {
       const complete = gl.FRAMEBUFFER_COMPLETE ?? 36053;
       this.supported = status === complete;
       if (!this.supported) {
-        console.warn('ShadowManager: Shadow FBO is incomplete, disabling shadows:', status);
+        debugWarn(
+          'ShadowManager',
+          'ShadowManager: Shadow FBO is incomplete, disabling shadows:',
+          status
+        );
         this._deleteBuffers(gl);
       }
 
@@ -237,7 +242,7 @@ export default class ShadowManager {
       this.initialized = this.supported;
       return this.supported;
     } catch (err) {
-      console.warn('ShadowManager: Failed to initialize shadow map FBO:', err);
+      debugWarn('ShadowManager', 'ShadowManager: Failed to initialize shadow map FBO:', err);
       this._deleteBuffers(gl);
       this.supported = false;
       this.initialized = false;

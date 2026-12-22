@@ -10,6 +10,7 @@
 
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
 import { openWorldZone } from '../scene/worldZoneStack.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 function normalizeMenuItem(item, index) {
   if (typeof item === 'string') {
@@ -98,7 +99,7 @@ export class MenuManager {
   show(id) {
     const menu = this.menus.get(id);
     if (!menu) {
-      console.warn(`Menu not found: ${id}`);
+      debugWarn('MenuManager', `Menu not found: ${id}`);
       return;
     }
     const wasActive = Boolean(this.activeMenu);
@@ -215,7 +216,9 @@ export class MenuManager {
       if (mapId && world) {
         const loadPromise = openWorldZone(world, mapId, { remotely: true });
         if (loadPromise) {
-          Promise.resolve(loadPromise).catch(err => console.warn('Menu load_map failed:', err));
+          Promise.resolve(loadPromise).catch(err =>
+            debugWarn('MenuManager', 'Menu load_map failed:', err)
+          );
         }
       }
       this.hide();
@@ -227,7 +230,9 @@ export class MenuManager {
             ? this.engine.runScript(scriptPath)
             : world?.runScript?.(scriptPath);
         if (runPromise) {
-          Promise.resolve(runPromise).catch(err => console.warn('Menu script failed:', err));
+          Promise.resolve(runPromise).catch(err =>
+            debugWarn('MenuManager', 'Menu script failed:', err)
+          );
         }
       }
       this.hide();
@@ -236,7 +241,9 @@ export class MenuManager {
       if (cutscenePath) {
         const runPromise = this.engine?.cutsceneManager?.playPxcFile?.(cutscenePath);
         if (runPromise) {
-          Promise.resolve(runPromise).catch(err => console.warn('Menu cutscene failed:', err));
+          Promise.resolve(runPromise).catch(err =>
+            debugWarn('MenuManager', 'Menu cutscene failed:', err)
+          );
         }
       }
       this.hide();

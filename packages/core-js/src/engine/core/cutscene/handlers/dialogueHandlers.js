@@ -1,4 +1,4 @@
-import { debug } from '../../../utils/debugLogger.js';
+import { debug, debugWarn } from '../../../utils/debugLogger.js';
 import { dispatchEngineEvent } from '../../utils/eventTarget.js';
 
 /**
@@ -101,7 +101,7 @@ export async function showBackdrop(player, url, options = {}) {
       }
     }
   } catch (err) {
-    console.warn('[PxcPlayer] Failed to load backdrop:', url, err);
+    debugWarn('dialogueHandlers', '[PxcPlayer] Failed to load backdrop:', url, err);
   }
 
   if (player.callbacks.onBackdropChange) {
@@ -195,7 +195,8 @@ export async function showChoice(player, options = []) {
       }
     });
   }
-  console.warn(
+  debugWarn(
+    'dialogueHandlers',
     '[PxcPlayer] No choice UI mounted; falling back to option 0 for choices:',
     options.map(o => (typeof o === 'string' ? o : o.text))
   );
@@ -229,7 +230,7 @@ export async function defineCharacter(player, name, sprite, portrait, options = 
         }
       }
     } catch (err) {
-      console.warn('[PxcPlayer] Failed to load portrait for', name, err);
+      debugWarn('dialogueHandlers', '[PxcPlayer] Failed to load portrait for', name, err);
     }
   }
 }
@@ -264,7 +265,12 @@ export async function showDialogue(player, event) {
         portraitImg = await player.loadImage(portraitUrl);
       }
     } catch (err) {
-      console.warn('[PxcPlayer] Failed to load portrait:', portrait || sprite, err);
+      debugWarn(
+        'dialogueHandlers',
+        '[PxcPlayer] Failed to load portrait:',
+        portrait || sprite,
+        err
+      );
     }
   }
 

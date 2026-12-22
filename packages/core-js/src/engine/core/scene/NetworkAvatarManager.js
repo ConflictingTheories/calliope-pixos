@@ -5,7 +5,7 @@
 
 import Avatar from './Avatar.js';
 import { Vector } from '@Engine/utils/math/vector.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 
 /**
@@ -85,7 +85,10 @@ export default class NetworkAvatarManager {
         avatar.loaded = true;
         avatar.templateLoaded = true;
       } else {
-        console.warn('No local avatar template found; remote avatar may not render correctly');
+        debugWarn(
+          'NetworkAvatarManager',
+          'No local avatar template found; remote avatar may not render correctly'
+        );
       }
 
       // Ensure unique sprite id to avoid collisions with local 'avatar' id
@@ -181,7 +184,7 @@ export default class NetworkAvatarManager {
       }
       return avatar;
     } catch (e) {
-      console.warn('Failed to add remote avatar', e);
+      debugWarn('NetworkAvatarManager', 'Failed to add remote avatar', e);
       return null;
     }
   }
@@ -306,7 +309,8 @@ export default class NetworkAvatarManager {
       }
       // Defensive: ensure sprite is marked loaded so draw will execute
       if (!avatar.loaded) {
-        console.warn(
+        debugWarn(
+          'NetworkAvatarManager',
           `Remote avatar ${clientId} was not loaded; forcing loaded=true so renderer will attempt to draw.`
         );
         avatar.loaded = true;
@@ -359,7 +363,8 @@ export default class NetworkAvatarManager {
         })
         .catch(() => {});
     } catch (err) {
-      console.warn(
+      debugWarn(
+        'NetworkAvatarManager',
         `[NetworkAvatar] failed to dispatch remote action ${action} for ${clientId}:`,
         err
       );

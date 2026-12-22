@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   Code2,
   Command,
+  Clapperboard,
   Copy,
   Download,
   FileText,
@@ -31,6 +32,7 @@ import {
   Save,
   Undo,
   Redo,
+  UploadCloud,
   Wrench,
   X,
   XCircle,
@@ -107,6 +109,8 @@ function EditorShellInner({
   onUndoScope = null,
   onRedoScope = null,
   onExport,
+  onPublishPixoverse = null,
+  onExportVerticalClip = null,
   onPlay,
   onPlayGame,
   onToolChange,
@@ -800,6 +804,44 @@ function EditorShellInner({
               Export
             </Button>
           )}
+          {zip && (
+            <Button
+              className="editor-shell__action--compact-secondary"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (onExportVerticalClip) onExportVerticalClip();
+                else if (typeof document !== 'undefined') {
+                  document.dispatchEvent(new CustomEvent('px:export-clip-9x16'));
+                  toast.info('Opening 9:16 vertical clip capture…');
+                }
+              }}
+              title="Export a 9:16 vertical social clip directly from Studio"
+              aria-label="Export 9:16 Clip"
+            >
+              <Clapperboard size={14} aria-hidden="true" />
+              9:16 Clip
+            </Button>
+          )}
+          {zip && (
+            <Button
+              className="editor-shell__action--compact-secondary"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                if (onPublishPixoverse) onPublishPixoverse();
+                else if (typeof document !== 'undefined') {
+                  document.dispatchEvent(new CustomEvent('px:publish-pixoverse'));
+                  toast.info('Opening Pixoverse quick publish…');
+                }
+              }}
+              title="Publish cartridge directly to Pixoverse"
+              aria-label="Publish to Pixoverse"
+            >
+              <UploadCloud size={14} aria-hidden="true" />
+              Publish
+            </Button>
+          )}
           {hasOverflowActions && (
             <EditorOverflowMenu
               zip={zip}
@@ -1182,6 +1224,14 @@ function EditorShellInner({
             >
               Format: {activeFormatMeta.label}
             </button>
+          )}
+          {zip && project?.pocketProfile?.ready && (
+            <span
+              className="editor-shell__statusbar__item editor-shell__pocket-badge"
+              title="Validated against Pixospritz Pocket Profile (RG353V 640×480, 128 MB RAM, GLES 3.0, Lua 5.4)"
+            >
+              {project.pocketProfile.badge || 'Pocket Ready ✓'}
+            </span>
           )}
           {zip && (
             <button

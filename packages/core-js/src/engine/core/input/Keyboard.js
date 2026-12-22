@@ -1,3 +1,4 @@
+import { debugWarn } from '../../utils/debugLogger.js';
 /*
  * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
@@ -292,7 +293,7 @@ export default class Keyboard {
       (this.hooks || []).forEach(h => h(e, 'down'));
     } catch (err) {
       if (process.env.NODE_ENV === 'development') {
-        console.warn('Error in keyboard hook (keydown):', err);
+        debugWarn('Keyboard', 'Error in keyboard hook (keydown):', err);
       }
     }
   }
@@ -323,7 +324,7 @@ export default class Keyboard {
       (this.hooks || []).forEach(h => h(e, 'up'));
     } catch (err) {
       if (process.env.NODE_ENV === 'development') {
-        console.warn('Error in keyboard hook (keyup):', err);
+        debugWarn('Keyboard', 'Error in keyboard hook (keyup):', err);
       }
     }
   }

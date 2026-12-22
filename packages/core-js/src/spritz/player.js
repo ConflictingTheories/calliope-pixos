@@ -9,7 +9,7 @@ import GLEngine from '@Engine/core/index.js';
 import World from '@Engine/core/scene/World.js';
 import Zone from '@Engine/core/scene/Zone.js';
 import JSZip from 'jszip';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugError } from '../engine/utils/debugLogger.js';
 import { emitEngineTelemetry } from '@Engine/utils/telemetry.js';
 import Resources from '@Engine/utils/resources.js';
 import { validateManifest } from 'pixospritz-specs/validator';
@@ -812,7 +812,7 @@ export default class SpritzPlayer extends DynamicSpritz {
 
     // Error handler
     engine.triggerError = err => {
-      console.error('SpritzPlayer mountBundle error:', err);
+      debugError('player', 'SpritzPlayer mountBundle error:', err);
     };
 
     // Initialize engine with player (engine.inputManager handles keyboard/mouse/touch/gamepad)

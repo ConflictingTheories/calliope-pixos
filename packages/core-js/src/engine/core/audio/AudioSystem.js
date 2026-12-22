@@ -26,6 +26,7 @@ import {
   getAudioStream as _getAudioStream,
   getVolumeLevels as _getVolumeLevels,
 } from './AudioAnalysis.js';
+import { debugError, debugWarn } from '../../utils/debugLogger.js';
 
 export { REVERB_PRESETS };
 
@@ -253,7 +254,7 @@ export default class AudioSystem {
         this.lifecycle.send({ type: 'RESUME' });
       }
     } catch (e) {
-      console.error('Failed to initialize AudioSystem:', e);
+      debugError('AudioSystem', 'Failed to initialize AudioSystem:', e);
       this.context = null;
       this.lifecycle.send({ type: 'INIT_FAIL' });
     }
@@ -405,7 +406,7 @@ export default class AudioSystem {
         url,
         message: e?.message || String(e),
       });
-      if (this.engine?.debug) console.warn('AudioSystem.loadBuffer failed:', url, e);
+      if (this.engine?.debug) debugWarn('AudioSystem', 'AudioSystem.loadBuffer failed:', url, e);
       return null;
     }
   }
@@ -670,7 +671,7 @@ export default class AudioSystem {
         gainNode.gain.linearRampToValueAtTime(1, now + fadeIn);
       }
     } catch (e) {
-      if (this.engine?.debug) console.warn('AudioSystem.playMusic failed:', e);
+      if (this.engine?.debug) debugWarn('AudioSystem', 'AudioSystem.playMusic failed:', e);
     }
   }
 

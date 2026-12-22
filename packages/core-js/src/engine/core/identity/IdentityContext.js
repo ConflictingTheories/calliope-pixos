@@ -4,6 +4,7 @@
  */
 
 import PermissionEvaluator from '../permissions/PermissionEvaluator.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * IdentityContext — the creator/consumer duality.
@@ -121,7 +122,7 @@ export default class IdentityContext {
         try {
           cb({ prev, mode, identity: this.identity });
         } catch (e) {
-          console.warn('Mode listener error:', e);
+          debugWarn('IdentityContext', 'Mode listener error:', e);
         }
       }
     }

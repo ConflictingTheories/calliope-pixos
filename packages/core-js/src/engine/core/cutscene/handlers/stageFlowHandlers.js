@@ -1,4 +1,4 @@
-import { debug } from '../../../utils/debugLogger.js';
+import { debug, debugWarn } from '../../../utils/debugLogger.js';
 import { resolveTransition } from '../../render/TransitionManager.js';
 import { openWorldZone } from '../../scene/worldZoneStack.js';
 import {
@@ -485,7 +485,7 @@ export async function doAction(player, actor, verb, args = {}) {
       break;
     }
     default:
-      console.warn('[PxcPlayer] Unknown action verb:', verb);
+      debugWarn('stageFlowHandlers', '[PxcPlayer] Unknown action verb:', verb);
   }
 }
 
@@ -537,14 +537,14 @@ export async function doHook(player, action, args) {
             await world.runScript(scriptRef);
           }
         } catch (err) {
-          console.warn('[PxcPlayer] Script execution failed:', scriptRef, err);
+          debugWarn('stageFlowHandlers', '[PxcPlayer] Script execution failed:', scriptRef, err);
         }
       }
       break;
     }
 
     default:
-      console.warn('[PxcPlayer] Unknown hook action:', action);
+      debugWarn('stageFlowHandlers', '[PxcPlayer] Unknown hook action:', action);
   }
 }
 
@@ -560,7 +560,10 @@ export async function doTransition(player, effect, options = {}) {
   if (resolved.kind === 'none') return;
 
   if (resolved.unknown) {
-    console.warn(`[PxcPlayer] Unknown transition effect "${effect}"; falling back to "fade".`);
+    debugWarn(
+      'stageFlowHandlers',
+      `[PxcPlayer] Unknown transition effect "${effect}"; falling back to "fade".`
+    );
   }
 
   if (typeof player.callbacks.onTransition === 'function') {

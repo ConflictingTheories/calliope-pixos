@@ -1,3 +1,4 @@
+import { debugWarn } from '../../utils/debugLogger.js';
 /*
  * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
@@ -35,7 +36,7 @@ export function initPickerFBOForRenderManager(rm) {
 
   const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
   if (status !== gl.FRAMEBUFFER_COMPLETE) {
-    console.warn('Picker FBO is not complete:', status);
+    debugWarn('RenderContextRecovery', 'Picker FBO is not complete:', status);
   }
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);

@@ -66,33 +66,82 @@
   </header>
 
   <main id="main-content">
-    <!-- Chapter 1: Open-Sky Brand Hero (PixoSpritz · Pixoverse · 2.5HD · Cartridge · Remix) -->
+    <!-- Chapter 1: Open-Sky Brand Hero with Interactive 2.5HD Diorama Showcase -->
     <section class="hero-sky">
       <div class="container hero-sky__inner">
-        <div class="hero-sky__emblem" aria-hidden="true">
-          <img src="assets/brand-cube.png" alt="" width="136" height="136" />
-        </div>
+        <span class="eyebrow">The 2.5HD Creative Platform · Portable .pxz Cartridges</span>
         <h1 class="hero-sky__title">
           Build living 2.5HD worlds.<br />
           <em>Play, share &amp; remix in PixoSpritz.</em>
         </h1>
         <p class="hero-sky__lead">
-          Build lit <strong>2.5HD</strong> RPGs, visual novels, interactive movies, and animated
-          podcasts without wrestling a 3D engine. Sculpt terraced pixel dioramas, stairs,
-          lanterns, and cutscenes into one portable
-          <strong>Cartridge</strong> (<code>.pxz</code>)—then play, share, and
+          Capture the lit <strong>2.5HD</strong> pixel-diorama look in 60 seconds—no shader math
+          or 3D engine bloat. Build RPGs, visual novels, interactive movies, and animated podcasts
+          into one portable <strong>Cartridge</strong> (<code>.pxz</code>), then play or
           <strong>Remix</strong> across the <strong>Pixoverse</strong>.
         </p>
 
         <div class="hero-sky__actions">
           <a href="editor/index.html?mode=demo&amp;template=tileset-lab" target="_blank" rel="noopener"
             class="btn btn-primary btn-lg" id="editor-link">
-            Launch 2.5HD Tileset Lab
+            Build a 2.5HD World — Free
           </a>
-          <a href="games.html" class="btn btn-secondary btn-lg" id="demo-link">
-            <span id="homeGameCtaLabel">Explore the Pixoverse</span>
+          <a href="console/index.html?pxz=../demos/emberfall-haven/emberfall-haven.pxz" target="_blank" rel="noopener"
+            class="btn btn-secondary btn-lg" id="demo-link">
+            <span id="homeGameCtaLabel">Play a 60-Second Demo</span>
           </a>
         </div>
+
+        <figure class="sky-window" data-hero-showcase>
+          <div class="sky-window__media">
+            <img
+              id="heroShowcaseImg"
+              src="assets/showcase/engine-25hd.jpg"
+              alt="PixoSpritz 2.5HD sunlit pixel diorama with dynamic lantern lighting and depth of field"
+              width="860"
+              height="484"
+            />
+          </div>
+          <figcaption class="sky-window__bar">
+            <div class="sky-window__caption">
+              <strong id="heroShowcaseTitle">Real-Time 2.5HD Lighting &amp; Tilt-Shift</strong>
+              <span id="heroShowcaseDesc">Terraced pixel blocks, dynamic lanterns, and shadows out of the box.</span>
+            </div>
+            <div class="sky-window__links" role="tablist" aria-label="2.5HD showcase scenes">
+              <button type="button" class="filter-pill is-active" role="tab" aria-selected="true"
+                data-hero-scene="diorama"
+                data-hero-img="assets/showcase/engine-25hd.jpg"
+                data-hero-title="Real-Time 2.5HD Lighting &amp; Tilt-Shift"
+                data-hero-desc="Terraced pixel blocks, dynamic lanterns, and shadows out of the box."
+                data-hero-play="console/index.html?pxz=../demos/emberfall-haven/emberfall-haven.pxz"
+                data-hero-remix="editor/index.html?mode=demo&amp;template=tileset-lab">
+                2.5HD Diorama
+              </button>
+              <button type="button" class="filter-pill" role="tab" aria-selected="false"
+                data-hero-scene="studio"
+                data-hero-img="assets/showcase/real-studio-ide.jpg"
+                data-hero-title="PixoSpritz Studio IDE"
+                data-hero-desc="Sculpt maps, tilesets, characters, and cutscenes with live Playtest HMR."
+                data-hero-play="console/index.html?pxz=../demos/verdant-sanctum/verdant-sanctum.pxz"
+                data-hero-remix="editor/index.html?mode=demo">
+                Studio IDE
+              </button>
+              <button type="button" class="filter-pill" role="tab" aria-selected="false"
+                data-hero-scene="tactics"
+                data-hero-img="assets/showcase/spritzcut-tactics.jpg"
+                data-hero-title="SpritzCut 2.0 &amp; Tactical Battles"
+                data-hero-desc="Live camera rails, branching choices, pixel VFX, and 9:16 clip capture."
+                data-hero-play="console/index.html?pxz=../demos/aether-chronicles/aether-chronicles.pxz"
+                data-hero-remix="editor/index.html?mode=demo&amp;template=tactical-grid-rpg">
+                SpritzCut &amp; Tactics
+              </button>
+              <a id="heroShowcasePlay" href="console/index.html?pxz=../demos/emberfall-haven/emberfall-haven.pxz"
+                target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+                Play →
+              </a>
+            </div>
+          </figcaption>
+        </figure>
       </div>
     </section>
 

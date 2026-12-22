@@ -4,7 +4,7 @@
  */
 
 import Item from './Item.js';
-import { debug } from '../../utils/debugLogger.js';
+import { debug, debugWarn, debugError } from '../../utils/debugLogger.js';
 import ScriptBoundary from '../../scripting/ScriptBoundary.js';
 
 /**
@@ -52,7 +52,7 @@ export default class Inventory {
     if (typeof itemIdOrDef === 'string') {
       definition = this.getItemDefinition(itemIdOrDef);
       if (!definition) {
-        console.warn(`Item definition not found: ${itemIdOrDef}`);
+        debugWarn('Inventory', `Item definition not found: ${itemIdOrDef}`);
         return false;
       }
     } else {
@@ -231,12 +231,12 @@ export default class Inventory {
         });
         await boundary.dispose();
         if (!result.ok) {
-          console.error(`Item script failed: ${item.onUse}`, result.message);
+          debugError('Inventory', `Item script failed: ${item.onUse}`, result.message);
           return false;
         }
         debug('Inventory', `Using item ${item.id}, executed script successfully`);
       } catch (e) {
-        console.error(`Failed to execute item script: ${item.onUse}`, e);
+        debugError('Inventory', `Failed to execute item script: ${item.onUse}`, e);
         return false;
       }
     }

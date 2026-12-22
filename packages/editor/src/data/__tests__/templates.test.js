@@ -4,8 +4,15 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateManifest, validateMap, validateSprite } from '../../../../specs/src/validator.js';
 
-const templatesPath = path.resolve(__dirname, '../templates.json');
-const templatesData = JSON.parse(fs.readFileSync(templatesPath, 'utf8'));
+const templatesIndexPath = path.resolve(__dirname, '../templates-index.json');
+const templatesDir = path.resolve(__dirname, '../templates');
+const templatesIndex = JSON.parse(fs.readFileSync(templatesIndexPath, 'utf8'));
+const templatesData = {
+  ...templatesIndex,
+  templates: (templatesIndex.templates || []).map(meta =>
+    JSON.parse(fs.readFileSync(path.join(templatesDir, `${meta.id}.json`), 'utf8'))
+  ),
+};
 
 describe('Editor Templates Validation', () => {
   it('has 7 valid templates with non-empty PNGs and spec-compliant manifests, maps, and sprites', () => {

@@ -1,4 +1,4 @@
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 
 /**
@@ -107,7 +107,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         if (action) return () => Promise.resolve(result);
         return result;
       } catch (e) {
-        console.warn('pixos.save failed', e);
+        debugWarn('stateSaveBindings', 'pixos.save failed', e);
         if (action) return () => Promise.resolve(false);
         return false;
       }
@@ -124,7 +124,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         if (action) return () => Promise.resolve(result);
         return result;
       } catch (e) {
-        console.warn('pixos.load failed', e);
+        debugWarn('stateSaveBindings', 'pixos.load failed', e);
         if (action) return () => Promise.resolve(false);
         return false;
       }
@@ -141,7 +141,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         if (action) return () => Promise.resolve(result);
         return result;
       } catch (e) {
-        console.warn('pixos.delete_save failed', e);
+        debugWarn('stateSaveBindings', 'pixos.delete_save failed', e);
         if (action) return () => Promise.resolve(false);
         return false;
       }
@@ -158,7 +158,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         if (action) return () => Promise.resolve(result);
         return result;
       } catch (e) {
-        console.warn('pixos.has_save failed', e);
+        debugWarn('stateSaveBindings', 'pixos.has_save failed', e);
         if (action) return () => Promise.resolve(false);
         return false;
       }
@@ -168,7 +168,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         if (typeof engine.saveManager?.forkSave !== 'function') return null;
         return await engine.saveManager.forkSave(slotId, String(branchName || 'branch'), name);
       } catch (e) {
-        console.warn('pixos.fork_save failed', e);
+        debugWarn('stateSaveBindings', 'pixos.fork_save failed', e);
         return null;
       }
     },
@@ -177,7 +177,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         const tree = engine.saveManager?.getTree?.() || [];
         return toLuaVal ? toLuaVal(tree) : tree;
       } catch (e) {
-        console.warn('pixos.get_save_tree failed', e);
+        debugWarn('stateSaveBindings', 'pixos.get_save_tree failed', e);
         return new pixoscript.Table();
       }
     },
@@ -195,7 +195,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
           }))
         );
       } catch (e) {
-        console.warn('pixos.get_save_slots failed', e);
+        debugWarn('stateSaveBindings', 'pixos.get_save_slots failed', e);
         return new pixoscript.Table();
       }
     },
@@ -205,7 +205,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         if (action) return () => Promise.resolve(result);
         return result;
       } catch (e) {
-        console.warn('pixos.quick_save failed', e);
+        debugWarn('stateSaveBindings', 'pixos.quick_save failed', e);
         if (action) return () => Promise.resolve(false);
         return false;
       }

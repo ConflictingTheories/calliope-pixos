@@ -5,6 +5,7 @@
 
 import { fetchTransitionShaderFiles } from './shaders.js';
 import { linkGlProgram } from './ShaderManager.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * Canonical mapping from transition names/aliases to native pixel transition kinds
@@ -213,7 +214,8 @@ export default class TransitionManager {
         fallback: 'fade',
       });
       if (typeof console !== 'undefined') {
-        console.warn(
+        debugWarn(
+          'TransitionManager',
           `[TransitionManager] Unknown transition "${resolved.requestedEffect}"; falling back to "fade".`
         );
       }
@@ -310,7 +312,7 @@ export default class TransitionManager {
     const trans = this.transitionGL[effect];
     if (!trans) {
       if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') {
-        console.warn(`Transition effect "${effect}" program not found.`);
+        debugWarn('TransitionManager', `Transition effect "${effect}" program not found.`);
       }
       return;
     }

@@ -18,6 +18,7 @@ export function WelcomeEmptyState({
 }) {
   const [templatesList, setTemplatesList] = useState([]);
   const [templateFormat, setTemplateFormat] = useState('all');
+  const [showRemixGallery, setShowRemixGallery] = useState(false);
   const [loadingTemplateId, setLoadingTemplateId] = useState(null);
 
   const FORMAT_FILTERS = [
@@ -28,10 +29,16 @@ export function WelcomeEmptyState({
     { id: 'podcast', label: 'Podcast' },
   ];
 
+  const hasTieredCatalog = templatesList.some(t => t.tier === 'starter');
+  const tierFiltered =
+    showRemixGallery || !hasTieredCatalog
+      ? templatesList
+      : templatesList.filter(t => t.tier === 'starter');
   const visibleTemplates =
     templateFormat === 'all'
-      ? templatesList
-      : templatesList.filter(t => (t.formatMode || 'game') === templateFormat);
+      ? tierFiltered
+      : tierFiltered.filter(t => (t.formatMode || 'game') === templateFormat);
+  const remixCount = hasTieredCatalog ? templatesList.filter(t => t.tier !== 'starter').length : 0;
 
   useEffect(() => {
     if (modals.startIntent !== 'make' || templatesList.length > 0) return undefined;
@@ -302,11 +309,13 @@ export function WelcomeEmptyState({
       {modals.startIntent === 'make' && (
         <div className="editor-empty-state__quickstart">
           <div className="editor-empty-state__quickstart-head">
-            <h3 className="editor-empty-state__quickstart-title">Choose a starting template</h3>
+            <h3 className="editor-empty-state__quickstart-title">
+              {showRemixGallery ? 'All Templates & Remix Gallery' : 'Core Starter Templates'}
+            </h3>
             <div
               role="group"
               aria-label="Filter templates by format"
-              style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}
+              className="editor-empty-state__filter-row"
             >
               {FORMAT_FILTERS.map(f => (
                 <UIButton
@@ -319,6 +328,16 @@ export function WelcomeEmptyState({
                   {f.label}
                 </UIButton>
               ))}
+              {remixCount > 0 && (
+                <UIButton
+                  size="small"
+                  variant={showRemixGallery ? 'secondary' : 'ghost'}
+                  aria-pressed={showRemixGallery}
+                  onClick={() => setShowRemixGallery(v => !v)}
+                >
+                  {showRemixGallery ? 'Core 6 Starters' : `Remix Gallery (+${remixCount})`}
+                </UIButton>
+              )}
             </div>
           </div>
           <div className="editor-quickstart-grid">

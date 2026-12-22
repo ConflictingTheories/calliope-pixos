@@ -5,6 +5,7 @@
 
 import { lerp, Vector } from '@Engine/utils/math/vector.js';
 import { Direction } from '@Engine/utils/enums.js';
+import { debugWarn } from '../utils/debugLogger.js';
 
 /**
  * Linearly interpolates num.
@@ -244,7 +245,7 @@ export default {
             }
           }
         } else {
-          console.warn('Camera action "focus" requires a target position in options.');
+          debugWarn('camera', 'Camera action "focus" requires a target position in options.');
           this.completed = true;
         }
         break;

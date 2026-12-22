@@ -534,5 +534,6 @@
     "Stage key and rim lights on a 2.5HD diorama set",
     "Choreograph @camera pans, zooms, and @vfx beats",
     "Export 16:9 or 9:16 video clips directly from Studio"
-  ]
+  ],
+  "tier": "starter"
 }

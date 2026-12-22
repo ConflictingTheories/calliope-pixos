@@ -430,5 +430,6 @@
     "Cut between two speakers on a lit 2.5HD booth",
     "Author timed @subtitle captions and dialogue cues",
     "Render vertical 9:16 or widescreen 16:9 episodes"
-  ]
+  ],
+  "tier": "community-labs"
 }

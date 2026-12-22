@@ -10,6 +10,7 @@ import Speech from '../scene/Speech.js';
 // ObjHelper - modern OBJ/MTL loader
 import ObjHelper from '../../utils/ObjHelper.js';
 import Resources from '../../utils/resources.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * ResourceManager - Manages loading and caching of game resources like textures, audio, models, etc.
@@ -138,7 +139,7 @@ export default class ResourceManager {
         if (file) break;
       }
       if (!file) {
-        console.warn(`[ResourceManager] Texture not found in zip: ${src}`);
+        debugWarn('ResourceManager', `[ResourceManager] Texture not found in zip: ${src}`);
         return null;
       }
       const imageData = await file.async('arrayBuffer');

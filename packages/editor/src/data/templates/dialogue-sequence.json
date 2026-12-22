@@ -1382,5 +1382,6 @@
   "genre": "Visual Novel / Narrative",
   "teaches": ["SpritzCut 2.0 (.pxc)", "Branching Choices", "Portraits & Camera Rails"],
   "category": "beginner",
-  "formatMode": "visual-novel"
+  "formatMode": "visual-novel",
+  "tier": "starter"
 }

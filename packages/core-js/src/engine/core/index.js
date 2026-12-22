@@ -44,6 +44,7 @@ import {
   detachDebugOverlays,
   updateDebugInformation,
 } from './debug/index.js';
+import { debugWarn } from '../utils/debugLogger.js';
 
 /**
  * @typedef {object} SpritzGame
@@ -480,7 +481,7 @@ export default class GLEngine {
   async runScript(scriptPath, params = {}) {
     const world = this.getWorld();
     if (!world) {
-      console.warn('[GLEngine] Cannot run script — no active world:', scriptPath);
+      debugWarn('index', '[GLEngine] Cannot run script — no active world:', scriptPath);
       return undefined;
     }
     return world.runScript(scriptPath, params);
@@ -884,24 +885,28 @@ export default class GLEngine {
     this.inputManager.update();
 
     // Object picking pass — only when the mode has a picker AND the player
-    // issued a select action this frame. getSelectedObject() only consumes
-    // the pixel on select, so an unconditional picking render was a wasted
-    // full scene draw every frame.
+    // issued a select action this frame. When CPU ray picking is enabled, call
+    // getSelectedObject() directly against the live full-viewport uProjMat so
+    // activatePickerShaderProgram() never overwrites uProjMat with a 1x1 sub-frustum.
     if (
       !this.isPickerLocked() &&
       this.modeManager.hasPicker() &&
       this.inputManager.isActionPressed('select')
     ) {
-      try {
-        // Enable picker shader - Optimized with 1x1 pixel framebuffer
-        this.renderManager.activatePickerShaderProgram();
-        this.spritz.render(this, timestamp); // Render scene for picking pass
-        // Read pixel data using optimized path
+      if (this.scenePicker?.preferCpuRayPicking) {
         this.getSelectedObject('sprite|object|tile');
-      } finally {
-        // The picker leaves its 1x1 FBO and viewport bound. Restore the normal
-        // render target immediately so the skybox is not drawn into the picker.
-        this.renderManager.activateShaderProgram();
+      } else {
+        try {
+          // Enable picker shader - Optimized with 1x1 pixel framebuffer
+          this.renderManager.activatePickerShaderProgram();
+          this.spritz.render(this, timestamp); // Render scene for picking pass
+          // Read pixel data using optimized path
+          this.getSelectedObject('sprite|object|tile');
+        } finally {
+          // The picker leaves its 1x1 FBO and viewport bound. Restore the normal
+          // render target immediately so the skybox is not drawn into the picker.
+          this.renderManager.activateShaderProgram();
+        }
       }
     }
 

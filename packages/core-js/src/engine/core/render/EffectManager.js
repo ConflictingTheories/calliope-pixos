@@ -15,6 +15,7 @@ import { linkGlProgram } from './ShaderManager.js';
 import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
 import { emitEngineTelemetry } from '../../utils/telemetry.js';
 import { runDualKawaseBloomPass } from './DualKawaseBloom.js';
+import { debugError, debugWarn } from '../../utils/debugLogger.js';
 
 const HDR_LINEAR_EFFECTS = new Set(['lightShafts', 'bloom', 'focalShift']);
 const FUSIBLE_TAIL_EFFECTS = new Set(['toneMap', 'colorGrade', 'vignette', 'filmGrain']);
@@ -509,7 +510,7 @@ export default class EffectManager {
     );
 
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-      console.error('Ping-pong FBO 1 is incomplete');
+      debugError('EffectManager', 'Ping-pong FBO 1 is incomplete');
     }
 
     this.pingPongFBO2 = gl.createFramebuffer();
@@ -525,7 +526,7 @@ export default class EffectManager {
     );
 
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-      console.error('Ping-pong FBO 2 is incomplete');
+      debugError('EffectManager', 'Ping-pong FBO 2 is incomplete');
     }
 
     // 4. Create Dual-Kawase bloom mip chain (half-res down to 1/16-res)
@@ -705,7 +706,7 @@ export default class EffectManager {
           stage: key,
           message: e?.message || String(e),
         });
-        console.warn(`Failed to initialize Dual-Kawase bloom stage "${key}":`, e);
+        debugWarn('EffectManager', `Failed to initialize Dual-Kawase bloom stage "${key}":`, e);
       }
     }
     return this._bloomPrograms;
@@ -1314,7 +1315,7 @@ export default class EffectManager {
 
       const program = this.getEffectProgram(effectId);
       if (!program) {
-        console.warn(`EffectManager: No program for effect ${effectId}`);
+        debugWarn('EffectManager', `EffectManager: No program for effect ${effectId}`);
         continue;
       }
 

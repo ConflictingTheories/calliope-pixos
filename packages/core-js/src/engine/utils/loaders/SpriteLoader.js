@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { debug } from '../debugLogger.js';
+import { debug, debugWarn, debugError } from '../debugLogger.js';
 import DynamicAvatar from '@Engine/dynamic/avatar.js';
 import DynamicSprite from '@Engine/dynamic/sprite.js';
 import DynamicAnimatedSprite from '@Engine/dynamic/animatedSprite.js';
@@ -79,12 +79,15 @@ export class SpriteLoader {
     try {
       const spriteFile = zip.file(`sprites/${type}.json`);
       if (!spriteFile) {
-        console.warn(`[SpriteLoader] Missing sprite definition in archive: sprites/${type}.json`);
+        debugWarn(
+          'SpriteLoader',
+          `[SpriteLoader] Missing sprite definition in archive: sprites/${type}.json`
+        );
         return null;
       }
       json = JSON.parse(await spriteFile.async('string'));
     } catch (e) {
-      console.error(`[SpriteLoader] Failed to parse sprites/${type}.json:`, e);
+      debugError('SpriteLoader', `[SpriteLoader] Failed to parse sprites/${type}.json:`, e);
       return null;
     }
     const instance = this._instantiate(json, zip);

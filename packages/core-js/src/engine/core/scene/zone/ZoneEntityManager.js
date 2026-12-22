@@ -1,6 +1,6 @@
 import { Vector } from '@Engine/utils/math/vector.js';
 import { ActionLoader } from '@Engine/utils/loaders/index.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../../../utils/debugLogger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 
 /**
@@ -253,7 +253,7 @@ export async function onSelectTile(zone, row, cell) {
       if (handled) return;
     }
   } catch (e) {
-    console.warn('mode selection handler error', e);
+    debugWarn('ZoneEntityManager', 'mode selection handler error', e);
   }
 
   let removed = false;
@@ -280,7 +280,7 @@ export async function onSelectTile(zone, row, cell) {
     interpreter.initLibrary();
     return await interpreter.run(luaScript);
   } catch (e) {
-    if (zone.engine?.debug) console.warn('select trigger missing', e);
+    if (zone.engine?.debug) debugWarn('ZoneEntityManager', 'select trigger missing', e);
   }
 }
 
@@ -369,11 +369,11 @@ export async function runZoneActions(zone, actions) {
             );
         }
       } catch (e) {
-        console.warn('runActions error', e?.message || e);
+        debugWarn('ZoneEntityManager', 'runActions error', e?.message || e);
       }
     });
   }
   return p.catch(err => {
-    if (zone.engine?.debug) console.warn('runActions chain', err);
+    if (zone.engine?.debug) debugWarn('ZoneEntityManager', 'runActions chain', err);
   });
 }

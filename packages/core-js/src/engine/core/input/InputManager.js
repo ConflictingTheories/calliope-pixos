@@ -10,6 +10,7 @@ import Gamepad from './Gamepad.js';
 import { ActionLoader, EventLoader } from '../../utils/loaders/index.js';
 import { Vector } from '../../utils/math/vector.js';
 import { Direction } from '../../utils/enums.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 const KNOWN_AVATAR_ACTIONS = new Set([
   'animate',
@@ -580,7 +581,7 @@ export default class InputManager {
         this.engine.modeManager.set(mode);
       }
     } else {
-      console.warn(`Input mode "${mode}" not found, staying in "${this.currentMode}"`);
+      debugWarn('InputManager', `Input mode "${mode}" not found, staying in "${this.currentMode}"`);
     }
   }
 

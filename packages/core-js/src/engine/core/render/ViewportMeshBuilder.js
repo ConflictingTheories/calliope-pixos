@@ -1003,6 +1003,7 @@ export function pickViewportTarget(screenX, screenY, camera, canvas, scene) {
   const normY = 1 - (screenY / cssHeight) * 2;
   const aspect = cssWidth / cssHeight;
 
+  let viewMatrixForBillboard = null;
   let camX, camY, camZ, rayDirX, rayDirY, rayDirZ;
   if (viewMode === '2D') {
     const halfH = camera.distance * 0.5;
@@ -1019,6 +1020,7 @@ export function pickViewportTarget(screenX, screenY, camera, canvas, scene) {
       cssWidth,
       cssHeight
     );
+    viewMatrixForBillboard = viewMatrix;
     const invVP = invert(mul(projectionMatrix, viewMatrix));
     if (!invVP) return empty;
 
@@ -1060,10 +1062,13 @@ export function pickViewportTarget(screenX, screenY, camera, canvas, scene) {
     const oz = resolveEntityBaseZ(obj, scene);
     const mesh = modelMeshCache?.get?.(obj.type);
     const bounds = getMeshLocalBounds(mesh);
-    let halfX = 0.35;
-    let halfY = 0.35;
-    let minZ = oz;
-    let maxZ = oz + 0.95;
+    const isYUp = mesh?.modelSpace === 'y-up';
+    let localMinX = -0.35;
+    let localMaxX = 0.35;
+    let localMinY = -0.35;
+    let localMaxY = 0.35;
+    let localMinZ = 0;
+    let localMaxZ = 0.95;
     if (bounds) {
       const norm = Number.isFinite(mesh.normScale) && mesh.normScale > 0 ? mesh.normScale : 1;
       const scaleArr = Array.isArray(obj.scale)
@@ -1074,36 +1079,77 @@ export function pickViewportTarget(screenX, screenY, camera, canvas, scene) {
       const sx = norm * (Number(scaleArr[0]) || 1);
       const sy = norm * (Number(scaleArr[1]) || 1);
       const sz = norm * (Number(scaleArr[2]) || 1);
-      const isYUp = mesh.modelSpace === 'y-up';
-      const spanX = Math.max(0.4, (bounds.maxX - bounds.minX) * sx);
-      const spanY = Math.max(
-        0.4,
-        (isYUp ? bounds.maxZ - bounds.minZ : bounds.maxY - bounds.minY) * sy
-      );
-      const spanZ = Math.max(
-        0.4,
-        (isYUp ? bounds.maxY - bounds.minY : bounds.maxZ - bounds.minZ) * sz
-      );
-      const radius = Math.max(spanX, spanY) * 0.5;
-      halfX = Math.min(4.0, Math.max(0.32, radius));
-      halfY = Math.min(4.0, Math.max(0.32, radius));
-      minZ = oz;
-      maxZ = oz + Math.min(8.0, Math.max(0.45, spanZ));
+      // Match buildModelWorldTransform(): Y-up models rotate +90 deg around X -> (x, y, z) -> (x, -z, y)
+      const rawMinX = bounds.minX * sx;
+      const rawMaxX = bounds.maxX * sx;
+      const rawMinY = isYUp ? -bounds.maxZ * sz : bounds.minY * sy;
+      const rawMaxY = isYUp ? -bounds.minZ * sz : bounds.maxY * sy;
+      const rawMinZ = isYUp ? bounds.minY * sy : bounds.minZ * sz;
+      const rawMaxZ = isYUp ? bounds.maxY * sy : bounds.maxZ * sz;
+      const padX = Math.max(0, 0.32 - (rawMaxX - rawMinX) * 0.5);
+      const padY = Math.max(0, 0.32 - (rawMaxY - rawMinY) * 0.5);
+      localMinX = rawMinX - padX;
+      localMaxX = rawMaxX + padX;
+      localMinY = rawMinY - padY;
+      localMaxY = rawMaxY + padY;
+      localMinZ = rawMinZ;
+      localMaxZ = Math.max(rawMinZ + 0.4, rawMaxZ);
     }
-    const t = rayAabbHit(
-      camX,
-      camY,
-      camZ,
-      invDx,
-      invDy,
-      invDz,
-      ox - halfX,
-      oy - halfY,
-      minZ,
-      ox + halfX,
-      oy + halfY,
-      maxZ
-    );
+    const rotDeg = Array.isArray(obj.rotation) ? obj.rotation : [0, 0, 0];
+    const rxDeg = Number(rotDeg[0]) || 0;
+    const ryDeg = Number(rotDeg[1]) || 0;
+    const rzDeg = Number(rotDeg[2]) || 0;
+    const hasExplicitRot = Math.abs(rxDeg) > 1e-4 || Math.abs(ryDeg) > 1e-4 || Math.abs(rzDeg) > 1e-4;
+    let yawDeg = isYUp ? ryDeg : rzDeg;
+    if (!hasExplicitRot) {
+      yawDeg =
+        obj.facing === 'Up' ? 180 : obj.facing === 'Left' ? -90 : obj.facing === 'Right' ? 90 : 0;
+    } else if (!isYUp && typeof obj.rotation === 'number') {
+      yawDeg = obj.rotation;
+    }
+    const yawRad = (yawDeg * Math.PI) / 180;
+    let t;
+    if (Math.abs(yawRad) > 1e-5) {
+      const cosR = Math.cos(-yawRad);
+      const sinR = Math.sin(-yawRad);
+      const rx0 = camX - ox;
+      const ry0 = camY - oy;
+      const loX = rx0 * cosR - ry0 * sinR;
+      const loY = rx0 * sinR + ry0 * cosR;
+      const ldX = rayDirX * cosR - rayDirY * sinR;
+      const ldY = rayDirX * sinR + rayDirY * cosR;
+      const lInvDx = Math.abs(ldX) > 1e-6 ? 1 / ldX : Infinity;
+      const lInvDy = Math.abs(ldY) > 1e-6 ? 1 / ldY : Infinity;
+      t = rayAabbHit(
+        loX,
+        loY,
+        camZ - oz,
+        lInvDx,
+        lInvDy,
+        invDz,
+        localMinX,
+        localMinY,
+        localMinZ,
+        localMaxX,
+        localMaxY,
+        localMaxZ
+      );
+    } else {
+      t = rayAabbHit(
+        camX,
+        camY,
+        camZ,
+        invDx,
+        invDy,
+        invDz,
+        ox + localMinX,
+        oy + localMinY,
+        oz + localMinZ,
+        ox + localMaxX,
+        oy + localMaxY,
+        oz + localMaxZ
+      );
+    }
     if (t < bestEntityT) {
       bestEntityT = t;
       bestEntity = {
@@ -1119,27 +1165,72 @@ export function pickViewportTarget(screenX, screenY, camera, canvas, scene) {
   for (let i = 0; i < sprites.length; i++) {
     const sp = sprites[i];
     if (!sp) continue;
-    const sx = (Array.isArray(sp.pos) ? Number(sp.pos[0]) || 0 : 0) + 0.5;
-    const sy = (Array.isArray(sp.pos) ? Number(sp.pos[1]) || 0 : 0) + 0.5;
-    const sz = resolveEntityBaseZ(sp, scene);
+    const sxPos = (Array.isArray(sp.pos) ? Number(sp.pos[0]) || 0 : 0) + 0.5;
+    const syPos = (Array.isArray(sp.pos) ? Number(sp.pos[1]) || 0 : 0) + 0.5;
+    const szPos = resolveEntityBaseZ(sp, scene);
     const preview = spritePreviewCache?.get?.(sp.type);
-    const aspectSp = Number.isFinite(preview?.aspectRatio) ? preview.aspectRatio : 0.85;
-    const quadH = 1.15;
-    const halfW = Math.max(0.28, Math.min(1.5, (quadH * aspectSp) / 2));
-    const t = rayAabbHit(
-      camX,
-      camY,
-      camZ,
-      invDx,
-      invDy,
-      invDz,
-      sx - halfW,
-      sy - halfW,
-      sz,
-      sx + halfW,
-      sy + halfW,
-      sz + quadH
-    );
+    const defScale = Array.isArray(preview?.scale) ? preview.scale : [1, 1, 1];
+    const entScale = Array.isArray(sp.scale)
+      ? sp.scale
+      : typeof sp.scale === 'number'
+        ? [sp.scale, sp.scale, sp.scale]
+        : [1, 1, 1];
+    const scaleX = (Number(defScale[0]) || 1) * (Number(entScale[0]) || 1);
+    const scaleZ =
+      (Number(defScale[2]) || Number(defScale[1]) || 1) *
+      (Number(entScale[2]) || Number(entScale[1]) || 1);
+    const aspectSp = Number.isFinite(preview?.aspectRatio) ? preview.aspectRatio : 1.0;
+    const worldSize = Array.isArray(preview?.worldSize) ? preview.worldSize : null;
+    const baseH =
+      worldSize && Number.isFinite(Number(worldSize[1])) && Number(worldSize[1]) > 0
+        ? Number(worldSize[1])
+        : 1.15;
+    const quadH = Math.max(0.4, Math.min(4.5, baseH * scaleZ));
+    const halfW =
+      worldSize && Number.isFinite(Number(worldSize[0])) && Number(worldSize[0]) > 0
+        ? Math.max(0.35, Math.min(4.5, Number(worldSize[0]) * scaleX)) / 2
+        : (quadH * aspectSp * Math.max(0.35, Math.min(4.0, scaleX))) / 2;
+
+    let t = Infinity;
+    if (viewMode !== '2D' && viewMatrixForBillboard) {
+      let rx = Number(viewMatrixForBillboard[0]) || 1;
+      let ry = Number(viewMatrixForBillboard[4]) || 0;
+      const rLen = Math.hypot(rx, ry);
+      if (rLen > 1e-4) {
+        rx /= rLen;
+        ry /= rLen;
+        const nx = ry;
+        const ny = -rx;
+        const denom = rayDirX * nx + rayDirY * ny;
+        if (Math.abs(denom) > 1e-6) {
+          const hitT = ((sxPos - camX) * nx + (syPos - camY) * ny) / denom;
+          if (hitT >= 0) {
+            const hx = camX + rayDirX * hitT - sxPos;
+            const hy = camY + rayDirY * hitT - syPos;
+            const hz = camZ + rayDirZ * hitT - szPos;
+            const localX = hx * rx + hy * ry;
+            if (Math.abs(localX) <= halfW && hz >= 0 && hz <= quadH) {
+              t = hitT;
+            }
+          }
+        }
+      }
+    } else {
+      t = rayAabbHit(
+        camX,
+        camY,
+        camZ,
+        invDx,
+        invDy,
+        invDz,
+        sxPos - halfW,
+        syPos - halfW,
+        szPos,
+        sxPos + halfW,
+        syPos + halfW,
+        szPos + quadH
+      );
+    }
     if (t < bestEntityT) {
       bestEntityT = t;
       const isPortal =
@@ -1148,8 +1239,8 @@ export function pickViewportTarget(screenX, screenY, camera, canvas, scene) {
         kind: isPortal ? 'portal' : 'sprite',
         index: i,
         id: sp.id || sp.type,
-        x: Math.floor(sx),
-        y: Math.floor(sy),
+        x: Math.floor(sxPos),
+        y: Math.floor(syPos),
       };
     }
   }
@@ -1243,7 +1334,7 @@ export function pickViewportTarget(screenX, screenY, camera, canvas, scene) {
   }
 
   const pickedEntity =
-    bestEntity && (bestEntityT <= bestTileT + 0.35 || !bestTile) ? bestEntity : null;
+    bestEntity && (bestEntityT <= bestTileT + 0.08 || !bestTile) ? bestEntity : null;
   const cell = bestTile || (pickedEntity ? { x: pickedEntity.x, y: pickedEntity.y } : null);
   return {
     cell,

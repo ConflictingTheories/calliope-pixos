@@ -1,5 +1,5 @@
 import { Direction } from '@Engine/utils/enums.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugError } from '../../../utils/debugLogger.js';
 
 /** Default vertical height (in world units) a character can automatically step onto or over. */
 export const DEFAULT_STEP_HEIGHT = 0.45;
@@ -126,7 +126,7 @@ export function getObjectContactBounds(o) {
  */
 export function getGroundHeight(zone, x, y) {
   if (!zone.isInZone(x, y)) {
-    if (zone.engine?.debug) console.error(`Height out of bounds [${x}, ${y}]`);
+    if (zone.engine?.debug) debugError('ZoneData', `Height out of bounds [${x}, ${y}]`);
     return 0;
   }
 
@@ -336,7 +336,7 @@ export function canTraverseElevation(zone, fromX, fromY, fromZ, toX, toY, maxSte
  */
 export function getHeight(zone, x, y, currentZ = null) {
   if (!zone.isInZone(x, y)) {
-    if (zone.engine?.debug) console.error(`Height out of bounds [${x}, ${y}]`);
+    if (zone.engine?.debug) debugError('ZoneData', `Height out of bounds [${x}, ${y}]`);
     return 0;
   }
   const groundZ = zone._getGroundHeight(x, y);

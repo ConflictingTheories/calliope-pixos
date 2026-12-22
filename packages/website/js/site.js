@@ -318,9 +318,41 @@
     });
   }
 
+  function initHeroShowcase() {
+    const stage = document.querySelector('[data-hero-showcase]');
+    if (!stage) return;
+    const img = document.getElementById('heroShowcaseImg');
+    const title = document.getElementById('heroShowcaseTitle');
+    const desc = document.getElementById('heroShowcaseDesc');
+    const playLink = document.getElementById('heroShowcasePlay');
+    const tabs = stage.querySelectorAll('[data-hero-scene]');
+    if (!tabs.length) return;
+
+    const activate = tab => {
+      tabs.forEach(t => {
+        const active = t === tab;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', String(active));
+        t.setAttribute('tabindex', active ? '0' : '-1');
+      });
+      const nextImg = tab.getAttribute('data-hero-img');
+      const nextTitle = tab.getAttribute('data-hero-title');
+      const nextDesc = tab.getAttribute('data-hero-desc');
+      const nextPlay = tab.getAttribute('data-hero-play');
+      if (img && nextImg && !isUnsafeScheme(nextImg)) img.src = nextImg;
+      if (title && nextTitle) title.textContent = nextTitle;
+      if (desc && nextDesc) desc.textContent = nextDesc;
+      if (playLink && nextPlay && !isUnsafeScheme(nextPlay)) playLink.href = nextPlay;
+    };
+
+    tabs.forEach(tab => tab.addEventListener('click', () => activate(tab)));
+    wireTabKeyboard(tabs, activate);
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initHeaderNav();
     initConfigLinks();
+    initHeroShowcase();
     initCodeProofTabs();
     initShowcaseTabs();
     initBeforeAfterCompare();

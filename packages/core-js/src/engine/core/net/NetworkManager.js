@@ -4,7 +4,7 @@
  */
 
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn, debugError } from '../../utils/debugLogger.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
 import * as sessionProtocol from './networkSessionProtocol.js';
 
@@ -98,7 +98,11 @@ export default class NetworkManager {
     }
 
     if (!this.isUrlAllowed(url, options?.allowedHosts || null)) {
-      console.warn('[NetworkManager] Blocked WebSocket connection to disallowed host:', url);
+      debugWarn(
+        'NetworkManager',
+        '[NetworkManager] Blocked WebSocket connection to disallowed host:',
+        url
+      );
       return;
     }
 
@@ -116,7 +120,8 @@ export default class NetworkManager {
     try {
       this.ws = new WebSocket(url);
     } catch (e) {
-      console.warn(
+      debugWarn(
+        'NetworkManager',
         '[NetworkManager] WebSocket creation failed (server may be offline):',
         e.message
       );
@@ -169,7 +174,8 @@ export default class NetworkManager {
       };
 
       this.ws.onerror = error => {
-        console.warn(
+        debugWarn(
+          'NetworkManager',
           '[NetworkManager] WebSocket error (server may be offline):',
           error.type || 'connection failed'
         );
@@ -421,8 +427,8 @@ export default class NetworkManager {
             ? message.slice(0, 1000) + '... (truncated)'
             : message
           : this.safeStringify(message);
-      console.error('Failed to parse message from server. Parse error:', error);
-      console.error('Raw message preview:', preview);
+      debugError('NetworkManager', 'Failed to parse message from server. Parse error:', error);
+      debugError('NetworkManager', 'Raw message preview:', preview);
     }
   }
 
@@ -438,7 +444,10 @@ export default class NetworkManager {
     try {
       cleanZoneData = JSON.parse(JSON.stringify(zoneData));
     } catch (e) {
-      console.warn('Zone data contains circular refs, sending minimal zone info instead');
+      debugWarn(
+        'NetworkManager',
+        'Zone data contains circular refs, sending minimal zone info instead'
+      );
       cleanZoneData = { id: zoneId, name: zone && zone.name };
     }
     this.send('load-zone', { zoneId, zone: cleanZoneData });
@@ -853,7 +862,7 @@ export default class NetworkManager {
    */
   handleServerError(payload) {
     const message = payload?.message || payload?.error || 'Network server error';
-    console.warn('[NetworkManager] Server error:', message, payload);
+    debugWarn('NetworkManager', '[NetworkManager] Server error:', message, payload);
     this.engine?.eventSystem?.emit?.('net:error', payload || { message });
     this.engine?.uiManager?.showToast?.({
       title: 'Network Error',
@@ -1011,14 +1020,14 @@ export default class NetworkManager {
             }
           })
           .catch(err => {
-            console.warn('ActionLoader failed for action', payload.action, err);
+            debugWarn('NetworkManager', 'ActionLoader failed for action', payload.action, err);
           });
       } else {
         const action = new Action(player, ...Object.values(payload.params || {}));
         player.addAction(action);
       }
     } catch (e) {
-      console.warn('Failed to handle action payload', payload, e);
+      debugWarn('NetworkManager', 'Failed to handle action payload', payload, e);
     }
   }
 
@@ -1086,7 +1095,7 @@ export default class NetworkManager {
           }
         }
       } catch (e) {
-        console.warn('Error handling zone state sprite update:', e);
+        debugWarn('NetworkManager', 'Error handling zone state sprite update:', e);
       }
     });
   }

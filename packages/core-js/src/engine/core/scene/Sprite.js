@@ -9,7 +9,7 @@ import { Direction } from '@Engine/utils/enums.js';
 import ActionQueue from '../queue/index.js';
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugError, debugWarn } from '../../utils/debugLogger.js';
 import SpriteLayerStack, { parseTintColor } from './SpriteLayerStack.js';
 import {
   SPEECH_BUBBLE_TEX_COORDS,
@@ -138,7 +138,7 @@ export default class Sprite extends Loadable {
    */
   _hasValidDefinition() {
     if (!this.src || !this.sheetSize || !this.tileSize || (!this.frames && !this.animations)) {
-      console.error('Invalid sprite definition');
+      debugError('Sprite', 'Invalid sprite definition');
       return false;
     }
     return true;
@@ -162,7 +162,7 @@ export default class Sprite extends Loadable {
           const z = this.zone.getHeight(hx, hy);
           this.pos.z = typeof z === 'number' ? z : 0;
         } catch (err) {
-          console.warn('Error computing sprite height from zone', err);
+          debugWarn('Sprite', 'Error computing sprite height from zone', err);
           this.pos.z = 0;
         }
       }
@@ -1049,7 +1049,7 @@ export default class Sprite extends Loadable {
           action.onComplete(); // call completion handler
         }
       } catch (e) {
-        console.error(e);
+        debugError('Sprite', e);
         toRemove.push(action);
       }
     });

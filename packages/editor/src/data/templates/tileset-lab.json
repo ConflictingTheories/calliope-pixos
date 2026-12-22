@@ -674,5 +674,6 @@
     "Sculpt 3D geometry bricks and walkable ramp stairs in Tileset Studio",
     "Paint multi-elevation terraces with cliff faces and glowing lanterns",
     "Playtest live height transitions and camera angles with Ctrl+T"
-  ]
+  ],
+  "tier": "starter"
 }

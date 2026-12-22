@@ -6,7 +6,7 @@
 import ModelObject from '@Engine/core/resource/ModelObject.js';
 import { loadGLTFFromZip } from './gltf.js';
 import RemotePackage from '../RemotePackage.js';
-import { debug } from '../debugLogger.js';
+import { debug, debugWarn, debugError } from '../debugLogger.js';
 
 //helps load models
 /**
@@ -50,7 +50,8 @@ export class ObjectLoader {
       ];
       const available = await Promise.all(modelPaths.map(path => zip.has(path)));
       if (!available.some(Boolean)) {
-        console.warn(
+        debugWarn(
+          'ObjectLoader',
           `Skipping model object "${model.id}": no model asset found for "${model.type}"`
         );
         return null;
@@ -109,7 +110,7 @@ export class ObjectLoader {
     // Extract OBJ text
     const objFile = zip.file(objFilename);
     if (!objFile) {
-      console.error(`Failed to find OBJ file: ${objFilename}`);
+      debugError('ObjectLoader', `Failed to find OBJ file: ${objFilename}`);
       return null;
     }
     const objText = await objFile.async('string');
@@ -130,10 +131,10 @@ export class ObjectLoader {
           const mtlText = await mtlFile.async('string');
           materials = this.engine.resourceManager.objHelper.parseMTL(mtlText);
         } else if (typeof model.mtl === 'string') {
-          console.warn(`MTL file not found in zip: ${mtlFilename}`);
+          debugWarn('ObjectLoader', `MTL file not found in zip: ${mtlFilename}`);
         }
       } catch (err) {
-        console.warn(`Failed to load MTL ${mtlFilename}:`, err);
+        debugWarn('ObjectLoader', `Failed to load MTL ${mtlFilename}:`, err);
       }
     }
 

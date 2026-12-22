@@ -5,6 +5,7 @@
 
 import { fetchSkyboxShaderFiles } from './shaders.js';
 import { PXSLTranspiler } from '../../shaders/pxsl/index.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 const SKYBOX_IDENTITY_MAT4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const DEFAULT_SKYBOX_TINT = new Float32Array([1.0, 1.0, 1.0]);
@@ -97,7 +98,7 @@ export async function applyZoneSkybox(skyboxManager, zoneData) {
       skyboxManager.setSkyboxParams(mergedParams);
     }
   } catch (e) {
-    console.warn('zone skyboxShader load failed', e);
+    debugWarn('SkyboxManager', 'zone skyboxShader load failed', e);
   }
 }
 
@@ -204,7 +205,10 @@ export default class SkyboxManager {
         this.setCustomSkyboxPxsl(pxslSource, name);
         return;
       }
-      console.warn(`Custom skybox shader not found in package: ${name}; falling back to cosmic`);
+      debugWarn(
+        'SkyboxManager',
+        `Custom skybox shader not found in package: ${name}; falling back to cosmic`
+      );
     }
     // Use static imports via fetchSkyboxShaderFiles
     const [vs, fs] = fetchSkyboxShaderFiles(name);

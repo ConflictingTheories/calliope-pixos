@@ -55,6 +55,7 @@ import {
   isPortalSprite,
   renderEditorOverlays,
 } from '../debug/DebugOverlayRenderer.js';
+import { debugError } from '../../utils/debugLogger.js';
 
 export { IDENTITY_4, IDENTITY_3 };
 export const MAX_VIEWPORT_LIGHTS = 32;
@@ -424,11 +425,15 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
         });
         state.glsl300 = false;
       } catch (fallbackErr) {
-        console.error('UnifiedViewportRenderer shader link failed:', fallbackErr);
+        debugError(
+          'UnifiedViewportRenderer',
+          'UnifiedViewportRenderer shader link failed:',
+          fallbackErr
+        );
         return null;
       }
     } else {
-      console.error('UnifiedViewportRenderer shader link failed:', err);
+      debugError('UnifiedViewportRenderer', 'UnifiedViewportRenderer shader link failed:', err);
       return null;
     }
   }

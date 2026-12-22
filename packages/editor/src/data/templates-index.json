@@ -36,7 +36,8 @@
       "genre": "Interactive Diorama",
       "teaches": ["Zones & Tilemaps", "Sprites & Camera", "First Trigger"],
       "category": "beginner",
-      "formatMode": "game"
+      "formatMode": "game",
+      "tier": "starter"
     },
     {
       "id": "blank",
@@ -54,7 +55,8 @@
       "genre": "Top-Down Adventure",
       "teaches": ["Multi-Zone Portals", "Flags & Quests", "NPC Dialogue"],
       "category": "beginner",
-      "formatMode": "game"
+      "formatMode": "game",
+      "tier": "community-labs"
     },
     {
       "id": "tileset-lab",
@@ -76,7 +78,8 @@
         "Sculpt 3D geometry bricks and walkable ramp stairs in Tileset Studio",
         "Paint multi-elevation terraces with cliff faces and glowing lanterns",
         "Playtest live height transitions and camera angles with Ctrl+T"
-      ]
+      ],
+      "tier": "starter"
     },
     {
       "id": "dialogue-sequence",
@@ -94,7 +97,8 @@
       "genre": "Visual Novel / Narrative",
       "teaches": ["SpritzCut 2.0 (.pxc)", "Branching Choices", "Portraits & Camera Rails"],
       "category": "beginner",
-      "formatMode": "visual-novel"
+      "formatMode": "visual-novel",
+      "tier": "starter"
     },
     {
       "id": "cinema-short",
@@ -112,7 +116,8 @@
         "Stage key and rim lights on a 2.5HD diorama set",
         "Choreograph @camera pans, zooms, and @vfx beats",
         "Export 16:9 or 9:16 video clips directly from Studio"
-      ]
+      ],
+      "tier": "starter"
     },
     {
       "id": "animated-podcast",
@@ -130,7 +135,8 @@
         "Cut between two speakers on a lit 2.5HD booth",
         "Author timed @subtitle captions and dialogue cues",
         "Render vertical 9:16 or widescreen 16:9 episodes"
-      ]
+      ],
+      "tier": "community-labs"
     },
     {
       "id": "pixel-art-challenge",
@@ -148,7 +154,8 @@
       "genre": "Arcade Puzzle",
       "teaches": ["Custom Pixel VFX", "Sprite Animations", "Tile Interactions"],
       "category": "intermediate",
-      "formatMode": "game"
+      "formatMode": "game",
+      "tier": "community-labs"
     },
     {
       "id": "space-shooter",
@@ -166,7 +173,8 @@
       "genre": "Sci-Fi Arcade",
       "teaches": ["Custom Game Modes", "Projectiles & Waves", "Dynamic Particles"],
       "category": "intermediate",
-      "formatMode": "game"
+      "formatMode": "game",
+      "tier": "community-labs"
     },
     {
       "id": "action-platformer",
@@ -184,7 +192,8 @@
       "teaches": ["Multi-Elevation Heights", "Jump & Gravity Physics", "Relic Pickups"],
       "category": "intermediate",
       "formatMode": "game",
-      "tags": ["intermediate", "platformer", "action", "physics", "2.5hd"]
+      "tags": ["intermediate", "platformer", "action", "physics", "2.5hd"],
+      "tier": "community-labs"
     },
     {
       "id": "tactical-grid-rpg",
@@ -202,7 +211,8 @@
       "genre": "Tactical Strategy RPG",
       "teaches": ["Turn Order & Grid Highlighting", "Geo Panels", "Battle & Explore Modes"],
       "category": "advanced",
-      "formatMode": "game"
+      "formatMode": "game",
+      "tier": "starter"
     },
     {
       "id": "multiplayer-plaza",
@@ -221,7 +231,8 @@
       "category": "advanced",
       "genre": "Multiplayer Social & Arena",
       "teaches": ["WebSocket Zone Sync", "BYOC .pxa Avatars", "Shared Trophies & Emotes"],
-      "formatMode": "game"
+      "formatMode": "game",
+      "tier": "community-labs"
     },
     {
       "id": "point-and-click",
@@ -235,7 +246,8 @@
       "tags": ["Point-n-Click", "Adventure", "Mystery", "Inventory", "Pathfinding"],
       "teaches": ["Tile Picker & A* Pathing", "Hotspot Inspection", "Inventory Puzzles"],
       "learningGoals": ["Tile Picker & A* Pathing", "Hotspot Inspection", "Inventory Puzzles"],
-      "description": "Flagship point-and-click detective mystery in a richly furnished Victorian manor study. Powered by tile picking, A* click-to-walk pathfinding, hotspot highlights, painted clue props, inventory combination, and a hidden bookcase vault."
+      "description": "Flagship point-and-click detective mystery in a richly furnished Victorian manor study. Powered by tile picking, A* click-to-walk pathfinding, hotspot highlights, painted clue props, inventory combination, and a hidden bookcase vault.",
+      "tier": "starter"
     },
     {
       "id": "spatial-puzzle",
@@ -249,7 +261,8 @@
       "tags": ["Puzzle", "Sokoban", "Spatial", "Undo", "VFX"],
       "teaches": ["Grid Block Pushing", "Undo/Reset Stack", "Prismatic VFX Feedback"],
       "learningGoals": ["Grid Block Pushing", "Undo/Reset Stack", "Prismatic VFX Feedback"],
-      "description": "Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Eclipse Crystals onto glowing Azure/Emerald Geo Pads with full undo stack, reset, and prismatic beam VFX."
+      "description": "Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Eclipse Crystals onto glowing Azure/Emerald Geo Pads with full undo stack, reset, and prismatic beam VFX.",
+      "tier": "community-labs"
     },
     {
       "id": "life-sim",
@@ -263,7 +276,8 @@
       "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD"],
       "teaches": ["Needs Meters HUD", "Dynamic Day/Night Lighting", "Furniture Routines"],
       "learningGoals": ["Needs Meters HUD", "Dynamic Day/Night Lighting", "Furniture Routines"],
-      "description": "Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters (Energy, Hunger, Fun, Social), furniture routines, and dynamic Dawn/Day/Dusk/Night atmosphere lighting."
+      "description": "Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters (Energy, Hunger, Fun, Social), furniture routines, and dynamic Dawn/Day/Dusk/Night atmosphere lighting.",
+      "tier": "community-labs"
     },
     {
       "id": "city-builder",
@@ -281,7 +295,8 @@
         "Economy & Population Ticks",
         "Diorama Orbit Camera"
       ],
-      "description": "Flagship elevated 2.5HD coastal city builder populated with Kenney City & Fantasy Town 3D cottages, windmills, market stalls, lantern towers, and harbor fountains. Click tiles to construct, orbit the diorama, and grow Gold, Timber, Population, and Happiness."
+      "description": "Flagship elevated 2.5HD coastal city builder populated with Kenney City & Fantasy Town 3D cottages, windmills, market stalls, lantern towers, and harbor fountains. Click tiles to construct, orbit the diorama, and grow Gold, Timber, Population, and Happiness.",
+      "tier": "community-labs"
     },
     {
       "id": "souls-lite",
@@ -299,7 +314,8 @@
         "Telegraphed Boss Patterns",
         "Bonfire Checkpoints"
       ],
-      "description": "Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollow Prelate boss, stamina-managed light/heavy swings, i-frame dodge rolls, Ember Flask healing at a glowing Brazier Bonfire, and telegraphed boss strikes."
+      "description": "Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollow Prelate boss, stamina-managed light/heavy swings, i-frame dodge rolls, Ember Flask healing at a glowing Brazier Bonfire, and telegraphed boss strikes.",
+      "tier": "community-labs"
     },
     {
       "id": "survival-horror",
@@ -313,7 +329,8 @@
       "tags": ["Horror", "Survival", "Flashlight", "Sanity", "Fog"],
       "teaches": ["Dynamic Flashlight Cone", "Heavy Darkness Fog", "Stalker AI & Sanity"],
       "learningGoals": ["Dynamic Flashlight Cone", "Heavy Darkness Fog", "Stalker AI & Sanity"],
-      "description": "Flagship claustrophobic 2.5HD survival horror inside an abandoned hospital wing. Features heavy volumetric darkness fog, a dynamic facing flashlight cone with battery management, sanity drain, a haunted Thornstalker Apparition, and 3 Fuse Cells to power the exit."
+      "description": "Flagship claustrophobic 2.5HD survival horror inside an abandoned hospital wing. Features heavy volumetric darkness fog, a dynamic facing flashlight cone with battery management, sanity drain, a haunted Thornstalker Apparition, and 3 Fuse Cells to power the exit.",
+      "tier": "community-labs"
     },
     {
       "id": "tactical-stealth",
@@ -327,7 +344,8 @@
       "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist"],
       "teaches": ["Guard Vision Cones", "Shadow Cover & Alert Meter", "Distraction Lures"],
       "learningGoals": ["Guard Vision Cones", "Shadow Cover & Alert Meter", "Distraction Lures"],
-      "description": "Flagship moonlit museum stealth infiltration with painterly Phantom Thief & armored Sentinel guards, live floor-highlighted vision cones, shadow alcoves, distraction coin tosses, and a Star Sapphire vault extraction."
+      "description": "Flagship moonlit museum stealth infiltration with painterly Phantom Thief & armored Sentinel guards, live floor-highlighted vision cones, shadow alcoves, distraction coin tosses, and a Star Sapphire vault extraction.",
+      "tier": "community-labs"
     },
     {
       "id": "infinite-world",
@@ -341,7 +359,8 @@
       "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless"],
       "teaches": ["Infinite Border Streaming", "Seeded Biome Shifts", "Dynamic Atmosphere"],
       "learningGoals": ["Infinite Border Streaming", "Seeded Biome Shifts", "Dynamic Atmosphere"],
-      "description": "Flagship endless 2.5HD frontier with terraced stone ruins, oak groves, and seamless N/S/E/W horizon chunk streaming across seeded biomes (Emerald Meadow, Amber Canyon, Crystal Tundra, Ember Wastes) with dynamic atmosphere shifts and Waystone Shrines."
+      "description": "Flagship endless 2.5HD frontier with terraced stone ruins, oak groves, and seamless N/S/E/W horizon chunk streaming across seeded biomes (Emerald Meadow, Amber Canyon, Crystal Tundra, Ember Wastes) with dynamic atmosphere shifts and Waystone Shrines.",
+      "tier": "community-labs"
     },
     {
       "id": "rail-shooter",
@@ -359,7 +378,8 @@
         "Wave Interception & Combos",
         "Barrel Roll Shield"
       ],
-      "description": "Flagship 2.5HD on-rails trench shooter featuring high-res Kenney Space Shooter Redux starfighter & interceptor billboards flying through a metallic Precursor canyon lined with Space Kit corridors, twin plasma blasters, barrel-roll shield, and combo chains."
+      "description": "Flagship 2.5HD on-rails trench shooter featuring high-res Kenney Space Shooter Redux starfighter & interceptor billboards flying through a metallic Precursor canyon lined with Space Kit corridors, twin plasma blasters, barrel-roll shield, and combo chains.",
+      "tier": "community-labs"
     },
     {
       "id": "first-person-shooter",
@@ -373,7 +393,8 @@
       "tags": ["FPS", "First-Person", "Shooter", "Sci-Fi", "Hitscan"],
       "teaches": ["Eye-Level FPS Camera", "Yaw Look & Strafing", "Hitscan Cone & Muzzle VFX"],
       "learningGoals": ["Eye-Level FPS Camera", "Yaw Look & Strafing", "Hitscan Cone & Muzzle VFX"],
-      "description": "Flagship eye-level First-Person Shooter inside a neon Precursor cyber-corridor facility with Space Kit arches, Kenney Space Shooter Redux security drones & Sentinel boss, yaw turning & strafing, hitscan blaster fire with muzzle_flash.pxfx, and reload."
+      "description": "Flagship eye-level First-Person Shooter inside a neon Precursor cyber-corridor facility with Space Kit arches, Kenney Space Shooter Redux security drones & Sentinel boss, yaw turning & strafing, hitscan blaster fire with muzzle_flash.pxfx, and reload.",
+      "tier": "community-labs"
     }
   ]
 }

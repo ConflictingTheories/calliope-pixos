@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../utils/debugLogger.js';
 import CallbackManager from '@Engine/scripting/CallbackManager.js';
 import { createCharacterBindings } from '@Engine/scripting/bindings/characterBindings.js';
 import { createHudBindings } from '@Engine/scripting/bindings/hudBindings.js';
@@ -191,7 +191,7 @@ export default class PixoScriptLibrary {
           const arr = Array.isArray(p) ? p : [p.x, p.y, p.z];
           return new this.pixoscript.Table(arr);
         } catch (e) {
-          console.warn('get_sprite_pos failed', e);
+          debugWarn('PixoScriptLibrary', 'get_sprite_pos failed', e);
           return undefined;
         }
       },
@@ -219,7 +219,7 @@ export default class PixoScriptLibrary {
             if (typeof tz === 'number' && !Number.isNaN(tz)) p.z = tz;
           }
         } catch (e) {
-          console.warn('set_sprite_pos failed', e);
+          debugWarn('PixoScriptLibrary', 'set_sprite_pos failed', e);
         }
       },
       move_sprite: (spriteId, location, running) => {
@@ -407,7 +407,7 @@ export default class PixoScriptLibrary {
             }
             return true;
           } catch (e) {
-            console.warn('move_sprite step failed', e);
+            debugWarn('PixoScriptLibrary', 'move_sprite step failed', e);
             return false;
           }
         }
@@ -455,7 +455,7 @@ export default class PixoScriptLibrary {
             camera.setMode('follow');
           }
         } catch (e) {
-          console.warn('bind_camera failed', e);
+          debugWarn('PixoScriptLibrary', 'bind_camera failed', e);
         }
       },
       unbind_camera: () => {
@@ -468,7 +468,7 @@ export default class PixoScriptLibrary {
             return;
           }
         } catch (e) {
-          console.warn('unbind_camera failed', e);
+          debugWarn('PixoScriptLibrary', 'unbind_camera failed', e);
         }
       },
       get_camera_target: () => {
@@ -489,21 +489,21 @@ export default class PixoScriptLibrary {
         try {
           engine.inputManager?.bindAction(action, inputType, inputValue);
         } catch (e) {
-          console.warn('bind_action failed', e);
+          debugWarn('PixoScriptLibrary', 'bind_action failed', e);
         }
       },
       unbind_action: (action, inputType) => {
         try {
           engine.inputManager?.unbindAction(action, inputType);
         } catch (e) {
-          console.warn('unbind_action failed', e);
+          debugWarn('PixoScriptLibrary', 'unbind_action failed', e);
         }
       },
       register_action_hook: (action, hook) => {
         try {
           engine.inputManager?.registerActionHook(action, hook);
         } catch (e) {
-          console.warn('register_action_hook failed', e);
+          debugWarn('PixoScriptLibrary', 'register_action_hook failed', e);
         }
       },
       is_action_active: action => {
@@ -511,7 +511,7 @@ export default class PixoScriptLibrary {
           if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           return engine.inputManager ? engine.inputManager.isActionActive(action) : false;
         } catch (e) {
-          console.warn('is_action_active failed', e);
+          debugWarn('PixoScriptLibrary', 'is_action_active failed', e);
           return false;
         }
       },
@@ -520,7 +520,7 @@ export default class PixoScriptLibrary {
           if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           return engine.inputManager ? engine.inputManager.isActionActive(action) : false;
         } catch (e) {
-          console.warn('is_action_held failed', e);
+          debugWarn('PixoScriptLibrary', 'is_action_held failed', e);
           return false;
         }
       },
@@ -529,7 +529,7 @@ export default class PixoScriptLibrary {
           if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           return engine.inputManager ? engine.inputManager.isActionPressed(action) : false;
         } catch (e) {
-          console.warn('is_action_pressed failed', e);
+          debugWarn('PixoScriptLibrary', 'is_action_pressed failed', e);
           return false;
         }
       },
@@ -540,7 +540,7 @@ export default class PixoScriptLibrary {
             ? engine.inputManager.isActionBuffered(action, Number(windowMs) || 150)
             : false;
         } catch (e) {
-          console.warn('is_action_buffered failed', e);
+          debugWarn('PixoScriptLibrary', 'is_action_buffered failed', e);
           return false;
         }
       },
@@ -551,7 +551,7 @@ export default class PixoScriptLibrary {
             ? engine.inputManager.consumeBufferedAction(action, Number(windowMs) || 150)
             : false;
         } catch (e) {
-          console.warn('consume_buffered_action failed', e);
+          debugWarn('PixoScriptLibrary', 'consume_buffered_action failed', e);
           return false;
         }
       },
@@ -560,7 +560,7 @@ export default class PixoScriptLibrary {
           if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return null;
           return engine.inputManager ? engine.inputManager.getActionInput(action) : null;
         } catch (e) {
-          console.warn('get_action_input failed', e);
+          debugWarn('PixoScriptLibrary', 'get_action_input failed', e);
           return null;
         }
       },
@@ -627,7 +627,7 @@ export default class PixoScriptLibrary {
             engine.renderManager.particleManager.emit(pos, { ...presetCfg, ...cfg });
           }
         } catch (e) {
-          console.warn('emit_particles failed', e);
+          debugWarn('PixoScriptLibrary', 'emit_particles failed', e);
         }
       },
       clear_particles: () => {
@@ -636,14 +636,14 @@ export default class PixoScriptLibrary {
             engine.renderManager.particleManager.particles = [];
           }
         } catch (e) {
-          console.warn('clear_particles failed', e);
+          debugWarn('PixoScriptLibrary', 'clear_particles failed', e);
         }
       },
       get_particle_count: () => {
         try {
           return engine.renderManager?.particleManager?.particles?.length ?? 0;
         } catch (e) {
-          console.warn('get_particle_count failed', e);
+          debugWarn('PixoScriptLibrary', 'get_particle_count failed', e);
           return 0;
         }
       },
@@ -719,7 +719,7 @@ export default class PixoScriptLibrary {
             applyMode(false);
           }
         } catch (e) {
-          console.warn('set_mode failed', e);
+          debugWarn('PixoScriptLibrary', 'set_mode failed', e);
         }
       },
       get_mode: () => {
@@ -737,13 +737,13 @@ export default class PixoScriptLibrary {
             engine.inputManager.setModeMappings(name, toPlainVal(params));
           }
         } catch (e) {
-          console.warn('set_mode_mappings failed', e);
+          debugWarn('PixoScriptLibrary', 'set_mode_mappings failed', e);
         }
       },
       register_mode: (name, handlers) => {
         try {
           if (!name) {
-            console.warn('pixos.register_mode called with undefined name');
+            debugWarn('PixoScriptLibrary', 'pixos.register_mode called with undefined name');
             return;
           }
           debug('PixoScript', 'pixos.register_mode called ->', name);
@@ -760,7 +760,7 @@ export default class PixoScriptLibrary {
           if (asObj.picker !== undefined) h.picker = asObj.picker;
           mm.register(name, h);
         } catch (e) {
-          console.warn('register_mode failed', e);
+          debugWarn('PixoScriptLibrary', 'register_mode failed', e);
         }
       },
 
@@ -785,7 +785,7 @@ export default class PixoScriptLibrary {
                 callback.call(payload);
               }
             } catch (e) {
-              console.warn('pixos.on callback failed', e);
+              debugWarn('PixoScriptLibrary', 'pixos.on callback failed', e);
             }
           };
           const id = engine._callbackManager.on(eventName, wrappedCallback, opts);
@@ -796,7 +796,7 @@ export default class PixoScriptLibrary {
           engine._scriptEventListeners.get(key).set(callback, id);
           return id;
         } catch (e) {
-          console.warn('on failed', e);
+          debugWarn('PixoScriptLibrary', 'on failed', e);
           return null;
         }
       },
@@ -814,7 +814,7 @@ export default class PixoScriptLibrary {
           }
           return engine._callbackManager.off(eventNameOrId);
         } catch (e) {
-          console.warn('off failed', e);
+          debugWarn('PixoScriptLibrary', 'off failed', e);
           return false;
         }
       },
@@ -826,7 +826,7 @@ export default class PixoScriptLibrary {
           const jsData = toPlainVal(data) || {};
           return engine._callbackManager.emit(eventName, jsData);
         } catch (e) {
-          console.warn('emit failed', e);
+          debugWarn('PixoScriptLibrary', 'emit failed', e);
           return null;
         }
       },
@@ -836,7 +836,7 @@ export default class PixoScriptLibrary {
           if (!world) return;
           world._activeHud = hudId;
         } catch (e) {
-          console.warn('show_hud failed', e);
+          debugWarn('PixoScriptLibrary', 'show_hud failed', e);
         }
       },
     };
@@ -1023,7 +1023,7 @@ export default class PixoScriptLibrary {
       const normalized = triggerPath.replace(/^triggers\//, '').replace(/\.pxs$/, '');
       return executePackageScript([`triggers/${normalized}.pxs`, triggerPath], paramsArg).catch(
         e => {
-          console.warn('pixos.run_trigger failed:', triggerPath, e);
+          debugWarn('PixoScriptLibrary', 'pixos.run_trigger failed:', triggerPath, e);
           return null;
         }
       );

@@ -36,6 +36,7 @@ import vfxSchema from './formats/vfx.schema.json' with { type: 'json' };
 import universeSchema from './formats/universe.schema.json' with { type: 'json' };
 import localeSchema from './formats/locale.schema.json' with { type: 'json' };
 import dataTableSchema from './formats/data-table.schema.json' with { type: 'json' };
+import pocketProfileSchema from './formats/pocket-profile.schema.json' with { type: 'json' };
 
 // Constants
 import directions from './constants/directions.json' with { type: 'json' };
@@ -92,6 +93,7 @@ export const formats = {
   universe: universeSchema,
   locale: localeSchema,
   dataTable: dataTableSchema,
+  pocketProfile: pocketProfileSchema,
 };
 
 export const constants = {
@@ -147,6 +149,8 @@ export {
   createAssetSpec,
   validateAssetSpecCollection,
 } from './src/asset-spec.js';
+
+export { POCKET_PROFILE_SPEC, validatePocketProfile } from './src/pocket-profile.js';
 
 export {
   validateSave,

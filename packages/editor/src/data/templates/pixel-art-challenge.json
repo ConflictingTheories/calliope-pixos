@@ -832,5 +832,6 @@
   "genre": "Arcade Puzzle",
   "teaches": ["Custom Pixel VFX", "Sprite Animations", "Tile Interactions"],
   "category": "intermediate",
-  "formatMode": "game"
+  "formatMode": "game",
+  "tier": "community-labs"
 }

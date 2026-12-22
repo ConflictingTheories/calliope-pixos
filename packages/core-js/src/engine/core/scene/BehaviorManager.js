@@ -1,3 +1,4 @@
+import { debugWarn, debugError } from '../../utils/debugLogger.js';
 /*
  * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
@@ -204,7 +205,7 @@ export default class BehaviorManager {
 
     // Validate unique ID
     if (!obj.id) {
-      console.warn('BehaviorManager: object missing ID, generating one');
+      debugWarn('BehaviorManager', 'BehaviorManager: object missing ID, generating one');
       obj.id = `obj_${Math.random().toString(36).substr(2, 9)}`;
     }
 
@@ -216,7 +217,7 @@ export default class BehaviorManager {
     for (const [name, config] of Object.entries(definition.behaviors || {})) {
       const behavior = this.getBehavior(name);
       if (!behavior) {
-        console.warn(`BehaviorManager: unknown behavior "${name}" on ${obj.id}`);
+        debugWarn('BehaviorManager', `BehaviorManager: unknown behavior "${name}" on ${obj.id}`);
         continue;
       }
       obj.behaviors[name] = { ...behavior.defaults, ...config };
@@ -260,7 +261,7 @@ export default class BehaviorManager {
             const result = await behavior[hookName].call(behavior, obj, behaviors[name], context);
             results.push({ type: 'behavior', name, result });
           } catch (e) {
-            console.error(`Behavior "${name}" hook "${hookName}" failed:`, e);
+            debugError('BehaviorManager', `Behavior "${name}" hook "${hookName}" failed:`, e);
           }
         }
       }
@@ -272,7 +273,7 @@ export default class BehaviorManager {
         const result = await context.runScript(scriptFile, { obj, hook: hookName });
         results.push({ type: 'script', file: scriptFile, result });
       } catch (e) {
-        console.error(`Script "${scriptFile}" hook "${hookName}" failed:`, e);
+        debugError('BehaviorManager', `Script "${scriptFile}" hook "${hookName}" failed:`, e);
       }
     }
 

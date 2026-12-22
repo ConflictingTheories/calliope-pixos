@@ -1,5 +1,6 @@
 import { resolveTransition } from '@Engine/core/render/TransitionManager.js';
 import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
+import { debugWarn, debugError } from '../../utils/debugLogger.js';
 
 /**
  * PixoScript bindings for cutscenes, SpritzCut (.pxc), pixel VFX, and screen transitions.
@@ -19,21 +20,21 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
       try {
         engine?.cutsceneManager?.skip?.();
       } catch (e) {
-        console.warn('Failed to skip cutscene', e);
+        debugWarn('cutsceneBindings', 'Failed to skip cutscene', e);
       }
     },
     set_backdrop: backdrop => {
       try {
         engine?.cutsceneManager?.setBackdrop?.({ backdrop });
       } catch (e) {
-        console.warn('Failed to set backdrop', e);
+        debugWarn('cutsceneBindings', 'Failed to set backdrop', e);
       }
     },
     show_cutout: (sprite, cutout, position = 'left') => {
       try {
         engine?.cutsceneManager?.showCutout?.({ sprite, cutout, position });
       } catch (e) {
-        console.warn('Failed to show cutout', e);
+        debugWarn('cutsceneBindings', 'Failed to show cutout', e);
       }
     },
     play_pixel_vfx: (kind, xOrOpts, yOrOpts, opts) => {
@@ -55,7 +56,7 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
         });
         return true;
       } catch (e) {
-        console.warn('[play_pixel_vfx] failed:', e);
+        debugWarn('cutsceneBindings', '[play_pixel_vfx] failed:', e);
         return false;
       }
     },
@@ -85,7 +86,7 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
         }
         return false;
       } catch (e) {
-        console.warn('[play_transition] failed:', e);
+        debugWarn('cutsceneBindings', '[play_transition] failed:', e);
         return false;
       }
     },
@@ -104,7 +105,7 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
             }
             return true;
           }
-          console.warn('[play_vfx] Failed to load VFX file:', raw);
+          debugWarn('cutsceneBindings', '[play_vfx] Failed to load VFX file:', raw);
           return false;
         }
         if (raw && typeof raw === 'object') {
@@ -113,7 +114,7 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
         }
         return false;
       } catch (e) {
-        console.error('[play_vfx] Error playing VFX:', e);
+        debugError('cutsceneBindings', '[play_vfx] Error playing VFX:', e);
         return false;
       }
     },
@@ -142,25 +143,29 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
               await cm?.playPxc?.(scriptText);
             }
           } else {
-            console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);
+            debugWarn(
+              'cutsceneBindings',
+              '[play_cutscene] Failed to load cutscene file:',
+              cutscene
+            );
           }
         } else if (typeof cutscene === 'string' && cutscene.trimStart().startsWith('@')) {
           await cm?.playPxc?.(cutscene);
         } else if (envScope.zone?.playCutscene) {
           await envScope.zone.playCutscene(cutscene);
         } else {
-          console.warn('[play_cutscene] Cutscene not found:', cutscene);
+          debugWarn('cutsceneBindings', '[play_cutscene] Cutscene not found:', cutscene);
         }
 
         if (typeof onEnd === 'function') {
           try {
             await onEnd();
           } catch (cbErr) {
-            console.error('[play_cutscene] onEnd callback failed:', cbErr);
+            debugError('cutsceneBindings', '[play_cutscene] onEnd callback failed:', cbErr);
           }
         }
       } catch (e) {
-        console.error('[play_cutscene] Error playing cutscene:', e);
+        debugError('cutsceneBindings', '[play_cutscene] Error playing cutscene:', e);
       }
     },
   };

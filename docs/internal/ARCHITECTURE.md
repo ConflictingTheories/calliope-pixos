@@ -24,7 +24,7 @@ packages/ui        (@pixospritz/ui shared design-system components)
 - `demos/*` (top-level beside `docs/`) contains the 23 playable showcase projects (21 public catalog worlds + 2 private library demos), `demos/packs/` asset kits, `demos/avatars/` sample `.pxa` files, and their built `.pxz` archives.
 - `scripts/build-catalog.mjs` inspects `demos/*/manifest.json` and writes `packages/website/catalog.json` (used by `packages/console` and `packages/website`).
 - `packages/website/data/ecosystem.json` is the canonical store for ecosystem listings, loaded directly by `packages/server/src/ecosystem/ecosystemStore.js`.
-- `scripts/build-templates.mjs` generates and schema-validates `packages/editor/src/data/templates.json`.
+- `scripts/build-templates.mjs` generates and schema-validates split starter templates (`packages/editor/src/data/templates-index.json` + `packages/editor/src/data/templates/*.json`).
 - For full package-by-package responsibilities, see [`docs/PACKAGES.md`](../PACKAGES.md).
 
 ## Build Order

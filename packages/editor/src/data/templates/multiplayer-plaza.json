@@ -1790,5 +1790,6 @@
   "category": "advanced",
   "genre": "Multiplayer Social & Arena",
   "teaches": ["WebSocket Zone Sync", "BYOC .pxa Avatars", "Shared Trophies & Emotes"],
-  "formatMode": "game"
+  "formatMode": "game",
+  "tier": "community-labs"
 }

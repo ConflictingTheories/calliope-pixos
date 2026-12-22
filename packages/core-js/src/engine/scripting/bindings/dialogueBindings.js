@@ -1,4 +1,4 @@
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../../utils/debugLogger.js';
 import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 
 /**
@@ -81,7 +81,7 @@ export function createDialogueBindings({ engine, envScope, toPlainVal }) {
           world._pendingMessage = entry;
         }
       } catch (e) {
-        console.warn('show_message failed', e);
+        debugWarn('dialogueBindings', 'show_message failed', e);
         resolve();
       }
     });
@@ -187,7 +187,7 @@ export function createDialogueBindings({ engine, envScope, toPlainVal }) {
           world._pendingInput = entry;
         }
       } catch (e) {
-        console.warn('prompt_input failed', e);
+        debugWarn('dialogueBindings', 'prompt_input failed', e);
         resolve(null);
       }
     });
@@ -380,7 +380,7 @@ export function createDialogueBindings({ engine, envScope, toPlainVal }) {
             world._pendingChoice = entry;
           }
         } catch (e) {
-          console.warn('show_choice failed', e);
+          debugWarn('dialogueBindings', 'show_choice failed', e);
           resolve(0);
         }
       });

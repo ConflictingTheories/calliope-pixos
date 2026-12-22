@@ -1,0 +1,69 @@
+{
+  "title": "Pixospritz Pocket Profile (RG353V / ARM64 Handheld)",
+  "description": "Strict hardware and runtime compatibility profile for Anbernic RG353V / PortMaster / ArkOS ARM64 core-c handheld cartridges.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profileId",
+    "version",
+    "display",
+    "memoryBudgetMb",
+    "shaderSubset",
+    "inputMode",
+    "textureFormats",
+    "scriptingRuntime"
+  ],
+  "properties": {
+    "profileId": {
+      "const": "pixospritz-pocket-v1"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "targetHardware": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": ["Anbernic RG353V", "PortMaster ARM64", "ArkOS Linux"]
+    },
+    "display": {
+      "type": "object",
+      "required": ["width", "height", "aspectRatio", "integerScaling"],
+      "properties": {
+        "width": { "const": 640 },
+        "height": { "const": 480 },
+        "aspectRatio": { "const": "4:3" },
+        "integerScaling": { "const": true }
+      }
+    },
+    "memoryBudgetMb": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 128
+    },
+    "maxCartridgeBytes": {
+      "type": "integer",
+      "minimum": 10240,
+      "maximum": 6291456
+    },
+    "shaderSubset": {
+      "const": "gles-3.0"
+    },
+    "inputMode": {
+      "const": "gamepad-only"
+    },
+    "textureFormats": {
+      "type": "array",
+      "items": {
+        "enum": ["ktx2", "etc2", "png"]
+      },
+      "minItems": 1
+    },
+    "scriptingRuntime": {
+      "const": "pixoscript-lua-5.4"
+    },
+    "allowCustomJsEscapes": {
+      "const": false
+    }
+  }
+}

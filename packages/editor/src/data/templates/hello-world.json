@@ -1374,5 +1374,6 @@
   "genre": "Interactive Diorama",
   "teaches": ["Zones & Tilemaps", "Sprites & Camera", "First Trigger"],
   "category": "beginner",
-  "formatMode": "game"
+  "formatMode": "game",
+  "tier": "starter"
 }

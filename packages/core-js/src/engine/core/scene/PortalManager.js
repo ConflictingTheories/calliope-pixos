@@ -7,6 +7,7 @@ import {
   parsePortalUri as parseSpecPortalUri,
   formatPortalUri as formatSpecPortalUri,
 } from 'pixospritz-specs/universe';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /**
  * Parses a federated cross-package portal URI:
@@ -260,7 +261,8 @@ export default class PortalManager {
 
     const dest = this.findPortal(targetMap, portal.targetPortal);
     if (!dest) {
-      console.warn(
+      debugWarn(
+        'PortalManager',
         `PortalManager: target portal "${portal.targetPortal}" not found in "${targetMap}", falling back to defaultSpawn`
       );
       return {

@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { getTool, resolveToolForFile } from '../toolRegistry.js';
 import {
   ALL_WORKSPACE_TOOL_IDS,
-  PERSPECTIVES,
+  FORMAT_MODES,
   STUDIO_WORKSPACES,
+  TOOLS_WITH_OWN_INSPECTOR,
   getWorkspaceById,
   getWorkspaceForTool,
-  getPerspectiveForTool,
-  getDefaultToolForPerspective,
+  getDefaultToolForWorkspace,
 } from '../perspectives.js';
 
 describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
@@ -31,8 +31,9 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     expect(resolveToolForFile('ui/main-hud.json')?.id).toBe('hud-editor');
   });
 
-  it('consolidates Studio into 7 always-visible workspaces with zero hidden tools', () => {
-    expect(PERSPECTIVES.map(p => p.id)).toEqual(['world', 'story', 'craft', 'code']);
+  it('consolidates Studio into Format Mode + 7 Workspaces with unified Shell Right Inspector', () => {
+    expect(FORMAT_MODES.map(m => m.id)).toEqual(['game', 'visual-novel', 'cinema', 'podcast']);
+    expect(TOOLS_WITH_OWN_INSPECTOR.size).toBe(0);
     expect(STUDIO_WORKSPACES).toHaveLength(7);
     expect(STUDIO_WORKSPACES.map(w => w.id)).toEqual([
       'world',
@@ -72,16 +73,8 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     expect(getWorkspaceForTool('menu-editor')?.id).toBe('ui');
     expect(getWorkspaceForTool('shader-editor')?.id).toBe('code');
     expect(getWorkspaceForTool('update-tracker')?.id).toBe('code');
-
-    expect(getPerspectiveForTool('tileset-editor')).toBe('world');
-    expect(getPerspectiveForTool('geometry-editor')).toBe('world');
-    expect(getPerspectiveForTool('character-builder')).toBe('craft');
-    expect(getPerspectiveForTool('hud-editor')).toBe('craft');
-    expect(getPerspectiveForTool('game-database-editor')).toBe('story');
-    expect(getPerspectiveForTool('shader-editor')).toBe('code');
-    expect(getDefaultToolForPerspective('craft')).toBe('sprite-editor');
-    expect(getDefaultToolForPerspective('tilesets')).toBe('tileset-editor');
-    expect(getPerspectiveForTool('nonexistent-tool')).toBeNull();
+    expect(getDefaultToolForWorkspace('tilesets')).toBe('tileset-editor');
+    expect(getDefaultToolForWorkspace('characters')).toBe('sprite-editor');
   });
 
   it('routes markdown and script text files to script-editor and .pxsl shaders to shader-editor', () => {

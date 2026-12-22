@@ -5,7 +5,7 @@
 
 import { createMachine } from '../stateMachine.js';
 import Resources from '../../utils/resources.js';
-import { debug } from '../../utils/debugLogger.js';
+import { debug, debugWarn, debugError } from '../../utils/debugLogger.js';
 import { parsePxcScript, parsePxcCommand, parsePxcBracket, compileVfxToPxc } from './PxcParser.js';
 import { handleVfxEvent, handleDamageEvent } from './handlers/vfxDamageHandlers.js';
 // Re-exported so hosts that already depend on `PxcPlayer` can reach the pure
@@ -275,7 +275,7 @@ export default class PxcPlayer {
   /** Play cutscene from script text @param {string} scriptText - Script text. @returns {Promise<void>} */
   async playCutscene(scriptText) {
     if (this.playbackMachine.matches('playing')) {
-      console.warn('[PxcPlayer] Cutscene already playing');
+      debugWarn('PxcPlayer', '[PxcPlayer] Cutscene already playing');
       return;
     }
 
@@ -470,10 +470,10 @@ export default class PxcPlayer {
         }
         await this.playCutscene(scriptText);
       } else {
-        console.error('[PxcPlayer] Could not load cutscene file:', filePath);
+        debugError('PxcPlayer', '[PxcPlayer] Could not load cutscene file:', filePath);
       }
     } catch (err) {
-      console.error('[PxcPlayer] Error loading cutscene:', err);
+      debugError('PxcPlayer', '[PxcPlayer] Error loading cutscene:', err);
     }
   }
 
@@ -651,7 +651,7 @@ export default class PxcPlayer {
         break;
 
       default:
-        console.warn('[PxcPlayer] Unknown event type:', event.type);
+        debugWarn('PxcPlayer', '[PxcPlayer] Unknown event type:', event.type);
     }
   }
 

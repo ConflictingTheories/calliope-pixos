@@ -5,6 +5,7 @@
 
 import { validateCharacter, validateManifest } from 'pixospritz-specs/validator';
 import { validateSemantics } from 'pixospritz-specs/semantic';
+import { validatePocketProfile } from 'pixospritz-specs';
 import { ALL_KNOWN_TRANSITIONS } from 'pixospritz-core/engine/core/render/TransitionManager.js';
 
 export const ARM_MAX_TEXTURE_DIM = 1024;
@@ -243,7 +244,23 @@ export async function runPreflightValidation(zipOrFiles) {
         });
       }
 
-      // Check sprite references
+      // Check sprite references & out-of-bounds entities (Pre-Flight Cartridge Doctor)
+      const bounds =
+        Array.isArray(mapDoc.bounds) && mapDoc.bounds.length === 4 ? mapDoc.bounds : null;
+      const checkBounds = (pos, kind, id) => {
+        if (!bounds || !Array.isArray(pos) || pos.length < 2) return;
+        const [minX, minY, maxX, maxY] = bounds;
+        const [px, py] = pos;
+        if (px < minX || py < minY || px >= maxX || py >= maxY) {
+          issues.push({
+            code: 'entity-out-of-bounds',
+            severity: 'warning',
+            filePath: mapPath,
+            fixHint: `Move ${kind} "${id}" inside map bounds [${minX}, ${minY}, ${maxX}, ${maxY}]`,
+            message: `Map "${mapId}" ${kind} "${id}" at [${px}, ${py}] is outside bounds [${minX}, ${minY}, ${maxX}, ${maxY}]`,
+          });
+        }
+      };
       for (const sp of mapDoc.sprites || []) {
         const type = sp?.type || sp?.sprite;
         if (type && !fileSet.has(`sprites/${type}.json`)) {
@@ -251,9 +268,17 @@ export async function runPreflightValidation(zipOrFiles) {
             code: 'missing-sprite-ref',
             severity: 'error',
             filePath: mapPath,
+            fixHint: `Create sprites/${type}.json or update sprite type on "${sp.id || type}"`,
             message: `Map "${mapId}" references missing sprite "sprites/${type}.json"`,
           });
         }
+        checkBounds(sp?.pos, 'sprite', sp?.id || type || 'unknown');
+      }
+      for (const obj of mapDoc.objects || []) {
+        checkBounds(obj?.pos, 'object', obj?.id || obj?.type || 'object');
+      }
+      for (const portal of explicitPortals) {
+        checkBounds(portal?.pos, 'portal', portal?.id || 'portal');
       }
 
       // Check trigger script paths
@@ -516,10 +541,38 @@ export async function runPreflightValidation(zipOrFiles) {
     }
   }
 
-  // 3. ARM Handheld (Anbernic RG353V / core-c) Texture, Memory & Feature Parity Checks
+  // 2e. Pre-Flight Cartridge Doctor: PixoScript (.pxs) syntax balance check
+  for (const p of files) {
+    if (p.toLowerCase().endsWith('.pxs')) {
+      const code = (await reader.readText(p)) || '';
+      const stripped = code
+        .replace(/--\[\[[\s\S]*?\]\]/g, '')
+        .replace(/--[^\n]*/g, '')
+        .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+      let parenDepth = 0;
+      for (const ch of stripped) {
+        if (ch === '(') parenDepth += 1;
+        else if (ch === ')') parenDepth -= 1;
+        if (parenDepth < 0) break;
+      }
+      if (parenDepth !== 0) {
+        issues.push({
+          code: 'pixoscript-syntax-error',
+          severity: 'error',
+          filePath: p,
+          fixHint: `Fix unbalanced parentheses in ${p}`,
+          message: `PixoScript parse error in "${p}": unbalanced parentheses`,
+        });
+      }
+    }
+  }
+
+  // 3. ARM Handheld (Anbernic RG353V / core-c) Texture, 0 KB Audio, Memory & Pocket Profile Checks
   let totalBytes = 0;
   let oversizedTextures = 0;
   let customShaders = 0;
+  const pocketFileMap = {};
+  if (manifest) pocketFileMap['manifest.json'] = manifest;
   for (const path of files) {
     const lowerPath = path.toLowerCase();
     if (/\.(pxsl|glsl|frag|vert)$/.test(lowerPath)) {
@@ -528,6 +581,25 @@ export async function runPreflightValidation(zipOrFiles) {
     const bytes = await reader.readBytes(path);
     if (!bytes) continue;
     totalBytes += bytes.byteLength;
+    if (/\.(wav|ogg|mp3|flac)$/i.test(lowerPath) && bytes.byteLength === 0) {
+      issues.push({
+        code: 'empty-audio-file',
+        severity: 'error',
+        filePath: path,
+        fixHint: `Replace or remove empty 0 KB audio asset "${path}"`,
+        message: `Audio file "${path}" is 0 KB (empty/corrupt audio asset)`,
+      });
+    }
+    if (
+      lowerPath.endsWith('.pxs') ||
+      lowerPath.endsWith('.glsl') ||
+      lowerPath.endsWith('.frag') ||
+      lowerPath.endsWith('.vert')
+    ) {
+      pocketFileMap[path] = (await reader.readText(path)) || '';
+    } else if (path !== 'manifest.json') {
+      pocketFileMap[path] = bytes;
+    }
     if (lowerPath.endsWith('.png')) {
       const dims = readPngDimensions(bytes);
       if (dims && (dims.width > ARM_MAX_TEXTURE_DIM || dims.height > ARM_MAX_TEXTURE_DIM)) {
@@ -536,11 +608,14 @@ export async function runPreflightValidation(zipOrFiles) {
           code: 'arm-texture-budget',
           severity: 'warning',
           filePath: path,
+          fixHint: `Resize texture "${path}" to <= ${ARM_MAX_TEXTURE_DIM}×${ARM_MAX_TEXTURE_DIM}`,
           message: `Texture "${path}" is ${dims.width}×${dims.height} (exceeds ${ARM_MAX_TEXTURE_DIM}×${ARM_MAX_TEXTURE_DIM} ARM handheld atlas budget)`,
         });
       }
     }
   }
+
+  const pocketProfile = validatePocketProfile(pocketFileMap, { totalArchiveBytes: totalBytes });
 
   const packageWithinBudget = totalBytes <= ARM_MAX_PACKAGE_BYTES;
   if (!packageWithinBudget) {
@@ -583,8 +658,9 @@ export async function runPreflightValidation(zipOrFiles) {
       fileCount: files.length,
       totalBytes,
       oversizedTextures,
+      pocketProfile,
       armCompat: {
-        compatible: packageWithinBudget && oversizedTextures === 0,
+        compatible: packageWithinBudget && oversizedTextures === 0 && pocketProfile.ready,
         packageWithinBudget,
         oversizedTextures,
         customShaders,

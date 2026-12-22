@@ -5,6 +5,7 @@
 
 import ActionQueue from '@Engine/core/queue/index.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /** KTX2 12-byte file identifier magic bytes (`«KTX 20»\r\n\x1A\n`). */
 export const KTX2_MAGIC = Object.freeze([
@@ -173,7 +174,7 @@ export class Texture extends Loadable {
    * @param {Event|string|null} err
    */
   _onImageError(err) {
-    console.warn(`[Texture] Failed to load texture: ${this.src}`, err);
+    debugWarn('Texture', `[Texture] Failed to load texture: ${this.src}`, err);
     this.loadError = err || true;
     this.loaded = true;
     this.onLoadActions.run();

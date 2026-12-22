@@ -1,3 +1,4 @@
+import { debugWarn } from '../../utils/debugLogger.js';
 /*
  * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
@@ -40,6 +41,8 @@ export default class Mouse {
     this.justClicked = [false, false, false]; // Latched clicks so fast taps aren't lost before update()
     /** @type {MousePosition} */
     this.position = { x: 0, y: 0 };
+    /** @type {{ x: number, y: number }|null} Last DOM viewport client coordinates */
+    this.clientPosition = null;
     /** @type {MouseMovement} */
     this.movement = { x: 0, y: 0 };
     /** @type {MouseHookCallback[]} */
@@ -48,8 +51,13 @@ export default class Mouse {
     this.hoveredTile = null;
     /** @type {{x:number,y:number,z:number}|null} */
     this.clickedTile = null;
+    /** @type {{kind:string,id:string|null,objId:number,x:number,y:number,z:number,worldX:number,worldY:number,worldZ:number}|null} */
+    this.hoveredTarget = null;
+    /** @type {{kind:string,id:string|null,objId:number,x:number,y:number,z:number,worldX:number,worldY:number,worldZ:number}|null} */
+    this.clickedTarget = null;
     this._listenersBound = null;
     this._windowBound = false;
+    this._resizeObserver = null;
     this._onDown = this.onMouseDown.bind(this);
     this._onUp = this.onMouseUp.bind(this);
     this._onMove = this.onMouseMove.bind(this);
@@ -94,9 +102,19 @@ export default class Mouse {
       window.addEventListener('mouseup', this._onUp);
       window.addEventListener('blur', this._onBlur);
       window.addEventListener('resize', this._onResize, { passive: true });
+      window.addEventListener('scroll', this._onResize, { passive: true, capture: true });
+      document?.addEventListener?.('fullscreenchange', this._onResize);
       this._windowBound = true;
     } else {
       canvas.addEventListener('mouseup', this._onUp);
+    }
+    if (typeof ResizeObserver === 'function') {
+      try {
+        this._resizeObserver = new ResizeObserver(this._onResize);
+        this._resizeObserver.observe(canvas);
+      } catch {
+        this._resizeObserver = null;
+      }
     }
     this._cachedRect = null;
     this._listenersBound = canvas;
@@ -118,12 +136,24 @@ export default class Mouse {
       window.removeEventListener('mouseup', this._onUp);
       window.removeEventListener('blur', this._onBlur);
       window.removeEventListener('resize', this._onResize);
+      window.removeEventListener('scroll', this._onResize, { capture: true });
+      document?.removeEventListener?.('fullscreenchange', this._onResize);
       this._windowBound = false;
+    }
+    if (this._resizeObserver) {
+      try {
+        this._resizeObserver.disconnect();
+      } catch {
+        // ignore
+      }
+      this._resizeObserver = null;
     }
     this._cachedRect = null;
     this._resetButtons();
     this.hoveredTile = null;
     this.clickedTile = null;
+    this.hoveredTarget = null;
+    this.clickedTarget = null;
   }
 
   /**
@@ -139,15 +169,65 @@ export default class Mouse {
   }
 
   /**
-   * Updates picked tile.
-   * @param {Event} e - E.
+   * Updates picked target (sprite, 3D object, or elevated tile) using the canonical
+   * `ScenePicker` raycast so tiles, objects, and sprites always share identical ray math.
+   * @param {Event} e - Pointer/mouse event.
    */
   _updatePickedTile(e) {
+    const picker = this.engine?.scenePicker;
     const cam = this.engine?.renderManager?.camera;
     const zone = this.engine?.spritz?.world?.currentZone;
-    const canvas = this.engine?.canvas || e.target;
+    const canvas = this.engine?.gl?.canvas || this.engine?.canvas || e.target;
+
+    if (picker?.pickByClientPoint && zone && canvas) {
+      const hit = picker.pickByClientPoint(e.clientX, e.clientY);
+      if (hit && hit.cell) {
+        const wx = hit.worldPos?.[0] ?? hit.cell.x + 0.5;
+        const wy = hit.worldPos?.[1] ?? hit.cell.y + 0.5;
+        const wz = hit.worldPos?.[2] ?? hit.cell.z ?? 0;
+        this.hoveredTarget = {
+          kind: hit.kind,
+          id: hit.entityId || null,
+          objId: hit.id || 0,
+          x: hit.cell.x,
+          y: hit.cell.y,
+          z: hit.cell.z ?? 0,
+          worldX: wx,
+          worldY: wy,
+          worldZ: wz,
+        };
+        this.hoveredTile = {
+          x: hit.cell.x,
+          y: hit.cell.y,
+          z: hit.cell.z ?? 0,
+          worldX: wx,
+          worldY: wy,
+          targetKind: hit.kind,
+          targetId: hit.entityId || null,
+        };
+        return;
+      }
+      this.hoveredTarget = null;
+      this.hoveredTile = null;
+      return;
+    }
+
     if (cam?.screenToTile && zone && canvas) {
-      this.hoveredTile = cam.screenToTile(e.clientX, e.clientY, canvas, zone);
+      const tile = cam.screenToTile(e.clientX, e.clientY, canvas, zone);
+      this.hoveredTile = tile;
+      this.hoveredTarget = tile
+        ? {
+            kind: 'tile',
+            id: null,
+            objId: 0,
+            x: tile.x,
+            y: tile.y,
+            z: tile.z ?? 0,
+            worldX: tile.worldX ?? tile.x + 0.5,
+            worldY: tile.worldY ?? tile.y + 0.5,
+            worldZ: tile.z ?? 0,
+          }
+        : null;
     }
   }
 
@@ -173,7 +253,7 @@ export default class Mouse {
   onMouseDown(e) {
     if (this._isUiLocked()) return;
     e.preventDefault();
-    const canvas = e.target; // Use the actual event target
+    const canvas = this.engine?.gl?.canvas || this.engine?.canvas || e.target;
     this._cachedRect =
       typeof canvas.getBoundingClientRect === 'function' ? canvas.getBoundingClientRect() : null;
     const rect = this._cachedRect || {
@@ -186,13 +266,15 @@ export default class Mouse {
     const scaleY = canvas.height / Math.max(1, rect.height);
     this.position.x = (e.clientX - rect.left) * scaleX;
     this.position.y = (e.clientY - rect.top) * scaleY;
+    this.clientPosition = { x: e.clientX, y: e.clientY };
     if (e.button >= 0 && e.button < 3) {
       this.buttons[e.button] = true;
       this.justClicked[e.button] = true;
     }
     this._updatePickedTile(e);
-    if (e.button === 0 && this.hoveredTile) {
-      this.clickedTile = { ...this.hoveredTile };
+    if (e.button === 0) {
+      if (this.hoveredTile) this.clickedTile = { ...this.hoveredTile };
+      if (this.hoveredTarget) this.clickedTarget = { ...this.hoveredTarget };
     }
     this._notifyHooks(e, 'down');
   }
@@ -203,7 +285,7 @@ export default class Mouse {
    * @returns {void}
    */
   onMouseUp(e) {
-    const canvas = this.engine?.canvas || e.target;
+    const canvas = this.engine?.gl?.canvas || this.engine?.canvas || e.target;
     if (canvas && typeof canvas.getBoundingClientRect === 'function') {
       const rect = canvas.getBoundingClientRect();
       const scaleX = canvas.width / Math.max(1, rect.width);
@@ -211,6 +293,7 @@ export default class Mouse {
       this.position.x = (e.clientX - rect.left) * scaleX;
       this.position.y = (e.clientY - rect.top) * scaleY;
     }
+    this.clientPosition = { x: e.clientX, y: e.clientY };
     if (e.button >= 0 && e.button < 3) {
       this.buttons[e.button] = false;
     }
@@ -223,7 +306,7 @@ export default class Mouse {
    * @returns {void}
    */
   onMouseMove(e) {
-    const canvas = this.engine?.canvas || e.target;
+    const canvas = this.engine?.gl?.canvas || this.engine?.canvas || e.target;
     const rect = this._getCanvasRect(canvas) || {
       left: 0,
       top: 0,
@@ -238,6 +321,7 @@ export default class Mouse {
     this.movement.y = newY - this.position.y;
     this.position.x = newX;
     this.position.y = newY;
+    this.clientPosition = { x: e.clientX, y: e.clientY };
     if (this._isUiLocked()) {
       this._notifyHooks(e, 'move');
       return;
@@ -268,12 +352,12 @@ export default class Mouse {
           h(event, type);
         } catch (errInner) {
           if (process.env.NODE_ENV === 'development')
-            console.warn('Error in mouse hook callback:', errInner);
+            debugWarn('Mouse', 'Error in mouse hook callback:', errInner);
         }
       });
     } catch (err) {
       if (process.env.NODE_ENV === 'development') {
-        console.warn(`Error while notifying mouse hooks (${type}):`, err);
+        debugWarn('Mouse', `Error while notifying mouse hooks (${type}):`, err);
       }
     }
   }

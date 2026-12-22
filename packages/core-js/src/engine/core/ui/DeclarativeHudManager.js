@@ -9,6 +9,7 @@
  * driven directly from `.pxs` scripts inside `.pxz` packages rather than engine React code.
  */
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 export default class DeclarativeHudManager {
   /**
@@ -55,7 +56,7 @@ export default class DeclarativeHudManager {
       try {
         fn(snapshot);
       } catch (e) {
-        console.warn('[DeclarativeHudManager] subscriber error:', e);
+        debugWarn('DeclarativeHudManager', '[DeclarativeHudManager] subscriber error:', e);
       }
     }
     dispatchEngineEvent(this.engine, 'pixos:ui-update', snapshot);
@@ -293,7 +294,7 @@ export default class DeclarativeHudManager {
       try {
         entry.onSelect?.(result, chosen);
       } catch (e) {
-        console.warn('[DeclarativeHudManager] menu onSelect error:', e);
+        debugWarn('DeclarativeHudManager', '[DeclarativeHudManager] menu onSelect error:', e);
       }
       entry.resolve(result);
     }

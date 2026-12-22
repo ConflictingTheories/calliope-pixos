@@ -5,6 +5,7 @@
 
 import ActionQueue from '@Engine/core/queue/index.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 /** Whitelisted schema fields that tileset JSON definitions may populate. */
 const TILESET_DATA_KEYS = new Set([
@@ -160,7 +161,8 @@ export default class Tileset extends Loadable {
     if (!verts) {
       // If geometry is missing for a tile, log a warning and fallback to either
       // geometry[0] or a flat XY floor quad to avoid blank spaces in the map.
-      console.warn(
+      debugWarn(
+        'Tileset',
         `[Tileset.getTileVertices] Missing geometry for tile id ${id}. Attempting fallback.`
       );
       if (this.geometry?.[0]?.vertices) {

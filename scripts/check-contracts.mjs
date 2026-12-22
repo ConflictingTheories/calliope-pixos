@@ -17,20 +17,29 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REMOVED = new Set([
-  '@babel/cli', '@babel/core', '@babel/node', '@babel/register',
-  '@babel/preset-env', '@babel/preset-react', 'babel-loader', 'babel-plugin-macros',
-  'cross-env', 'redis', 'jest', 'ts-jest',
+  '@babel/cli',
+  '@babel/core',
+  '@babel/node',
+  '@babel/register',
+  '@babel/preset-env',
+  '@babel/preset-react',
+  'babel-loader',
+  'babel-plugin-macros',
+  'cross-env',
+  'redis',
+  'jest',
+  'ts-jest',
 ]);
 
 const pkgDirs = readdirSync(join(root, 'packages'), { withFileTypes: true })
-  .filter((e) => e.isDirectory() || e.isSymbolicLink())
-  .map((e) => e.name)
+  .filter(e => e.isDirectory() || e.isSymbolicLink())
+  .map(e => e.name)
   // arm-linux is a gitlink (submodule), not an npm workspace package.
-  .filter((n) => n !== 'arm-linux')
+  .filter(n => n !== 'arm-linux')
   // npm's `packages/*` workspace glob only includes directories that actually
   // contain a package.json; directories such as `core-c` (native build via
   // build.sh) and `demos` (asset bundles) are intentionally not workspaces.
-  .filter((n) => existsSync(join(root, 'packages', n, 'package.json')));
+  .filter(n => existsSync(join(root, 'packages', n, 'package.json')));
 
 const errors = [];
 const pkgNames = new Map();
@@ -70,7 +79,12 @@ for (const dir of pkgDirs) {
   }
   for (const f of ['main', 'module']) if (m[f]) checkTarget(m[f], `"${f}"`);
 
-  for (const section of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+  for (const section of [
+    'dependencies',
+    'devDependencies',
+    'peerDependencies',
+    'optionalDependencies',
+  ]) {
     for (const dep of Object.keys(m[section] || {})) {
       if (REMOVED.has(dep)) errors.push(`${dir}: depends on removed package "${dep}" (${section})`);
     }
@@ -111,26 +125,35 @@ if (existsSync(demosDir)) {
   }
 }
 
-const templatesPath = join(root, 'packages', 'editor', 'src', 'data', 'templates.json');
-if (existsSync(templatesPath)) {
+const templatesIndexPath = join(root, 'packages', 'editor', 'src', 'data', 'templates-index.json');
+const templatesDir = join(root, 'packages', 'editor', 'src', 'data', 'templates');
+const legacyMonolithPath = join(root, 'packages', 'editor', 'src', 'data', 'templates.json');
+if (existsSync(legacyMonolithPath)) {
+  errors.push(
+    'packages/editor/src/data/templates.json must not exist (use lazy per-template chunks in templates/)'
+  );
+}
+if (existsSync(templatesIndexPath) && existsSync(templatesDir)) {
   try {
-    const templates = JSON.parse(readFileSync(templatesPath, 'utf8'));
-    const list = Array.isArray(templates)
-      ? templates
-      : Array.isArray(templates?.templates)
-        ? templates.templates
-        : Object.values(templates || {});
-    for (const tpl of list) {
+    const idx = JSON.parse(readFileSync(templatesIndexPath, 'utf8'));
+    const entries = Array.isArray(idx?.templates) ? idx.templates : [];
+    for (const meta of entries) {
+      const chunkPath = join(templatesDir, `${meta.id}.json`);
+      if (!existsSync(chunkPath)) {
+        errors.push(`templates-index.json: missing chunk templates/${meta.id}.json`);
+        continue;
+      }
+      const tpl = JSON.parse(readFileSync(chunkPath, 'utf8'));
       const mf = tpl?.files?.['manifest.json'] || tpl?.manifest;
       if (!mf || typeof mf !== 'object') continue;
       for (const field of DEPRECATED_MANIFEST_FIELDS) {
         if (field in mf) {
-          errors.push(`templates.json (${tpl.id || tpl.name || 'unknown'}): uses deprecated manifest field "${field}"`);
+          errors.push(`templates/${meta.id}.json: uses deprecated manifest field "${field}"`);
         }
       }
     }
   } catch (err) {
-    errors.push(`templates.json: invalid JSON (${err.message})`);
+    errors.push(`templates-index.json: invalid JSON (${err.message})`);
   }
 }
 
@@ -149,6 +172,14 @@ if (existsSync(canonicalTokensPath) && existsSync(websiteTokensPath)) {
 for (const cssRel of [
   'packages/website/css/styles.css',
   'packages/ui/src/runtime/TacticalHudOverlay.css',
+  'packages/ui/src/runtime/RuntimeHudShell.css',
+  'packages/ui/src/runtime/modules/TacticalBattleHud.css',
+  'packages/console/src/App.css',
+  'packages/console/src/styles/console-shell.css',
+  'packages/console/src/styles/library-deck.css',
+  'packages/console/src/styles/player-overlays.css',
+  'packages/console/src/styles/theme-light.css',
+  'packages/console/src/styles/responsive-mobile.css',
 ]) {
   const cssAbs = join(root, cssRel);
   if (!existsSync(cssAbs)) continue;
@@ -176,7 +207,9 @@ if (existsSync(webDocsDir) && existsSync(webDocsJsPath)) {
   if (existsSync(tutDir)) {
     for (const entry of readdirSync(tutDir)) {
       if (entry.endsWith('.md') && !docsJs.includes(`'tutorials/${entry}'`)) {
-        errors.push(`packages/website/docs/tutorials/${entry}: orphaned tutorial not referenced in docs.js`);
+        errors.push(
+          `packages/website/docs/tutorials/${entry}: orphaned tutorial not referenced in docs.js`
+        );
       }
     }
   }

@@ -1,3 +1,4 @@
+import { debugWarn } from './debugLogger.js';
 /*
  * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
@@ -598,7 +599,7 @@ export default class ObjHelper {
           });
         })
         .catch(err => {
-          console.warn(`Failed to load texture ${filename}:`, err);
+          debugWarn('ObjHelper', `Failed to load texture ${filename}:`, err);
           const placeholder = this.createPlaceholderTexture();
           meshes.forEach(mesh => {
             const mat = mesh.materialProps;

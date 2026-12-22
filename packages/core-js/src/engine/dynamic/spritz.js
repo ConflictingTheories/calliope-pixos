@@ -7,7 +7,7 @@
 import Spritz from '@Engine/core/scene/Spritz.js';
 import World from '@Engine/core/scene/World.js';
 import JSZip from 'jszip';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugError } from '../utils/debugLogger.js';
 import Resources from '@Engine/utils/resources.js';
 
 /**
@@ -72,7 +72,7 @@ export default class DynamicSpritz extends Spritz {
         if (menu) menu.completed = true;
         this.loaded = true;
       } catch (e) {
-        console.error(e);
+        debugError('spritz', e);
         if (engine.triggerError) {
           engine.triggerError(e);
         }
@@ -160,7 +160,7 @@ export default class DynamicSpritz extends Spritz {
       world.isPaused = false;
       this.loaded = true;
     } catch (e) {
-      console.error('Failed to load from manifest:', e);
+      debugError('spritz', 'Failed to load from manifest:', e);
       if (this.engine.triggerError) this.engine.triggerError(e);
     }
   };

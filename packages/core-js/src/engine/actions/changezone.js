@@ -5,7 +5,7 @@
 
 import { Vector, set } from '@Engine/utils/math/vector.js';
 import { Direction } from '@Engine/utils/enums.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { debug, debugWarn } from '../utils/debugLogger.js';
 
 export default {
   /**
@@ -81,7 +81,7 @@ export default {
           typeof this.toZone.getHeight === 'function' ? this.toZone.getHeight(tHx, tHy) : 0;
     } catch (e) {
       if (this.sprite?.zone?.engine?.debug)
-        console.warn('changezone.init failed to compute z for from/to', e?.message || e);
+        debugWarn('changezone', 'changezone.init failed to compute z for from/to', e?.message || e);
     }
 
     debug('ChangeZone', 'init', { fromZoneId, toZoneId, from, to, length });

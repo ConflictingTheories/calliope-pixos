@@ -1,8 +1,8 @@
 # PixoSpritz Native C Engine (`packages/core-c`)
 
-> **Status: Experimental / Frozen for v1.0** — `packages/core-js` (WebGL2 via browser and Electron desktop) is the canonical v1.0 runtime. `core-c` and native ARM handheld targets are frozen as experimental until after web/desktop v1.0 launches.
+> **Status: Experimental / Frozen for v1.0** — `packages/core-js` (WebGL2 via browser and Tauri desktop in `packages/player-desktop`, bundle ID `com.pixospritz.desktop`) is the canonical v1.0 runtime. `core-c` and native ARM handheld targets (Anbernic RG353V / PortMaster / ArkOS ARM64) are frozen for v1.0 and scheduled as the v1.2 headline launch targeting the **Pixospritz Pocket Profile** (`packages/specs/formats/pocket-profile.schema.json`).
 
-Native C99 / OpenGL / GLFW implementation of the PixoSpritz runtime, targeting desktop systems and embedded ARM devices.
+Native C99 / OpenGL / GLFW implementation of the PixoSpritz runtime, targeting desktop systems and embedded ARM handhelds (RG353V: 640×480 4:3 integer scaling, 128 MB RAM budget, GLES 3.0 shader subset, KTX2/ETC2 textures, gamepad-only input, pure PixoScript / Lua 5.4).
 
 ## Build Requirements
 

@@ -5,6 +5,35 @@ return function(time, params)
   if not pos then return end
   local px, py = pos[1], pos[2]
 
+  local HOTSPOT_BY_ENTITY = {
+    desk_clue = 'desk',
+    study_desk = 'desk',
+    desk_chair = 'desk',
+    study_lamp = 'desk',
+    clock_gear = 'gear',
+    secret_shelf = 'shelf',
+    study_shelf_c = 'shelf',
+  }
+  local HOTSPOT_APPROACH = {
+    desk = { x = 4, y = 5 },
+    gear = { x = 10, y = 6 },
+    shelf = { x = 7, y = 3 },
+  }
+
+  local function resolve_hotspot(target)
+    if not target then return nil end
+    if target.id and HOTSPOT_BY_ENTITY[target.id] then
+      return HOTSPOT_BY_ENTITY[target.id]
+    end
+    local tx, ty = target.x or target[1], target.y or target[2]
+    if tx and ty then
+      if math.abs(tx - 3.2) <= 1.2 and math.abs(ty - 5.2) <= 1.2 then return 'desk'
+      elseif math.abs(tx - 10.5) <= 1.2 and math.abs(ty - 5.5) <= 1.2 then return 'gear'
+      elseif math.abs(tx - 7) <= 1.4 and math.abs(ty - 2.2) <= 1.4 then return 'shelf' end
+    end
+    return nil
+  end
+
   local function interact_hotspot(name)
     if name == 'desk' then
       if not PnC.hasKey then
@@ -42,23 +71,36 @@ return function(time, params)
     pnc_refresh_hud(nil)
   end
 
-  local hovered = pixos.get_hovered_tile()
+  local hovered = (pixos.get_hovered_target and pixos.get_hovered_target()) or pixos.get_hovered_tile()
   pixos.clear_tile_highlights()
   if hovered then
     local hx, hy = hovered.x or hovered[1], hovered.y or hovered[2]
-    if hx and hy then pixos.highlight_tile(hx, hy, '#fbbf24') end
+    local isHotspot = resolve_hotspot(hovered) ~= nil
+    if hx and hy then
+      pixos.highlight_tile(hx, hy, isHotspot and 'targetable' or 'move')
+    end
   end
 
-  local clicked = pixos.consume_clicked_tile()
+  local clicked = (pixos.consume_clicked_target and pixos.consume_clicked_target()) or pixos.consume_clicked_tile()
   if clicked then
+    local hs = resolve_hotspot(clicked)
     local tx, ty = clicked.x or clicked[1], clicked.y or clicked[2]
-    if tx and ty then
+    if hs and HOTSPOT_APPROACH[hs] then
+      PnC.targetHotspot = hs
+      tx, ty = HOTSPOT_APPROACH[hs].x, HOTSPOT_APPROACH[hs].y
+    else
       PnC.targetHotspot = nil
-      if math.abs(tx - 3.2) <= 1.2 and math.abs(ty - 5.2) <= 1.2 then PnC.targetHotspot = 'desk'
-      elseif math.abs(tx - 10.5) <= 1.2 and math.abs(ty - 5.5) <= 1.2 then PnC.targetHotspot = 'gear'
-      elseif math.abs(tx - 7) <= 1.4 and math.abs(ty - 2.2) <= 1.4 then PnC.targetHotspot = 'shelf' end
-      local route = pixos.find_path(math.floor(px + 0.5), math.floor(py + 0.5), tx, ty)
-      if route and #route > 0 then PnC.path = route; PnC.pathIdx = 1 end
+    end
+    if tx and ty then
+      local sx, sy = math.floor(px + 0.5), math.floor(py + 0.5)
+      if sx == tx and sy == ty and PnC.targetHotspot then
+        local immediate = PnC.targetHotspot
+        PnC.targetHotspot = nil
+        interact_hotspot(immediate)
+      else
+        local route = pixos.find_path(sx, sy, tx, ty)
+        if route and #route > 0 then PnC.path = route; PnC.pathIdx = 1 end
+      end
     end
   end
 

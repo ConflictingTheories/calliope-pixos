@@ -951,5 +951,6 @@
   "genre": "Sci-Fi Arcade",
   "teaches": ["Custom Game Modes", "Projectiles & Waves", "Dynamic Particles"],
   "category": "intermediate",
-  "formatMode": "game"
+  "formatMode": "game",
+  "tier": "community-labs"
 }

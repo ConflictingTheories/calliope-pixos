@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { debug } from '../debugLogger.js';
+import { debug, debugWarn } from '../debugLogger.js';
 import Tileset from '@Engine/core/resource/Tileset.js';
 import Resources from '../resources.js';
 import RemotePackage from '../RemotePackage.js';
@@ -174,7 +174,7 @@ export class TilesetLoader {
           debug('Loader', `[TilesetLoader] Loaded separate ${fileName} for ${tilesetName}`);
         }
       } catch {
-        console.warn(`[TilesetLoader] No ${fileName} found for ${tilesetName}`);
+        debugWarn('TilesetLoader', `[TilesetLoader] No ${fileName} found for ${tilesetName}`);
       }
       return merged;
     };

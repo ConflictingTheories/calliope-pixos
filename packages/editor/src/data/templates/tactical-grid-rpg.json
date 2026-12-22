@@ -1187,5 +1187,6 @@
   "genre": "Tactical Strategy RPG",
   "teaches": ["Turn Order & Grid Highlighting", "Geo Panels", "Battle & Explore Modes"],
   "category": "advanced",
-  "formatMode": "game"
+  "formatMode": "game",
+  "tier": "starter"
 }

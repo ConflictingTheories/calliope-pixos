@@ -5,6 +5,7 @@
  * presets shared across Studio preview tools, Console start screens, and WebGLView.
  */
 
-export { default as TacticalHudOverlay, default } from './TacticalHudOverlay.jsx';
+export { default as TacticalHudOverlay, RuntimeHudShell, default } from './TacticalHudOverlay.jsx';
+export { default as TacticalBattleHud } from './modules/TacticalBattleHud.jsx';
 export { default as PanelOrnaments } from './PanelOrnaments.jsx';
 export * from './hudThemes.js';
