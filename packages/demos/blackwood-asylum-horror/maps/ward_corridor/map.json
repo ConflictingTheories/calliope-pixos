@@ -1,0 +1,114 @@
+{
+  "id": "ward_corridor",
+  "name": "Blackwood Ward — East Wing",
+  "mode": "survival_horror",
+  "tileset": "emberfall",
+  "bounds": [0, 0, 16, 12],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/ward_drone.ogg",
+  "atmosphere": {
+    "sunDirection": [0, 0.2, 0.9],
+    "sunColor": [0.12, 0.16, 0.22],
+    "sunIntensity": 0.05,
+    "skyAmbient": [0.03, 0.04, 0.06],
+    "groundAmbient": [0.02, 0.02, 0.03],
+    "fogColor": [0.02, 0.02, 0.04],
+    "fogDensity": 0.075,
+    "rimLightColor": [0.22, 0.3, 0.38],
+    "rimLightStrength": 0.18,
+    "wetness": 0.55
+  },
+  "sprites": [
+    {
+      "id": "survivor",
+      "type": "survivor",
+      "pos": [2, 6, 0],
+      "bindCamera": true,
+      "facing": "E"
+    },
+    {
+      "id": "apparition",
+      "type": "apparition",
+      "pos": [12, 2.5, 0],
+      "facing": "W"
+    },
+    {
+      "id": "fuse_1",
+      "type": "fuse_1",
+      "pos": [3.5, 2.5, 0]
+    },
+    {
+      "id": "fuse_2",
+      "type": "fuse_2",
+      "pos": [8, 9, 0]
+    },
+    {
+      "id": "fuse_3",
+      "type": "fuse_3",
+      "pos": [13, 2.5, 0]
+    }
+  ],
+  "portals": [],
+  "lights": [
+    {
+      "id": "flashlight",
+      "pos": [3.5, 6, 1.5],
+      "color": [1, 0.96, 0.82],
+      "range": 8.5,
+      "intensity": 1.95
+    },
+    {
+      "id": "exit_beacon",
+      "pos": [14, 6, 2],
+      "color": [0.15, 0.9, 0.4],
+      "range": 6,
+      "intensity": 0.85
+    }
+  ],
+  "emitters": [],
+  "objects": [
+    {
+      "id": "ward_bed_1",
+      "type": "bedSingle",
+      "pos": [2, 1.8, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "ward_cab_1",
+      "type": "cabinetBed",
+      "pos": [3.2, 1.6, 0],
+      "scale": 1
+    },
+    {
+      "id": "ward_bed_2",
+      "type": "bedSingle",
+      "pos": [8, 1.8, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "ward_bed_3",
+      "type": "bedSingle",
+      "pos": [12, 9.6, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "ward_shelf",
+      "type": "bookcaseClosed",
+      "pos": [4.5, 9.8, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "ward_col_1",
+      "type": "column-large",
+      "pos": [6, 6.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "ward_col_2",
+      "type": "column-large",
+      "pos": [10, 4.8, 0],
+      "scale": 1.1
+    }
+  ]
+}

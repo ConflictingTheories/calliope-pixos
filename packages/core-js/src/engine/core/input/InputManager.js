@@ -6,6 +6,7 @@
 import Keyboard from './Keyboard.js';
 import Mouse from './Mouse.js';
 import Touch from './Touch.js';
+import Gamepad from './Gamepad.js';
 import { ActionLoader, EventLoader } from '../../utils/loaders/index.js';
 import { Vector } from '../../utils/math/vector.js';
 import { Direction } from '../../utils/enums.js';
@@ -53,6 +54,10 @@ export default class InputManager {
     this.mouse = new Mouse(engine);
     /** @type {Touch} */
     this.touch = new Touch(engine);
+    /** @type {Gamepad} */
+    this.gamepad = new Gamepad(engine);
+    /** @type {object|null} */
+    this._manifestControls = null;
     /** @type {Object.<string, ModeMappings>} */
     this.mappings = {}; // Mode-specific mappings
     /** @type {Object.<string, function[]>} */
@@ -75,6 +80,8 @@ export default class InputManager {
     this._actionBuffers = new Map();
     /** @type {number} Default input buffer window in milliseconds */
     this.defaultBufferMs = 150;
+    /** @type {Map<string, Object.<string, ActionMapping>>} Cached merged actions per mode */
+    this._mergedActionsCache = new Map();
   }
 
   /**
@@ -89,31 +96,41 @@ export default class InputManager {
     this.keyboard.init();
     this.mouse.init();
     this.touch.init();
-    // Set default mappings
+    this.gamepad.init();
+    // Set default mappings (keyboard + gamepad + mouse + touch)
     this.setModeMappings('default', {
       actions: {
-        move_up: { keyboard: 'w', touch: 'swipe_up' },
-        move_down: { keyboard: 's', touch: 'swipe_down' },
-        move_left: { keyboard: 'a', touch: 'swipe_left' },
-        move_right: { keyboard: 'd', touch: 'swipe_right' },
-        interact: { keyboard: 'k', touch: 'tap' },
+        move_up: { keyboard: 'w', gamepad: 'move_up', touch: 'swipe_up' },
+        move_down: { keyboard: 's', gamepad: 'move_down', touch: 'swipe_down' },
+        move_left: { keyboard: 'a', gamepad: 'move_left', touch: 'swipe_left' },
+        move_right: { keyboard: 'd', gamepad: 'move_right', touch: 'swipe_right' },
+        interact: { keyboard: 'k', gamepad: 'a', touch: 'tap' },
+        confirm: { keyboard: ['Enter', 'e'], gamepad: 'a', touch: 'tap' },
+        cancel: { keyboard: 'Escape', gamepad: 'b' },
+        attack: { keyboard: 'j', gamepad: 'x' },
+        jump: { keyboard: ' ', gamepad: 'y' },
+        start: { keyboard: 'Escape', gamepad: 'start' },
+        select_btn: { keyboard: 'Tab', gamepad: 'select' },
         select: { mouse: 'left', touch: 'tap' },
         select_right: { mouse: 'right' },
         camera_pan_left: { keyboard: 'ArrowLeft' },
         camera_pan_right: { keyboard: 'ArrowRight' },
         camera_pan_up: { keyboard: 'ArrowUp' },
         camera_pan_down: { keyboard: 'ArrowDown' },
-        camera_zoom_in: { keyboard: 'q' },
-        camera_zoom_out: { keyboard: 'e' },
-        camera_rotate_left: { keyboard: 'z' },
-        camera_rotate_right: { keyboard: 'x' },
-        menu: { keyboard: 'm' },
-        run: { keyboard: 'r' },
+        camera_zoom_in: { keyboard: 'q', gamepad: 'rstick_up' },
+        camera_zoom_out: { keyboard: 'e', gamepad: 'rstick_down' },
+        camera_rotate_left: { keyboard: 'z', gamepad: ['l1', 'rstick_left'] },
+        camera_rotate_right: { keyboard: 'x', gamepad: ['r1', 'rstick_right'] },
+        cam_left: { keyboard: 'q', gamepad: 'l1' },
+        cam_right: { keyboard: 'e', gamepad: 'r1' },
+        menu: { keyboard: 'm', gamepad: 'start' },
+        run: { keyboard: 'r', gamepad: 'l2' },
+        secondary: { keyboard: 'f', gamepad: 'r2' },
         bind_camera: { keyboard: 'b' },
         fixed_camera: { keyboard: 'c' },
-        help: { keyboard: 'h' },
+        help: { keyboard: 'h', gamepad: 'select' },
         chat: { keyboard: ' ' },
-        clear_speech: { keyboard: 'Escape' },
+        clear_speech: { keyboard: 'Escape', gamepad: 'b' },
         patrol: { keyboard: 'p' },
         dance: { keyboard: 'u' },
         height_up: { keyboard: 'y' },
@@ -131,6 +148,7 @@ export default class InputManager {
     if (!mappings) return;
     if (mappings.actions) {
       this.mappings[mode] = mappings;
+      this._mergedActionsCache.clear();
       return;
     }
     const normalizeKey = k => {
@@ -156,6 +174,47 @@ export default class InputManager {
       }
     }
     this.mappings[mode] = { actions };
+    this._mergedActionsCache.clear();
+  }
+
+  /**
+   * Returns cached merged action mappings (`default` + active `mode`).
+   * @private
+   * @param {string} mode
+   * @returns {Object.<string, ActionMapping>}
+   */
+  _getMergedActions(mode) {
+    const key = mode || 'default';
+    let cached = this._mergedActionsCache.get(key);
+    if (!cached) {
+      const modeMappings =
+        this.mappings[key] || this.mappings[this.currentMode] || this.mappings['default'];
+      cached = { ...this.mappings['default']?.actions, ...modeMappings?.actions };
+      this._mergedActionsCache.set(key, cached);
+    }
+    return cached;
+  }
+
+  /**
+   * Hoisted keyboard binding evaluator avoiding per-frame closure allocations.
+   * @private
+   * @param {string|string[]} key
+   * @returns {boolean}
+   */
+  _checkKeyboard(key) {
+    if (Array.isArray(key)) {
+      for (let i = 0; i < key.length; i++) {
+        if (this._checkKeyboard(key[i])) return true;
+      }
+      return false;
+    }
+    if (typeof key !== 'string') return false;
+    if (key.length > 1) {
+      if (this._suppressedCodes?.has(key)) return false;
+      return this.keyboard.isCodePressed(key) || !!this.keyboard.wasCodePressed?.(key);
+    }
+    if (this._suppressedKeys?.has(key.toLowerCase())) return false;
+    return this.keyboard.isKeyPressed(key) || !!this.keyboard.wasKeyPressed?.(key);
   }
 
   /**
@@ -265,6 +324,7 @@ export default class InputManager {
    */
   update() {
     this._pruneSuppressedKeyboard();
+    this.gamepad?.poll?.();
     if (this.engine?.isGameplayLocked?.()) {
       for (const action in this.actionStates) {
         this.actionStates[action] = false;
@@ -280,9 +340,7 @@ export default class InputManager {
 
     const actionMenuOpen = Boolean(this.engine?.uiFocus?.isActionMenuOpen?.());
     const activeMode = this.engine?.modeManager?.getMode?.() || this.currentMode;
-    const modeMappings =
-      this.mappings[activeMode] || this.mappings[this.currentMode] || this.mappings['default'];
-    const actions = { ...this.mappings['default']?.actions, ...modeMappings?.actions };
+    const actions = this._getMergedActions(activeMode);
 
     // Update action states
     for (const action in actions) {
@@ -302,19 +360,10 @@ export default class InputManager {
       }
       let active = false;
 
-      const checkKeyboard = key => {
-        if (Array.isArray(key)) return key.some(checkKeyboard);
-        if (typeof key !== 'string') return false;
-        // Use isCodePressed/wasCodePressed for special keys like 'ArrowLeft', and isKeyPressed/wasKeyPressed for others.
-        if (key.length > 1) {
-          if (this._suppressedCodes?.has(key)) return false;
-          return this.keyboard.isCodePressed(key) || !!this.keyboard.wasCodePressed?.(key);
-        }
-        if (this._suppressedKeys?.has(key.toLowerCase())) return false;
-        return this.keyboard.isKeyPressed(key) || !!this.keyboard.wasKeyPressed?.(key);
-      };
-
-      if (mapping.keyboard && checkKeyboard(mapping.keyboard)) {
+      if (mapping.keyboard && this._checkKeyboard(mapping.keyboard)) {
+        active = true;
+      }
+      if (mapping.gamepad && this.gamepad?.isButtonPressed?.(mapping.gamepad)) {
         active = true;
       }
       if (
@@ -510,8 +559,13 @@ export default class InputManager {
     const mapping = modeMappings.actions[action];
     if (!mapping) return null;
 
-    if (mapping.keyboard && this.keyboard.isKeyPressed(mapping.keyboard)) {
-      return 'keyboard:' + mapping.keyboard;
+    if (mapping.keyboard && this._checkKeyboard(mapping.keyboard)) {
+      return (
+        'keyboard:' + (Array.isArray(mapping.keyboard) ? mapping.keyboard[0] : mapping.keyboard)
+      );
+    }
+    if (mapping.gamepad && this.gamepad?.isButtonPressed?.(mapping.gamepad)) {
+      return 'gamepad:' + (Array.isArray(mapping.gamepad) ? mapping.gamepad[0] : mapping.gamepad);
     }
     if (mapping.mouse && this.mouse.isButtonPressed(mapping.mouse)) {
       return 'mouse:' + mapping.mouse;
@@ -713,6 +767,7 @@ export default class InputManager {
       this.mappings[this.currentMode].actions[action] = {};
     }
     this.mappings[this.currentMode].actions[action][inputType] = inputValue;
+    this._mergedActionsCache.clear();
   }
 
   /**
@@ -723,7 +778,132 @@ export default class InputManager {
   unbindAction(action, inputType) {
     if (this.mappings[this.currentMode] && this.mappings[this.currentMode].actions[action]) {
       delete this.mappings[this.currentMode].actions[action][inputType];
+      this._mergedActionsCache.clear();
     }
+  }
+
+  /**
+   * Applies a structured controls configuration (`manifest.controls` or player overrides):
+   * `{ keyboard: { action: key }, gamepad: { action: btn }, movementMode, deadzone, rightStickCamera }`.
+   * @param {object} config
+   * @param {{ asManifestDefaults?: boolean }} [opts]
+   */
+  loadControlConfig(config, opts = {}) {
+    if (!config || typeof config !== 'object') return;
+    if (opts.asManifestDefaults) {
+      this._manifestControls = config;
+    }
+    this.gamepad?.configure?.({
+      movementMode: config.movementMode ?? config.gamepad?.movementMode,
+      deadzone: config.deadzone ?? config.gamepad?.deadzone,
+      rightStickCamera: config.rightStickCamera ?? config.gamepad?.rightStickCamera,
+    });
+    const targetMode = this.mappings['default'] || (this.mappings['default'] = { actions: {} });
+    const applyDevice = (device, map) => {
+      if (!map || typeof map !== 'object') return;
+      for (const [action, val] of Object.entries(map)) {
+        if (action === 'movementMode' || action === 'deadzone' || action === 'rightStickCamera')
+          continue;
+        if (val === undefined || val === null || val === '') continue;
+        if (!targetMode.actions[action]) targetMode.actions[action] = {};
+        targetMode.actions[action][device] = val;
+      }
+    };
+    applyDevice('keyboard', config.keyboard);
+    applyDevice('gamepad', config.gamepad);
+    this._mergedActionsCache.clear();
+  }
+
+  /**
+   * Returns the effective control configuration for Console & Studio UIs.
+   */
+  getControlConfig() {
+    const actions = this._getMergedActions(this.currentMode);
+    const keyboard = {};
+    const gamepad = {};
+    for (const [action, mapping] of Object.entries(actions)) {
+      if (!mapping) continue;
+      if (mapping.keyboard !== undefined) keyboard[action] = mapping.keyboard;
+      if (mapping.gamepad !== undefined) gamepad[action] = mapping.gamepad;
+    }
+    return {
+      keyboard,
+      gamepad,
+      movementMode: this.gamepad?.movementMode || 'both',
+      deadzone: this.gamepad?.deadzone ?? 0.22,
+      rightStickCamera: this.gamepad?.rightStickCamera !== false,
+      connectedGamepads: this.gamepad?.getConnectedGamepads?.() || [],
+    };
+  }
+
+  /**
+   * Persists player control overrides to localStorage.
+   * @param {string} [gameKey='global']
+   * @param {object} [overrideConfig]
+   */
+  savePlayerControlOverrides(gameKey = 'global', overrideConfig = null) {
+    const payload = overrideConfig || this.getControlConfig();
+    this.loadControlConfig(payload);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(
+          `pixospritz_controls:${gameKey}`,
+          JSON.stringify({
+            keyboard: payload.keyboard || {},
+            gamepad: payload.gamepad || {},
+            movementMode: payload.movementMode || 'both',
+            deadzone: payload.deadzone ?? 0.22,
+            rightStickCamera: payload.rightStickCamera !== false,
+          })
+        );
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  /**
+   * Loads persisted player control overrides from localStorage if present.
+   * @param {string} [gameKey='global']
+   * @returns {object|null}
+   */
+  loadPlayerControlOverrides(gameKey = 'global') {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      const raw = localStorage.getItem(`pixospritz_controls:${gameKey}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        this.loadControlConfig(parsed);
+        return parsed;
+      }
+    } catch {
+      // Ignore malformed storage
+    }
+    return null;
+  }
+
+  /**
+   * Resets player control overrides back to engine + manifest defaults.
+   * @param {string} [gameKey='global']
+   */
+  resetControlOverrides(gameKey = 'global') {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(`pixospritz_controls:${gameKey}`);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    this.gamepad?.configure?.({ movementMode: 'both', deadzone: 0.22, rightStickCamera: true });
+    const savedManifest = this._manifestControls;
+    const activeMode = this.currentMode;
+    this.init();
+    if (savedManifest) {
+      this.loadControlConfig(savedManifest, { asManifestDefaults: true });
+    }
+    this.currentMode = activeMode;
+    this._mergedActionsCache.clear();
   }
 
   /**
@@ -732,6 +912,7 @@ export default class InputManager {
   clearHooks() {
     this.hooks = {};
     this.mappings = {};
+    this._mergedActionsCache.clear();
     this.currentMode = 'default';
     this.actionStates = {};
     this.actionPressed = {};

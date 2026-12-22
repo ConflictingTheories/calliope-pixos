@@ -495,8 +495,17 @@ export const PIXOS_API = {
     category: 'Zone',
   },
   'pixos.can_walk': {
-    signature: 'can_walk(x: number, y: number)',
-    description: 'Checks whether tile coordinates (x, y) are walkable.',
+    signature:
+      'can_walk(x: number, y: number, ignoreSpriteId?: string, opts?: { z?: number, stepHeight?: number })',
+    description:
+      'Checks whether world coordinates (x, y) can be walked onto, respecting 3D object step-over height and terrain elevation.',
+    returns: 'boolean',
+    category: 'Zone',
+  },
+  'pixos.can_jump_to': {
+    signature: 'can_jump_to(x: number, y: number, z: number, ignoreSpriteId?: string)',
+    description:
+      'Checks whether an airborne sprite at altitude z can jump into or over (x, y). Blocks tall 3D objects unless z clears their top, and blocks non-walkable tiles unless allowJump is true.',
     returns: 'boolean',
     category: 'Zone',
   },

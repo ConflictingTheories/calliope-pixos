@@ -1,13 +1,93 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Field, Input, Modal } from '@pixospritz/ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Editor, { loader } from '@monaco-editor/react';
+import { Badge, Button, Field, Input, Modal, SelectPicker } from '@pixospritz/ui';
+import { monaco } from '../../monacoSetup.js';
+import { getMonacoTheme, registerAllEditorLanguages } from '../../shared/monacoLanguages.js';
+import { lintPixoScript, toMonacoMarkers } from '../script-editor/pixoscriptLint.js';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
-import { SelectPicker } from '@pixospritz/ui';
 import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from './modeBlueprints.js';
 import './ModeEditor.css';
+
+loader.config({ monaco });
+registerAllEditorLanguages(monaco);
+
+function ModeScriptEditor({ value, onChange, ariaLabel, disabled, placeholder }) {
+  const editorRef = useRef(null);
+  const monacoRef = useRef(null);
+  const diags = useMemo(() => lintPixoScript(value || ''), [value]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    const monacoInstance = monacoRef.current;
+    if (!editor || !monacoInstance?.editor?.setModelMarkers) return;
+    const model = editor.getModel?.();
+    if (!model) return;
+    monacoInstance.editor.setModelMarkers(
+      model,
+      'pixolint',
+      toMonacoMarkers(diags, monacoInstance)
+    );
+  }, [diags]);
+
+  const errorCount = diags.filter(d => d.severity === 'error').length;
+  const warnCount = diags.length - errorCount;
+
+  return (
+    <div className="ps-mode-editor__monaco-wrap" aria-label={ariaLabel}>
+      <div className="ps-mode-editor__diag-row">
+        {diags.length === 0 ? (
+          <Badge variant="success">No issues</Badge>
+        ) : (
+          <Badge variant={errorCount > 0 ? 'danger' : 'warning'}>
+            {errorCount > 0 ? `${errorCount} error${errorCount === 1 ? '' : 's'}` : ''}
+            {errorCount > 0 && warnCount > 0 ? ' · ' : ''}
+            {warnCount > 0 ? `${warnCount} warn${warnCount === 1 ? '' : 's'}` : ''}
+          </Badge>
+        )}
+      </div>
+      <div className="ps-mode-editor__monaco">
+        <Editor
+          height="320px"
+          language="pixoscript"
+          theme={getMonacoTheme(
+            typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
+              ? 'light'
+              : 'dark'
+          )}
+          value={value || ''}
+          onChange={next => onChange(next ?? '')}
+          onMount={(editor, monacoInstance) => {
+            editorRef.current = editor;
+            monacoRef.current = monacoInstance;
+            const model = editor.getModel?.();
+            if (model && monacoInstance?.editor?.setModelMarkers) {
+              monacoInstance.editor.setModelMarkers(
+                model,
+                'pixolint',
+                toMonacoMarkers(diags, monacoInstance)
+              );
+            }
+          }}
+          options={{
+            minimap: { enabled: false },
+            fontSize: 12,
+            tabSize: 2,
+            scrollBeyondLastLine: false,
+            automaticLayout: true,
+            readOnly: disabled,
+            wordWrap: 'on',
+            ariaLabel,
+            placeholder,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
 
 /**
  * @param {string} value - Value.
@@ -565,16 +645,14 @@ export default function ModeEditor({
                 )}
               </div>
             </div>
-            <textarea
-              className="ps-input ps-code"
-              aria-label="Mode setup script"
+            <ModeScriptEditor
+              ariaLabel="Mode setup script"
               value={setupScript}
-              onChange={event => {
-                setSetupScript(event.target.value);
+              onChange={next => {
+                setSetupScript(next);
                 setDirty(true);
               }}
               placeholder="-- Register your mode via pixos.register_mode('name', { setup = function() ... end })"
-              spellCheck={false}
               disabled={loadingScripts}
             />
           </section>
@@ -597,16 +675,14 @@ export default function ModeEditor({
                 )}
               </div>
             </div>
-            <textarea
-              className="ps-input ps-code"
-              aria-label="Mode update script"
+            <ModeScriptEditor
+              ariaLabel="Mode update script"
               value={updateScript}
-              onChange={event => {
-                setUpdateScript(event.target.value);
+              onChange={next => {
+                setUpdateScript(next);
                 setDirty(true);
               }}
               placeholder="-- Return function(time, params) to run each frame while this mode is active."
-              spellCheck={false}
               disabled={loadingScripts}
             />
           </section>
@@ -629,16 +705,14 @@ export default function ModeEditor({
                 )}
               </div>
             </div>
-            <textarea
-              className="ps-input ps-code"
-              aria-label="Mode teardown script"
+            <ModeScriptEditor
+              ariaLabel="Mode teardown script"
               value={teardownScript}
-              onChange={event => {
-                setTeardownScript(event.target.value);
+              onChange={next => {
+                setTeardownScript(next);
                 setDirty(true);
               }}
               placeholder="-- Teardown runs once when this mode ends (optional)."
-              spellCheck={false}
               disabled={loadingScripts}
             />
           </section>

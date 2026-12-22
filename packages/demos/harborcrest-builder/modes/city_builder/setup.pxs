@@ -1,0 +1,38 @@
+-- Harborcrest — Diorama City Builder
+City = City or {
+  gold = 250, wood = 120, pop = 24, happy = 88,
+  tool = 1, built = {}, incomeAccum = 0,
+  tools = {
+    { name = 'Cottage', costG = 40, costW = 20, pop = 6, inc = 8, happy = 0, col = '#ef4444' },
+    { name = 'Market Stall', costG = 70, costW = 30, pop = 2, inc = 22, happy = 4, col = '#3b82f6' },
+    { name = 'Windmill', costG = 60, costW = 25, pop = 0, inc = 10, happy = 2, woodInc = 12, col = '#22c55e' },
+    { name = 'Lantern Park', costG = 45, costW = 10, pop = 0, inc = 0, happy = 12, col = '#fbbf24' },
+  }
+}
+
+function city_hud()
+  local t = City.tools[City.tool]
+  pixos.ui.counter('gold', { label = 'Gold', value = City.gold, icon = '◈' })
+  pixos.ui.counter('wood', { label = 'Timber', value = City.wood, icon = '▲' })
+  pixos.ui.counter('pop', { label = 'Population', value = City.pop, icon = '☺' })
+  pixos.ui.meter('happy', { label = 'Happiness', value = City.happy, max = 100, color = '#4ade80' })
+  pixos.ui.panel('builder_bar', {
+    title = 'HARBORCREST · TOOL: ' .. t.name .. ' (' .. t.costG .. 'g / ' .. t.costW .. 'w)',
+    lines = {
+      '[1] Cottage  [2] Market  [3] Windmill  [4] Park  |  Click tile to build',
+      '[Q/E] Orbit Diorama  |  [WASD] Pan Camera'
+    }
+  })
+end
+
+pixos.register_mode('city_builder', {
+  picker = true,
+  setup = function()
+    pixos.camera_set_angle(42, 50, 19.5, 0)
+    pixos.camera_focus(8, 7, 1)
+    pixos.play_bgm('audio/music/harbor_theme.ogg', { volume = 0.5 })
+    city_hud()
+    return {}
+  end,
+  teardown = function() end,
+})

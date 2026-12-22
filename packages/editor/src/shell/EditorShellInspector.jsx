@@ -7,12 +7,27 @@
  * PixoSpritz – Editor – EditorShellInspector
  * Unified right-hand context-aware inspector panel hosting both:
  *  - Active tool inspector controls (via ShellInspectorPortal / ToolInspectorLayout)
- *  - Package asset inspector (preview, metadata, quick actions, issues, related links)
+ *  - Package asset inspector (zero-flicker preview, snippet preview, tool integration,
+ *    validation issues, and cross-asset links)
  */
 
-import { memo, useEffect, useState } from 'react';
-import { AlertCircle, AlertTriangle, Copy, ExternalLink, Play, Trash2 } from 'lucide-react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Code2,
+  Copy,
+  ExternalLink,
+  FileCode2,
+  Play,
+  Trash2,
+  Wrench,
+} from 'lucide-react';
 import { Button } from '@pixospritz/ui';
+import { resolveToolForFile } from './toolRegistry.js';
+
+const TEXT_PREVIEW_RE = /\.(?:pxs|pxsl|pxfx|pxc|json|md|txt|glsl|vert|frag)$/i;
+const PIXEL_ART_RE = /\.(?:png|gif|bmp)$/i;
 
 function EditorShellInspectorImpl({
   isNarrow,
@@ -26,16 +41,79 @@ function EditorShellInspectorImpl({
   onSwitchToAssets,
   onClose,
   onPlay,
+  onOpenAsset,
   onOpenAsText,
+  onReadAssetText,
   onAssetDelete,
   onAssetLink,
   toast,
 }) {
   const [mode, setMode] = useState(hasToolInspector ? 'tool' : 'asset');
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const [textSnippet, setTextSnippet] = useState(null);
+  const [snippetEpoch, setSnippetEpoch] = useState(0);
+  const snippetCacheRef = useRef(new Map());
 
   useEffect(() => {
     setMode(hasToolInspector ? 'tool' : 'asset');
   }, [hasToolInspector, toolInspectorTitle]);
+
+  useEffect(() => {
+    setThumbFailed(false);
+  }, [selectedAsset?.path, selectedThumb]);
+
+  useEffect(() => {
+    const onSaved = e => {
+      const saved = e?.detail?.paths || (e?.detail?.path ? [e.detail.path] : []);
+      if (!saved.length) return;
+      let hit = false;
+      for (const p of saved) {
+        if (snippetCacheRef.current.delete(p)) hit = true;
+        if (p === selectedAsset?.path) hit = true;
+      }
+      if (hit) setSnippetEpoch(v => v + 1);
+    };
+    document.addEventListener('px:package-file-saved', onSaved);
+    return () => document.removeEventListener('px:package-file-saved', onSaved);
+  }, [selectedAsset?.path]);
+
+  // Lightweight, cached async text preview for code/DSL/JSON assets (never blocks selection)
+  useEffect(() => {
+    const path = selectedAsset?.path || '';
+    if (
+      !path ||
+      selectedThumb ||
+      !TEXT_PREVIEW_RE.test(path) ||
+      typeof onReadAssetText !== 'function'
+    ) {
+      setTextSnippet(null);
+      return undefined;
+    }
+    const cached = snippetCacheRef.current.get(path);
+    if (cached !== undefined && selectedAsset?.sync !== 'warn') {
+      setTextSnippet(cached);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const raw = await onReadAssetText(path);
+        if (cancelled) return;
+        const lines = String(raw || '')
+          .split(/\r?\n/)
+          .slice(0, 14);
+        const snippet = lines.join('\n').slice(0, 650);
+        snippetCacheRef.current.set(path, snippet);
+        setTextSnippet(snippet);
+      } catch {
+        if (!cancelled) setTextSnippet(null);
+      }
+    }, 40);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [selectedAsset?.path, selectedAsset?.sync, selectedThumb, onReadAssetText, snippetEpoch]);
 
   const effectiveMode = hasToolInspector ? mode : 'asset';
   const heading =
@@ -44,6 +122,14 @@ function EditorShellInspectorImpl({
       : selectedAsset
         ? 'Asset inspector'
         : 'Inspector';
+
+  const resolvedTool = useMemo(
+    () => (selectedAsset?.path ? resolveToolForFile(selectedAsset.path) : null),
+    [selectedAsset?.path]
+  );
+
+  const isTextEditable = Boolean(selectedAsset?.path && TEXT_PREVIEW_RE.test(selectedAsset.path));
+  const isPixelImage = Boolean(selectedAsset?.path && PIXEL_ART_RE.test(selectedAsset.path));
 
   return (
     <aside
@@ -113,17 +199,45 @@ function EditorShellInspectorImpl({
         <div className="editor-shell__inspector__body">
           {selectedAsset ? (
             <>
-              {selectedThumb && (
+              {selectedThumb && !thumbFailed && (
                 <div className="editor-shell__inspector__preview px-checkerboard">
-                  <img src={selectedThumb} alt={selectedAsset.name} decoding="async" />
+                  <img
+                    key={selectedAsset.path}
+                    src={selectedThumb}
+                    alt={selectedAsset.name}
+                    className={isPixelImage ? 'is-pixelated' : undefined}
+                    decoding="async"
+                    onError={() => setThumbFailed(true)}
+                  />
+                </div>
+              )}
+
+              {!selectedThumb && textSnippet && (
+                <div className="editor-shell__inspector__snippet" aria-label="Source preview">
+                  <div className="editor-shell__inspector__snippet-head">
+                    <FileCode2 size={11} aria-hidden="true" />
+                    <span>Preview</span>
+                  </div>
+                  <pre>{textSnippet}</pre>
                 </div>
               )}
 
               <dl className="editor-shell__inspector__details">
                 <dt>Package asset</dt>
                 <dd>{selectedAsset.displayName || selectedAsset.name}</dd>
-                <dt>Type</dt>
-                <dd className="editor-shell__inspector__type-badge">{selectedAsset.category}</dd>
+                <dt>Type &amp; Status</dt>
+                <dd className="editor-shell__inspector__badges">
+                  <span className="editor-shell__inspector__type-badge">
+                    {selectedAsset.category}
+                  </span>
+                  <span
+                    className={`editor-shell__inspector__sync-badge${
+                      selectedAsset.sync === 'warn' ? ' is-modified' : ''
+                    }`}
+                  >
+                    {selectedAsset.sync === 'warn' ? 'Modified' : 'In sync'}
+                  </span>
+                </dd>
                 <dt>Package path</dt>
                 <dd className="editor-shell__inspector__path-row">
                   <code>{selectedAsset.path}</code>
@@ -146,20 +260,40 @@ function EditorShellInspectorImpl({
                 className="editor-shell__inspector__actions"
                 aria-label="Asset quick actions"
               >
+                {onOpenAsset && resolvedTool && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onOpenAsset(selectedAsset.path)}
+                    title={`Open in ${resolvedTool.title}`}
+                  >
+                    <Wrench size={12} aria-hidden="true" />
+                    Open in {resolvedTool.title}
+                  </Button>
+                )}
                 {selectedAsset.category === 'maps' && onPlay && (
-                  <Button variant="primary" size="sm" onClick={onPlay}>
+                  <Button variant="secondary" size="sm" onClick={onPlay}>
                     <Play size={12} aria-hidden="true" />
                     Test Scene
                   </Button>
                 )}
-                {onOpenAsText && selectedAsset.path.endsWith('.json') && (
+                {onOpenAsText && isTextEditable && (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => onOpenAsText(selectedAsset.path)}
                   >
-                    <ExternalLink size={12} aria-hidden="true" />
-                    Edit JSON
+                    {selectedAsset.path.endsWith('.json') ? (
+                      <>
+                        <ExternalLink size={12} aria-hidden="true" />
+                        Edit JSON
+                      </>
+                    ) : (
+                      <>
+                        <Code2 size={12} aria-hidden="true" />
+                        Edit Source
+                      </>
+                    )}
                   </Button>
                 )}
                 {onAssetDelete && (
@@ -235,7 +369,10 @@ function EditorShellInspectorImpl({
           ) : (
             <div className="editor-shell__inspector__empty">
               <p>Select a package asset to see its preview, actions, and wiring.</p>
-              <p>Maps are zones; scripts and cutscenes connect them into a playable world.</p>
+              <p>
+                Maps are zones; scripts, shaders, VFX, and cutscenes connect them into a playable
+                world.
+              </p>
             </div>
           )}
         </div>

@@ -450,24 +450,68 @@ export default class GLEngine {
   }
 
   /**
+   * Returns the active game world from the EngineContext.
+   * @returns {import('./scene/World.js').default|null}
+   */
+  getWorld() {
+    return this.context.world;
+  }
+
+  /**
+   * Returns the active cartridge zip archive handle from the EngineContext.
+   * @returns {object|null}
+   */
+  getPackageZip() {
+    return this.context.zip;
+  }
+
+  /**
+   * Canonical entry point for executing a PixoScript (`.pxs`) file by path or name.
+   * Delegates to the active world's `runScript()`.
+   * @param {string} scriptPath - Script path or name (with or without `.pxs`).
+   * @param {object} [params={}] - Optional parameters exposed in script scope.
+   * @returns {Promise<any>}
+   */
+  async runScript(scriptPath, params = {}) {
+    const world = this.getWorld();
+    if (!world) {
+      console.warn('[GLEngine] Cannot run script — no active world:', scriptPath);
+      return undefined;
+    }
+    return world.runScript(scriptPath, params);
+  }
+
+  /**
+   * Canonical entry point for opening/loading a zone by ID.
+   * Delegates to the active world's `openZone()`.
+   * @param {string} zoneId - Zone ID to open.
+   * @param {object} [opts={}] - Optional `{ zip, skipCache, transition, remotely }`.
+   * @returns {Promise<import('./scene/Zone.js').default|null>}
+   */
+  async openZone(zoneId, opts = {}) {
+    const world = this.getWorld();
+    return world ? world.openZone(zoneId, opts) : null;
+  }
+
+  /**
+   * Canonical entry point for playing a `.pxc` script, `.pxc`/`.vfx.json` file path,
+   * or inline `.vfx.json` timeline object through the owned CutsceneManager.
+   * @param {string|object} target - Cutscene script text, file path, or VFX timeline object.
+   * @param {object} [callbacks={}] - Optional playback callbacks.
+   * @returns {Promise<void>}
+   */
+  async playCutscene(target, callbacks = {}) {
+    return this.cutsceneManager.play(target, callbacks);
+  }
+
+  /**
    * Play a `.vfx.json` timeline or `.pxc` cutaway directly on the engine.
    * Routes through CutsceneManager so playback shares the single owned PxcPlayer.
    * @param {string|object} vfxPathOrDef
    * @returns {Promise<void>}
    */
   async playVfx(vfxPathOrDef) {
-    if (typeof vfxPathOrDef === 'string') {
-      const trimmed = vfxPathOrDef.trim();
-      const looksLikePath =
-        /\.(pxc|vfx\.json|json)$/i.test(trimmed) || trimmed.includes('/') || trimmed.includes('\\');
-      if (looksLikePath && typeof this.cutsceneManager.playPxcFile === 'function') {
-        await this.cutsceneManager.playPxcFile(trimmed);
-      } else {
-        await this.cutsceneManager.playPxc(trimmed);
-      }
-    } else if (vfxPathOrDef && typeof vfxPathOrDef === 'object') {
-      await this.cutsceneManager.playVfxTimeline(vfxPathOrDef);
-    }
+    return this.cutsceneManager.play(vfxPathOrDef);
   }
 
   /**
@@ -714,8 +758,15 @@ export default class GLEngine {
       this.simTick = 0;
       this.simTime = 0;
 
-      // Init Input Manager
+      // Init Input Manager & apply manifest + player control overrides
       this.inputManager.init();
+      if (spritz.manifest?.controls) {
+        this.inputManager.loadControlConfig(spritz.manifest.controls, { asManifestDefaults: true });
+      }
+      const ctrlGameKey = String(spritz.manifest?.id || spritz.manifest?.title || 'global')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-');
+      this.inputManager.loadPlayerControlOverrides(ctrlGameKey);
 
       // Initialize AudioSystem (needs user gesture for AudioContext)
       this.audioSystem.init().catch(() => {
@@ -1095,6 +1146,7 @@ export default class GLEngine {
     this.inputManager?.keyboard?.dispose?.();
     this.inputManager?.mouse?.dispose?.();
     this.inputManager?.touch?.dispose?.();
+    this.inputManager?.gamepad?.dispose?.();
     this.inputManager?.clearHooks?.();
     this.audioSystem?.dispose?.();
     this.uiManager?.clear?.();
@@ -1136,6 +1188,7 @@ export default class GLEngine {
     this.pixelVfxRenderer?.clear?.();
     this.resourceManager?.resetGlCaches?.(this);
     this.renderManager?.dispose?.();
+    this.renderManager = null;
     detachDebugOverlays(this);
     if (Array.isArray(this._scriptIntervals)) {
       for (const timerId of this._scriptIntervals) {

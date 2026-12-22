@@ -1,0 +1,12 @@
+# Midnight Frequency — Segment 1: Cold Open
+@mode live
+@transition fade_in [duration=500]
+@subtitle "EP. 42 · Building Tiny Worlds That Feel Huge"
+@char Maya portrait=textures/portraits/host_maya.png
+@char Devon portrait=textures/portraits/host_devon.png
+@camera pan [x=4.8,y=5.5,duration=600]
+@vfx vfx/soundwave_pulse.pxfx [target=host_maya]
+Maya: "You're tuned into Midnight Frequency—broadcasting live from our 2.5HD tabletop booth!"
+@camera pan [x=8.8,y=5.5,duration=600]
+Devon: "Tonight we've got pixel architect Kairo in the guest chair talking lighting, sound, and camera craft."
+@end

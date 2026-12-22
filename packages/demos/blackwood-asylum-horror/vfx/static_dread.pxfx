@@ -1,0 +1,10 @@
+; PixoFX (.pxfx) — Static Dread Distortion
+FX "static_dread"
+CATEGORY magic
+DURATION 0.70
+SEED 999
+PALETTE #09090b #ef4444 #e2e8f0
+
+PHASE 0.00 1.00 front
+  DITHER x=0 y=0 r=18..10 density=0.6..0.1 col=0
+  BOLT   x0=-20 y0=-12 x1=20 y1=12 segs=6 jitter=16 forks=1 w=1 flicker=30 col=1 col2=2 glow=1

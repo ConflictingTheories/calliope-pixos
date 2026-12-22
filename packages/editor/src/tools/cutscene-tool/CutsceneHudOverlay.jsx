@@ -1,28 +1,62 @@
 import { memo } from 'react';
-import { Clapperboard, Image as ImageIcon } from 'lucide-react';
+import {
+  AlertCircle,
+  Clapperboard,
+  Flame,
+  Frown,
+  Image as ImageIcon,
+  Meh,
+  Mic,
+  Moon,
+  Smile,
+  Sparkles,
+} from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 
-const EXPRESSION_EMOJI = Object.freeze({
-  smile: '😊',
-  sad: '😢',
-  annoyed: '😠',
-  shocked: '😨',
-  neutral: '😐',
-  smirk: '😏',
-  worried: '😰',
-  tired: '😴',
+const EXPRESSION_META = Object.freeze({
+  smile: { Icon: Smile, label: 'SMILE', tone: 'positive' },
+  sad: { Icon: Frown, label: 'SAD', tone: 'cool' },
+  annoyed: { Icon: Flame, label: 'ANNOYED', tone: 'warm' },
+  angry: { Icon: Flame, label: 'ANGRY', tone: 'warm' },
+  shocked: { Icon: AlertCircle, label: 'SHOCKED', tone: 'accent' },
+  neutral: { Icon: Meh, label: 'NEUTRAL', tone: 'muted' },
+  smirk: { Icon: Sparkles, label: 'SMIRK', tone: 'accent' },
+  worried: { Icon: AlertCircle, label: 'WORRIED', tone: 'warm' },
+  tired: { Icon: Moon, label: 'TIRED', tone: 'cool' },
 });
 
+function ExpressionBadge({ expression }) {
+  if (!expression) return null;
+  const key = String(expression).toLowerCase();
+  const meta = EXPRESSION_META[key] || { Icon: Meh, label: key.toUpperCase(), tone: 'muted' };
+  const Icon = meta.Icon;
+  return (
+    <span
+      className={`cutscene-player__expr-pill is-${meta.tone}`}
+      aria-label={`Expression: ${key}`}
+    >
+      <Icon size={11} aria-hidden="true" />
+      <span>{meta.label}</span>
+    </span>
+  );
+}
+
 /**
- * Static HUD, portrait, cut-in, dialogue, choice, and transport overlay
- * for `CutscenePlayer` (kept outside the camera-transformed scene viewport).
+ * Static HUD, multi-slot cast portraits, cut-in, dialogue, subtitle, choice,
+ * safe-zone guides, and transport overlay for `CutscenePlayer` (kept outside
+ * the camera-transformed scene viewport).
  * @param {Record<string, any>} props
  * @returns {JSX.Element}
  */
 function CutsceneHudOverlay({
   portraitVisible,
   portraitSrc,
+  castSlots = null,
   currentExpression,
+  activeSubtitle = null,
+  activeVoice = null,
+  lipSyncLevel = 0,
+  showSafeZones = false,
   cutinVisible,
   cutinSrc,
   sceneMode,
@@ -40,18 +74,71 @@ function CutsceneHudOverlay({
   onSkip,
 }) {
   const isLive = sceneMode === 'live' && !backdropSrc;
-  const expressionEmoji = currentExpression ? EXPRESSION_EMOJI[currentExpression] : null;
+  const slotList = castSlots
+    ? ['left', 'center', 'right']
+        .map(k => (castSlots[k] ? { ...castSlots[k], slot: k } : null))
+        .filter(s => s && (s.portraitSrc || s.portraitUrl))
+    : [];
+  const hasCastSlots = slotList.length > 0 && !cutinVisible;
 
   return (
     <>
-      <div className={`portrait cutscene-player__portrait${portraitVisible ? ' is-visible' : ''}`}>
-        {portraitSrc && (
-          <img src={portraitSrc} alt="portrait" className="cutscene-player__portrait-img" />
-        )}
-        {expressionEmoji && portraitVisible && (
-          <div className="cutscene-player__expression">{expressionEmoji}</div>
-        )}
-      </div>
+      {showSafeZones && (
+        <div className="cutscene-player__safe-zones" aria-label="Broadcast safe zone guides">
+          <div className="cutscene-player__safe-action" />
+          <div className="cutscene-player__safe-title" />
+        </div>
+      )}
+
+      {hasCastSlots ? (
+        <div className="cutscene-player__cast-stage" aria-label="Cast portrait stage">
+          {slotList.map(entry => {
+            const imgSrc = entry.portraitSrc || entry.portraitUrl;
+            const isSpeaking = Boolean(entry.active);
+            const showLip = isSpeaking && lipSyncLevel > 0;
+            const expr = entry.expression || (isSpeaking ? currentExpression : null);
+            return (
+              <div
+                key={entry.slot}
+                data-cast-slot={entry.slot}
+                className={`cutscene-player__cast-slot cutscene-player__cast-slot--${entry.slot}${isSpeaking ? ' is-speaking' : ' is-dim'}`}
+              >
+                <img
+                  src={imgSrc}
+                  alt={entry.actor || entry.slot}
+                  className="cutscene-player__portrait-img"
+                />
+                <div className="cutscene-player__cast-meta">
+                  <span className="cutscene-player__cast-name">{entry.actor}</span>
+                  {showLip && (
+                    <span
+                      className="cutscene-player__lipsync"
+                      aria-label="Voice activity"
+                      style={{ '--lip-level': lipSyncLevel.toFixed(2) }}
+                    >
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  )}
+                </div>
+                {expr && <ExpressionBadge expression={expr} />}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div
+          className={`portrait cutscene-player__portrait${portraitVisible ? ' is-visible' : ''}`}
+        >
+          {portraitSrc && (
+            <img src={portraitSrc} alt="portrait" className="cutscene-player__portrait-img" />
+          )}
+          {currentExpression && portraitVisible && (
+            <ExpressionBadge expression={currentExpression} />
+          )}
+        </div>
+      )}
 
       <div
         className={`cutin cutscene-player__cutin${cutinVisible && cutinSrc ? ' is-visible' : ''}`}
@@ -78,8 +165,23 @@ function CutsceneHudOverlay({
             </>
           )}
         </span>
+        {activeVoice?.target && (
+          <span className="cutscene-player__voice-pill" aria-label="Active voice clip">
+            <Mic size={11} aria-hidden="true" />
+            {activeVoice.target.split('/').pop()}
+          </span>
+        )}
         {zoneBanner && <span className="cutscene-player__zone-banner">{zoneBanner}</span>}
       </div>
+
+      {activeSubtitle?.text && (
+        <div className="cutscene-player__subtitle" role="region" aria-label="Subtitle caption">
+          {activeSubtitle.speaker && (
+            <span className="cutscene-player__subtitle-speaker">{activeSubtitle.speaker}: </span>
+          )}
+          <span>{activeSubtitle.text}</span>
+        </div>
+      )}
 
       {pendingChoice && (
         <div data-player-control="true" className="cutscene-player__choices">
@@ -98,7 +200,7 @@ function CutsceneHudOverlay({
       )}
 
       <div
-        className={`dialogueBox cutscene-player__dialogue${portraitVisible && portraitSrc ? ' has-portrait' : ''}`}
+        className={`dialogueBox cutscene-player__dialogue${!hasCastSlots && portraitVisible && portraitSrc ? ' has-portrait' : ''}`}
       >
         <div className="cutscene-player__speaker">{speaker}</div>
         <div className="cutscene-player__text">{dialogueText}</div>

@@ -8,7 +8,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { ShellInspectorPortal } from '@pixospritz/ui';
+import { ShellInspectorPortal, useShellInspector } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useMachine } from '../../shared/hooks/useMachine.js';
@@ -51,6 +51,8 @@ import {
 } from './render/mapWebGLRenderer.js';
 import '../../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
+
+const VIEW_3D_PRESET = { angleX: ((90 - 42) * Math.PI) / 180, angleY: 0, distance: 25 };
 
 /** @param {{ content: any, onSave: Function, tileset: Record<string, any>, geometry: Record<string, any>, [key: string]: any }} props - Component props. @returns {JSX.Element} */
 function UnifiedMapEditor({
@@ -119,7 +121,11 @@ function UnifiedMapEditor({
   }, []);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState('tools');
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const shellInspector = useShellInspector();
+  const [localRightOpen, setLocalRightOpen] = useState(true);
+  const setShellInspectorOpen = shellInspector?.setInspectorOpen;
+  const rightPanelOpen = setShellInspectorOpen ? shellInspector.inspectorOpen : localRightOpen;
+  const setRightPanelOpen = setShellInspectorOpen || setLocalRightOpen;
   const [gizmoMode, setGizmoMode] = useState('translate');
   const [contextMenu, setContextMenu] = useState(null);
   const cameraMatricesRef = useRef({ projectionMatrix: null, viewMatrix: null });
@@ -388,6 +394,7 @@ function UnifiedMapEditor({
     setLightsEnabled,
     setSprites,
     setSelectedSprite: entities.setSelectedSprite,
+    selectedObject: entities.selectedObject,
     setSelectedCell,
     setRightPanelOpen,
   });
@@ -802,18 +809,17 @@ function UnifiedMapEditor({
                 }
               }}
               rightPanelOpen={rightPanelOpen}
-              onToggleRightPanel={() => setRightPanelOpen(v => !v)}
+              onToggleRightPanel={() =>
+                setShellInspectorOpen
+                  ? setShellInspectorOpen(!rightPanelOpen)
+                  : setLocalRightOpen(v => !v)
+              }
               hasActiveInspector={hasActiveInspector}
               viewMode={viewMode}
               onRecenter={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
               onSwitch3D={() => {
                 setViewMode('3D');
-                setCameraPreset({
-                  nonce: Date.now(),
-                  angleX: ((90 - 42) * Math.PI) / 180,
-                  angleY: 0,
-                  distance: 25,
-                });
+                setCameraPreset({ nonce: Date.now(), ...VIEW_3D_PRESET });
               }}
               onSwitch2D={() => setViewMode('2D')}
               showGrid={showGrid}
@@ -886,12 +892,7 @@ function UnifiedMapEditor({
                   setViewMode('2D');
                 } else {
                   setViewMode('3D');
-                  setCameraPreset({
-                    nonce: Date.now(),
-                    angleX: ((90 - 42) * Math.PI) / 180,
-                    angleY: 0,
-                    distance: 25,
-                  });
+                  setCameraPreset({ nonce: Date.now(), ...VIEW_3D_PRESET });
                 }
               }}
             />
@@ -930,7 +931,7 @@ function UnifiedMapEditor({
             />
           </div>
 
-          {hasActiveInspector && rightPanelOpen && (
+          {hasActiveInspector && (setShellInspectorOpen || rightPanelOpen) && (
             <ShellInspectorPortal title="Map Inspector">
               <aside className="map-editor__inspector" aria-label="Map Contextual Inspector">
                 <MapEntityInspector />

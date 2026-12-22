@@ -68,9 +68,9 @@ export default function FirstTimeWizard({
       content: (
         <>
           <p>
-            Build 2.5HD worlds, sprites, cutscenes, and PixoScript logic inside a single{' '}
-            <code>.pxz</code> cartridge. Start from <b>Starter Courtyard</b> or explore{' '}
-            <b>Emberfall Haven</b>.
+            Build 2.5HD games, visual novels, animated podcasts, and diorama movies inside a single
+            portable <code>.pxz</code> Spritz cartridge. Start from <b>Starter Courtyard</b> or
+            explore <b>Emberfall Haven</b>.
           </p>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
             {onCreateBlank && (
@@ -126,10 +126,17 @@ export default function FirstTimeWizard({
               <b>P / E / I / F / R / M / H</b>: Paint, Erase, Pick, Fill, Rect, Line, Height
             </li>
             <li>
-              <b>G / L</b>: Toggle grid &amp; light gizmos · <b>{formatShortcut('Ctrl+C')} / {formatShortcut('Ctrl+V')}</b>: Copy cell
+              <b>G / L</b>: Toggle grid &amp; light gizmos ·{' '}
+              <b>
+                {formatShortcut('Ctrl+C')} / {formatShortcut('Ctrl+V')}
+              </b>
+              : Copy cell
             </li>
             <li>
-              <b>{formatShortcut('Ctrl+Z')} / {formatShortcut('Ctrl+Shift+Z')}</b>: Undo &amp; redo strokes
+              <b>
+                {formatShortcut('Ctrl+Z')} / {formatShortcut('Ctrl+Shift+Z')}
+              </b>
+              : Undo &amp; redo strokes
             </li>
           </ul>
         </>
@@ -158,8 +165,8 @@ export default function FirstTimeWizard({
       content: (
         <>
           <p>
-            Press <b>{formatShortcut('Ctrl+K')}</b> for the Command Palette or <b>Shift+?</b> anytime for the full
-            keyboard shortcut reference.
+            Press <b>{formatShortcut('Ctrl+K')}</b> for the Command Palette or <b>Shift+?</b>{' '}
+            anytime for the full keyboard shortcut reference.
           </p>
           {onOpenShortcuts && (
             <div style={{ marginTop: '10px' }}>

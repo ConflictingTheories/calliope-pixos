@@ -1,0 +1,34 @@
+-- Clockwork Manor — Point-n-Click Adventure Mode
+PnC = PnC or {
+  path = {}, pathIdx = 1,
+  hasKey = false, hasCrank = false, vaultOpen = false,
+  targetHotspot = nil,
+}
+
+function pnc_refresh_hud(hoverText)
+  local inv = {}
+  if PnC.hasKey then table.insert(inv, 'Brass Key') end
+  if PnC.hasCrank then table.insert(inv, 'Winding Crank') end
+  local invStr = #inv > 0 and table.concat(inv, ', ') or 'Empty'
+  pixos.ui.panel('pnc_hud', {
+    title = 'CLOCKWORK MANOR · DETECTIVE LOG',
+    lines = {
+      'Inventory: ' .. invStr,
+      'Click any tile or hotspot (Ledger Desk, Clock Sundial, Secret Vault).',
+      hoverText and ('Cursor: ' .. hoverText) or (PnC.vaultOpen and 'CASE SOLVED! Heirloom Vault unlocked.' or 'Goal: Unlock the Secret Bookcase Vault')
+    }
+  })
+end
+
+pixos.register_mode('point_and_click', {
+  picker = true,
+  setup = function()
+    pixos.camera_set_angle(14, 40, 14.5, 0)
+    pixos.bind_camera('detective')
+    pixos.play_bgm('audio/music/manor_mystery.ogg', { volume = 0.6 })
+    pnc_refresh_hud(nil)
+    pixos.play_cutscene('cutscenes/manor_intro.pxc')
+    return {}
+  end,
+  teardown = function() end,
+})

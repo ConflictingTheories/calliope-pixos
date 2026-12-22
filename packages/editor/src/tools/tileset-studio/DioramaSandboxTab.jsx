@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@pixospritz/ui';
+import { Button, Input } from '@pixospritz/ui';
 import {
   buildViewportCameraMatrices,
   createViewportState,
@@ -103,11 +103,18 @@ export function DioramaSandboxTab({
 
   const [presetKey, setPresetKey] = useState('twilight');
   const [terraced, setTerraced] = useState(true);
-  const [cameraState, setCameraState] = useState({ yaw: 45, pitch: 38, distance: 10.5 });
+  const [cameraState, setCameraState] = useState({
+    yaw: 45,
+    pitch: 38,
+    distance: 10.5,
+    centerX: SANDBOX_SIZE * 0.5,
+    centerY: SANDBOX_SIZE * 0.5,
+  });
   const [webglReady, setWebglReady] = useState(false);
   const [atlasTick, setAtlasTick] = useState(0);
   const [viewportSize, setViewportSize] = useState({ width: 640, height: 420 });
   const [brushMode, setBrushMode] = useState('paint'); // 'paint' | 'raise' | 'lower'
+  const [brushSearch, setBrushSearch] = useState('');
 
   const resolvedTiles = bundle.resolvedTiles;
   const resolvedGeometry = bundle.resolvedGeometry;
@@ -248,8 +255,8 @@ export function DioramaSandboxTab({
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     const camera = {
-      centerX: SANDBOX_SIZE * 0.5,
-      centerY: SANDBOX_SIZE * 0.5,
+      centerX: cameraState.centerX,
+      centerY: cameraState.centerY,
       centerZ: 0.75,
       distance: cameraState.distance,
       pitch: cameraState.pitch,
@@ -341,7 +348,9 @@ export function DioramaSandboxTab({
         <div className="px-ts-row px-ts-row--between">
           <div className="px-ts-row">
             <strong>Live 2.5HD Diorama Sandbox</strong>
-            <span className="px-ts-studio__subtitle">Drag to orbit · Scroll to zoom</span>
+            <span className="px-ts-studio__subtitle">
+              Left-drag orbit · Right/Alt-drag pan · Scroll zoom
+            </span>
           </div>
           <div className="px-ts-row">
             {Object.entries(ATMOSPHERE_PRESETS).map(([key, item]) => (
@@ -357,7 +366,15 @@ export function DioramaSandboxTab({
             <Button
               size="small"
               variant="ghost"
-              onClick={() => setCameraState({ yaw: 45, pitch: 38, distance: 10.5 })}
+              onClick={() =>
+                setCameraState({
+                  yaw: 45,
+                  pitch: 38,
+                  distance: 10.5,
+                  centerX: SANDBOX_SIZE * 0.5,
+                  centerY: SANDBOX_SIZE * 0.5,
+                })
+              }
             >
               Reset View
             </Button>
@@ -369,20 +386,46 @@ export function DioramaSandboxTab({
             ref={canvasRef}
             className="px-ts-sandbox-canvas"
             aria-label="5 by 5 2.5HD diorama sandbox preview"
+            onContextMenu={e => e.preventDefault()}
             onPointerDown={e => {
-              dragRef.current = { x: e.clientX, y: e.clientY };
+              const mode =
+                e.button === 1 || e.button === 2 || e.altKey || e.shiftKey ? 'pan' : 'orbit';
+              dragRef.current = { x: e.clientX, y: e.clientY, mode };
               e.currentTarget.setPointerCapture?.(e.pointerId);
             }}
             onPointerMove={e => {
               if (!dragRef.current) return;
               const dx = e.clientX - dragRef.current.x;
               const dy = e.clientY - dragRef.current.y;
-              dragRef.current = { x: e.clientX, y: e.clientY };
-              setCameraState(c => ({
-                ...c,
-                yaw: (c.yaw - dx * 0.5 + 360) % 360,
-                pitch: Math.max(12, Math.min(80, c.pitch + dy * 0.35)),
-              }));
+              dragRef.current.x = e.clientX;
+              dragRef.current.y = e.clientY;
+              if (dragRef.current.mode === 'pan') {
+                setCameraState(c => {
+                  const yawRad = (c.yaw * Math.PI) / 180;
+                  const speed = c.distance * 0.0028;
+                  const rightX = Math.cos(yawRad);
+                  const rightY = -Math.sin(yawRad);
+                  const downX = Math.sin(yawRad);
+                  const downY = Math.cos(yawRad);
+                  return {
+                    ...c,
+                    centerX: Math.max(
+                      0,
+                      Math.min(SANDBOX_SIZE, c.centerX - (rightX * dx + downX * dy) * speed)
+                    ),
+                    centerY: Math.max(
+                      0,
+                      Math.min(SANDBOX_SIZE, c.centerY - (rightY * dx + downY * dy) * speed)
+                    ),
+                  };
+                });
+              } else {
+                setCameraState(c => ({
+                  ...c,
+                  yaw: (c.yaw - dx * 0.5 + 360) % 360,
+                  pitch: Math.max(12, Math.min(80, c.pitch + dy * 0.35)),
+                }));
+              }
             }}
             onPointerUp={e => {
               dragRef.current = null;
@@ -469,29 +512,45 @@ export function DioramaSandboxTab({
           </div>
 
           {tileNames.length > 0 && (
-            <div className="px-ts-swatch-strip" aria-label="Sandbox tile brush palette">
-              {tileNames.slice(0, 16).map(name => {
-                const firstTex = resolvedTiles[name]?.[1];
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    className={`px-ts-chip-swatch${name === primaryTile ? ' is-selected' : ''}`}
-                    onClick={() => {
-                      setBrushTile(name);
-                      setBrushMode('paint');
-                    }}
-                  >
-                    <TileRowThumb
-                      atlasImage={atlasImage}
-                      tilesetData={resolvedTileset}
-                      textureName={firstTex}
-                    />
-                    <span>{name}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              {tileNames.length > 16 && (
+                <Input
+                  size="small"
+                  placeholder="Filter tile brushes…"
+                  value={brushSearch}
+                  onChange={e => setBrushSearch(e.target.value)}
+                  aria-label="Filter sandbox tile brushes"
+                />
+              )}
+              <div className="px-ts-swatch-strip" aria-label="Sandbox tile brush palette">
+                {(brushSearch.trim()
+                  ? tileNames.filter(name =>
+                      name.toLowerCase().includes(brushSearch.trim().toLowerCase())
+                    )
+                  : tileNames
+                ).map(name => {
+                  const firstTex = resolvedTiles[name]?.[1];
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className={`px-ts-chip-swatch${name === primaryTile ? ' is-selected' : ''}`}
+                      onClick={() => {
+                        setBrushTile(name);
+                        setBrushMode('paint');
+                      }}
+                    >
+                      <TileRowThumb
+                        atlasImage={atlasImage}
+                        tilesetData={resolvedTileset}
+                        textureName={firstTex}
+                      />
+                      <span>{name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
 

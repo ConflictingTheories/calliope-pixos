@@ -1,0 +1,5 @@
+{
+  "name": "podcast",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

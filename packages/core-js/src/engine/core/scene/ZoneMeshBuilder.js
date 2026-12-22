@@ -1181,3 +1181,53 @@ export class TileOverlayBuffer {
     }
   }
 }
+
+/**
+ * Lazily builds per-cell VBOs solely for the legacy GPU color-ID picker fallback
+ * (`drawRow`/`drawCell`). Main terrain rendering always uses 16x16 merged chunks.
+ * Uses `.push(...arr)` instead of O(K^2) `.concat()`.
+ * @param {object} zone
+ */
+export function ensureZoneCellBuffers(zone) {
+  if (!zone || zone.cellVertexPosBuf || !zone.cells || !zone.size) return;
+  const width = zone.size[0];
+  const height = zone.size[1];
+  const rm = zone.engine?.renderManager;
+  const gl = zone.engine?.gl;
+  if (!rm || !gl || !zone.tileset) return;
+
+  const posRows = Array.from({ length: height }, () => new Array(width));
+  const texRows = Array.from({ length: height }, () => new Array(width));
+  let k = 0;
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++, k++) {
+      const cell = zone.cells[k];
+      if (!cell || !Array.isArray(cell)) {
+        posRows[j][i] = rm.createBuffer(new Float32Array(0), gl.STATIC_DRAW, 3);
+        texRows[j][i] = rm.createBuffer(new Float32Array(0), gl.STATIC_DRAW, 2);
+        continue;
+      }
+      const layers = Math.floor(cell.length / 3);
+      const cellVertices = [];
+      const cellTex = [];
+      const heightOverride =
+        zone.heights && zone.heights[j] && typeof zone.heights[j][i] === 'number'
+          ? zone.heights[j][i]
+          : null;
+      for (let l = 0; l < layers; l++) {
+        const tileId = cell[3 * l];
+        const tileVariant = cell[3 * l + 1];
+        const z = typeof cell[3 * l + 2] === 'number' ? cell[3 * l + 2] : 0;
+        const tilePos = [zone.bounds[0] + i, zone.bounds[1] + j, z];
+        const verts = zone.tileset.getTileVertices(tileId, tilePos, heightOverride);
+        const tex = zone.tileset.getTileTexCoords(tileId, tileVariant);
+        for (let v = 0; v < verts.length; v++) cellVertices.push(verts[v]);
+        for (let t = 0; t < tex.length; t++) cellTex.push(tex[t]);
+      }
+      posRows[j][i] = rm.createBuffer(new Float32Array(cellVertices), gl.STATIC_DRAW, 3);
+      texRows[j][i] = rm.createBuffer(new Float32Array(cellTex), gl.STATIC_DRAW, 2);
+    }
+  }
+  zone.cellVertexPosBuf = posRows;
+  zone.cellVertexTexBuf = texRows;
+}

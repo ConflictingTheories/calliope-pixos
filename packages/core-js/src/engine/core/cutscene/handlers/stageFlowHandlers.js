@@ -1,6 +1,6 @@
 import { debug } from '../../../utils/debugLogger.js';
 import { resolveTransition } from '../../render/TransitionManager.js';
-import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
+import { openWorldZone } from '../../scene/worldZoneStack.js';
 import {
   evaluateEasing,
   parseWaypointTokens,
@@ -156,12 +156,7 @@ export async function handleZoneCommand(player, zoneId, options = {}) {
   if (rm?.startTransition && effect !== 'none') {
     await rm.startTransition({ effect, direction: 'out', duration: Math.round(duration / 2) });
   }
-  const zip = world.spritz?.zip || player.engine?.spritz?.zip;
-  if (zip && typeof world.loadZoneFromZip === 'function') {
-    await world.loadZoneFromZip(zoneId, zip, false, null);
-  } else if (typeof world.loadZone === 'function') {
-    await world.loadZone(zoneId);
-  }
+  await openWorldZone(world, zoneId, { skipCache: false, transition: null });
   if (rm?.startTransition && effect !== 'none') {
     await rm.startTransition({ effect, direction: 'in', duration: Math.round(duration / 2) });
   }
@@ -500,21 +495,12 @@ export async function doHook(player, action, args) {
       const scriptRef = args?.name || args?.path;
       if (scriptRef) {
         try {
-          if (typeof player.engine?.spritz?.interpreter?.runScript === 'function') {
-            await player.engine.spritz.interpreter.runScript(scriptRef);
-          } else {
-            const zip = player.engine?.spritz?.zip || player.engine?.spritz?.world?.zip;
-            const entry =
-              zip?.file?.(scriptRef) ||
-              zip?.file?.(`scripts/${scriptRef}.pxs`) ||
-              zip?.file?.(`triggers/${scriptRef}.pxs`);
-            if (entry && typeof entry.async === 'function') {
-              const interpreter = new PixoScriptInterpreter(player.engine);
-              const zone = player.engine?.spritz?.world?.currentZone || null;
-              interpreter.setScope({ _this: zone, zone, map: zone });
-              interpreter.initLibrary();
-              await interpreter.run(await entry.async('string'));
-            }
+          const world =
+            player.engine?.getWorld?.() || player.engine?.spritz?.world || player.engine?.world;
+          if (typeof player.engine?.runScript === 'function') {
+            await player.engine.runScript(scriptRef);
+          } else if (typeof world?.runScript === 'function') {
+            await world.runScript(scriptRef);
           }
         } catch (err) {
           console.warn('[PxcPlayer] Script execution failed:', scriptRef, err);

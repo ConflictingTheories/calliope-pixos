@@ -1,0 +1,5 @@
+{
+  "name": "cinema",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

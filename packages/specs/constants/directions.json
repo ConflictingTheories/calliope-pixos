@@ -17,6 +17,21 @@
 
   "byIndex": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
 
+  "bitmask": {
+    "NONE": 0,
+    "E": 1,
+    "N": 2,
+    "NE": 3,
+    "W": 4,
+    "NW": 6,
+    "S": 8,
+    "SE": 9,
+    "SW": 12,
+    "ALL": 15
+  },
+
+  "spriteSheetRowOrder": ["S", "SW", "W", "NW", "N", "NE", "E", "SE"],
+
   "opposite": {
     "N": "S",
     "NE": "SW",

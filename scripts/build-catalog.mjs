@@ -40,6 +40,19 @@ const GENRE_BY_DEMO = {
   'aether-chronicles': 'Sci-Fantasy',
   'example-spritz': 'Adventure',
   'yuletide-nocturne': 'Festive JRPG Mystery',
+  'moonlit-conservatory-vn': 'Visual Novel',
+  'clockwork-elegy-cinema': 'Animated Film',
+  'midnight-frequency-podcast': 'Animated Podcast',
+  'clockwork-manor-pnc': 'Point-n-Click Adventure',
+  'prism-sanctuary-puzzle': 'Spatial Puzzle',
+  'maple-hearth-life': 'Life Sim',
+  'harborcrest-builder': 'City Builder',
+  'ashen-cathedral-souls': 'Souls-Lite Action RPG',
+  'blackwood-asylum-horror': 'Survival Horror',
+  'velvet-heist-stealth': 'Tactical Stealth',
+  'horizon-drift-infinite': 'Infinite World',
+  'starwing-corridor-rail': 'Rail Shooter',
+  'neon-breach-fps': 'First-Person Shooter',
 };
 
 const FEATURED_DEMOS = new Set([
@@ -50,6 +63,19 @@ const FEATURED_DEMOS = new Set([
   'verdant-sanctum',
   'aether-chronicles',
   'yuletide-nocturne',
+  'moonlit-conservatory-vn',
+  'clockwork-elegy-cinema',
+  'midnight-frequency-podcast',
+  'clockwork-manor-pnc',
+  'prism-sanctuary-puzzle',
+  'maple-hearth-life',
+  'harborcrest-builder',
+  'ashen-cathedral-souls',
+  'blackwood-asylum-horror',
+  'velvet-heist-stealth',
+  'horizon-drift-infinite',
+  'starwing-corridor-rail',
+  'neon-breach-fps',
 ]);
 
 function sha256File(filePath) {

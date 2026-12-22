@@ -20,6 +20,8 @@ export class TilesetLoader {
   constructor(engine) {
     this.engine = engine;
     this.tilesets = {};
+    /** @type {Map<string, Promise<Tileset>>} */
+    this._inFlight = new Map();
   }
 
   /**
@@ -30,19 +32,30 @@ export class TilesetLoader {
   async load(type) {
     const cached = this.tilesets[type];
     if (cached) return cached;
+    const inFlight = this._inFlight.get(type);
+    if (inFlight) return inFlight;
 
-    const response = await fetch(Resources.tilesetRequestUrl(type));
-    if (!response.ok) {
-      throw new Error(`Failed to load tileset "${type}": ${response.status}`);
+    const promise = (async () => {
+      const response = await fetch(Resources.tilesetRequestUrl(type));
+      if (!response.ok) {
+        throw new Error(`Failed to load tileset "${type}": ${response.status}`);
+      }
+
+      const tilesetJson = await response.json();
+      const tilesetData = await this.loadTilesetData(tilesetJson, RemotePackage);
+      const instance = new Tileset(this.engine);
+      instance.name = type;
+      instance.onJsonLoaded(tilesetData);
+      this.tilesets[type] = instance;
+      return instance;
+    })();
+
+    this._inFlight.set(type, promise);
+    try {
+      return await promise;
+    } finally {
+      this._inFlight.delete(type);
     }
-
-    const tilesetJson = await response.json();
-    const tilesetData = await this.loadTilesetData(tilesetJson, RemotePackage);
-    const instance = new Tileset(this.engine);
-    instance.name = type;
-    this.tilesets[type] = instance;
-    instance.onJsonLoaded(tilesetData);
-    return instance;
   }
 
   /**
@@ -54,18 +67,32 @@ export class TilesetLoader {
    */
   async loadFromZip(zip, type, spritzName) {
     debug('Loader', 'loading tileset from zip: ' + type + ' for ' + spritzName);
-    let tileset = this.tilesets[type];
+    const tileset = this.tilesets[type];
     if (tileset) return tileset;
-    let instance = new Tileset(this.engine);
-    this.tilesets[type] = instance;
-    instance.name = type;
+    const inFlight = this._inFlight.get(type);
+    if (inFlight) return inFlight;
 
-    // extract component json files from zip file and compile into single config
-    let tilesetJson = JSON.parse(await zip.file(`tilesets/${type}/tileset.json`).async('string'));
-    let tilesetData = await this.loadTilesetData(tilesetJson, zip);
+    const promise = (async () => {
+      const instance = new Tileset(this.engine);
+      instance.name = type;
 
-    await instance.onJsonLoadedFromZip(tilesetData, zip);
-    return instance;
+      // extract component json files from zip file and compile into single config
+      const tilesetJson = JSON.parse(
+        await zip.file(`tilesets/${type}/tileset.json`).async('string')
+      );
+      const tilesetData = await this.loadTilesetData(tilesetJson, zip);
+
+      await instance.onJsonLoadedFromZip(tilesetData, zip);
+      this.tilesets[type] = instance;
+      return instance;
+    })();
+
+    this._inFlight.set(type, promise);
+    try {
+      return await promise;
+    } finally {
+      this._inFlight.delete(type);
+    }
   }
 
   /**
@@ -78,11 +105,33 @@ export class TilesetLoader {
    */
   async loadTilesetData(tilesetJson, zip) {
     const tilesetName = tilesetJson.name || 'common';
-    const rootExtends = Array.isArray(tilesetJson.extends)
-      ? tilesetJson.extends
-      : typeof tilesetJson.extends === 'string' && tilesetJson.extends.trim()
-        ? [tilesetJson.extends.trim()]
-        : [];
+    const normalizeExtends = val =>
+      Array.isArray(val)
+        ? val.map(item => (typeof item === 'string' ? item.trim() : '')).filter(Boolean)
+        : typeof val === 'string' && val.trim()
+          ? [val.trim()]
+          : [];
+
+    // Collect full transitive parent chain in ancestor-first order (cycle-safe)
+    const ancestorChain = [];
+    const seenAncestors = new Set([tilesetName]);
+    const collectAncestors = async rawExtends => {
+      for (const parentName of normalizeExtends(rawExtends)) {
+        if (seenAncestors.has(parentName)) continue;
+        seenAncestors.add(parentName);
+        try {
+          const parentTsFile = zip?.file?.(`tilesets/${parentName}/tileset.json`);
+          if (parentTsFile) {
+            const parentTsJson = JSON.parse(await parentTsFile.async('string'));
+            await collectAncestors(parentTsJson.extends);
+          }
+        } catch {
+          // Optional parent tileset.json
+        }
+        ancestorChain.push(parentName);
+      }
+    };
+    await collectAncestors(tilesetJson.extends);
 
     // extend tileset (child overrides parent, recursive)
     tilesetJson = await resolveExtendsFromZip(
@@ -93,7 +142,7 @@ export class TilesetLoader {
 
     const loadComponentWithExtends = async fileName => {
       let merged = null;
-      for (const parentName of rootExtends) {
+      for (const parentName of ancestorChain) {
         try {
           const parentFile = zip.file(`tilesets/${parentName}/${fileName}`);
           if (parentFile) {
@@ -170,6 +219,7 @@ export class TilesetLoader {
       bgColor: tilesetJson.bgColor,
       textures: tilesetJson.textures,
       sideTextures: tilesetJson.sideTextures || null,
+      lowerSideTextures: tilesetJson.lowerSideTextures || null,
       animations: tilesetJson.animations || null,
       emissive: tilesetJson.emissive || null,
       tileLights: tilesetJson.tileLights || null,

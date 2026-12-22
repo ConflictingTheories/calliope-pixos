@@ -29,6 +29,7 @@ const EDITOR_MODES = [
   'objects',
   'animatedTiles',
   'lights',
+  'emitters',
   'portals',
   'attributes',
   'triggers',

@@ -1,0 +1,29 @@
+return function(time, params)
+  local pos = pixos.get_sprite_pos('drifter')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+  local spd = pixos.input_down('shift') and 0.15 or 0.095
+  local dx, dy = 0, 0
+  if pixos.input_down('right') or pixos.input_down('d') then dx = spd end
+  if pixos.input_down('left') or pixos.input_down('a') then dx = -spd end
+  if pixos.input_down('down') or pixos.input_down('s') then dy = spd end
+  if pixos.input_down('up') or pixos.input_down('w') then dy = -spd end
+  if dx ~= 0 or dy ~= 0 then pixos.move_sprite('drifter', dx, dy) end
+
+  if px > 14.4 then drift_stream_chunk(Drift.cx + 1, Drift.cy, 1.8, py)
+  elseif px < 1.5 then drift_stream_chunk(Drift.cx - 1, Drift.cy, 14.0, py)
+  elseif py > 14.4 then drift_stream_chunk(Drift.cx, Drift.cy + 1, px, 1.8)
+  elseif py < 1.5 then drift_stream_chunk(Drift.cx, Drift.cy - 1, px, 14.0) end
+
+  if pixos.input_pressed('e') or pixos.input_pressed('space') then
+    local wp = pixos.get_sprite_pos('waystone')
+    local key = tostring(Drift.cx) .. ':' .. tostring(Drift.cy)
+    if wp and math.abs(px - wp[1]) + math.abs(py - wp[2]) < 2.4 and not Drift.attuned[key] then
+      Drift.attuned[key] = true; Drift.shrines = Drift.shrines + 1
+      pixos.play_sfx('audio/sfx/waystone.ogg')
+      pixos.play_pixel_vfx('vfx/waystone_beacon.pxfx', { targetId = 'waystone' })
+      pixos.show_banner('WAYSTONE ATTUNED! (' .. tostring(Drift.shrines) .. ')', '#fde047', 1300)
+      drift_hud()
+    end
+  end
+end

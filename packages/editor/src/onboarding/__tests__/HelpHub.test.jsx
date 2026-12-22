@@ -12,7 +12,7 @@ describe('HelpHub', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'The core concepts' })).toBeInTheDocument();
-    expect(screen.getByText(/Your whole game/)).toBeInTheDocument();
+    expect(screen.getByText(/One portable file for 2\.5HD games/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Take the welcome tour' }));
     expect(onOpenTour).toHaveBeenCalledOnce();

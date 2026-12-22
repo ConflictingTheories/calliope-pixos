@@ -1,0 +1,5 @@
+{
+  "name": "survival_horror",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

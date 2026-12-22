@@ -988,12 +988,13 @@ button.editor-shell__pill:hover {
  * RIGHT INSPECTOR PANEL
  * ============================================================ */
 .editor-shell__inspector {
-  width: min(var(--layout-inspector-w, 280px), 260px);
+  width: var(--layout-inspector-w, 280px);
   background: var(--color-bg-surface);
   border-left: 1px solid var(--color-border-default);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -1115,6 +1116,7 @@ button.editor-shell__pill:hover {
 
 .editor-shell__inspector__body {
   flex: 1;
+  min-height: 0;
   padding: var(--space-3);
   overflow-y: auto;
   color: var(--color-text-secondary);
@@ -1123,7 +1125,7 @@ button.editor-shell__pill:hover {
 
 .editor-shell__inspector__preview {
   width: 100%;
-  height: 140px;
+  height: 144px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
   margin-bottom: var(--space-3);
@@ -1137,7 +1139,44 @@ button.editor-shell__pill:hover {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+}
+
+.editor-shell__inspector__preview img.is-pixelated {
   image-rendering: pixelated;
+}
+
+.editor-shell__inspector__snippet {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  margin-bottom: var(--space-3);
+  overflow: hidden;
+}
+
+.editor-shell__inspector__snippet-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-tertiary);
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.editor-shell__inspector__snippet pre {
+  margin: 0;
+  padding: 7px 8px;
+  max-height: 128px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  white-space: pre;
 }
 
 .editor-shell__inspector__empty {
@@ -1170,6 +1209,13 @@ button.editor-shell__pill:hover {
   color: var(--color-text-primary);
 }
 
+.editor-shell__inspector__badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .editor-shell__inspector__type-badge {
   display: inline-block;
   width: fit-content;
@@ -1179,6 +1225,21 @@ button.editor-shell__pill:hover {
   border: 1px solid var(--color-border-default);
   font-size: 11px;
   text-transform: capitalize;
+}
+
+.editor-shell__inspector__sync-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-success-quiet);
+  color: var(--color-success-text);
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+}
+
+.editor-shell__inspector__sync-badge.is-modified {
+  background: var(--color-warning-quiet);
+  color: var(--color-warning-text);
 }
 
 .editor-shell__inspector__path-row {

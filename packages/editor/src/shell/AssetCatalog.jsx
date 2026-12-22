@@ -11,8 +11,9 @@
  * and cross-asset linkage navigation.
  */
 
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import './AssetCatalog.css';
+import { preloadTool, resolveToolForFile } from './toolRegistry.js';
 import {
   AlertCircle,
   AlertTriangle,
@@ -130,7 +131,8 @@ export function AssetCatalog({
   const recentSet = new Set(recentPaths);
 
   const [searchText, setSearchText] = useState('');
-  const normalizedSearch = searchText.trim().toLowerCase();
+  const deferredSearchText = useDeferredValue(searchText);
+  const normalizedSearch = deferredSearchText.trim().toLowerCase();
 
   const toggleCategory = key => {
     setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
@@ -323,6 +325,10 @@ export function AssetCatalog({
           data-asset-path={item.path}
           className="asset-catalog__item-main"
           onClick={() => onSelect?.(item.path)}
+          onMouseEnter={() => {
+            const t = resolveToolForFile(item.path);
+            if (t) preloadTool(t.id);
+          }}
           title={item.path}
           aria-pressed={isSelected}
           aria-label={`${label}, ${item.path}, ${

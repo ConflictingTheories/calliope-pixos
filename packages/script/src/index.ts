@@ -96,6 +96,46 @@ const get = (t: Table | string, v: LuaType): LuaType => {
 const DEFAULT_MAX_ITERATIONS = 500_000;
 const DEFAULT_MAX_CALL_DEPTH = 256;
 const DEFAULT_MAX_EXECUTION_MS = 2000;
+const CHUNK_CACHE_MAX = 256;
+
+const SYNC_PARSE_CACHE = new Map<string, string>();
+const ASYNC_PARSE_CACHE = new Map<string, string>();
+const SYNC_EXEC_CACHE = new Map<string, Function>();
+const ASYNC_EXEC_CACHE = new Map<string, Function>();
+
+function lruGet<V>(cache: Map<string, V>, key: string): V | undefined {
+  if (!cache.has(key)) return undefined;
+  const val = cache.get(key) as V;
+  cache.delete(key);
+  cache.set(key, val);
+  return val;
+}
+
+function lruSet<V>(cache: Map<string, V>, key: string, val: V): V {
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, val);
+  if (cache.size > CHUNK_CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  return val;
+}
+
+function getCachedParse(code: string, isAsync: boolean): string {
+  const cache = isAsync ? ASYNC_PARSE_CACHE : SYNC_PARSE_CACHE;
+  const hit = lruGet(cache, code);
+  if (hit !== undefined) return hit;
+  const compiled = isAsync ? parseScript(code, { async: true }) : parseScript(code);
+  return lruSet(cache, code, compiled);
+}
+
+function getCachedExec(chunk: string, isAsync: boolean): Function {
+  const cache = isAsync ? ASYNC_EXEC_CACHE : SYNC_EXEC_CACHE;
+  const hit = lruGet(cache, chunk);
+  if (hit !== undefined) return hit;
+  const fn = isAsync ? new AsyncFunction('__lua', chunk) : new Function('__lua', chunk);
+  return lruSet(cache, chunk, fn);
+}
 
 interface ExecBudgets {
   maxIterations: number;
@@ -103,22 +143,32 @@ interface ExecBudgets {
   maxExecutionMs: number;
 }
 
-const makeTick = (maxIterations: number, maxExecutionMs: number): (() => void) => {
+interface TickController {
+  tick: () => void;
+  resetBurstTimer: () => void;
+}
+
+const makeTickController = (maxIterations: number, maxExecutionMs: number): TickController => {
   const checkIter = Number.isFinite(maxIterations) && maxIterations > 0;
   const checkTime = Number.isFinite(maxExecutionMs) && maxExecutionMs > 0;
   if (!checkIter && !checkTime) {
-    return () => {};
+    return { tick: () => {}, resetBurstTimer: () => {} };
   }
   let count = 0;
-  const startMs = checkTime ? Date.now() : 0;
-  return () => {
-    count += 1;
-    if (checkIter && count > maxIterations) {
-      throw new LuaError(`Script exceeded execution budget (${maxIterations} loop iterations)`);
-    }
-    if (checkTime && (count & 1023) === 0 && Date.now() - startMs > maxExecutionMs) {
-      throw new LuaError(`Script exceeded wall-clock timeout (${maxExecutionMs}ms)`);
-    }
+  let burstStartMs = checkTime ? Date.now() : 0;
+  return {
+    tick: () => {
+      count += 1;
+      if (checkIter && count > maxIterations) {
+        throw new LuaError(`Script exceeded execution budget (${maxIterations} loop iterations)`);
+      }
+      if (checkTime && (count & 1023) === 0 && Date.now() - burstStartMs > maxExecutionMs) {
+        throw new LuaError(`Script exceeded wall-clock timeout (${maxExecutionMs}ms)`);
+      }
+    },
+    resetBurstTimer: () => {
+      if (checkTime) burstStartMs = Date.now();
+    },
   };
 };
 
@@ -137,7 +187,7 @@ const makeGuardedCall = (maxCallDepth: number) => {
   };
 };
 
-const makeGuardedCallAsync = (maxCallDepth: number) => {
+const makeGuardedCallAsync = (maxCallDepth: number, onAfterAwait?: () => void) => {
   let depth = 0;
   return async (f: Function | Table, ...args: LuaType[]): Promise<LuaType[]> => {
     if (maxCallDepth > 0 && depth >= maxCallDepth) {
@@ -145,7 +195,9 @@ const makeGuardedCallAsync = (maxCallDepth: number) => {
     }
     depth += 1;
     try {
-      return await callAsync(f, ...args);
+      const res = await callAsync(f, ...args);
+      if (onAfterAwait) onAfterAwait();
+      return res;
     } finally {
       depth -= 1;
     }
@@ -174,7 +226,8 @@ const execChunk = (
           maxExecutionMs: DEFAULT_MAX_EXECUTION_MS,
         }
       : budgets;
-  const exec = new Function('__lua', chunk);
+  const exec = getCachedExec(chunk, false);
+  const tickCtrl = makeTickController(b.maxIterations, b.maxExecutionMs);
   const globalScope = new Scope(_G.strValues).extend();
   if (chunkName) globalScope.setVarargs([chunkName]);
   const res = exec({
@@ -183,7 +236,7 @@ const execChunk = (
     Table,
     call: makeGuardedCall(b.maxCallDepth),
     get,
-    tick: makeTick(b.maxIterations, b.maxExecutionMs),
+    tick: tickCtrl.tick,
   });
   return res === undefined ? [undefined] : res;
 };
@@ -206,20 +259,21 @@ const execChunkAsync = async (
       ? {
           maxIterations: budgets,
           maxCallDepth: DEFAULT_MAX_CALL_DEPTH,
-          maxExecutionMs: 0,
+          maxExecutionMs: DEFAULT_MAX_EXECUTION_MS,
         }
-      : { ...budgets, maxExecutionMs: 0 };
-  const exec = new AsyncFunction('__lua', chunk);
+      : budgets;
+  const exec = getCachedExec(chunk, true);
+  const tickCtrl = makeTickController(b.maxIterations, b.maxExecutionMs);
   const globalScope = new Scope(_G.strValues).extend();
   if (chunkName) globalScope.setVarargs([chunkName]);
   const res = await exec({
     globalScope,
     ...operators,
     Table,
-    call: makeGuardedCallAsync(b.maxCallDepth),
+    call: makeGuardedCallAsync(b.maxCallDepth, tickCtrl.resetBurstTimer),
     buildTable: buildTableAsync,
     get,
-    tick: makeTick(b.maxIterations, b.maxExecutionMs),
+    tick: tickCtrl.tick,
   });
   return res === undefined ? [undefined] : res;
 };
@@ -261,7 +315,7 @@ function createEnv(config: Config = {}): {
   const builtinLibs = new Set<string>();
 
   const { libPackage, _require, invalidateModule, clearLoaded } = getLibPackage(
-    (content, moduleName) => boundExec(_G, parseScript(content), moduleName)[0],
+    (content, moduleName) => boundExec(_G, getCachedParse(content, false), moduleName)[0],
     cfg
   );
   const loaded = libPackage.get('loaded') as Table;
@@ -291,7 +345,7 @@ function createEnv(config: Config = {}): {
    * @returns {Script}
    */
   const parse = (code: string): Script => {
-    const script = parseScript(code);
+    const script = getCachedParse(code, false);
     return {
       exec: () => boundExec(_G, script)[0],
     };
@@ -303,7 +357,7 @@ function createEnv(config: Config = {}): {
    * @returns {AsyncScript}
    */
   const parseAsync = (code: string): AsyncScript => {
-    const script = parseScript(code, { async: true });
+    const script = getCachedParse(code, true);
     return {
       exec: async () => (await execChunkAsync(_G, script, undefined, budgets))[0],
     };

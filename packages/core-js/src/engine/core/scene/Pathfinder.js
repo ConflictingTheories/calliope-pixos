@@ -85,6 +85,10 @@ export default class Pathfinder {
       const current = openSet.pop();
       const currentKey = `${current.x},${current.y}`;
 
+      if (closedSet.has(currentKey) || current.f > (fScore.get(currentKey) ?? Infinity) + 1e-9) {
+        continue;
+      }
+
       if (currentKey === endKey) {
         // Reconstruct path
         const path = this.reconstructPath(cameFrom, currentKey, startKey);
@@ -113,24 +117,14 @@ export default class Pathfinder {
         }
 
         const tentativeG =
-          (gScore.get(currentKey) || Infinity) + this.getCost(current, neighbor, allowDiagonal);
+          (gScore.get(currentKey) ?? Infinity) + this.getCost(current, neighbor, allowDiagonal);
 
         if (!gScore.has(neighborKey) || tentativeG < gScore.get(neighborKey)) {
           cameFrom.set(neighborKey, currentKey);
           gScore.set(neighborKey, tentativeG);
           const f = tentativeG + this.heuristic(neighbor, endGrid, allowDiagonal);
           fScore.set(neighborKey, f);
-
-          // Check if neighbor is already in open set
-          const existing = openSet.heap.find(n => `${n.x},${n.y}` === neighborKey);
-          if (existing) {
-            existing.f = f;
-            // Re-heapify (simplified - would need proper update in production)
-            openSet.remove(existing);
-            openSet.push({ x: neighbor[0], y: neighbor[1], f });
-          } else {
-            openSet.push({ x: neighbor[0], y: neighbor[1], f });
-          }
+          openSet.push({ x: neighbor[0], y: neighbor[1], f });
         }
       }
     }
@@ -440,7 +434,7 @@ export default class Pathfinder {
    * @param {boolean} allowDiagonal - Whether diagonal movement is allowed.
    * @returns {boolean} True if line of sight is clear.
    */
-  hasLineOfSight(from, to, allowDiagonal) {
+  hasLineOfSight(from, to, _allowDiagonal) {
     const dx = to[0] - from[0];
     const dy = to[1] - from[1];
     const steps = Math.max(Math.abs(dx), Math.abs(dy));
@@ -449,10 +443,11 @@ export default class Pathfinder {
 
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      const x = Math.floor(from[0] + dx * t);
-      const y = Math.floor(from[1] + dy * t);
+      const wx = from[0] + dx * t;
+      const wy = from[1] + dy * t;
+      const grid = this.worldToGrid(wx, wy);
 
-      if (!this.isWalkable(x, y)) {
+      if (!grid || !this.isWalkable(grid[0], grid[1])) {
         return false;
       }
     }
@@ -492,8 +487,15 @@ export default class Pathfinder {
         for (let dx = -1; dx <= 1; dx++) candidates.push([tx + dx, ty + dy]);
       }
     } else if (shape === 'line') {
-      const dx = Math.sign(tx - ox) || 1;
-      const dy = dx === 0 ? Math.sign(ty - oy) : 0;
+      const rawDx = tx - ox;
+      const rawDy = ty - oy;
+      let dx = 0;
+      let dy = 0;
+      if (Math.abs(rawDx) >= Math.abs(rawDy)) {
+        dx = Math.sign(rawDx) || 1;
+      } else {
+        dy = Math.sign(rawDy);
+      }
       const len = def.length ?? 3;
       for (let i = 0; i < len; i++) candidates.push([tx + dx * i, ty + dy * i]);
     } else if (shape === 'diamond') {

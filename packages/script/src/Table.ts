@@ -236,37 +236,10 @@ class Table {
    */
   public getn(): number {
     const vals = this.numValues;
-    const keys: boolean[] = [];
-
-    for (const i in vals) {
-      if (hasOwnProperty(vals, i)) {
-        keys[i] = true;
-      }
-    }
-
     let j = 0;
-    while (keys[j + 1]) {
+    while (vals[j + 1] !== undefined) {
       j += 1;
     }
-
-    // Following translated from ltable.c (http://www.pxs.org/source/5.3/ltable.c.html)
-    if (j > 0 && vals[j] === undefined) {
-      /* there is a boundary in the array part: (binary) search for it */
-      let i = 0;
-
-      while (j - i > 1) {
-        const m = Math.floor((i + j) / 2);
-
-        if (vals[m] === undefined) {
-          j = m;
-        } else {
-          i = m;
-        }
-      }
-
-      return i;
-    }
-
     return j;
   }
 }

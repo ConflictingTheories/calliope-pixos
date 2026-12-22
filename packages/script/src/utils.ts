@@ -18,7 +18,7 @@ interface Config {
 }
 
 /** Pattern to identify a float string value that can validly be converted to a number in Lua */
-const FLOATING_POINT_PATTERN = /^[-+]?[0-9]*\.?([0-9]+([eE][-+]?[0-9]+)?)?$/;
+const FLOATING_POINT_PATTERN = /^[-+]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?$/;
 
 /** Pattern to identify a hex string value that can validly be converted to a number in Lua */
 const HEXIDECIMAL_CONSTANT_PATTERN = /^(-)?0x([0-9a-fA-F]*)\.?([0-9a-fA-F]*)$/;
@@ -46,6 +46,17 @@ function type(v: LuaType): 'string' | 'number' | 'boolean' | 'function' | 'nil' 
   }
 }
 
+const objectIdCache = new WeakMap<object, string>();
+let nextObjectId = 1;
+
+function valToStr(v: object, prefix: string): string {
+  const cached = objectIdCache.get(v);
+  if (cached) return cached;
+  const str = prefix + (nextObjectId++).toString(16).padStart(8, '0');
+  objectIdCache.set(v, str);
+  return str;
+}
+
 /**
  * @param {number} v - V.
  * @returns {string}
@@ -63,20 +74,6 @@ function tostring(v: LuaType): string {
   }
 
   return coerceToString(v);
-
-  /**
-   * @param {number} v - V.
-   * @param {string} prefix - Prefix.
-   * @returns {string}
-   */
-  function valToStr(v: LuaType, prefix: string): string {
-    const s = v.toString();
-    if (s.indexOf(prefix) > -1) return s;
-
-    const str = prefix + Math.floor(Math.random() * 0xffffffff).toString(16);
-    v.toString = () => str;
-    return str;
-  }
 }
 
 /* translate a relative string position: negative means back from end */

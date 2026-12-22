@@ -45,8 +45,12 @@ export function InteractiveUvEditor({
   onProject,
 }) {
   const canvasRef = useRef(null);
+  const draftRef = useRef(null);
+  const draftDirtyRef = useRef(false);
   const [snapStep, setSnapStep] = useState(0.125);
   const [dragHandle, setDragHandle] = useState(null); // { triIdx, vertIdx }
+  const [draftSurfaces, setDraftSurfaces] = useState(null);
+  const activeSurfaces = draftSurfaces || surfaces;
   const size = 224;
   const pad = 16;
   const span = size - pad * 2;
@@ -99,7 +103,7 @@ export function InteractiveUvEditor({
     ctx.strokeRect(pad + 0.5, pad + 0.5, span, span);
 
     // Draw all UV triangles
-    surfaces.forEach((tri, idx) => {
+    activeSurfaces.forEach((tri, idx) => {
       if (!Array.isArray(tri) || tri.length < 3) return;
       const isHi = idx === highlightedTriangle;
       ctx.beginPath();
@@ -133,7 +137,7 @@ export function InteractiveUvEditor({
       }
     });
   }, [
-    surfaces,
+    activeSurfaces,
     highlightedTriangle,
     atlasImage,
     tilesetData,
@@ -172,26 +176,41 @@ export function InteractiveUvEditor({
       }
     });
     if (bestIdx >= 0) {
+      const cloned = structuredClone(surfaces);
+      draftRef.current = cloned;
+      draftDirtyRef.current = false;
+      setDraftSurfaces(cloned);
       setDragHandle({ triIdx: highlightedTriangle, vertIdx: bestIdx });
       e.currentTarget.setPointerCapture?.(e.pointerId);
     }
   };
 
   const handlePointerMove = e => {
-    if (!dragHandle || !onChangeSurfaces) return;
+    if (!dragHandle || !draftRef.current) return;
     const [u, v] = uvFromEvent(e);
-    const next = structuredClone(surfaces);
-    if (next[dragHandle.triIdx]?.[dragHandle.vertIdx]) {
-      next[dragHandle.triIdx][dragHandle.vertIdx] = [u, v];
-      onChangeSurfaces(next);
-    }
+    const next = draftRef.current.map((tri, ti) =>
+      ti === dragHandle.triIdx
+        ? tri.map((pt, vi) => (vi === dragHandle.vertIdx ? [u, v] : pt))
+        : tri
+    );
+    draftRef.current = next;
+    draftDirtyRef.current = true;
+    setDraftSurfaces(next);
   };
 
   const handlePointerUp = e => {
     if (!dragHandle) return;
+    const committed = draftRef.current;
+    const wasDirty = draftDirtyRef.current;
+    draftRef.current = null;
+    draftDirtyRef.current = false;
+    setDraftSurfaces(null);
     setDragHandle(null);
     if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (wasDirty && committed && onChangeSurfaces) {
+      onChangeSurfaces(committed);
     }
   };
 

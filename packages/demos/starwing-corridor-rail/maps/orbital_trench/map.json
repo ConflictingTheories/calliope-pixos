@@ -1,0 +1,110 @@
+{
+  "id": "orbital_trench",
+  "name": "Starwing Trench — Sector Alpha",
+  "mode": "rail_shooter",
+  "tileset": "precursor",
+  "bounds": [0, 0, 12, 22],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/trench_run.ogg",
+  "atmosphere": {
+    "sunDirection": [0.1, 0.3, 0.9],
+    "sunColor": [0.42, 0.85, 1],
+    "sunIntensity": 0.38,
+    "skyAmbient": [0.1, 0.14, 0.24],
+    "groundAmbient": [0.05, 0.06, 0.12],
+    "fogColor": [0.04, 0.06, 0.14],
+    "fogDensity": 0.016,
+    "rimLightColor": [0.18, 0.88, 1],
+    "rimLightStrength": 0.6
+  },
+  "sprites": [
+    {
+      "id": "starwing",
+      "type": "starwing",
+      "pos": [6, 17.5, 1],
+      "bindCamera": true,
+      "facing": "N"
+    },
+    {
+      "id": "drone_1",
+      "type": "drone_1",
+      "pos": [4, 4, 1],
+      "facing": "S"
+    },
+    {
+      "id": "drone_2",
+      "type": "drone_2",
+      "pos": [6, 2, 1],
+      "facing": "S"
+    },
+    {
+      "id": "drone_3",
+      "type": "drone_3",
+      "pos": [8, 5, 1],
+      "facing": "S"
+    }
+  ],
+  "portals": [],
+  "lights": [
+    {
+      "id": "trench_cyan",
+      "pos": [6, 11, 4.5],
+      "color": [0.22, 0.88, 1],
+      "range": 20,
+      "intensity": 1.4
+    },
+    {
+      "id": "trench_far",
+      "pos": [6, 4, 4.5],
+      "color": [0.95, 0.32, 0.55],
+      "range": 16,
+      "intensity": 1.1
+    }
+  ],
+  "emitters": [],
+  "objects": [
+    {
+      "id": "wall_l1",
+      "type": "corridor",
+      "pos": [1, 5, 2],
+      "scale": 1.5
+    },
+    {
+      "id": "wall_l2",
+      "type": "corridor_detailed",
+      "pos": [1, 11, 2],
+      "scale": 1.5
+    },
+    {
+      "id": "wall_l3",
+      "type": "corridor",
+      "pos": [1, 17, 2],
+      "scale": 1.5
+    },
+    {
+      "id": "wall_r1",
+      "type": "corridor",
+      "pos": [10, 5, 2],
+      "scale": 1.5
+    },
+    {
+      "id": "wall_r2",
+      "type": "corridor_detailed",
+      "pos": [10, 11, 2],
+      "scale": 1.5
+    },
+    {
+      "id": "wall_r3",
+      "type": "corridor",
+      "pos": [10, 17, 2],
+      "scale": 1.5
+    },
+    {
+      "id": "cruiser_bg",
+      "type": "craft_cargoA",
+      "pos": [6, 1.5, 3],
+      "scale": 1.8
+    }
+  ]
+}

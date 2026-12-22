@@ -45,7 +45,7 @@ describe('PxcParser & VFX Engine Parity', () => {
   it('dispatches runScript hook whether caller supplies name or path', async () => {
     const runScript = vi.fn(async () => {});
     const player = {
-      engine: { spritz: { interpreter: { runScript } } },
+      engine: { runScript },
       _activeAudio: [],
       _log: vi.fn(),
     };

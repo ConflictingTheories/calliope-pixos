@@ -19,6 +19,7 @@ export default class CutsceneManager {
     this.engine = engine;
     this.active = false;
     this.paused = false;
+    this._sessionGen = 0;
     this._onCompleteResolvers = [];
     this.currentBackdrop = null;
     this.currentCutouts = [];
@@ -32,6 +33,29 @@ export default class CutsceneManager {
   }
 
   /**
+   * Canonical unified entry point for playing a `.pxc` script string,
+   * `.pxc`/`.vfx.json` file path, or inline `.vfx.json` timeline object.
+   * @param {string|object} target
+   * @param {object} [callbacks={}]
+   * @returns {Promise<void>}
+   */
+  play = async (target, callbacks = {}) => {
+    if (target && typeof target === 'object') {
+      return this.playVfxTimeline(target);
+    }
+    if (typeof target !== 'string') return;
+    const trimmed = target.trim();
+    if (!trimmed) return;
+    const looksLikePath =
+      !trimmed.startsWith('@') &&
+      (/\.(pxc|vfx\.json|json)$/i.test(trimmed) || trimmed.includes('/') || trimmed.includes('\\'));
+    if (looksLikePath) {
+      return this.playPxcFile(trimmed, callbacks);
+    }
+    return this.playPxc(trimmed, callbacks);
+  };
+
+  /**
    * Plays a SpritzCut 2.0 (.pxc) script string via the owned PxcPlayer.
    * @param {string} scriptText
    * @param {object} [callbacks]
@@ -41,12 +65,14 @@ export default class CutsceneManager {
     if (this.active) {
       this.skip();
     }
+    const gen = ++this._sessionGen;
     this.active = true;
     const prevCallbacks = { ...this.player.callbacks };
     const wrapped = {
       ...prevCallbacks,
       ...callbacks,
       onCutsceneEnd: () => {
+        if (gen !== this._sessionGen) return;
         this._flushCompletion();
         if (typeof callbacks.onCutsceneEnd === 'function') callbacks.onCutsceneEnd();
         if (typeof callbacks.onEnd === 'function') callbacks.onEnd();
@@ -56,8 +82,10 @@ export default class CutsceneManager {
     try {
       await this.player.playCutscene(scriptText);
     } finally {
-      this.player.callbacks = prevCallbacks;
-      this.active = false;
+      if (gen === this._sessionGen) {
+        this.player.callbacks = prevCallbacks;
+        this.active = false;
+      }
     }
   };
 
@@ -71,12 +99,14 @@ export default class CutsceneManager {
     if (this.active) {
       this.skip();
     }
+    const gen = ++this._sessionGen;
     this.active = true;
     const prevCallbacks = { ...this.player.callbacks };
     this.player.callbacks = {
       ...prevCallbacks,
       ...callbacks,
       onCutsceneEnd: () => {
+        if (gen !== this._sessionGen) return;
         this._flushCompletion();
         if (typeof callbacks.onCutsceneEnd === 'function') callbacks.onCutsceneEnd();
         if (typeof callbacks.onEnd === 'function') callbacks.onEnd();
@@ -85,8 +115,10 @@ export default class CutsceneManager {
     try {
       await this.player.playCutsceneFile(filePath);
     } finally {
-      this.player.callbacks = prevCallbacks;
-      this.active = false;
+      if (gen === this._sessionGen) {
+        this.player.callbacks = prevCallbacks;
+        this.active = false;
+      }
     }
   };
 
@@ -98,6 +130,14 @@ export default class CutsceneManager {
   resume = () => {
     this.paused = false;
     this.player.resume?.();
+  };
+
+  setAutoAdvance = (enabled, delayMs = 1400) => {
+    this.player.setAutoAdvance?.(enabled, delayMs);
+  };
+
+  setSpeed = msPerChar => {
+    this.player.setSpeed?.(msPerChar);
   };
 
   _flushCompletion = () => {
@@ -115,6 +155,7 @@ export default class CutsceneManager {
    * Deterministically skips the active cutscene and tears down all visual/async state.
    */
   skip = () => {
+    this._sessionGen += 1;
     this.active = false;
     this.paused = false;
     this.player.stop();
@@ -144,12 +185,15 @@ export default class CutsceneManager {
     if (this.active) {
       this.skip();
     }
+    const gen = ++this._sessionGen;
     this.active = true;
     try {
       await this.player.playVfxTimeline(vfxDef);
     } finally {
-      this.active = false;
-      this._flushCompletion();
+      if (gen === this._sessionGen) {
+        this.active = false;
+        this._flushCompletion();
+      }
     }
   };
 

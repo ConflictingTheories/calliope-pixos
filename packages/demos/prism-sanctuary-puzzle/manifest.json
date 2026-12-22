@@ -1,0 +1,85 @@
+{
+  "title": "Prism Sanctuary",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "puzzle",
+  "formatVersion": "1.2.0",
+  "genre": "Spatial Puzzle",
+  "description": "Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Eclipse Crystals onto glowing Azure/Emerald Geo Pads with full undo stack, reset, and prismatic beam VFX.",
+  "author": "PixoSpritz",
+  "tags": ["Puzzle", "Sokoban", "Spatial", "Undo", "VFX"],
+  "initialZones": ["chamber_alpha"],
+  "maps": ["chamber_alpha"],
+  "modes": ["puzzle"],
+  "tilesets": ["garden"],
+  "sprites": ["seeker", "prism_a", "prism_b"],
+  "models": [
+    "models/flag-banner-short.obj",
+    "models/column-large.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-fountain.obj",
+    "models/diorama-bush.obj"
+  ],
+  "textures": [
+    "textures/garden_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/seeker.png",
+    "textures/portraits/seeker.png",
+    "textures/sprites/prism_a.png",
+    "textures/sprites/prism_b.png"
+  ],
+  "audio": ["audio/music/sanctuary.ogg", "audio/sfx/push.ogg", "audio/sfx/lock.ogg"],
+  "cutscenes": [],
+  "vfx": ["vfx/prism_resonance.pxfx"],
+  "triggers": [],
+  "theme": {
+    "preset": "classic-crystal"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "move": "WASD / Arrow Keys (Step & Push)",
+    "undo": "Z (Undo Move)",
+    "reset": "R (Reset Chamber)",
+    "menu": "Esc"
+  },
+  "menus": {
+    "start": {
+      "title": "PRISM SANCTUARY",
+      "items": [
+        {
+          "label": "Enter Sanctuary",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  }
+}

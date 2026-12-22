@@ -6,8 +6,8 @@
  * #include "lighting.glsl"
  */
 
-// Maximum number of lights supported
-#define MAX_LIGHTS 8
+// Maximum number of lights supported (matches core-js 32-light UBO)
+#define MAX_LIGHTS 32
 
 // Light types
 #define LIGHT_TYPE_POINT 0
@@ -137,7 +137,7 @@ vec3 calculateTotalLighting(
     return result;
 }
 
-// Simple ambient occlusion approximation
+// Simple ambient occlusion approximation (pass Z-up world normal vec3(0.0, 0.0, 1.0))
 float calculateAO(vec3 normal, vec3 up) {
     float ao = dot(normal, up) * 0.5 + 0.5;
     return mix(0.5, 1.0, ao);
@@ -147,4 +147,74 @@ float calculateAO(vec3 normal, vec3 up) {
 float calculateFresnel(vec3 normal, vec3 viewDir, float power) {
     float fresnel = 1.0 - max(dot(normal, viewDir), 0.0);
     return pow(fresnel, power);
+}
+
+// ---------------------------------------------------------------------------
+// Cook-Torrance GGX PBR helpers (matches core-js lighting pipeline)
+// ---------------------------------------------------------------------------
+const float PI = 3.14159265359;
+
+float distributionGGX(vec3 N, vec3 H, float roughness) {
+    float a = roughness * roughness;
+    float a2 = a * a;
+    float NdotH = max(dot(N, H), 0.0);
+    float NdotH2 = NdotH * NdotH;
+    float denom = (NdotH2 * (a2 - 1.0) + 1.0);
+    denom = PI * denom * denom;
+    return a2 / max(denom, 0.0001);
+}
+
+float geometrySchlickGGX(float NdotV, float roughness) {
+    float r = roughness + 1.0;
+    float k = (r * r) / 8.0;
+    return NdotV / max(NdotV * (1.0 - k) + k, 0.0001);
+}
+
+float geometrySmith(vec3 N, vec3 V, vec3 L, float roughness) {
+    float NdotV = max(dot(N, V), 0.0);
+    float NdotL = max(dot(N, L), 0.0);
+    return geometrySchlickGGX(NdotV, roughness) * geometrySchlickGGX(NdotL, roughness);
+}
+
+vec3 fresnelSchlick(float cosTheta, vec3 F0) {
+    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+
+vec3 calculateLightPBR(
+    Light light,
+    vec3 fragPos,
+    vec3 N,
+    vec3 V,
+    vec3 albedo,
+    float metallic,
+    float roughness
+) {
+    if (!light.enabled) {
+        return vec3(0.0);
+    }
+    vec3 L;
+    float attenuation = 1.0;
+    if (light.type == LIGHT_TYPE_DIRECTIONAL) {
+        L = normalize(-light.direction);
+    } else {
+        vec3 toLight = light.position - fragPos;
+        float dist = length(toLight);
+        L = toLight / max(dist, 0.0001);
+        attenuation = calculateAttenuation(dist, light.range);
+        if (light.type == LIGHT_TYPE_SPOT) {
+            attenuation *= calculateSpotFactor(L, light.direction, light.innerAngle, light.outerAngle);
+        }
+    }
+    vec3 H = normalize(V + L);
+    vec3 radiance = light.color * light.intensity * attenuation;
+    vec3 F0 = mix(vec3(0.04), albedo, metallic);
+    float NDF = distributionGGX(N, H, roughness);
+    float G = geometrySmith(N, V, L, roughness);
+    vec3 F = fresnelSchlick(max(dot(H, V), 0.0), F0);
+    vec3 numerator = NDF * G * F;
+    float denom = 4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001;
+    vec3 specular = numerator / denom;
+    vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
+    float NdotL = max(dot(N, L), 0.0);
+    return (kD * albedo / PI + specular) * radiance * NdotL;
 }

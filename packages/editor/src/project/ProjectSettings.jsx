@@ -8,6 +8,7 @@ import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { RIG_PROFILES, resolveByocPolicy } from 'pixospritz-specs';
 import ProjectSettingsPublishingTab from './ProjectSettingsPublishingTab.jsx';
 import ProjectSettingsEffectsTab from './ProjectSettingsEffectsTab.jsx';
+import ProjectSettingsControlsTab from './ProjectSettingsControlsTab.jsx';
 import {
   BYOC_PRESET_INFO,
   FIELD_DEFS,
@@ -235,6 +236,7 @@ export default function ProjectSettings({
           {[
             { id: 'general', label: 'Identity & World' },
             { id: 'display', label: 'Display, Audio & Game Saves' },
+            { id: 'controls', label: 'Controls & Gamepad' },
             { id: 'byoc', label: 'BYOC & Avatars' },
             { id: 'effects', label: 'Shadows & Post-Processing' },
             { id: 'publishing', label: 'Trophies, Locales & Permissions' },
@@ -582,6 +584,13 @@ export default function ProjectSettings({
             </label>
           </div>
         </>
+      )}
+
+      {section === 'controls' && (
+        <ProjectSettingsControlsTab
+          controls={values.controls}
+          onChange={next => handleChange('controls', next)}
+        />
       )}
 
       {section === 'effects' && (

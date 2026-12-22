@@ -32,8 +32,24 @@ const DOCS_MAP = [
   ['docs/scripting/stdlib.md', 'stdlib.md'],
   ['docs/specifications/UNIVERSAL_AVATAR_BYOC.md', 'UNIVERSAL_AVATAR_BYOC.md'],
   ['docs/specifications/cutscenes.md', 'cutscenes.md'],
+  ['docs/specifications/pxfx.md', 'pxfx.md'],
   ['docs/specifications/ai-generator-local-first.md', 'ai-generator-local-first.md'],
+  ['docs/specifications/ASSET_STYLE_AND_SPEC.md', 'ASSET_STYLE_AND_SPEC.md'],
+  ['docs/specifications/ENGINE_RUNTIME_SPEC.md', 'ENGINE_RUNTIME_SPEC.md'],
+  ['docs/specifications/TILESET_AND_MAP_SPEC.md', 'TILESET_AND_MAP_SPEC.md'],
+  ['docs/specifications/PIXOSCRIPT_VM_SPEC.md', 'PIXOSCRIPT_VM_SPEC.md'],
+  ['docs/specifications/CONFORMANCE_AND_SCHEMAS.md', 'CONFORMANCE_AND_SCHEMAS.md'],
+  ['packages/core-js/src/engine/shaders/pxsl/README.md', 'PXSL_SPEC.md'],
   ['packages/specs/SPRITZ_FORMAT.md', 'SPRITZ_FORMAT.md'],
+];
+
+const RAW_SPEC_DIRS = [
+  ['packages/specs/formats', 'specs/formats', f => f.endsWith('.schema.json')],
+  ['packages/specs/math', 'specs/math', f => f.endsWith('.spec.json')],
+  ['packages/specs/constants', 'specs/constants', f => f.endsWith('.json')],
+  ['packages/specs/shaders/common', 'specs/shaders', f => f.endsWith('.glsl')],
+  ['packages/specs/conformance', 'specs/conformance', f => f.endsWith('.json')],
+  ['packages/specs/src', 'specs/src', f => f === 'asset-spec.js'],
 ];
 
 const LINK_REWRITES = [
@@ -43,6 +59,25 @@ const LINK_REWRITES = [
   ['(scripting/PIXOSCRIPT_REFERENCE.md)', '(PIXOSCRIPT_REFERENCE.md)'],
   ['(../packages/specs/SPRITZ_FORMAT.md)', '(SPRITZ_FORMAT.md)'],
   ['(../../packages/specs/SPRITZ_FORMAT.md)', '(SPRITZ_FORMAT.md)'],
+  ['(../../packages/specs/formats/', '(specs/formats/'],
+  ['(../../packages/specs/math/', '(specs/math/'],
+  ['(../../packages/specs/constants/', '(specs/constants/'],
+  ['(../../packages/specs/shaders/common/', '(specs/shaders/'],
+  ['(../../packages/specs/conformance/', '(specs/conformance/'],
+  ['(../../packages/specs/src/', '(specs/src/'],
+  ['(../../packages/tokens/tokens.css)', '(../css/tokens.css)'],
+  ['(../../packages/core-js/src/engine/shaders/pxsl/README.md)', '(PXSL_SPEC.md)'],
+  ['(../creator/', '('],
+  ['(./ENGINE_RUNTIME_SPEC.md)', '(ENGINE_RUNTIME_SPEC.md)'],
+  ['(./TILESET_AND_MAP_SPEC.md)', '(TILESET_AND_MAP_SPEC.md)'],
+  ['(./PIXOSCRIPT_VM_SPEC.md)', '(PIXOSCRIPT_VM_SPEC.md)'],
+  ['(./CONFORMANCE_AND_SCHEMAS.md)', '(CONFORMANCE_AND_SCHEMAS.md)'],
+  ['(./ASSET_STYLE_AND_SPEC.md)', '(ASSET_STYLE_AND_SPEC.md)'],
+  ['(./cutscenes.md)', '(cutscenes.md)'],
+  ['(./pxfx.md)', '(pxfx.md)'],
+  ['(../specifications/pxfx.md)', '(pxfx.md)'],
+  ['(../../specifications/pxfx.md)', '(../pxfx.md)'],
+  ['(./UNIVERSAL_AVATAR_BYOC.md)', '(UNIVERSAL_AVATAR_BYOC.md)'],
   ['(creator/STUDIO_IDE.md)', '(STUDIO_IDE.md)'],
   ['(../creator/STUDIO_IDE.md)', '(STUDIO_IDE.md)'],
   ['(creator/TUTORIALS.md)', '(TUTORIALS.md)'],
@@ -52,8 +87,8 @@ const LINK_REWRITES = [
 
 mkdirSync(outDir, { recursive: true });
 
-// Remove any stale internal/dev docs from packages/website/docs so only creator docs are published
-const allowedTopLevel = new Set(DOCS_MAP.map(([, destRel]) => destRel.split('/')[0]));
+// Remove any stale internal/dev docs from packages/website/docs so only creator docs & specs are published
+const allowedTopLevel = new Set([...DOCS_MAP.map(([, destRel]) => destRel.split('/')[0]), 'specs']);
 for (const entry of readdirSync(outDir)) {
   if (!allowedTopLevel.has(entry)) {
     rmSync(resolve(outDir, entry), { recursive: true, force: true });
@@ -71,10 +106,24 @@ for (const [srcRel, destRel] of DOCS_MAP) {
   writeFileSync(dest, content, 'utf8');
 }
 
+// Sync machine-readable normative spec artifacts (.schema.json, .spec.json, constants, .glsl, conformance)
+let rawCount = 0;
+for (const [srcDirRel, destDirRel, matchFn] of RAW_SPEC_DIRS) {
+  const srcDir = resolve(repoRoot, srcDirRel);
+  const destDir = resolve(outDir, destDirRel);
+  if (!existsSync(srcDir)) continue;
+  rmSync(destDir, { recursive: true, force: true });
+  mkdirSync(destDir, { recursive: true });
+  for (const file of readdirSync(srcDir).filter(matchFn).sort()) {
+    writeFileSync(resolve(destDir, file), readFileSync(resolve(srcDir, file), 'utf8'), 'utf8');
+    rawCount += 1;
+  }
+}
+
 const tokensSrc = resolve(repoRoot, 'packages', 'tokens', 'tokens.css');
 const tokensDest = resolve(repoRoot, 'packages', 'website', 'css', 'tokens.css');
 if (existsSync(tokensSrc)) {
   writeFileSync(tokensDest, readFileSync(tokensSrc, 'utf8'), 'utf8');
 }
 
-console.log(`Synced ${DOCS_MAP.length} public creator documentation files to ${outDir}`);
+console.log(`Synced ${DOCS_MAP.length} public docs and ${rawCount} spec artifacts to ${outDir}`);

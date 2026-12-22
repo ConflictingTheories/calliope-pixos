@@ -29,12 +29,14 @@ import {
   clearWorldPendingInput,
   clearWorldPendingMessage,
   emitWorldDialogUpdate,
+  openWorldZone,
   popWorldZone,
   pushWorldZone,
   setWorldPendingChoice,
   setWorldPendingInput,
   setWorldPendingMessage,
 } from './worldZoneStack.js';
+export { openWorldZone };
 /**
  * @typedef {object} MenuConfig
  * @property {object} start - Start menu configuration.
@@ -344,6 +346,112 @@ export default class World {
     rm?.camera?.resetForZoneTransition?.();
   };
 
+  /**
+   * Canonical entry point for opening/loading a zone by ID.
+   * Routes zip-backed cartridges to `loadZoneFromZip` and remote/local worlds to `loadZone`.
+   * @param {string} zoneId - Zone ID.
+   * @param {{ zip?: object|null, skipCache?: boolean, transition?: object|null, remotely?: boolean }} [opts={}]
+   * @returns {Promise<Zone>}
+   */
+  openZone = async (zoneId, opts = {}) => {
+    const zip =
+      opts.zip || this.spritz?.zip || this.engine?.spritz?.zip || this.spritz?.bundleZip || null;
+    const transition =
+      opts.transition !== undefined ? opts.transition : { effect: 'cross', duration: 500 };
+    if (zip) {
+      return this.loadZoneFromZip(zoneId, zip, Boolean(opts.skipCache), transition);
+    }
+    return this.loadZone(zoneId, Boolean(opts.remotely), Boolean(opts.skipCache), transition);
+  };
+
+  _activateCachedZone = async (zoneId, { applyHudTheme = false, emitEvent = false } = {}) => {
+    const cached = this.zoneDict[zoneId];
+    const previousZoneId = this.currentZoneId;
+    this.currentZoneId = zoneId;
+    if (applyHudTheme) this._applyZoneHudTheme(zoneId);
+    if (typeof cached.activate === 'function') {
+      cached.activate();
+    } else {
+      cached._active = true;
+      if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
+        cached.applyAtmosphere(cached.atmosphere);
+      }
+      if (cached.audio) cached.audio.playAudio?.();
+    }
+    this._syncActiveZoneEntities(cached);
+    this._bindCameraForZone(cached);
+    if (emitEvent) {
+      this.engine?._callbackManager?.emit?.('zone:enter', { zoneId, previousZoneId });
+    }
+    if (cached.mode) {
+      try {
+        await cached.loadMode(cached.mode);
+      } catch (e) {
+        console.warn('cached zone mode load failed', e);
+      }
+    }
+    return cached;
+  };
+
+  _finalizeLoadedZone = async (
+    zoneId,
+    z,
+    resolvedZoneJson,
+    { emitEvent = false, loadMode = false } = {}
+  ) => {
+    z._active = true;
+    this._deactivateOtherZones(zoneId);
+    if (z.audio) {
+      z.audio.playAudio();
+    }
+    const previousZoneId = this.currentZoneId;
+    const existingZone = this.zoneDict[zoneId];
+    if (existingZone && existingZone !== z) {
+      existingZone.dispose?.();
+      const prevIdx = this.zoneList.indexOf(existingZone);
+      if (prevIdx !== -1) this.zoneList.splice(prevIdx, 1);
+    }
+    this.zoneDict[zoneId] = z;
+    if (!this.zoneList.includes(z)) this.zoneList.push(z);
+    this.currentZoneId = zoneId;
+    this._syncActiveZoneEntities(z);
+    this._bindCameraForZone(z);
+    if (emitEvent) {
+      this.engine?._callbackManager?.emit?.('zone:enter', { zoneId, previousZoneId });
+    }
+    if (loadMode && z.mode) {
+      try {
+        await z.loadMode(z.mode);
+      } catch (e) {
+        console.warn('zone mode load failed', e);
+      }
+    }
+    try {
+      const portals = resolvedZoneJson?.portals || z.portals;
+      if (portals) {
+        this.portalManager.registerPortals(zoneId, portals);
+      }
+      if (this.avatarManager.avatar && !z.spriteDict['avatar']) {
+        this.avatarManager.placeInMap(zoneId);
+      }
+      const allObjects = [...(z.spriteList || []), ...(z.objectList || [])];
+      const idIssues = this.behaviorManager.validateIds(allObjects);
+      if (idIssues.length > 0) {
+        console.warn(`World: ${idIssues.length} ID issues in ${zoneId}`, idIssues);
+      }
+      for (const obj of allObjects) {
+        const def = obj._definition || obj;
+        if (def.behaviors || def.scripts) {
+          this.behaviorManager.attachBehaviors(obj, def);
+        }
+      }
+    } catch (e) {
+      console.warn('World: manager wiring failed for', zoneId, e);
+    }
+    z.runWhenLoaded(this.sortZones);
+    return z;
+  };
+
   loadZoneFromZip = async (
     zoneId,
     zip,
@@ -354,104 +462,18 @@ export default class World {
       this._cleanupZoneTransients();
       this._deactivateOtherZones(zoneId);
       if (!skipCache && this.zoneDict[zoneId]) {
-        const cached = this.zoneDict[zoneId];
-        const previousZoneId = this.currentZoneId;
-        this.currentZoneId = zoneId;
-        this._applyZoneHudTheme(zoneId);
-        if (typeof cached.activate === 'function') {
-          cached.activate();
-        } else {
-          cached._active = true;
-          if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
-            cached.applyAtmosphere(cached.atmosphere);
-          }
-          if (cached.audio) cached.audio.playAudio?.();
-        }
-        this._syncActiveZoneEntities(cached);
-        this._bindCameraForZone(cached);
-        this.engine?._callbackManager?.emit?.('zone:enter', {
-          zoneId,
-          previousZoneId,
-        });
-        if (cached.mode) {
-          try {
-            await cached.loadMode(cached.mode);
-          } catch (e) {
-            console.warn('cached zone mode load failed', e);
-          }
-        }
-        return cached;
+        return this._activateCachedZone(zoneId, { applyHudTheme: true, emitEvent: true });
       }
-
       debug('World', 'Loading Zone from Zip:', zoneId);
-
       this._applyZoneHudTheme(zoneId);
-      let zoneJson = JSON.parse(await zip.file('maps/' + zoneId + '/map.json').async('string')); // main map file (/zip/maps/{zoneId}/map.json)
-      let cellJson = JSON.parse(await zip.file('maps/' + zoneId + '/cells.json').async('string')); // cells (/zip/maps/{zoneId}/cells.json)
-
-      let z = new Zone(zoneId, this);
+      const zoneJson = JSON.parse(await zip.file('maps/' + zoneId + '/map.json').async('string'));
+      const cellJson = JSON.parse(await zip.file('maps/' + zoneId + '/cells.json').async('string'));
+      const z = new Zone(zoneId, this);
       await z.loadZoneFromZip(zoneJson, cellJson, zip, skipCache, { deferMode: true });
-      z._active = true;
-
-      // Audio + deactivate previous zones
-      this._deactivateOtherZones(zoneId);
-      if (z.audio) {
-        z.audio.playAudio();
-      }
-
-      // Register zone and mark active BEFORE mode setup so mode scripts see the new zone
-      const previousZoneId = this.currentZoneId;
-      this.zoneDict[zoneId] = z;
-      if (!this.zoneList.includes(z)) this.zoneList.push(z);
-      this.currentZoneId = zoneId;
-      this._syncActiveZoneEntities(z);
-      this._bindCameraForZone(z);
-      this.engine?._callbackManager?.emit?.('zone:enter', {
-        zoneId,
-        previousZoneId,
+      return this._finalizeLoadedZone(zoneId, z, z.zoneJson || zoneJson || {}, {
+        emitEvent: true,
+        loadMode: true,
       });
-
-      if (z.mode) {
-        try {
-          await z.loadMode(z.mode);
-        } catch (e) {
-          console.warn('zone mode load failed', e);
-        }
-      }
-
-      // Register portals, place avatar, attach behaviors
-      try {
-        const resolvedZoneJson = z.zoneJson || zoneJson || {};
-        const portals = resolvedZoneJson.portals || z.portals;
-        if (portals) {
-          this.portalManager.registerPortals(zoneId, portals);
-        }
-        // Avatar: place if not already placed (via portal travel or default)
-        if (this.avatarManager.avatar && !z.spriteDict['avatar']) {
-          // Avatar exists but not in this zone — place at default
-          // (Portal travel handles its own placement)
-          this.avatarManager.placeInMap(zoneId);
-        }
-        // Behaviors: attach to all sprites/objects
-        const allObjects = [...(z.spriteList || []), ...(z.objectList || [])];
-        const idIssues = this.behaviorManager.validateIds(allObjects);
-        if (idIssues.length > 0) {
-          console.warn(`World: ${idIssues.length} ID issues in ${zoneId}`, idIssues);
-        }
-        for (const obj of allObjects) {
-          const def = obj._definition || obj;
-          if (def.behaviors || def.scripts) {
-            this.behaviorManager.attachBehaviors(obj, def);
-          }
-        }
-      } catch (e) {
-        console.warn('World: manager wiring failed for', zoneId, e);
-      }
-
-      // Sort for correct render order
-      z.runWhenLoaded(this.sortZones);
-
-      return z;
     });
   };
 
@@ -492,77 +514,12 @@ export default class World {
       this._cleanupZoneTransients();
       this._deactivateOtherZones(zoneId);
       if (!skipCache && this.zoneDict[zoneId]) {
-        const cached = this.zoneDict[zoneId];
-        this.currentZoneId = zoneId;
-        if (typeof cached.activate === 'function') {
-          cached.activate();
-        } else {
-          cached._active = true;
-          if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
-            cached.applyAtmosphere(cached.atmosphere);
-          }
-          if (cached.audio) cached.audio.playAudio?.();
-        }
-        this._syncActiveZoneEntities(cached);
-        this._bindCameraForZone(cached);
-        if (cached.mode) {
-          try {
-            await cached.loadMode(cached.mode);
-          } catch (e) {
-            console.warn('cached zone mode load failed', e);
-          }
-        }
-        return cached;
+        return this._activateCachedZone(zoneId);
       }
-
-      // Fetch Zone Remotely (allows for custom maps - with approved sprites / actions)
-      let z = new Zone(zoneId, this);
+      const z = new Zone(zoneId, this);
       if (remotely) await z.loadRemote();
       else await z.load();
-      z._active = true;
-
-      // Audio + deactivate previous zones
-      this._deactivateOtherZones(zoneId);
-      if (z.audio) {
-        z.audio.playAudio();
-      }
-
-      // add zone
-      this.zoneDict[zoneId] = z;
-      if (!this.zoneList.includes(z)) this.zoneList.push(z);
-      this.currentZoneId = zoneId;
-      this._syncActiveZoneEntities(z);
-      this._bindCameraForZone(z);
-
-      // Register portals, place avatar, attach behaviors
-      try {
-        const resolvedZoneJson = z.zoneJson || {};
-        const portals = resolvedZoneJson.portals || z.portals;
-        if (portals) {
-          this.portalManager.registerPortals(zoneId, portals);
-        }
-        if (this.avatarManager.avatar && !z.spriteDict['avatar']) {
-          this.avatarManager.placeInMap(zoneId);
-        }
-        const allObjects = [...(z.spriteList || []), ...(z.objectList || [])];
-        const idIssues = this.behaviorManager.validateIds(allObjects);
-        if (idIssues.length > 0) {
-          console.warn(`World: ${idIssues.length} ID issues in ${zoneId}`, idIssues);
-        }
-        for (const obj of allObjects) {
-          const def = obj._definition || obj;
-          if (def.behaviors || def.scripts) {
-            this.behaviorManager.attachBehaviors(obj, def);
-          }
-        }
-      } catch (e) {
-        console.warn('World: manager wiring failed for', zoneId, e);
-      }
-
-      // Sort for correct render order
-      z.runWhenLoaded(this.sortZones);
-
-      return z;
+      return this._finalizeLoadedZone(zoneId, z, z.zoneJson || {});
     });
   };
 
@@ -587,14 +544,14 @@ export default class World {
       }
     }
 
-    if (useTransition) {
+    if (useTransition && engine.renderManager?.startTransition) {
       const { effect = 'cross', duration = 500 } = transitionParams;
       await engine.renderManager.startTransition({ effect, direction: 'out', duration });
     }
 
     const result = await fn();
 
-    if (useTransition) {
+    if (useTransition && engine.renderManager?.startTransition) {
       const { effect = 'cross', duration = 500 } = transitionParams;
       await engine.renderManager.startTransition({ effect, direction: 'in', duration });
     }
@@ -752,8 +709,10 @@ export default class World {
       });
     }
 
-    this.engine?.eventSystem?.emit?.('chat:message', entry);
-    this.engine?._callbackManager?.emit?.('chat:message', entry);
+    const evSys = this.engine?.eventSystem;
+    const cbMgr = this.engine?._callbackManager;
+    evSys?.emit?.('chat:message', entry);
+    if (cbMgr && cbMgr !== evSys) cbMgr.emit?.('chat:message', entry);
     dispatchEngineEvent(this.engine, 'pixos:chat-message', entry);
     return entry;
   };
@@ -787,53 +746,68 @@ export default class World {
     const ax = Math.round(avatar.pos?.[0] ?? avatar.pos?.x ?? 0);
     const ay = Math.round(avatar.pos?.[1] ?? avatar.pos?.y ?? 0);
 
-    // Track avatar position for enter/exit detection
-    const prevPos = this._lastAvatarPos || { x: ax, y: ay };
-    const moved = prevPos.x !== ax || prevPos.y !== ay;
-    this._lastAvatarPos = { x: ax, y: ay };
+    // Track avatar position for enter/exit detection in place (zero per-frame alloc)
+    let prevX = ax;
+    let prevY = ay;
+    if (this._lastAvatarPos) {
+      prevX = this._lastAvatarPos.x;
+      prevY = this._lastAvatarPos.y;
+      this._lastAvatarPos.x = ax;
+      this._lastAvatarPos.y = ay;
+    } else {
+      this._lastAvatarPos = { x: ax, y: ay };
+    }
+    const moved = prevX !== ax || prevY !== ay;
 
-    const ctx = {
-      world: this,
-      avatar,
-      showMessage: msg =>
-        new Promise(resolve => {
-          this.setPendingMessage({
-            text: String(msg ?? ''),
-            resolve,
-          });
-          if (!this._dialogUIActive) {
-            this.clearPendingMessage();
-          }
-          debug('Behavior', msg);
-        }),
-      showDialog: opts =>
-        new Promise(resolve => {
-          const prompt = typeof opts === 'string' ? opts : opts?.prompt || opts?.text || '';
-          const options = opts?.options || opts?.choices || ['OK'];
-          this.setPendingChoice({
-            prompt: String(prompt),
-            options,
-            resolve,
-          });
-          if (!this._dialogUIActive) {
-            this.clearPendingChoice(0);
-          }
-          debug('Behavior Dialog', opts);
-        }),
-      giveItem: item => {
-        if (avatar.inventory) avatar.inventory.push(item);
-      },
-      getPortal: id => this.portalManager.findPortal(zoneId, id),
-      travelViaPortal: portal => this.avatarManager.travelViaPortal(portal),
-      runScript: async (file, params) => this.runScript(file, params),
-    };
+    let ctx = this._behaviorCtx;
+    if (!ctx) {
+      ctx = {
+        world: this,
+        avatar,
+        _zoneId: zoneId,
+        showMessage: msg =>
+          new Promise(resolve => {
+            this.setPendingMessage({
+              text: String(msg ?? ''),
+              resolve,
+            });
+            if (!this._dialogUIActive) {
+              this.clearPendingMessage();
+            }
+            debug('Behavior', msg);
+          }),
+        showDialog: opts =>
+          new Promise(resolve => {
+            const prompt = typeof opts === 'string' ? opts : opts?.prompt || opts?.text || '';
+            const options = opts?.options || opts?.choices || ['OK'];
+            this.setPendingChoice({
+              prompt: String(prompt),
+              options,
+              resolve,
+            });
+            if (!this._dialogUIActive) {
+              this.clearPendingChoice(0);
+            }
+            debug('Behavior Dialog', opts);
+          }),
+        giveItem: item => {
+          if (ctx.avatar?.inventory) ctx.avatar.inventory.push(item);
+        },
+        getPortal: id => this.portalManager.findPortal(ctx._zoneId, id),
+        travelViaPortal: portal => this.avatarManager.travelViaPortal(portal),
+        runScript: async (file, params) => this.runScript(file, params),
+      };
+      this._behaviorCtx = ctx;
+    } else {
+      ctx.avatar = avatar;
+      ctx._zoneId = zoneId;
+    }
 
     for (const obj of zone.spriteList || []) {
       if (!obj || obj.removed || obj.visible === false) continue;
-      if (!obj.behaviors || Object.keys(obj.behaviors).length === 0) continue;
-      if (!obj.scripts || Object.keys(obj.scripts).length === 0) {
-        // Still process declarative behaviors
-      }
+      const hasBehaviors = obj.behaviors && Object.keys(obj.behaviors).length > 0;
+      const hasScripts = obj.scripts && Object.keys(obj.scripts).length > 0;
+      if (!hasBehaviors && !hasScripts) continue;
 
       const ox = Math.round(obj.pos?.[0] || obj.pos?.x || 0);
       const oy = Math.round(obj.pos?.[1] || obj.pos?.y || 0);
@@ -846,7 +820,7 @@ export default class World {
       // onEnter/onExit: if avatar moved
       if (moved) {
         const dist = Math.abs(ax - ox) + Math.abs(ay - oy);
-        const wasNear = Math.abs(prevPos.x - ox) + Math.abs(prevPos.y - oy) <= 1;
+        const wasNear = Math.abs(prevX - ox) + Math.abs(prevY - oy) <= 1;
         const isNear = dist <= 1;
 
         if (isNear && !wasNear) {
@@ -1030,6 +1004,7 @@ export default class World {
     const culler = rm && rm.frustumCuller;
     const isShadowPass = Boolean(rm?.isShadowPass);
 
+    const frameCount = this.engine?.frameCount ?? -1;
     // Update camera based on mode (fixed/free/follow/scripted) and refresh view matrix
     // before frustum culling, zone rendering, and world-space particle rendering.
     if (!isShadowPass && rm && rm.camera) {
@@ -1043,12 +1018,14 @@ export default class World {
       ) {
         rm.camera.setCamera();
       }
+      rm._cameraUpdatedFrame = frameCount;
     }
 
     // Update frustum from current camera matrices for culling (skip in shadow pass so
     // off-screen cliffs, buildings, and tall sprites still cast shadows into view)
     if (!isShadowPass && culler && rm.uProjMat && rm.camera && rm.camera.uViewMat) {
       culler.update(rm.uProjMat, rm.camera.uViewMat);
+      rm._frustumUpdatedFrame = frameCount;
     }
 
     for (let z in this.zoneDict) {

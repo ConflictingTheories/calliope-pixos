@@ -215,13 +215,81 @@ export class FrameCaptureController {
 }
 
 /**
- * DeterministicFrameExporter — Frame-accurate exporter preferring WebCodecs `VideoEncoder`
- * (H.264 / MP4) when available and falling back to stepped `FrameCaptureController` (`fps: 0`).
+ * Creates a Web Audio capture bus that routes HTMLMediaElement audio (BGM, SFX,
+ * voiceovers) simultaneously to both a `MediaStreamAudioDestinationNode` (for
+ * muxed MediaRecorder capture) and the speakers (`ctx.destination`).
+ * Returns `null` when Web Audio is unavailable (e.g. headless jsdom tests).
+ * @returns {{ stream: MediaStream, connectMediaElement: (el: HTMLMediaElement) => boolean, resume: () => Promise<void>, dispose: () => void } | null}
+ */
+export function createAudioCaptureBus() {
+  const AudioCtx = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (typeof AudioCtx !== 'function') return null;
+  let ctx = null;
+  try {
+    ctx = new AudioCtx();
+    if (typeof ctx.createMediaStreamDestination !== 'function') {
+      ctx.close?.();
+      return null;
+    }
+    const dest = ctx.createMediaStreamDestination();
+    const gain = ctx.createGain();
+    gain.connect(dest);
+    gain.connect(ctx.destination);
+    const attached = new WeakMap();
+    return {
+      stream: dest.stream,
+      connectMediaElement(el) {
+        if (!el || typeof ctx.createMediaElementSource !== 'function') return false;
+        if (attached.has(el)) return true;
+        try {
+          const src = ctx.createMediaElementSource(el);
+          src.connect(gain);
+          attached.set(el, src);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      async resume() {
+        if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+          try {
+            await ctx.resume();
+          } catch {
+            // ignore autoplay gesture errors
+          }
+        }
+      },
+      dispose() {
+        try {
+          gain.disconnect();
+          dest.disconnect?.();
+          ctx.close?.();
+        } catch {
+          // ignore teardown errors
+        }
+        ctx = null;
+      },
+    };
+  } catch {
+    try {
+      ctx?.close?.();
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+}
+
+/**
+ * DeterministicFrameExporter — Container-muxed video exporter preferring
+ * `MediaRecorder` (`.webm` / `.mp4` with optional audio muxing) so exported
+ * files are always universally playable. Raw unmuxed WebCodecs H.264 output
+ * is opt-in only via `allowRawWebCodecs: true`.
  */
 export class DeterministicFrameExporter {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{ width?: number, height?: number, fps?: number, bitrate?: number, format?: 'mp4'|'webm'|'auto' }} [options]
+   * @param {{ width?: number, height?: number, fps?: number, bitrate?: number, format?: 'mp4'|'webm'|'auto', audioStream?: MediaStream|null, realtime?: boolean, allowRawWebCodecs?: boolean }} [options]
    */
   constructor(canvas, options = {}) {
     this.canvas = canvas;
@@ -230,8 +298,13 @@ export class DeterministicFrameExporter {
     this.fps = options.fps || 30;
     this.bitrate = options.bitrate || 4_500_000;
     this.format = options.format || 'auto';
+    this.audioStream = options.audioStream || null;
+    this.realtime = Boolean(options.realtime ?? this.audioStream);
+    this.allowRawWebCodecs = Boolean(options.allowRawWebCodecs);
     this.mode =
-      typeof globalThis.VideoEncoder === 'function' && typeof globalThis.VideoFrame === 'function'
+      this.allowRawWebCodecs &&
+      typeof globalThis.VideoEncoder === 'function' &&
+      typeof globalThis.VideoFrame === 'function'
         ? 'webcodecs'
         : 'mediarecorder';
     this._encoder = null;
@@ -268,7 +341,8 @@ export class DeterministicFrameExporter {
     }
     const mimeType = pickSupportedMimeType(globalThis.MediaRecorder, this.format);
     this._controller = new FrameCaptureController(this.canvas, {
-      fps: 0,
+      fps: this.realtime ? this.fps : 0,
+      audioStream: this.audioStream,
       mimeType,
       videoBitsPerSecond: this.bitrate,
     });
@@ -284,6 +358,9 @@ export class DeterministicFrameExporter {
       frame.close();
       return true;
     }
+    if (this.realtime) {
+      return Boolean(this._controller?.isRecording);
+    }
     return Boolean(this._controller?.step());
   }
 
@@ -293,17 +370,22 @@ export class DeterministicFrameExporter {
       this._encoder.close();
       this._encoder = null;
       return {
-        blob: new Blob(this._encodedChunks, { type: 'video/mp4' }),
-        format: 'mp4',
+        blob: new Blob(this._encodedChunks, { type: 'video/h264' }),
+        format: 'h264',
+        mimeType: 'video/h264',
+        hasAudio: false,
         frames: this._frameIndex,
         mode: 'webcodecs',
       };
     }
+    const mimeType = this._controller?.mimeType || 'video/webm';
     const blob = await this._controller?.stop();
-    const isMp4 = String(this._controller?.mimeType || '').includes('mp4');
+    const isMp4 = String(mimeType).includes('mp4');
     return {
       blob,
       format: isMp4 ? 'mp4' : 'webm',
+      mimeType,
+      hasAudio: Boolean(this.audioStream),
       frames: this._frameIndex,
       mode: 'mediarecorder',
     };

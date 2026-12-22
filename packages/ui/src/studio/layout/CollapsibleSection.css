@@ -1,0 +1,84 @@
+.ps-collapsible {
+  border: 1px solid var(--px-border-subtle);
+  border-radius: var(--px-radius-sm);
+  background: var(--px-bg-surface);
+  overflow: hidden;
+}
+
+.ps-collapsible__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--px-bg-elevated);
+  border-bottom: 1px solid transparent;
+}
+
+.ps-collapsible.is-open .ps-collapsible__header {
+  border-bottom-color: var(--px-border-subtle);
+}
+
+.ps-collapsible__trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: var(--px-text-primary);
+  font-family: var(--px-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ps-collapsible__trigger:focus-visible {
+  outline: none;
+  box-shadow: var(--px-focus-ring);
+  border-radius: var(--px-radius-xs);
+}
+
+.ps-collapsible__chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--px-text-tertiary);
+  transition: transform var(--px-duration-fast) var(--px-ease);
+}
+
+.ps-collapsible.is-open .ps-collapsible__chevron {
+  transform: rotate(90deg);
+}
+
+.ps-collapsible__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-collapsible__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--px-bg-muted);
+  color: var(--px-text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.ps-collapsible__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ps-collapsible__body {
+  padding: 10px;
+}

@@ -34,6 +34,14 @@ import characterSchemaDef from '../formats/character-schema.schema.json' with { 
 import uiThemeSchema from '../formats/ui-theme.schema.json' with { type: 'json' };
 import assetSpecSchema from '../formats/asset-spec.schema.json' with { type: 'json' };
 import packSchema from '../formats/pack.schema.json' with { type: 'json' };
+import tilesetSchema from '../formats/tileset.schema.json' with { type: 'json' };
+import tilesSchema from '../formats/tiles.schema.json' with { type: 'json' };
+import geometrySchema from '../formats/geometry.schema.json' with { type: 'json' };
+import mapSidecarsSchema from '../formats/map-sidecars.schema.json' with { type: 'json' };
+import vfxSchema from '../formats/vfx.schema.json' with { type: 'json' };
+import universeSchema from '../formats/universe.schema.json' with { type: 'json' };
+import localeSchema from '../formats/locale.schema.json' with { type: 'json' };
+import dataTableSchema from '../formats/data-table.schema.json' with { type: 'json' };
 import { DEFAULT_COMPAT_POLICY } from './compat.js';
 
 /** Stable, machine-readable issue codes. */
@@ -450,6 +458,39 @@ export const validateAssetSpec = compile(assetSpecSchema, 'assetSpec', {
 export const validatePack = compile(packSchema, 'pack', {
   checkFormatVersion: false,
 });
+export const validateTileset = compile(tilesetSchema, 'tileset', {
+  allowExtendsSkip: true,
+  checkFormatVersion: false,
+});
+export const validateTiles = compile(tilesSchema, 'tiles', {
+  allowExtendsSkip: true,
+  checkFormatVersion: false,
+});
+export const validateGeometry = compile(geometrySchema, 'geometry', {
+  allowExtendsSkip: true,
+  checkFormatVersion: false,
+});
+export const validateMapSidecars = compile(mapSidecarsSchema, 'mapSidecars', {
+  checkFormatVersion: false,
+});
+export const validateVfx = compile(vfxSchema, 'vfx', {
+  checkFormatVersion: false,
+});
+export const validateUniverse = compile(universeSchema, 'universe', {
+  checkFormatVersion: false,
+});
+export const validateLocale = compile(localeSchema, 'locale', {
+  checkFormatVersion: false,
+});
+const _validateDataTableObject = compile(dataTableSchema, 'dataTable', {
+  checkFormatVersion: false,
+});
+export function validateDataTable(data, opts = {}) {
+  if (Array.isArray(data)) {
+    return _validateDataTableObject({ entries: data }, opts);
+  }
+  return _validateDataTableObject(data, opts);
+}
 
 export const schemas = {
   manifest: manifestSchema,
@@ -462,6 +503,14 @@ export const schemas = {
   uiTheme: uiThemeSchema,
   assetSpec: assetSpecSchema,
   pack: packSchema,
+  tileset: tilesetSchema,
+  tiles: tilesSchema,
+  geometry: geometrySchema,
+  mapSidecars: mapSidecarsSchema,
+  vfx: vfxSchema,
+  universe: universeSchema,
+  locale: localeSchema,
+  dataTable: dataTableSchema,
 };
 
 export default {
@@ -475,6 +524,14 @@ export default {
   validateUiTheme,
   validateAssetSpec,
   validatePack,
+  validateTileset,
+  validateTiles,
+  validateGeometry,
+  validateMapSidecars,
+  validateVfx,
+  validateUniverse,
+  validateLocale,
+  validateDataTable,
   schemas,
   ISSUE_CODES,
 };

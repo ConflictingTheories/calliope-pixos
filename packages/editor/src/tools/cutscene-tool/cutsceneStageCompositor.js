@@ -41,6 +41,47 @@ export function buildStagePostFxStyle(atmosphere, postProcessing) {
 }
 
 /**
+ * Word-wraps `text` into at most `maxLines` lines that fit inside `maxWidth`.
+ * Gracefully estimates character width when `ctx.measureText` is unavailable
+ * (e.g. lightweight canvas mocks in unit tests).
+ * @param {CanvasRenderingContext2D|object} ctx
+ * @param {string} text
+ * @param {number} maxWidth
+ * @param {number} [maxLines=3]
+ * @returns {string[]}
+ */
+export function wrapCanvasText(ctx, text, maxWidth, maxLines = 3) {
+  const raw = String(text || '').trim();
+  if (!raw) return [];
+  const limit = Math.max(1, maxLines);
+  const widthLimit = Math.max(20, Number(maxWidth) || 320);
+  const measure = str =>
+    typeof ctx?.measureText === 'function' ? ctx.measureText(str).width : str.length * 10;
+
+  const words = raw.split(/\s+/);
+  const lines = [];
+  let current = '';
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const candidate = current ? `${current} ${word}` : word;
+    if (!current || measure(candidate) <= widthLimit) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      if (lines.length === limit) {
+        const prev = lines[limit - 1];
+        lines[limit - 1] =
+          prev.length > 1 ? `${prev.replace(/\s*\S*$/, '').trim() || prev}…` : `${prev}…`;
+        return lines;
+      }
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, limit);
+}
+
+/**
  * Composites a single multi-layer cutscene video export frame onto `outCtx`
  * (Backdrop / Live 2.5HD WebGL2 stage + Actor sprites + Pixel VFX + Screen Flash
  * + Cut-in / Portrait + Dialogue HUD) directly from React state snapshots.
@@ -140,13 +181,40 @@ export function drawCompositeExportFrame({
     outCtx.restore();
   }
 
-  // 5. Cut-in or Portrait
+  // 5. Cut-in or Multi-Slot Cast Portraits (fallback to single portrait)
+  const slotEntries = snap.castSlots
+    ? ['left', 'center', 'right']
+        .map(k => snap.castSlots[k])
+        .filter(s => s?.portraitUrl || s?.portraitSrc)
+    : [];
   if (snap.cutinVisible && snap.cutinSrc) {
     const ciImg = getCachedImageElement(snap.cutinSrc);
     if (ciImg) {
       const cw = Math.round(width * 0.52);
       const ch = Math.round(height * 0.52);
       outCtx.drawImage(ciImg, (width - cw) / 2, Math.round(height * 0.08), cw, ch);
+    }
+  } else if (slotEntries.length > 0) {
+    const ps = Math.round(height * 0.24);
+    const py = height - Math.round(height * 0.22) - ps - 32;
+    for (const entry of slotEntries) {
+      const pImg = getCachedImageElement(entry.portraitSrc || entry.portraitUrl);
+      if (!pImg) continue;
+      const px =
+        entry.slot === 'right'
+          ? width - ps - 36
+          : entry.slot === 'center'
+            ? Math.round((width - ps) / 2)
+            : 36;
+      outCtx.save();
+      outCtx.globalAlpha = entry.active ? 1 : 0.68;
+      outCtx.drawImage(pImg, px, py, ps, ps);
+      if (entry.active) {
+        outCtx.strokeStyle = '#5cc4ff';
+        outCtx.lineWidth = 3;
+        outCtx.strokeRect(px, py, ps, ps);
+      }
+      outCtx.restore();
     }
   } else if (snap.portraitVisible && snap.portraitSrc) {
     const pImg = getCachedImageElement(snap.portraitSrc);
@@ -157,7 +225,8 @@ export function drawCompositeExportFrame({
   }
 
   // 6. Dialogue HUD (directly from React state refs, zero DOM scraping)
-  if (snap.dialogueText && snap.dialogueText !== '(press Play)') {
+  const hasDialogue = snap.dialogueText && snap.dialogueText !== '(press Play)';
+  if (hasDialogue) {
     const barH = Math.round(height * 0.22);
     const barY = height - barH - 24;
     outCtx.fillStyle = 'rgba(10, 12, 22, 0.88)';
@@ -168,10 +237,37 @@ export function drawCompositeExportFrame({
     if (snap.speaker && snap.speaker !== '—') {
       outCtx.fillStyle = '#f5b841';
       outCtx.font = `bold ${Math.round(height * 0.032)}px system-ui, sans-serif`;
-      outCtx.fillText(snap.speaker, 52, barY + Math.round(barH * 0.34));
+      outCtx.fillText(snap.speaker, 52, barY + Math.round(barH * 0.3));
     }
+    const fontSize = Math.round(height * 0.028);
+    const lineHeight = Math.round(fontSize * 1.32);
     outCtx.fillStyle = '#f0f0f5';
-    outCtx.font = `${Math.round(height * 0.03)}px system-ui, sans-serif`;
-    outCtx.fillText(snap.dialogueText.slice(0, 110), 52, barY + Math.round(barH * 0.72));
+    outCtx.font = `${fontSize}px system-ui, sans-serif`;
+    const wrapped = wrapCanvasText(outCtx, snap.dialogueText, width - 104, 3);
+    const startY = barY + Math.round(barH * (wrapped.length > 1 ? 0.54 : 0.68));
+    wrapped.forEach((line, i) => {
+      outCtx.fillText(line, 52, startY + i * lineHeight);
+    });
+  }
+
+  // 7. Broadcast @subtitle caption overlay
+  if (snap.activeSubtitle?.text) {
+    const subFontSize = Math.round(height * 0.026);
+    const subLineH = Math.round(subFontSize * 1.3);
+    outCtx.font = `600 ${subFontSize}px system-ui, sans-serif`;
+    const subLines = wrapCanvasText(outCtx, snap.activeSubtitle.text, width - 120, 2);
+    const subPadY = 10;
+    const subH = subLines.length * subLineH + subPadY * 2;
+    const subW = Math.min(width - 96, Math.round(width * 0.78));
+    const subX = Math.round((width - subW) / 2);
+    const subY = hasDialogue
+      ? height - Math.round(height * 0.22) - 24 - subH - 12
+      : height - subH - 28;
+    outCtx.fillStyle = 'rgba(10, 12, 22, 0.82)';
+    outCtx.fillRect(subX, subY, subW, subH);
+    outCtx.fillStyle = '#f4f8ff';
+    subLines.forEach((line, i) => {
+      outCtx.fillText(line, subX + 18, subY + subPadY + subFontSize + i * subLineH);
+    });
   }
 }

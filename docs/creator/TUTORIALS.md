@@ -1,6 +1,6 @@
 # PixoSpritz Creator Tutorials
 
-Hands-on walkthroughs built around **PixoSpritz Studio**, **SpritzCut 2.0 (`.pxc`)**, and **PixoScript (`.pxs`)**, with no JavaScript or external build tooling required.
+Hands-on walkthroughs built around **PixoSpritz Studio**, **SpritzCut 2.0 (`.pxc`)**, **PixoFX (`.pxfx`)**, and **PixoScript (`.pxs`)**, with no JavaScript or external build tooling required.
 
 ## Step-by-Step Series
 
@@ -12,6 +12,7 @@ Hands-on walkthroughs built around **PixoSpritz Studio**, **SpritzCut 2.0 (`.pxc
 6. [Tutorial 6: Tilesets, Multi-Cell Selection & 3D Block Geometry](tutorials/06-tileset-and-3d-blocks.md) (~12 min): Slice atlases, bulk-edit collision/lighting/emitters, and assemble 3D block tiles.
 7. [Tutorial 7: Characters, State Database & Runtime Save Slots](tutorials/07-characters-database-and-saves.md) (~12 min): Manage your cast roster, edit structured RPG tables, and test live save slots in Playtest.
 8. [Tutorial 8: Triggers, Behaviors, VFX Hooks & Live Debugging](tutorials/08-triggers-behaviors-and-debugging.md) (~12 min): Wire declarative VFX hooks, inspect live entities with Alt+Click, and hot-reload PixoScript.
+9. [Tutorial 9: Authoring Custom Pixel VFX with PixoFX (`.pxfx`)](tutorials/09-pixofx-custom-pixel-vfx.md) (~10 min): Fork any built-in pixel VFX effect in `.pxfx`, compose multi-phase spells in the PixoFX Workshop, and save `vfx/<id>.pxfx` into your cartridge.
 
 ## Related Guides
 

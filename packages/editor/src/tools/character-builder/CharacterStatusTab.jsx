@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button } from '@pixospritz/ui';
 
 export function CharacterStatusTab({
@@ -12,6 +13,17 @@ export function CharacterStatusTab({
   setViewMode,
   onOpenAsset,
 }) {
+  const [customSkillDraft, setCustomSkillDraft] = useState('');
+
+  const addSkillId = rawId => {
+    const clean = String(rawId || '').trim();
+    if (!clean) return;
+    mutateChar(prev => ({
+      ...prev,
+      skills: (prev.skills || []).includes(clean) ? prev.skills : [...(prev.skills || []), clean],
+    }));
+  };
+
   return (
     <div className="char-pane">
       <section className="char-section">
@@ -21,6 +33,11 @@ export function CharacterStatusTab({
             Edit Stat Schema
           </button>
         </div>
+
+        <p className="char-hint">
+          Base values below combine with equipped Gear and active Statuses to compute live derived
+          stats.
+        </p>
 
         <div className="char-form-grid char-form-grid--stats">
           <label className="char-field">
@@ -34,68 +51,111 @@ export function CharacterStatusTab({
               onChange={e => mutateChar({ level: Math.max(1, Number(e.target.value) || 1) })}
             />
           </label>
-          {(schema.stats || []).map(st => (
-            <label key={st.id} className="char-field">
-              <span>{st.label || st.id}</span>
-              <input
-                type="number"
-                className="ps-input"
-                min={st.min ?? 0}
-                max={st.max ?? 99999}
-                value={charData.stats?.[st.id] ?? st.default ?? 10}
-                onChange={e =>
-                  mutateChar(prev => ({
-                    ...prev,
-                    stats: {
-                      ...(prev.stats || {}),
-                      [st.id]: Number(e.target.value) || 0,
-                    },
-                  }))
-                }
-              />
-            </label>
-          ))}
+          {(schema.stats || []).map(st => {
+            const baseVal = charData.stats?.[st.id] ?? st.default ?? 10;
+            const totalVal = derivedStats?.[st.id];
+            const delta =
+              typeof totalVal === 'number' && Number.isFinite(totalVal)
+                ? Math.round((totalVal - baseVal) * 100) / 100
+                : 0;
+            return (
+              <label key={st.id} className="char-field">
+                <span>
+                  {st.label || st.id}
+                  {delta !== 0 && (
+                    <strong
+                      style={{
+                        marginLeft: 4,
+                        fontSize: 10,
+                        color: delta > 0 ? 'var(--color-success-text)' : 'var(--color-error-text)',
+                      }}
+                      title={`Effective ${st.label || st.id}: ${totalVal} (base ${baseVal} ${delta > 0 ? '+' : ''}${delta})`}
+                    >
+                      {delta > 0 ? `+${delta}` : delta}
+                    </strong>
+                  )}
+                </span>
+                <input
+                  type="number"
+                  className="ps-input"
+                  min={st.min ?? 0}
+                  max={st.max ?? 99999}
+                  value={baseVal}
+                  onChange={e =>
+                    mutateChar(prev => ({
+                      ...prev,
+                      stats: {
+                        ...(prev.stats || {}),
+                        [st.id]: Number(e.target.value) || 0,
+                      },
+                    }))
+                  }
+                />
+              </label>
+            );
+          })}
         </div>
       </section>
 
       <section className="char-section">
         <div className="char-section__head">
-          <h4>Skills &amp; Limit Breaks</h4>
+          <h4>Skills &amp; Abilities</h4>
           {onOpenAsset && (
             <button
               type="button"
               className="char-text-btn"
               onClick={() => onOpenAsset('data/skills.json')}
             >
-              Skills DB
+              Manage in Skills DB ({skillsCatalog.length})
             </button>
           )}
         </div>
 
-        {skillsCatalog.length > 0 && (
+        {skillsCatalog.length > 0 ? (
           <select
             className="ps-input char-select-compact"
             aria-label="Add skill to character"
             defaultValue=""
             onChange={e => {
-              const skillId = e.target.value;
-              if (!skillId) return;
-              mutateChar(prev => ({
-                ...prev,
-                skills: (prev.skills || []).includes(skillId)
-                  ? prev.skills
-                  : [...(prev.skills || []), skillId],
-              }));
+              addSkillId(e.target.value);
               e.target.value = '';
             }}
           >
-            <option value="">+ Assign skill…</option>
+            <option value="">+ Assign skill from Skills DB…</option>
             {skillsCatalog.map(sk => (
               <option key={sk.id} value={sk.id}>
-                {sk.name || sk.id} ({sk.element || 'none'})
+                {sk.name || sk.id} ({sk.element || 'standard'})
               </option>
             ))}
           </select>
+        ) : (
+          <div className="char-row">
+            <input
+              type="text"
+              className="ps-input"
+              aria-label="Custom skill ID"
+              placeholder="Type a skill ID or define skills in data/skills.json"
+              value={customSkillDraft}
+              onChange={e => setCustomSkillDraft(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && customSkillDraft.trim()) {
+                  e.preventDefault();
+                  addSkillId(customSkillDraft);
+                  setCustomSkillDraft('');
+                }
+              }}
+            />
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => {
+                addSkillId(customSkillDraft);
+                setCustomSkillDraft('');
+              }}
+            >
+              + Add
+            </Button>
+          </div>
         )}
 
         <div className="char-chips">
@@ -130,7 +190,10 @@ export function CharacterStatusTab({
             );
           })}
           {(charData.skills || []).length === 0 && (
-            <span className="char-hint">No skills assigned yet.</span>
+            <span className="char-hint">
+              No skills assigned yet. Define skills in <code>data/skills.json</code> to link VFX and
+              costs.
+            </span>
           )}
         </div>
       </section>
@@ -145,7 +208,7 @@ export function CharacterStatusTab({
                 className="char-text-btn"
                 onClick={() => onOpenAsset('data/statuses.json')}
               >
-                Statuses DB
+                Statuses DB ({(schema.statuses || []).length})
               </button>
             )}
             <Button size="small" variant="secondary" onClick={handleSimulateTickTurn}>

@@ -1,0 +1,104 @@
+.ps-color-picker {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-color-picker.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.ps-color-picker__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--px-text-secondary);
+}
+
+.ps-color-picker__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px 2px 2px;
+  background: var(--px-bg-base);
+  border: 1px solid var(--px-border-default);
+  border-radius: var(--px-radius-xs);
+  transition:
+    border-color var(--px-duration-fast) var(--px-ease),
+    box-shadow var(--px-duration-fast) var(--px-ease);
+}
+
+.ps-color-picker__row:focus-within {
+  border-color: var(--px-brand-primary);
+  box-shadow: var(--px-focus-ring);
+}
+
+.ps-color-picker--sm .ps-color-picker__row {
+  height: 26px;
+}
+
+.ps-color-picker--md .ps-color-picker__row {
+  height: 30px;
+}
+
+.ps-color-picker__swatch {
+  position: relative;
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--px-radius-xs);
+  border: 1px solid var(--px-border-strong);
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ps-color-picker__native {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.ps-color-picker__hex {
+  width: 72px;
+  border: none;
+  background: transparent;
+  color: var(--px-text-primary);
+  font-family: var(--px-font-mono);
+  font-size: 12px;
+  outline: none;
+  text-transform: lowercase;
+}
+
+.ps-color-picker__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ps-color-picker__preset {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: var(--px-radius-xs);
+  border: 1px solid var(--px-border-default);
+  cursor: pointer;
+  transition:
+    transform var(--px-duration-fast) var(--px-ease),
+    border-color var(--px-duration-fast) var(--px-ease);
+}
+
+.ps-color-picker__preset:hover {
+  transform: scale(1.12);
+  border-color: var(--px-text-primary);
+}
+
+.ps-color-picker__preset.is-active {
+  border-color: var(--px-brand-primary);
+  box-shadow: var(--px-focus-ring);
+}

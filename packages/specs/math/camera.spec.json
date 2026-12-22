@@ -19,8 +19,8 @@
         },
         "up": {
           "$ref": "vector.spec.json#/definitions/Vector3",
-          "description": "Up vector (typically [0, 1, 0])",
-          "default": { "x": 0, "y": 1, "z": 0 }
+          "description": "Up vector (canonical Z-up: [0, 0, 1])",
+          "default": { "x": 0, "y": 0, "z": 1 }
         },
         "yaw": {
           "type": "number",
@@ -55,7 +55,7 @@
         "far": {
           "type": "number",
           "description": "Far clipping plane",
-          "default": 1000
+          "default": 160
         },
         "aspect": {
           "type": "number",
@@ -73,8 +73,8 @@
       "algorithm": [
         "1. Clamp pitch to [-PI/2 + 0.01, PI/2 - 0.01]",
         "2. Calculate position.x = target.x + distance * cos(pitch) * sin(yaw)",
-        "3. Calculate position.y = target.y + distance * sin(pitch)",
-        "4. Calculate position.z = target.z + distance * cos(pitch) * cos(yaw)"
+        "3. Calculate position.y = target.y + distance * cos(pitch) * cos(yaw)",
+        "4. Calculate position.z = target.z + distance * sin(pitch)"
       ],
       "implementation": {
         "js": "camera_update_from_angles(camera)",
@@ -139,13 +139,13 @@
   "defaults": {
     "position": { "x": 0, "y": 10, "z": 10 },
     "target": { "x": 0, "y": 0, "z": 0 },
-    "up": { "x": 0, "y": 1, "z": 0 },
+    "up": { "x": 0, "y": 0, "z": 1 },
     "yaw": 0,
     "pitch": 0.5,
     "distance": 14.14,
     "fov": 0.7853981633974483,
     "near": 0.1,
-    "far": 1000,
+    "far": 160,
     "aspect": 1.7777777777777777
   },
 

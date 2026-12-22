@@ -22,6 +22,16 @@ export class EngineContext {
   }
 
   /**
+   * Active cartridge zip archive handle (when running from a `.pxz` bundle).
+   * @returns {object|null}
+   */
+  get zip() {
+    return (
+      this.engine?.spritz?.zip || this.engine?.spritz?.bundleZip || this.world?.spritz?.zip || null
+    );
+  }
+
+  /**
    * Active game world instance.
    * @returns {import('./scene/World.js').default|null}
    */

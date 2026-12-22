@@ -1,0 +1,5 @@
+{
+  "name": "fps",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

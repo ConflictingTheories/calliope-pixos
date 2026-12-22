@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/tileset.schema.json",
+  "title": "PixoSpritz Tileset Definition",
+  "description": "Schema for tilesets/<name>/tileset.json atlas coordinates, cliff skirts, lighting, emitters, animations, and inheritance.",
+  "type": "object",
+  "required": ["textures"],
+  "properties": {
+    "name": { "type": "string", "description": "Tileset display/identifier name" },
+    "extends": {
+      "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }],
+      "description": "Single parent tileset ID or ordered list of parent tileset IDs for transitive inheritance"
+    },
+    "src": { "type": "string", "description": "Relative path to the tileset atlas image" },
+    "image": { "type": "string", "description": "Alias for src" },
+    "tileSize": { "type": "integer", "minimum": 1, "default": 16 },
+    "sheetSize": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 1 },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "textures": {
+      "type": "object",
+      "description": "Map of texture name to [col, row] atlas cell coordinate",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0 },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "sideTextures": {
+      "type": "object",
+      "description": "Map of top texture name to cliff auto-skirt side texture name",
+      "additionalProperties": { "type": "string" }
+    },
+    "lowerSideTextures": {
+      "type": "object",
+      "description": "Map of texture name to lower cliff strata texture name",
+      "additionalProperties": { "type": "string" }
+    },
+    "emissive": {
+      "type": "object",
+      "description": "Map of texture name to emissive glow multiplier (>= 0)",
+      "additionalProperties": { "type": "number", "minimum": 0 }
+    },
+    "tileLights": {
+      "type": "object",
+      "description": "Per-texture dynamic point light descriptors",
+      "additionalProperties": { "type": "object" }
+    },
+    "tileEmitters": {
+      "type": "object",
+      "description": "Per-texture particle emitter descriptors",
+      "additionalProperties": { "type": "object" }
+    },
+    "tileMetadata": {
+      "type": "object",
+      "description": "Per-texture semantic metadata (flags, footstepSurface, tags)",
+      "additionalProperties": { "type": "object" }
+    },
+    "animations": {
+      "type": "object",
+      "description": "Animated atlas texture sequences",
+      "additionalProperties": { "type": "object" }
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,5 @@
+{
+  "name": "city_builder",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

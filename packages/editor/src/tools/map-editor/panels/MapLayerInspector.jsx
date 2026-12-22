@@ -958,6 +958,32 @@ export function MapLayerInspector(propOverrides = {}) {
         </div>
       )}
 
+      {editorMode === 'emitters' && (
+        <div className="map-editor__panel">
+          <div className="map-editor__panel-header">
+            <span>
+              Particle Emitters ({Array.isArray(map?.emitters) ? map.emitters.length : 0})
+            </span>
+          </div>
+          <div className="map-editor__panel-body">
+            <div className="map-editor__info-banner">
+              <span>
+                Place looping ambient particle emitters (petals, fireflies, embers, snow, or custom
+                .pxfx effects) on any cell in your diorama.
+              </span>
+            </div>
+            <MapEmittersSection
+              map={map}
+              setMap={setMap}
+              cells={cells}
+              heights={heights}
+              selectedCell={selectedCell}
+              setDirty={setDirty}
+            />
+          </div>
+        </div>
+      )}
+
       {editorMode === 'attributes' && (
         <CellAttributesPanel
           cells={cells}
@@ -1000,7 +1026,19 @@ export function MapLayerInspector(propOverrides = {}) {
           </div>
           <div className="map-editor__panel-body">
             <div className="map-editor__field">
-              <label className="map-editor__label">Skybox Shader</label>
+              <div className="map-editor__section-title">
+                <label className="map-editor__label">Skybox Shader</label>
+                {onOpenAsset && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => onOpenAsset('skybox-editor')}
+                    title="Customize preset shaders in PXSL or create a new skybox"
+                  >
+                    Customize / New ↗
+                  </Button>
+                )}
+              </div>
               <div className="map-editor__skybox-grid">
                 {SKYBOX_PRESETS.map(preset => {
                   const active = (map?.skyboxShader || map?.skybox || 'cosmic') === preset.id;
@@ -1026,6 +1064,39 @@ export function MapLayerInspector(propOverrides = {}) {
                     </button>
                   );
                 })}
+                {(Array.isArray(ctx?.availableShaders) ? ctx.availableShaders : [])
+                  .filter(p => typeof p === 'string' && /\.pxsl$/i.test(p))
+                  .map(shaderPath => {
+                    const active = (map?.skyboxShader || map?.skybox) === shaderPath;
+                    const shortName = shaderPath
+                      .split('/')
+                      .pop()
+                      .replace(/\.pxsl$/i, '');
+                    return (
+                      <button
+                        key={shaderPath}
+                        type="button"
+                        className={`map-editor__skybox-card${active ? ' is-selected' : ''}`}
+                        title={`Custom PXSL Skybox: ${shaderPath}`}
+                        onClick={() => {
+                          setMap(prev => ({
+                            ...(prev || {}),
+                            skyboxShader: shaderPath,
+                            skybox: shaderPath,
+                          }));
+                          setDirty(true);
+                        }}
+                      >
+                        <div
+                          className="map-editor__skybox-swatch"
+                          style={{
+                            background: 'linear-gradient(135deg, #0f172a, #38bdf8 55%, #a855f7)',
+                          }}
+                        />
+                        <span>{shortName} (.pxsl)</span>
+                      </button>
+                    );
+                  })}
               </div>
             </div>
 
@@ -1206,14 +1277,20 @@ export function MapLayerInspector(propOverrides = {}) {
               selectedCell={selectedCell}
             />
 
-            <MapEmittersSection
-              map={map}
-              setMap={setMap}
-              cells={cells}
-              heights={heights}
-              selectedCell={selectedCell}
-              setDirty={setDirty}
-            />
+            <div className="map-editor__divider">
+              <div className="map-editor__section-title">
+                <span>
+                  Particle Emitters ({Array.isArray(map?.emitters) ? map.emitters.length : 0})
+                </span>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => editorModeMachine?.send?.({ type: 'SET_MODE_EMITTERS' })}
+                >
+                  Open Emitters Layer →
+                </Button>
+              </div>
+            </div>
 
             <MapDecalsSection
               map={map}

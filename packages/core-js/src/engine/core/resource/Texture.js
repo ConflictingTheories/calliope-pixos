@@ -90,6 +90,7 @@ export class Texture extends Loadable {
     } else {
       this.image = new Image();
       this.image.onload = this._onImageLoaded.bind(this);
+      this.image.onerror = this._onImageError.bind(this);
       this.image.src = src;
     }
   }
@@ -168,6 +169,17 @@ export class Texture extends Loadable {
   }
 
   /**
+   * Handles image decode/network failure so dependent loaders never hang indefinitely.
+   * @param {Event|string|null} err
+   */
+  _onImageError(err) {
+    console.warn(`[Texture] Failed to load texture: ${this.src}`, err);
+    this.loadError = err || true;
+    this.loaded = true;
+    this.onLoadActions.run();
+  }
+
+  /**
    * Re-creates and re-uploads this GPU texture after a WebGL context loss/restore.
    * @returns {boolean}
    */
@@ -205,6 +217,7 @@ export class Texture extends Loadable {
   dispose() {
     if (this.image) {
       this.image.onload = null;
+      this.image.onerror = null;
     }
     const gl = this.engine?.gl;
     if (gl && this.glTexture) {

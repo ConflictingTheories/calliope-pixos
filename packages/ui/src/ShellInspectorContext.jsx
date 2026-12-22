@@ -24,6 +24,13 @@ const ShellInspectorScopeContext = createContext(true);
 export function ShellInspectorProvider({ children }) {
   const [slotEl, setSlotEl] = useState(null);
   const [portals, setPortals] = useState([]);
+  const [inspectorState, setInspectorState] = useState({ open: false, setOpen: null });
+
+  const syncInspectorState = useCallback((open, setOpen) => {
+    setInspectorState(prev =>
+      prev.open === open && prev.setOpen === setOpen ? prev : { open, setOpen }
+    );
+  }, []);
 
   const registerPortal = useCallback((id, title) => {
     setPortals(prev => {
@@ -44,8 +51,19 @@ export function ShellInspectorProvider({ children }) {
       hasToolInspector: portals.length > 0,
       toolInspectorTitle: activeTitle,
       registerPortal,
+      inspectorOpen: inspectorState.open,
+      setInspectorOpen: inspectorState.setOpen,
+      syncInspectorState,
     }),
-    [slotEl, portals.length, activeTitle, registerPortal]
+    [
+      slotEl,
+      portals.length,
+      activeTitle,
+      registerPortal,
+      inspectorState.open,
+      inspectorState.setOpen,
+      syncInspectorState,
+    ]
   );
 
   return <ShellInspectorContext.Provider value={value}>{children}</ShellInspectorContext.Provider>;

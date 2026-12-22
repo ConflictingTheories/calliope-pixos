@@ -886,10 +886,13 @@ return function(time, params)
       local sx = (rfx / mag) * speed
       local sy = (rfy / mag) * speed
       local nx, ny = px + sx, py + sy
-      local nextFloor = pixos.get_cell_height(math.floor(nx), math.floor(ny)) or 0
-      local inBounds = (zone == 'sky_spire' and nx >= 1 and nx < 11 and ny >= 1 and ny < 9) or (zone ~= 'sky_spire' and nx >= 1 and nx < 17 and ny >= 1 and ny < 13)
-      -- Allow stepping up or jumping onto ledges inside playable map bounds
-      if pixos.can_walk(nx, ny, 'avatar') or (inBounds and not Platformer.grounded and Platformer.z >= nextFloor - 0.15) then
+      local canEnter = function(tx, ty)
+        if Platformer.grounded then
+          return pixos.can_walk(tx, ty, 'avatar', { z = Platformer.z })
+        end
+        return pixos.can_jump_to(tx, ty, Platformer.z, 'avatar')
+      end
+      if canEnter(nx, ny) then
         if Platformer.grounded then
           pixos.move_sprite('avatar', sx, sy)
         else
@@ -900,12 +903,20 @@ return function(time, params)
           end
         end
         px, py = nx, ny
+      else
+        if math.abs(sx) > 0.001 and canEnter(px + sx, py) then
+          if Platformer.grounded then pixos.move_sprite('avatar', sx, 0) end
+          px = px + sx
+        elseif math.abs(sy) > 0.001 and canEnter(px, py + sy) then
+          if Platformer.grounded then pixos.move_sprite('avatar', 0, sy) end
+          py = py + sy
+        end
       end
     end
   end
 
   -- 2. Jump & Vertical Gravity Physics (Space)
-  local floorZ = pixos.get_cell_height(math.floor(px), math.floor(py)) or 0
+  local floorZ = pixos.get_cell_height(px, py, Platformer.z) or 0
   if Platformer.grounded and pixos.is_action_pressed('jump') then
     Platformer.vz = Platformer.jumpForce
     Platformer.grounded = false

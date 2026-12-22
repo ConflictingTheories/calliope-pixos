@@ -65,11 +65,11 @@ wait 800`);
 
   it('executes @camera target=... and @camera reset', async () => {
     const pushCutaway = vi.fn();
-    const popCutaway = vi.fn();
+    const clearCutaways = vi.fn();
     const disableOrbitMode = vi.fn();
     const engine = {
       renderManager: {
-        camera: { pushCutaway, popCutaway, disableOrbitMode },
+        camera: { pushCutaway, clearCutaways, disableOrbitMode },
       },
     };
     const player = new PxcPlayer(engine);
@@ -80,7 +80,7 @@ wait 800`);
       target: [9.5, 9.5, 0.5],
       durationMs: 900,
     });
-    expect(popCutaway).toHaveBeenCalled();
+    expect(clearCutaways).toHaveBeenCalled();
   });
 
   it('routes pixel transitions to playPixelTransition and warns on unknown transitions', async () => {

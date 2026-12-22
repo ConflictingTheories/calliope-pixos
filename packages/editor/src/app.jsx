@@ -28,6 +28,7 @@ import { useUnifiedHistory } from './shared/hooks/useUnifiedHistory.js';
 import { useIntentActions } from './shared/hooks/useIntentActions.js';
 import { useToolOpeners } from './shell/useToolOpeners.jsx';
 import { useShellCommands } from './shell/useShellCommands.js';
+import { resolveMonacoLanguage } from './shared/monacoLanguages.js';
 import { usePackageLoadOrientation } from './shell/usePackageLoadOrientation.js';
 import { useConfirm } from './shared/hooks/useConfirm.jsx';
 import { useToast } from './shared/components/Toast.jsx';
@@ -249,6 +250,10 @@ const App = () => {
     pending: lifecycle.pendingPackageOverview,
     onOpenOverview: openers.openOverviewTab,
     onComplete: () => lifecycle.setPendingPackageOverview(false),
+    pendingTemplateOpen: lifecycle.pendingTemplateOpen,
+    onClearPendingTemplate: () => lifecycle.setPendingTemplateOpen(null),
+    findEntryByPath: lifecycle.findEntryByPath,
+    onOpenFile: openers.openFile,
   });
 
   // Dispatch deferred map mode change once a newly opened map activates
@@ -373,7 +378,16 @@ const App = () => {
   const hasContent = workspace.tabs.length > 0;
   const activeTab = workspace.tabs.find(t => t.id === workspace.activeTabId) || null;
   const activeTabLabel = activeTab?.label || 'Choose an asset from the sidebar';
-  const selectedAsset = lifecycle.catalogWithSync.byPath.get(workspace.activeTabId);
+  const lastSelectedAssetPathRef = useRef(null);
+  const directSelectedAsset = lifecycle.catalogWithSync.byPath.get(workspace.activeTabId);
+  if (directSelectedAsset) {
+    lastSelectedAssetPathRef.current = directSelectedAsset.path;
+  }
+  const selectedAsset =
+    directSelectedAsset ||
+    (lastSelectedAssetPathRef.current
+      ? lifecycle.catalogWithSync.byPath.get(lastSelectedAssetPathRef.current)
+      : null);
 
   const handleConsoleExecute = useCallback(
     cmd => {
@@ -490,8 +504,9 @@ const App = () => {
         onRedoScope={source => void unifiedHistory.redoScope(source)}
         onOpenAsText={path => {
           const entry = lifecycle.findEntryByPath(path);
-          if (entry) openers.renderScriptEditor(entry, 'json');
+          if (entry) openers.renderScriptEditor(entry, resolveMonacoLanguage(path));
         }}
+        onReadAssetText={lifecycle.readPackageText}
         onExport={() => void exportPipeline.openCartridgeExport()}
         onOpenPackage={() => zipFileInputRef.current?.click()}
         onOpenAssetImport={() => modals.setAssetImportOpen(true)}

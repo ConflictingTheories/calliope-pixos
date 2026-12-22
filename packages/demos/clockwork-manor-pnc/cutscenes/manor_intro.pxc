@@ -1,0 +1,6 @@
+# Clockwork Manor — Arrival
+@mode live
+@transition fade_in [duration=500]
+@char Detective portrait=textures/portraits/detective.png
+Detective: "Midnight at Clockwork Manor. Click around the study to inspect the Ledger Desk, Sundial Mechanism, and Secret Vault."
+@end

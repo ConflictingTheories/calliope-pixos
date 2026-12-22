@@ -161,6 +161,44 @@ for (const cssRel of [
   }
 }
 
+// Website Docs & Normative Specs integrity: zero orphaned synced markdown docs
+// and every raw schema/math/constant/shader/conformance artifact must be synced.
+const webDocsDir = join(root, 'packages', 'website', 'docs');
+const webDocsJsPath = join(root, 'packages', 'website', 'js', 'docs.js');
+if (existsSync(webDocsDir) && existsSync(webDocsJsPath)) {
+  const docsJs = readFileSync(webDocsJsPath, 'utf8');
+  for (const entry of readdirSync(webDocsDir)) {
+    if (entry.endsWith('.md') && !docsJs.includes(`'${entry}'`)) {
+      errors.push(`packages/website/docs/${entry}: orphaned doc not referenced in docs.js`);
+    }
+  }
+  const tutDir = join(webDocsDir, 'tutorials');
+  if (existsSync(tutDir)) {
+    for (const entry of readdirSync(tutDir)) {
+      if (entry.endsWith('.md') && !docsJs.includes(`'tutorials/${entry}'`)) {
+        errors.push(`packages/website/docs/tutorials/${entry}: orphaned tutorial not referenced in docs.js`);
+      }
+    }
+  }
+  const specArtifactChecks = [
+    ['packages/specs/formats', 'specs/formats', f => f.endsWith('.schema.json')],
+    ['packages/specs/math', 'specs/math', f => f.endsWith('.spec.json')],
+    ['packages/specs/constants', 'specs/constants', f => f.endsWith('.json')],
+    ['packages/specs/shaders/common', 'specs/shaders', f => f.endsWith('.glsl')],
+    ['packages/specs/conformance', 'specs/conformance', f => f.endsWith('.json')],
+  ];
+  for (const [srcRel, destRel, matchFn] of specArtifactChecks) {
+    const srcAbs = join(root, srcRel);
+    if (!existsSync(srcAbs)) continue;
+    for (const file of readdirSync(srcAbs).filter(matchFn)) {
+      const destAbs = join(webDocsDir, destRel, file);
+      if (!existsSync(destAbs)) {
+        errors.push(`packages/website/docs/${destRel}/${file}: missing synced spec artifact`);
+      }
+    }
+  }
+}
+
 if (errors.length) {
   console.error('[contracts] FAILED:');
   for (const e of errors) console.error('  - ' + e);

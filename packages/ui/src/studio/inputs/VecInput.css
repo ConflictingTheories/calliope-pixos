@@ -1,0 +1,30 @@
+.ps-vec {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.ps-vec--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ps-vec--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ps-vec__field {
+  width: 100%;
+  min-width: 0;
+}
+
+.ps-vec__axis--x {
+  color: var(--px-error-text);
+}
+
+.ps-vec__axis--y {
+  color: var(--px-success-text);
+}
+
+.ps-vec__axis--z {
+  color: var(--px-info-text);
+}

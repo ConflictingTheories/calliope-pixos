@@ -451,7 +451,7 @@ const TEMPLATES = [
   {
     value: 'rpg_db',
     shortLabel: 'RPG DB',
-    label: 'Game Database (data/*.json)',
+    label: 'State & World Database (data/*.json)',
     Icon: Database,
     desc: 'Classes, skills, items, or stages',
     placeholder: 'data/classes.json',

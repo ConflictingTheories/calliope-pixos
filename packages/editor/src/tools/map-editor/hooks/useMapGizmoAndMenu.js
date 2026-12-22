@@ -102,10 +102,16 @@ export function useMapGizmoAndMenu({
       }
       const k = e.key.toLowerCase();
       if (k === 'w') {
+        e.preventDefault();
+        e.stopPropagation();
         setGizmoMode('translate');
       } else if (k === 'e' && activeGizmoTarget.kind === 'objects') {
+        e.preventDefault();
+        e.stopPropagation();
         setGizmoMode('rotate');
       } else if (k === 'r' && activeGizmoTarget.kind === 'objects') {
+        e.preventDefault();
+        e.stopPropagation();
         setGizmoMode('scale');
       }
     };

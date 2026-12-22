@@ -6,7 +6,7 @@
  * cross-tool events, and pointer-up stroke cleanup.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { setEditorMode, setTool, paintEnd, paintToolChange } from '../mapEditorMachines.js';
 import { keymap } from '../../../shell/commands/keymap.js';
 import { commands } from '../../../shell/commands/commands.js';
@@ -42,9 +42,15 @@ export function useMapCommands({
   setLightsEnabled,
   setSprites,
   setSelectedSprite,
+  selectedObject = null,
   setSelectedCell,
   setRightPanelOpen,
 }) {
+  const selectedObjectRef = useRef(selectedObject);
+  selectedObjectRef.current = selectedObject;
+  const setRightPanelOpenRef = useRef(setRightPanelOpen);
+  setRightPanelOpenRef.current = setRightPanelOpen;
+
   useEffect(() => {
     const isMapActive = () => {
       const el = rootRef.current;
@@ -82,7 +88,9 @@ export function useMapCommands({
         title: 'Map: Erase tool',
         group: 'map',
         shortcut: 'e',
-        when: isMapActive,
+        when: () =>
+          isMapActive() &&
+          !(editorModeMachine.matches('objects') && selectedObjectRef.current != null),
         run: () => selectTileTool('erase'),
       }),
       registerMapCmd({
@@ -192,7 +200,7 @@ export function useMapCommands({
           const idx = current.findIndex(s => s?.id === portalId);
           if (idx >= 0) {
             setSelectedSprite(idx);
-            setRightPanelOpen(true);
+            setRightPanelOpenRef.current?.(true);
           }
           return current;
         });
@@ -210,12 +218,12 @@ export function useMapCommands({
           const existingIdx = current.findIndex(s => s?.id === addSprite.id);
           if (existingIdx >= 0) {
             setSelectedSprite(existingIdx);
-            setRightPanelOpen(true);
+            setRightPanelOpenRef.current?.(true);
             return current;
           }
           const next = [...current, addSprite];
           setSelectedSprite(next.length - 1);
-          setRightPanelOpen(true);
+          setRightPanelOpenRef.current?.(true);
           return next;
         });
         if (Array.isArray(addSprite.pos) && addSprite.pos.length >= 2) {
@@ -227,7 +235,7 @@ export function useMapCommands({
           const idx = current.findIndex(s => s?.id === selectSpriteId);
           if (idx >= 0) {
             setSelectedSprite(idx);
-            setRightPanelOpen(true);
+            setRightPanelOpenRef.current?.(true);
             const target = current[idx];
             if (Array.isArray(target?.pos) && target.pos.length >= 2) {
               setSelectedCell({ x: target.pos[0], y: target.pos[1] });

@@ -92,22 +92,15 @@ export async function handleCameraCommand(player, subcmd, params = [], args = {}
     }
     ce?.stopShake?.();
     ce?.resetZoom?.();
-    if (player._cameraSnapshot && typeof cam?.restore === 'function') {
-      cam.restore(player._cameraSnapshot, {
+    if (player._cameraSnapshot) {
+      cam?.restore?.(player._cameraSnapshot, {
         durationMs,
         preserveBinding: player._cutsceneReboundCamera,
       });
-      player._cutsceneChangedCamera = false;
-    } else if (typeof cam?.clearCutaways === 'function') {
-      cam.clearCutaways(durationMs);
-      player._cutsceneChangedCamera = false;
-    } else if (typeof cam?.popCutaway === 'function') {
-      cam.popCutaway(durationMs);
-    } else if (typeof cam?.reset === 'function') {
-      cam.reset(durationMs);
     } else {
-      cam?.resetForZoneTransition?.();
+      cam?.clearCutaways?.(durationMs);
     }
+    player._cutsceneChangedCamera = false;
   } else if (cmd === 'target' || args.target !== undefined) {
     const rawTarget = args.target ?? params[0];
     const coords = Array.isArray(rawTarget)
@@ -236,17 +229,10 @@ export function handleEffectCommand(player, subcmd, params = [], args = {}) {
       uniformParams[k] = typeof v === 'string' && v.includes(',') ? parseVec(v, v) : v;
     }
     const dur = Number(args.duration ?? 0);
-    if (
-      dur > 0 &&
-      typeof em?.tweenEffectParams === 'function' &&
-      Object.keys(uniformParams).length > 0
-    ) {
+    if (dur > 0 && em?.tweenEffectParams && Object.keys(uniformParams).length > 0) {
       em.tweenEffectParams(cmd, uniformParams, dur);
-    } else if (typeof em?.applyEffect === 'function') {
-      em.applyEffect(cmd, Object.keys(uniformParams).length > 0 ? uniformParams : null);
-    } else if (typeof em?.enableEffect === 'function') {
-      em.enableEffect(cmd);
-      if (Object.keys(uniformParams).length > 0) em.setEffectParams?.(cmd, uniformParams);
+    } else {
+      em?.applyEffect?.(cmd, Object.keys(uniformParams).length > 0 ? uniformParams : null);
     }
   }
 }

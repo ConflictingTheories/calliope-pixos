@@ -286,7 +286,7 @@ export function useProjectLifecycle({
           typeof window !== 'undefined' &&
           sceneTestOpenRef?.current &&
           typeof content === 'string' &&
-          (/\.(pxs|pxc|vfx\.json)$/i.test(cleanPath) ||
+          (/\.(pxs|pxc|pxfx|vfx\.json)$/i.test(cleanPath) ||
             /^(data|characters|sprites)\/.*\.json$/i.test(cleanPath))
         ) {
           window.dispatchEvent(
@@ -490,31 +490,25 @@ export function useProjectLifecycle({
     };
   }, [modals?.portalEditorOpen, zip, manifestData, readPackageText]);
 
-  const assetBlobUrlsRef = useRef([]);
+  // Incremental thumbnail cache keyed by path -> { entry, uri, name, isBlob }
+  // Prevents re-decoding unchanged ZIP images and eliminates broken-image flicker on save.
+  const assetThumbCacheRef = useRef(new Map());
   const buildAssetRunRef = useRef(0);
-  const templateOpenTimerRef = useRef(null);
-
-  useEffect(
-    () => () => {
-      if (templateOpenTimerRef.current) {
-        clearTimeout(templateOpenTimerRef.current);
-        templateOpenTimerRef.current = null;
-      }
-    },
-    []
-  );
+  const [pendingTemplateOpen, setPendingTemplateOpen] = useState(null);
 
   const revokeAssetBlobUrls = useCallback(() => {
     if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
-      for (const url of assetBlobUrlsRef.current) {
-        try {
-          URL.revokeObjectURL(url);
-        } catch {
-          /* ignore */
+      for (const rec of assetThumbCacheRef.current.values()) {
+        if (rec?.isBlob && rec.uri) {
+          try {
+            URL.revokeObjectURL(rec.uri);
+          } catch {
+            /* ignore */
+          }
         }
       }
     }
-    assetBlobUrlsRef.current = [];
+    assetThumbCacheRef.current.clear();
   }, []);
 
   useEffect(() => () => revokeAssetBlobUrls(), [revokeAssetBlobUrls]);
@@ -547,14 +541,33 @@ export function useProjectLifecycle({
         typeof URL.createObjectURL === 'function' &&
         typeof Blob !== 'undefined';
 
+      const prevCache = assetThumbCacheRef.current;
+      const nextCache = new Map();
+      const pendingDecode = [];
       const list = [];
-      const createdUrls = [];
+
+      for (const entry of imageEntries) {
+        const path = pathOf(entry);
+        const cached = prevCache.get(path);
+        if (cached && cached.entry === entry && cached.uri) {
+          nextCache.set(path, cached);
+          list.push({ name: entry.name, path, uri: cached.uri });
+        } else {
+          pendingDecode.push({ entry, path });
+        }
+      }
+
+      if (pendingDecode.length === 0 && nextCache.size === prevCache.size) {
+        return;
+      }
+
+      const newlyCreatedBlobs = [];
       const CHUNK_SIZE = 8;
 
-      for (let i = 0; i < imageEntries.length; i += CHUNK_SIZE) {
+      for (let i = 0; i < pendingDecode.length; i += CHUNK_SIZE) {
         if (runId !== buildAssetRunRef.current) {
           if (canUseBlobUrl) {
-            for (const u of createdUrls) {
+            for (const u of newlyCreatedBlobs) {
               try {
                 URL.revokeObjectURL(u);
               } catch {
@@ -564,40 +577,44 @@ export function useProjectLifecycle({
           }
           return;
         }
-        const chunk = imageEntries.slice(i, i + CHUNK_SIZE);
+        const chunk = pendingDecode.slice(i, i + CHUNK_SIZE);
         const chunkItems = await Promise.all(
-          chunk.map(async entry => {
+          chunk.map(async ({ entry, path }) => {
             try {
               const bin = await getData(entry, false);
               if (!bin) return null;
               const ext = entry.name.split('.').pop().toLowerCase();
               const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
               let uri;
+              let isBlob = false;
               if (canUseBlobUrl) {
                 const blob = bin instanceof Blob ? bin : new Blob([bin], { type: mime });
                 uri = URL.createObjectURL(blob);
-                createdUrls.push(uri);
+                isBlob = true;
+                newlyCreatedBlobs.push(uri);
               } else {
                 uri = toDataUri(bin, mime);
               }
-              return { name: entry.name, path: pathOf(entry), uri };
+              return { entry, name: entry.name, path, uri, isBlob };
             } catch {
               return null;
             }
           })
         );
         for (const item of chunkItems) {
-          if (item) list.push(item);
+          if (item) {
+            nextCache.set(item.path, item);
+            list.push({ name: item.name, path: item.path, uri: item.uri });
+          }
         }
-        // Yield to keep the UI responsive and progressively paint thumbnails
-        if (i + CHUNK_SIZE < imageEntries.length) {
+        if (i + CHUNK_SIZE < pendingDecode.length) {
           await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
 
       if (runId !== buildAssetRunRef.current) {
         if (canUseBlobUrl) {
-          for (const u of createdUrls) {
+          for (const u of newlyCreatedBlobs) {
             try {
               URL.revokeObjectURL(u);
             } catch {
@@ -608,8 +625,19 @@ export function useProjectLifecycle({
         return;
       }
 
-      revokeAssetBlobUrls();
-      assetBlobUrlsRef.current = createdUrls;
+      if (canUseBlobUrl) {
+        for (const [path, rec] of prevCache.entries()) {
+          const kept = nextCache.get(path);
+          if (rec?.isBlob && rec.uri && (!kept || kept.uri !== rec.uri)) {
+            try {
+              URL.revokeObjectURL(rec.uri);
+            } catch {
+              /* ignore */
+            }
+          }
+        }
+      }
+      assetThumbCacheRef.current = nextCache;
       setAssets(list);
     },
     [getData, toDataUri, revokeAssetBlobUrls]
@@ -1066,6 +1094,7 @@ export function useProjectLifecycle({
 
   const handleLoadTemplate = useCallback(
     async template => {
+      if (!template) return;
       if (dirtyPathsRef.current.length > 0 && confirm) {
         const ok = await confirm(
           `You have ${dirtyPathsRef.current.length} unsaved file(s). Load "${template.name}" and discard unsaved changes?`
@@ -1074,31 +1103,18 @@ export function useProjectLifecycle({
       }
       try {
         const resolvedTemplate =
-          template?.files || !template?.id
-            ? template
-            : (await loadTemplateById(template.id)) || template;
+          template?.files || !template?.id ? template : await loadTemplateById(template.id);
+        const files = resolvedTemplate?.files || null;
+        if (!files || Object.keys(files).length === 0) {
+          throw new Error(`Template "${template.name || template.id}" has no project files.`);
+        }
         const fs = zipService.createZipFileSystem();
-        const files = resolvedTemplate?.files || {};
         const ensureDir = (root, segments) => {
           let node = root;
           for (const seg of segments) {
             if (!seg) continue;
             let child = node.children?.find(c => c.directory && c.name === seg);
             if (!child) child = node.addDirectory(seg);
-            node = child;
-          }
-          return node;
-        };
-        const findNested = (root, targetPath) => {
-          const parts = targetPath.split('/').filter(Boolean);
-          let node = root;
-          for (let i = 0; i < parts.length; i++) {
-            const seg = parts[i];
-            const isLast = i === parts.length - 1;
-            const child = node.children?.find(c =>
-              isLast ? !c.directory && c.name === seg : c.directory && c.name === seg
-            );
-            if (!child) return null;
             node = child;
           }
           return node;
@@ -1137,27 +1153,20 @@ export function useProjectLifecycle({
           manifestDataRef.current = nextManifest;
           setManifestData(nextManifest);
         }
+        const firstMap =
+          Object.keys(files).find(p => p.startsWith('maps/') && p.endsWith('/map.json')) ||
+          Object.keys(files).find(p => p.includes('map') && p.endsWith('.json')) ||
+          null;
         setZip(fs);
-        toast?.(`Loaded template: ${template.name}`);
-        if (templateOpenTimerRef.current) clearTimeout(templateOpenTimerRef.current);
-        templateOpenTimerRef.current = setTimeout(() => {
-          templateOpenTimerRef.current = null;
-          if (sessionRef.current.zip !== fs) return;
-          const firstMap =
-            Object.keys(files).find(p => p.startsWith('maps/') && p.endsWith('/map.json')) ||
-            Object.keys(files).find(p => p.includes('map') && p.endsWith('.json'));
-          if (firstMap) {
-            const entry =
-              findNested(fs.root, firstMap) ||
-              fs.root.children.find(c => c.name === firstMap || firstMap.endsWith(c.name));
-            if (entry && openFileRef?.current) openFileRef.current(entry);
-          }
-        }, 150);
+        setPendingTemplateOpen({ fs, mapPath: firstMap });
+        toast?.(`Loaded template: ${template.name || resolvedTemplate.name || template.id}`);
       } catch (err) {
-        toast?.(`Failed to load template: ${err.message}`);
+        const msg = `Failed to load template: ${err?.message || err}`;
+        if (typeof toast?.error === 'function') toast.error(msg);
+        else toast?.(msg);
       }
     },
-    [confirm, openFileRef, resetTabsRef, toast, toolCore]
+    [confirm, resetTabsRef, toast, toolCore]
   );
 
   const [templates, setTemplates] = useState([]);
@@ -1520,6 +1529,8 @@ export function useProjectLifecycle({
     portalsByMap,
     pendingPackageOverview,
     setPendingPackageOverview,
+    pendingTemplateOpen,
+    setPendingTemplateOpen,
     dirtyPaths,
     dirtyPathsRef,
     clearDirtyPath,

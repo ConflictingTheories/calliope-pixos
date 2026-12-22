@@ -55,4 +55,15 @@ describe('website zero-dependency markdown renderer', () => {
     expect(html).toContain('<td><code>.pxz</code></td>');
     expect(html).toContain('href="docs.html?doc=tutorials%2F01-first-world.md"');
   });
+
+  it('preserves escaped \\| and inline-code pipes inside Markdown table cells', () => {
+    const md = [
+      '| Signature | Notes |',
+      '| --- | --- |',
+      '| `pixos.focus(target: string \\| table)` | Accepts `a | b` |',
+    ].join('\n');
+    const { html } = renderMarkdown(md);
+    expect(html).toContain('<td><code>pixos.focus(target: string | table)</code></td>');
+    expect(html).toContain('<td>Accepts <code>a | b</code></td>');
+  });
 });

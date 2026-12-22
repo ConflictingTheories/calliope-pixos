@@ -104,12 +104,9 @@ export function createDialogueBindings({ engine, envScope, toPlainVal }) {
 
     if (entity) {
       if (!cleanText) {
-        if (typeof entity.hideBubble === 'function') entity.hideBubble();
-        else entity.speech?.hide?.();
-      } else if (typeof entity.showBubble === 'function') {
-        entity.showBubble(cleanText, { duration, style, speaker });
-      } else if (typeof entity.speak === 'function') {
-        entity.speak(cleanText, true, { bubbleOnly: true, duration, style, speaker });
+        entity.hideBubble?.();
+      } else {
+        entity.showBubble?.(cleanText, { duration, style, speaker });
       }
     }
 

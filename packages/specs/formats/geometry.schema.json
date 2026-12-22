@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/geometry.schema.json",
+  "title": "PixoSpritz 3D Tile Geometry Bricks",
+  "description": "Schema for tilesets/<name>/geometry.json defining modular 3D brick triangles, UVs, directional walkability masks, height profiles, and cliff rules.",
+  "type": "object",
+  "properties": {
+    "extends": {
+      "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }],
+      "description": "Parent geometry bundles to inherit from"
+    }
+  },
+  "additionalProperties": {
+    "type": "object",
+    "required": ["vertices", "surfaces"],
+    "properties": {
+      "type": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 15,
+        "description": "4-bit directional walkability mask (E=1, N=2, W=4, S=8; 15 = All)"
+      },
+      "vertices": {
+        "type": "array",
+        "description": "Array of triangles, each 3 [x, y, z] vertices in Z-up tile-local space",
+        "items": { "type": "array" }
+      },
+      "surfaces": {
+        "type": "array",
+        "description": "Array of triangles, each 3 [u, v] texture coordinates in [0..1]",
+        "items": { "type": "array" }
+      },
+      "walkPoly": {
+        "type": "array",
+        "description": "Optional walkable surface polygon points"
+      },
+      "heightProfile": {
+        "type": "object",
+        "properties": {
+          "mode": { "type": "string", "enum": ["constant", "linear", "ramp"] },
+          "minZ": { "type": "number" },
+          "maxZ": { "type": "number" },
+          "dir": { "type": ["string", "integer"] }
+        }
+      },
+      "cliffEdges": {
+        "oneOf": [
+          { "type": "string", "enum": ["auto", "all", "none"] },
+          {
+            "type": "object",
+            "properties": {
+              "N": { "type": "boolean" },
+              "S": { "type": "boolean" },
+              "E": { "type": "boolean" },
+              "W": { "type": "boolean" }
+            }
+          }
+        ]
+      }
+    },
+    "additionalProperties": true
+  }
+}

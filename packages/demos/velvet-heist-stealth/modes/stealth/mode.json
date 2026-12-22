@@ -1,0 +1,5 @@
+{
+  "name": "stealth",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

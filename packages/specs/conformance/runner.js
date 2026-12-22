@@ -10,13 +10,23 @@
  * No console noise on success beyond the summary line.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-const { validateManifest, validateSave } = await import('../src/validator.js');
+const {
+  validateManifest,
+  validateSave,
+  validateTileset,
+  validateTiles,
+  validateGeometry,
+  validateVfx,
+  validateUniverse,
+  validateLocale,
+  validateDataTable,
+} = await import('../src/validator.js');
 const { migrateManifest } = await import('../src/migrations/index.js');
 const { scanScriptForForbidden, SCRIPT_API_VERSION } =
   await import('../../core-js/src/engine/scripting/scriptApi.js');
@@ -183,6 +193,95 @@ async function runPhysics(dir) {
   );
 }
 
+async function runSpecParity(dir) {
+  const specsRoot = resolve(dir, '..');
+  const vecSpec = loadJson(join(specsRoot, 'math', 'vector.spec.json'));
+  check(
+    'spec:vector:z-up',
+    vecSpec.coordinateSystem?.upAxis === '+Z' &&
+      vecSpec.constants?.UP?.x === 0 &&
+      vecSpec.constants?.UP?.y === 0 &&
+      vecSpec.constants?.UP?.z === 1,
+    'vector.spec.json must declare Z-up (+Z) canonical UP constant'
+  );
+  const camSpec = loadJson(join(specsRoot, 'math', 'camera.spec.json'));
+  check(
+    'spec:camera:z-up-far160',
+    camSpec.defaults?.up?.x === 0 &&
+      camSpec.defaults?.up?.y === 0 &&
+      camSpec.defaults?.up?.z === 1 &&
+      camSpec.defaults?.far === 160,
+    'camera.spec.json must declare Z-up defaults.up and defaults.far === 160'
+  );
+  const dirsSpec = loadJson(join(specsRoot, 'constants', 'directions.json'));
+  check(
+    'spec:directions:bitmask',
+    dirsSpec.bitmask?.E === 1 &&
+      dirsSpec.bitmask?.N === 2 &&
+      dirsSpec.bitmask?.W === 4 &&
+      dirsSpec.bitmask?.S === 8,
+    'directions.json bitmask must match E=1, N=2, W=4, S=8'
+  );
+  const formatsDir = join(specsRoot, 'formats');
+  for (const file of readdirSync(formatsDir).filter(f => f.endsWith('.schema.json'))) {
+    const schema = loadJson(join(formatsDir, file));
+    check(
+      `schema:${file}`,
+      Boolean(schema.$schema && schema.$id && schema.title),
+      `${file} missing $schema, $id, or title`
+    );
+  }
+  check(
+    'validator:tileset',
+    validateTileset({ textures: { FLOOR: [0, 0] }, tileSize: 16 }).valid,
+    'validateTileset sample failed'
+  );
+  check(
+    'validator:tiles',
+    validateTiles({ FLOOR: ['FLAT', 'FLOOR', 0] }).valid,
+    'validateTiles sample failed'
+  );
+  check(
+    'validator:geometry',
+    validateGeometry({
+      FLAT: {
+        type: 15,
+        vertices: [
+          [
+            [0, 0, 0],
+            [1, 0, 0],
+            [1, 1, 0],
+          ],
+        ],
+        surfaces: [
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+          ],
+        ],
+      },
+    }).valid,
+    'validateGeometry sample failed'
+  );
+  check('validator:vfx', validateVfx({ id: 'spark', durationMs: 400 }).valid, 'validateVfx failed');
+  check(
+    'validator:universe',
+    validateUniverse({ id: 'pixoverse', name: 'Pixoverse' }).valid,
+    'validateUniverse failed'
+  );
+  check(
+    'validator:locale',
+    validateLocale({ locale: 'en', messages: { ok: 'OK' } }).valid,
+    'validateLocale failed'
+  );
+  check(
+    'validator:dataTable',
+    validateDataTable([{ id: 'sword', name: 'Sword' }]).valid,
+    'validateDataTable failed'
+  );
+}
+
 const dir = process.argv.includes('--dir')
   ? resolve(process.argv[process.argv.indexOf('--dir') + 1])
   : here;
@@ -192,6 +291,7 @@ await runScript(dir);
 await runSave(dir);
 await runCutscene(dir);
 await runPhysics(dir);
+await runSpecParity(dir);
 
 process.stdout.write(`conformance: ${pass} passed, ${fail} failed\n`);
 if (failures.length > 0) {

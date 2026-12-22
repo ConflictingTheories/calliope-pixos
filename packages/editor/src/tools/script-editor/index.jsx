@@ -30,6 +30,7 @@ import {
 import { lintPixoScript, toMonacoMarkers } from './pixoscriptLint.js';
 import VisualEventBuilder from './VisualEventBuilder.jsx';
 import { VISUAL_EVENT_MARKER } from './visualEventCompiler.js';
+import { BEHAVIOR_PRESETS } from '../../shared/behaviorPresets.js';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -541,7 +542,14 @@ function FlagQuickInsert({ content, onInsert }) {
         if (e.target.value) onInsert(e.target.value);
       }}
     >
-      <option value="">Insert Hook / API…</option>
+      <option value="">Insert Preset / Hook / API…</option>
+      <optgroup label="Behavior Presets (.pxs)">
+        {BEHAVIOR_PRESETS.map(p => (
+          <option key={p.id} value={p.buildSource()}>
+            [{p.category}] {p.label}
+          </option>
+        ))}
+      </optgroup>
       <optgroup label="Lifecycle Hooks">
         <option value={'function onStart()\n  -- runs when scene starts\nend\n'}>onStart()</option>
         <option value={'function onUpdate(dt)\n  -- runs every frame\nend\n'}>onUpdate(dt)</option>

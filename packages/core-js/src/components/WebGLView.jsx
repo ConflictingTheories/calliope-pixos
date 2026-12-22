@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import glEngine from '@Engine/core/index.js';
 import { minecraftia } from '@Engine/core/hud/index.js';
-import { normalizePointerEvent } from '@Engine/core/input/normalizePointerEvent.js';
 import { debug } from '@Engine/utils/debugLogger.js';
 import TacticalHudOverlay, { themeToCssVars } from '@pixospritz/ui/runtime';
 
@@ -165,16 +164,6 @@ const WebGLView = ({
     };
   }, []);
 
-  // keyboard & touch - use wrapper functions to guard against uninitialized engine
-  const onKeyEvent = e => {
-    try {
-      const provider = spritzProviderRef.current;
-      if (provider && provider.onKeyEvent) provider.onKeyEvent(e);
-    } catch {
-      // swallow until engine initialized
-    }
-  };
-
   useEffect(() => {
     let cancelled = false;
     let engine = null;
@@ -194,19 +183,6 @@ const WebGLView = ({
         resizeRafId = requestAnimationFrame(run);
       } else {
         run();
-      }
-    };
-
-    const onTouchEvent = e => {
-      try {
-        const canvas = hudRef.current;
-        const adjustedEvent = normalizePointerEvent(e, canvas);
-        const provider = spritzProviderRef.current;
-        if (adjustedEvent && provider && provider.onTouchEvent) {
-          provider.onTouchEvent(adjustedEvent);
-        }
-      } catch (err) {
-        debug('WebGLView', 'onTouchEvent error:', err);
       }
     };
 
@@ -304,18 +280,6 @@ const WebGLView = ({
           document.addEventListener('webkitfullscreenchange', scheduleResize);
         }
 
-        // Add native event listeners with { passive: false } to allow preventDefault
-        const hudEl = hud;
-        if (hudEl) {
-          hudEl.addEventListener('touchstart', onTouchEvent, { passive: false });
-          hudEl.addEventListener('touchmove', onTouchEvent, { passive: false });
-          hudEl.addEventListener('touchend', onTouchEvent, { passive: false });
-          hudEl.addEventListener('touchcancel', onTouchEvent, { passive: false });
-          hudEl.addEventListener('mousedown', onTouchEvent, { passive: false });
-          hudEl.addEventListener('mouseup', onTouchEvent, { passive: false });
-          hudEl.addEventListener('mousemove', onTouchEvent, { passive: false });
-        }
-
         setEngineInstance(engine);
         onEngineReadyRef.current?.(engine);
 
@@ -332,8 +296,6 @@ const WebGLView = ({
         setError(e);
       }
     };
-
-    const hudEl = hudRef.current;
 
     boot();
 
@@ -353,16 +315,6 @@ const WebGLView = ({
       if (typeof document !== 'undefined') {
         document.removeEventListener('fullscreenchange', scheduleResize);
         document.removeEventListener('webkitfullscreenchange', scheduleResize);
-      }
-
-      if (hudEl) {
-        hudEl.removeEventListener('touchstart', onTouchEvent);
-        hudEl.removeEventListener('touchmove', onTouchEvent);
-        hudEl.removeEventListener('touchend', onTouchEvent);
-        hudEl.removeEventListener('touchcancel', onTouchEvent);
-        hudEl.removeEventListener('mousedown', onTouchEvent);
-        hudEl.removeEventListener('mouseup', onTouchEvent);
-        hudEl.removeEventListener('mousemove', onTouchEvent);
       }
 
       setEngineInstance(null);
@@ -468,8 +420,6 @@ const WebGLView = ({
           maxWidth: '100%',
           maxHeight: '100%',
         }}
-        onKeyDownCapture={e => onKeyEvent(e.nativeEvent)}
-        onKeyUpCapture={e => onKeyEvent(e.nativeEvent)}
         tabIndex={0}
       >
         {/* Game */}
@@ -518,6 +468,12 @@ const WebGLView = ({
             controlsHint={controlsHint}
             theme={manifestTheme || manifest?.theme || engineInstance?.spritz?.manifest?.theme}
             hudLayout={manifest?.hud || engineInstance?.spritz?.manifest?.hud || null}
+            touchConfig={
+              manifest?.controls?.touch ||
+              engineInstance?.spritz?.manifest?.controls?.touch ||
+              manifest?.hud?.touchControls ||
+              null
+            }
             showTouchControls={touchControlsActive}
           />
         </div>

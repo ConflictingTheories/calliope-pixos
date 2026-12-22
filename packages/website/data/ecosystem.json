@@ -101,6 +101,15 @@
       "title": "Triggers, Behaviors, VFX Hooks & Live Debugging",
       "summary": "Attach declarative VFX hooks to map objects and trigger volumes, hot-reload scripts, and inspect runtime state.",
       "href": "docs.html?topic=tut-08"
+    },
+    {
+      "id": "tut-pixofx",
+      "level": "Intermediate",
+      "duration": "10 min",
+      "category": "PixoFX (.pxfx)",
+      "title": "Author Custom Pixel VFX with PixoFX (.pxfx)",
+      "summary": "Fork any built-in pixel VFX effect in .pxfx, craft multi-phase spells in the PixoFX Workshop, and trigger them in cutscenes and PixoScript.",
+      "href": "docs.html?topic=tut-09"
     }
   ],
   "universes": [

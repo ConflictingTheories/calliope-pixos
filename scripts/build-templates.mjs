@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateManifest, validateMap, validateSprite } from '../packages/specs/src/validator.js';
+import { MEDIA_NARRATIVE_DEMOS } from './lib/mediaNarrativeDemos.mjs';
+import { ACTION_FRONTIER_DEMOS } from './lib/actionFrontierDemos.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -1220,7 +1222,96 @@ for (const tmpl of templates) {
   }
 }
 
-// Sort templates by progressive tierOrder (1..10)
+// Refresh 10 flagship genre starter templates directly from the A-grade demos on disk
+const GENRE_STARTER_SPECS = [
+  { tmplId: 'point-and-click', demoId: 'clockwork-manor-pnc', icon: '🔍', tierOrder: 12, difficulty: 'intermediate', teaches: ['Tile Picker & A* Pathing', 'Hotspot Inspection', 'Inventory Puzzles'] },
+  { tmplId: 'spatial-puzzle', demoId: 'prism-sanctuary-puzzle', icon: '🧩', tierOrder: 13, difficulty: 'intermediate', teaches: ['Grid Block Pushing', 'Undo/Reset Stack', 'Prismatic VFX Feedback'] },
+  { tmplId: 'life-sim', demoId: 'maple-hearth-life', icon: '🏡', tierOrder: 14, difficulty: 'intermediate', teaches: ['Needs Meters HUD', 'Dynamic Day/Night Lighting', 'Furniture Routines'] },
+  { tmplId: 'city-builder', demoId: 'harborcrest-builder', icon: '🏙️', tierOrder: 15, difficulty: 'advanced', teaches: ['Tile Cursor Construction', 'Economy & Population Ticks', 'Diorama Orbit Camera'] },
+  { tmplId: 'souls-lite', demoId: 'ashen-cathedral-souls', icon: '🔥', tierOrder: 16, difficulty: 'advanced', teaches: ['Stamina & Dodge i-Frames', 'Telegraphed Boss Patterns', 'Bonfire Checkpoints'] },
+  { tmplId: 'survival-horror', demoId: 'blackwood-asylum-horror', icon: '🔦', tierOrder: 17, difficulty: 'intermediate', teaches: ['Dynamic Flashlight Cone', 'Heavy Darkness Fog', 'Stalker AI & Sanity'] },
+  { tmplId: 'tactical-stealth', demoId: 'velvet-heist-stealth', icon: '🕶️', tierOrder: 18, difficulty: 'advanced', teaches: ['Guard Vision Cones', 'Shadow Cover & Alert Meter', 'Distraction Lures'] },
+  { tmplId: 'infinite-world', demoId: 'horizon-drift-infinite', icon: '🧭', tierOrder: 19, difficulty: 'advanced', teaches: ['Infinite Border Streaming', 'Seeded Biome Shifts', 'Dynamic Atmosphere'] },
+  { tmplId: 'rail-shooter', demoId: 'starwing-corridor-rail', icon: '✈️', tierOrder: 20, difficulty: 'intermediate', teaches: ['Chase-Cam Trench Framing', 'Wave Interception & Combos', 'Barrel Roll Shield'] },
+  { tmplId: 'first-person-shooter', demoId: 'neon-breach-fps', icon: '🎯', tierOrder: 21, difficulty: 'advanced', teaches: ['Eye-Level FPS Camera', 'Yaw Look & Strafing', 'Hitscan Cone & Muzzle VFX'] },
+];
+const ALL_GENRE_DEMOS = [...MEDIA_NARRATIVE_DEMOS, ...ACTION_FRONTIER_DEMOS];
+for (const gs of GENRE_STARTER_SPECS) {
+  const existingIdx = templates.findIndex(t => t.id === gs.tmplId);
+  const demo = ALL_GENRE_DEMOS.find(d => d.id === gs.demoId);
+  const demoDir = path.join(REPO_ROOT, 'packages', 'demos', gs.demoId);
+  if (!demo || !fs.existsSync(path.join(demoDir, 'manifest.json'))) continue;
+  const demoManifest = JSON.parse(fs.readFileSync(path.join(demoDir, 'manifest.json'), 'utf8'));
+  const tsName = demoManifest.tilesets[0];
+  const tsJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'tileset.json'), 'utf8'));
+  const geomJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'geometry.json'), 'utf8'));
+  const tilesJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'tiles.json'), 'utf8'));
+  const texFile = `textures/${path.basename(tsJson.src)}`;
+  const files = {
+    [`tilesets/${tsName}/tileset.json`]: tsJson,
+    [`tilesets/${tsName}/geometry.json`]: geomJson,
+    [`tilesets/${tsName}/tiles.json`]: tilesJson,
+    [texFile]: `data:image/png;base64,${fs.readFileSync(path.join(demoDir, texFile)).toString('base64')}`,
+    [`modes/${demo.modeName}/mode.json`]: { name: demo.modeName, setup: 'setup.pxs', update: 'update.pxs' },
+    [`modes/${demo.modeName}/setup.pxs`]: demo.modeSetup,
+    [`modes/${demo.modeName}/update.pxs`]: demo.modeUpdate,
+  };
+  for (const sp of demo.sprites || []) {
+    const spJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'sprites', `${sp.id}.json`), 'utf8'));
+    const spTexRel = spJson.src.startsWith('textures/') ? spJson.src : `textures/${spJson.src}`;
+    files[spTexRel] = `data:image/png;base64,${fs.readFileSync(path.join(demoDir, spTexRel)).toString('base64')}`;
+    files[`sprites/${sp.id}.json`] = spJson;
+  }
+  for (const z of demo.zones || []) {
+    const zMap = JSON.parse(fs.readFileSync(path.join(demoDir, 'maps', z.id, 'map.json'), 'utf8'));
+    zMap.objects = [];
+    delete zMap.audioSrc;
+    delete zMap.skyboxTexture;
+    files[`maps/${z.id}/map.json`] = zMap;
+    files[`maps/${z.id}/cells.json`] = z.cells;
+    files[`maps/${z.id}/heights.json`] = z.heights;
+  }
+  for (const [rp, content] of Object.entries(demo.extraFiles || {})) {
+    files[rp] = content;
+  }
+  files['manifest.json'] = {
+    title: `${demo.title} Starter`,
+    version: '1.0.0',
+    format: 'spritz',
+    kind: demo.kind || 'game',
+    formatVersion: '1.2.0',
+    genre: demo.genre,
+    description: demo.description,
+    author: 'PixoSpritz Templates',
+    initialZones: [demo.zones[0].id],
+    maps: demo.zones.map(z => z.id),
+    modes: [demo.modeName],
+    tilesets: [tsName],
+    sprites: (demo.sprites || []).map(s => s.id),
+    theme: { preset: demo.themePreset || 'classic-crystal' },
+    saveConfig: { enabled: true, slots: 3, autosave: true },
+    controls: demo.controls,
+  };
+  const entry = {
+    id: gs.tmplId,
+    name: demo.genre,
+    icon: gs.icon,
+    genre: demo.genre,
+    formatMode: 'game',
+    difficulty: gs.difficulty,
+    category: gs.difficulty,
+    tierOrder: gs.tierOrder,
+    tags: demo.tags,
+    teaches: gs.teaches,
+    learningGoals: gs.teaches,
+    description: demo.description,
+    files,
+  };
+  if (existingIdx >= 0) templates[existingIdx] = entry;
+  else templates.push(entry);
+}
+
+// Sort templates by progressive tierOrder
 templates.sort((a, b) => (a.tierOrder ?? 99) - (b.tierOrder ?? 99));
 
 // Validate every template before writing

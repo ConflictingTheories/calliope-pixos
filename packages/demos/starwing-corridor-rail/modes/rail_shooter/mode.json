@@ -1,0 +1,5 @@
+{
+  "name": "rail_shooter",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

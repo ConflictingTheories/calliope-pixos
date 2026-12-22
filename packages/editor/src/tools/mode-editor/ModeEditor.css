@@ -104,6 +104,26 @@
   line-height: 1.45;
 }
 
+.ps-mode-editor__monaco-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.ps-mode-editor__diag-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ps-mode-editor__monaco {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  min-height: 320px;
+  background: var(--color-bg-base);
+}
+
 .ps-mode-editor__script textarea {
   flex: 1;
   min-height: 340px;

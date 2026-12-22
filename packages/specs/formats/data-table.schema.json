@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/data-table.schema.json",
+  "title": "PixoSpritz State & World Database Table",
+  "description": "Schema for data/*.json tables (items, classes, skills, statuses, factions, stages). Accepts either an array of DataRecord entries or an object containing an entries array.",
+  "definitions": {
+    "DataRecord": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "stats": { "type": "object", "additionalProperties": true },
+        "effects": { "type": "array", "items": { "type": "object" } },
+        "data": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": true
+    }
+  },
+  "type": "object",
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/DataRecord" }
+    }
+  },
+  "additionalProperties": true
+}

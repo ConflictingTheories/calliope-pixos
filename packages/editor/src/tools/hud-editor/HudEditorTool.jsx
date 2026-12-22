@@ -22,6 +22,7 @@ import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistrat
 import { useToast } from '../../shared/components/Toast.jsx';
 import ThemeControlsPanel from './ThemeControlsPanel.jsx';
 import HudLayoutPanel from './HudLayoutPanel.jsx';
+import HudMobileControllerPanel, { DEFAULT_TOUCH_CONFIG } from './HudMobileControllerPanel.jsx';
 import HudStagePreview from './HudStagePreview.jsx';
 import './hud-editor.css';
 import { downloadBlob } from '../../shared/utils/downloadBlob.js';
@@ -39,16 +40,23 @@ export default function HudEditorTool({
 }) {
   const toast = useToast();
   const [liveManifest, setLiveManifest] = useState(manifest);
+  const resolveInitialTouch = m => ({
+    ...DEFAULT_TOUCH_CONFIG,
+    ...(m?.hud?.touchControls || m?.controls?.touch || {}),
+  });
   const history = useUndoHistory(
     {
       theme: stripThemePresetMeta(manifest?.theme),
       hud: resolveHudLayout(manifest?.hud),
+      touch: resolveInitialTouch(manifest),
     },
     { debounceMs: 250 }
   );
   const themeDraft = history.current.theme;
   const hudDraft = history.current.hud;
+  const touchDraft = history.current.touch || DEFAULT_TOUCH_CONFIG;
   const [inspectorTab, setInspectorTab] = useState('theme');
+  const [showControllerPreview, setShowControllerPreview] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [previewOverride, setPreviewOverride] = useState(null);
@@ -66,6 +74,13 @@ export default function HudEditorTool({
   const setHudDraft = useCallback(
     next => {
       history.commit(prev => ({ ...prev, hud: next }), { debounced: true });
+    },
+    [history]
+  );
+
+  const setTouchDraft = useCallback(
+    next => {
+      history.commit(prev => ({ ...prev, touch: next }), { debounced: true });
     },
     [history]
   );
@@ -93,6 +108,7 @@ export default function HudEditorTool({
       history.reset({
         theme: stripThemePresetMeta(manifest?.theme),
         hud: resolveHudLayout(manifest?.hud),
+        touch: resolveInitialTouch(manifest),
       });
       setPreviewOverride(null);
       setPreviewZoneName(null);
@@ -111,6 +127,7 @@ export default function HudEditorTool({
         history.reset({
           theme: stripThemePresetMeta(next.theme),
           hud: resolveHudLayout(next.hud),
+          touch: resolveInitialTouch(next),
         });
         setDirty(false);
       }
@@ -124,7 +141,7 @@ export default function HudEditorTool({
     setSaving(true);
     try {
       const cleanTheme = stripThemePresetMeta(themeDraft);
-      const cleanHud = resolveHudLayout(hudDraft);
+      const cleanHud = { ...resolveHudLayout(hudDraft), touchControls: touchDraft };
       const baseManifest = liveManifest || {
         title: 'Untitled Game',
         version: '1.0.0',
@@ -136,6 +153,7 @@ export default function HudEditorTool({
         ...baseManifest,
         theme: cleanTheme,
         hud: cleanHud,
+        controls: { ...(baseManifest.controls || {}), touch: touchDraft },
       });
       if (typeof onSaveUiTheme === 'function') {
         await onSaveUiTheme({
@@ -160,12 +178,10 @@ export default function HudEditorTool({
     } finally {
       setSaving(false);
     }
-  }, [onSaveManifest, onSaveUiTheme, themeDraft, hudDraft, liveManifest, toast]);
+  }, [onSaveManifest, onSaveUiTheme, themeDraft, hudDraft, touchDraft, liveManifest, toast]);
 
   useEffect(() => {
-    document.dispatchEvent(
-      new CustomEvent('px:tool-dirty', { detail: { path: tabId, dirty } })
-    );
+    document.dispatchEvent(new CustomEvent('px:tool-dirty', { detail: { path: tabId, dirty } }));
   }, [tabId, dirty]);
 
   useShellSave(tabId, handleSave, { dirty });
@@ -174,6 +190,7 @@ export default function HudEditorTool({
     history.commit({
       theme: stripThemePresetMeta(DEFAULT_HUD_THEME),
       hud: resolveHudLayout(DEFAULT_HUD_LAYOUT),
+      touch: { ...DEFAULT_TOUCH_CONFIG },
     });
     setPreviewOverride(null);
     setPreviewZoneName(null);
@@ -275,6 +292,18 @@ export default function HudEditorTool({
             >
               HUD Layout &amp; Zones
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={inspectorTab === 'mobile'}
+              className={`ps-hud-inspector-tab${inspectorTab === 'mobile' ? ' is-active' : ''}`}
+              onClick={() => {
+                setInspectorTab('mobile');
+                setShowControllerPreview(true);
+              }}
+            >
+              Mobile Pad
+            </button>
           </div>
 
           <div className="ps-hud-studio-scroll">
@@ -288,7 +317,7 @@ export default function HudEditorTool({
                   setDirty(true);
                 }}
               />
-            ) : (
+            ) : inspectorTab === 'layout' ? (
               <HudLayoutPanel
                 layout={hudDraft}
                 availableMaps={liveManifest?.maps || []}
@@ -306,6 +335,15 @@ export default function HudEditorTool({
                   }
                 }}
               />
+            ) : (
+              <HudMobileControllerPanel
+                value={touchDraft}
+                onChange={next => {
+                  setTouchDraft(next);
+                  setShowControllerPreview(true);
+                  setDirty(true);
+                }}
+              />
             )}
           </div>
         </aside>
@@ -314,6 +352,9 @@ export default function HudEditorTool({
           <HudStagePreview
             theme={stageTheme}
             hudLayout={hudDraft}
+            touchConfig={touchDraft}
+            showControllerPreview={showControllerPreview}
+            onToggleControllerPreview={setShowControllerPreview}
             activeZoneLabel={previewZoneName}
           />
         </main>

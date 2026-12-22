@@ -272,19 +272,19 @@ export function useShellCommands({
       }),
       commands.register({
         id: 'tools.tileset-editor',
-        title: 'Tileset Editor…',
+        title: 'Tileset Studio…',
         group: 'tools',
         run: () => handleRailToolSelectRef.current?.('tileset-editor'),
       }),
       commands.register({
         id: 'tools.tile-editor',
-        title: 'Tile Editor…',
+        title: 'Tileset Studio: Tile Composer…',
         group: 'tools',
         run: () => handleRailToolSelectRef.current?.('tile-editor'),
       }),
       commands.register({
         id: 'tools.geometry-editor',
-        title: '3D Block Geometry…',
+        title: 'Tileset Studio: Geometry Bricks…',
         group: 'tools',
         run: () => handleRailToolSelectRef.current?.('geometry-editor'),
       }),
@@ -308,7 +308,7 @@ export function useShellCommands({
       }),
       commands.register({
         id: 'tools.game-database-editor',
-        title: 'Game Database…',
+        title: 'State & World Database…',
         group: 'tools',
         run: () => handleRailToolSelectRef.current?.('game-database-editor'),
       }),

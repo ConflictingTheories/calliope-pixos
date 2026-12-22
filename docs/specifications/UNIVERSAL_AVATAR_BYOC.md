@@ -1,6 +1,6 @@
 # Universal Avatar & Bring Your Own Character (BYOC) Specification (`.pxa`)
 
-**Status:** Normative v1.0.0 (`packages/specs/src/byoc.js`, `packages/specs/formats/avatar-bundle.schema.json`)
+**Status:** Normative v1.0.0 · Schema: [`avatar-bundle.schema.json`](../../packages/specs/formats/avatar-bundle.schema.json)
 
 ## Concept: A Portable D&D Character Across Every PixoSpritz World
 
@@ -40,6 +40,6 @@ When a game saves via `commitWorldSaveToAvatar()`:
 
 ## Security & Sandbox Rules
 
-- All asset paths inside `.pxa` are validated with `isSafeAvatarAssetPath()` (no `..`, no leading `/`, no URI schemes).
-- `projectAvatarForWorld()` clamps imported stats against `statCaps` and levels against `levelCap`, and returns `deniedItems` / `deniedSkills` so the player clearly sees what was left at the border.
-- Desktop (`packages/player-desktop`) stores avatars under `userData/avatars/` and enforces an explicit user-authorized file allowlist; handheld (`packages/core-c`) stores them under `~/.local/share/pixospritz/avatars/`.
+- All asset paths inside `.pxa` must be relative paths with no `..`, no leading `/`, and no URI schemes.
+- When entering a world, imported stats are clamped against `statCaps` and levels against `levelCap`, and any restricted items or skills are cleanly reported to the player.
+- Desktop players store avatars in their local app data directory with explicit user file authorization; handheld consoles store them under `~/.local/share/pixospritz/avatars/`.

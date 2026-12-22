@@ -1,0 +1,125 @@
+{
+  "id": "velvet_gallery",
+  "name": "Velvet Heist — Grand Sapphire Gallery",
+  "mode": "stealth",
+  "tileset": "emberfall",
+  "bounds": [0, 0, 16, 12],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/heist.ogg",
+  "atmosphere": {
+    "sunDirection": [-0.2, 0.4, 0.85],
+    "sunColor": [0.46, 0.54, 0.92],
+    "sunIntensity": 0.22,
+    "skyAmbient": [0.12, 0.1, 0.22],
+    "groundAmbient": [0.06, 0.05, 0.1],
+    "fogColor": [0.08, 0.06, 0.14],
+    "fogDensity": 0.012,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "sprites": [
+    {
+      "id": "phantom",
+      "type": "phantom",
+      "pos": [2, 6, 0],
+      "bindCamera": true,
+      "facing": "E"
+    },
+    {
+      "id": "guard_a",
+      "type": "guard_a",
+      "pos": [6.5, 2.5, 0],
+      "facing": "S"
+    },
+    {
+      "id": "guard_b",
+      "type": "guard_b",
+      "pos": [11, 8.5, 0],
+      "facing": "N"
+    },
+    {
+      "id": "sapphire",
+      "type": "sapphire",
+      "pos": [13, 6, 0]
+    }
+  ],
+  "portals": [],
+  "lights": [
+    {
+      "id": "vault_spot",
+      "pos": [13, 6, 3.2],
+      "color": [0.22, 0.84, 1],
+      "range": 9,
+      "intensity": 1.5
+    },
+    {
+      "id": "gallery_warm",
+      "pos": [7.5, 6, 4],
+      "color": [0.78, 0.56, 1],
+      "range": 12,
+      "intensity": 0.9
+    }
+  ],
+  "emitters": [],
+  "objects": [
+    {
+      "id": "pedestal",
+      "type": "desk",
+      "pos": [13, 6, 0],
+      "scale": 0.9
+    },
+    {
+      "id": "gallery_arch",
+      "type": "diorama-stone-arch",
+      "pos": [11.8, 6, 0],
+      "scale": 1.15
+    },
+    {
+      "id": "col_nw",
+      "type": "column-large",
+      "pos": [4.5, 2.5, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "col_sw",
+      "type": "column-large",
+      "pos": [4.5, 9.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "col_ne",
+      "type": "column-large",
+      "pos": [9, 2.5, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "col_se",
+      "type": "column-large",
+      "pos": [9, 9.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "case_n",
+      "type": "bookcaseClosed",
+      "pos": [7, 1.5, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "bench_mid",
+      "type": "diorama-bench",
+      "pos": [7.5, 9.5, 0],
+      "scale": 1
+    },
+    {
+      "id": "lamp_w",
+      "type": "detail-light-single",
+      "pos": [3, 4.5, 0],
+      "scale": 1
+    }
+  ]
+}

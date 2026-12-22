@@ -52,14 +52,14 @@ export default function MediaTransportBar({ engineRef, gameTitle, visible, onClo
 
   const togglePause = () => {
     const engine = engineRef?.current;
-    const player = engine?.cutsceneManager?.activePlayer || engine?.cutscenePlayer;
+    const cm = engine?.cutsceneManager;
     const next = !paused;
     setPaused(next);
     if (next) {
-      player?.pause?.();
+      cm?.pause?.();
       engine?.setTimeScale?.(0, 0);
     } else {
-      player?.resume?.();
+      cm?.resume?.();
       engine?.setTimeScale?.(speed, 0);
     }
   };
@@ -67,9 +67,7 @@ export default function MediaTransportBar({ engineRef, gameTitle, visible, onClo
   const toggleAutoAdvance = () => {
     const next = !autoAdvance;
     setAutoAdvance(next);
-    const engine = engineRef?.current;
-    const player = engine?.cutsceneManager?.activePlayer || engine?.cutscenePlayer;
-    player?.setAutoAdvance?.(next, 1400);
+    engineRef?.current?.cutsceneManager?.setAutoAdvance?.(next, 1400);
   };
 
   const cycleSpeed = () => {
@@ -80,8 +78,7 @@ export default function MediaTransportBar({ engineRef, gameTitle, visible, onClo
     if (!paused) {
       engine?.setTimeScale?.(nextSpeed, 0);
     }
-    const player = engine?.cutsceneManager?.activePlayer || engine?.cutscenePlayer;
-    player?.setSpeed?.(Math.max(8, Math.round(40 / nextSpeed)));
+    engine?.cutsceneManager?.setSpeed?.(Math.max(8, Math.round(40 / nextSpeed)));
   };
 
   return (

@@ -1,0 +1,89 @@
+return function(time, params)
+  local pos = pixos.get_sprite_pos('detective')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+
+  local function interact_hotspot(name)
+    if name == 'desk' then
+      if not PnC.hasKey then
+        PnC.hasKey = true
+        pixos.play_sfx('audio/sfx/clue.ogg')
+        pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = 'desk_clue' })
+        pixos.show_dialogue('Detective', 'Found a Tarnished Brass Key tucked inside the ledger drawer!')
+      else
+        pixos.show_dialogue('Detective', 'The ledger mentions a Winding Crank hidden inside the eastern sundial mechanism.')
+      end
+    elseif name == 'gear' then
+      if not PnC.hasKey then
+        pixos.show_dialogue('Detective', 'The sundial casing is locked. I need a Brass Key to open it.')
+      elseif not PnC.hasCrank then
+        PnC.hasCrank = true
+        pixos.play_sfx('audio/sfx/clue.ogg')
+        pixos.play_pixel_vfx('sparkle', { targetId = 'clock_gear' })
+        pixos.show_dialogue('Detective', 'Used the Brass Key! Retrieved the Clockwork Winding Crank.')
+      else
+        pixos.show_dialogue('Detective', 'The sundial mechanism is empty now.')
+      end
+    elseif name == 'shelf' then
+      if PnC.vaultOpen then
+        pixos.show_dialogue('Detective', 'The secret vault stands open—the heirloom pocketwatch is safe!')
+      elseif PnC.hasCrank then
+        PnC.vaultOpen = true
+        pixos.play_sfx('audio/sfx/vault_open.ogg')
+        pixos.play_pixel_vfx('portal_ring', { targetId = 'secret_shelf' })
+        pixos.screen_shake(0.28, 300)
+        pixos.show_banner('SECRET VAULT UNLOCKED! CASE SOLVED!', '#fbbf24', 2400)
+      else
+        pixos.show_dialogue('Detective', 'A hidden keyhole behind the north bookcases—looks like it needs a Winding Crank.')
+      end
+    end
+    pnc_refresh_hud(nil)
+  end
+
+  local hovered = pixos.get_hovered_tile()
+  pixos.clear_tile_highlights()
+  if hovered then
+    local hx, hy = hovered.x or hovered[1], hovered.y or hovered[2]
+    if hx and hy then pixos.highlight_tile(hx, hy, '#fbbf24') end
+  end
+
+  local clicked = pixos.consume_clicked_tile()
+  if clicked then
+    local tx, ty = clicked.x or clicked[1], clicked.y or clicked[2]
+    if tx and ty then
+      PnC.targetHotspot = nil
+      if math.abs(tx - 3.2) <= 1.2 and math.abs(ty - 5.2) <= 1.2 then PnC.targetHotspot = 'desk'
+      elseif math.abs(tx - 10.5) <= 1.2 and math.abs(ty - 5.5) <= 1.2 then PnC.targetHotspot = 'gear'
+      elseif math.abs(tx - 7) <= 1.4 and math.abs(ty - 2.2) <= 1.4 then PnC.targetHotspot = 'shelf' end
+      local route = pixos.find_path(math.floor(px + 0.5), math.floor(py + 0.5), tx, ty)
+      if route and #route > 0 then PnC.path = route; PnC.pathIdx = 1 end
+    end
+  end
+
+  if PnC.path and PnC.pathIdx <= #PnC.path then
+    local wp = PnC.path[PnC.pathIdx]
+    local wx, wy = wp.x or wp[1], wp.y or wp[2]
+    local dx, dy = wx - px, wy - py
+    local dist = math.sqrt(dx * dx + dy * dy)
+    if dist < 0.14 then
+      PnC.pathIdx = PnC.pathIdx + 1
+      if PnC.pathIdx > #PnC.path and PnC.targetHotspot then
+        local hs = PnC.targetHotspot; PnC.targetHotspot = nil; interact_hotspot(hs)
+      end
+    else
+      pixos.move_sprite('detective', (dx / dist) * 0.09, (dy / dist) * 0.09)
+    end
+  else
+    local mx, my = 0, 0
+    if pixos.input_down('right') or pixos.input_down('d') then mx = 0.085 end
+    if pixos.input_down('left') or pixos.input_down('a') then mx = -0.085 end
+    if pixos.input_down('down') or pixos.input_down('s') then my = 0.085 end
+    if pixos.input_down('up') or pixos.input_down('w') then my = -0.085 end
+    if mx ~= 0 or my ~= 0 then pixos.move_sprite('detective', mx, my) end
+    if pixos.input_pressed('e') or pixos.input_pressed('space') then
+      if math.abs(px - 3.2) + math.abs(py - 5.2) < 2.4 then interact_hotspot('desk')
+      elseif math.abs(px - 10.5) + math.abs(py - 5.5) < 2.4 then interact_hotspot('gear')
+      elseif math.abs(px - 7) + math.abs(py - 2.2) < 2.8 then interact_hotspot('shelf') end
+    end
+  end
+end

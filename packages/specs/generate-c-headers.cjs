@@ -247,17 +247,32 @@ function generateEvents(spec) {
 
 /**
  * Generate C code from shader-types.json.
- * @param {{ shaderTypes?: any, uniformTypes?: any }} spec - Spec.
+ * @param {{ shaders?: any, shaderTypes?: any, uniformTypes?: any }} spec - Spec.
  */
 function generateShaderTypes(spec) {
     let output = headerPreamble('shader_types', 'Shader type constants');
     
-    if (spec.shaderTypes) {
+    const shaderEntries = [];
+    if (spec.shaders && typeof spec.shaders === 'object') {
+        for (const group of Object.values(spec.shaders)) {
+            if (group && typeof group === 'object') {
+                for (const [key, val] of Object.entries(group)) {
+                    shaderEntries.push([key, val]);
+                }
+            }
+        }
+    } else if (spec.shaderTypes) {
+        for (const [key, val] of Object.entries(spec.shaderTypes)) {
+            shaderEntries.push([key, val]);
+        }
+    }
+
+    if (shaderEntries.length > 0) {
         output += `/* Shader types */\n`;
         output += `typedef enum {\n`;
-        const types = Object.entries(spec.shaderTypes);
-        types.forEach(([key, val], i) => {
-            output += `    SHADER_${key.toUpperCase()} = ${val.index || i}${i < types.length - 1 ? ',' : ''}\n`;
+        shaderEntries.forEach(([key, val], i) => {
+            const enumVal = val && typeof val.index === 'number' ? val.index : i;
+            output += `    SHADER_${key.toUpperCase()} = ${enumVal}${i < shaderEntries.length - 1 ? ',' : ''}\n`;
         });
         output += `} ShaderType;\n\n`;
     }

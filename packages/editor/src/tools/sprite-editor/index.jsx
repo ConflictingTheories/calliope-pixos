@@ -25,7 +25,7 @@ import {
   Play,
   Settings,
 } from 'lucide-react';
-import { Button, InputNumber, Tabs } from '@pixospritz/ui';
+import { Button, InputNumber, Slider, Tabs } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
@@ -1224,27 +1224,26 @@ export default function SpriteEditor({
               Onion skin
             </label>
           </div>
-          <label className="sprite-editor__speed">
-            <span>
-              Speed · {animationSpeed}ms ({Math.max(1, Math.round(1000 / animationSpeed))} fps)
-            </span>
-            <input
-              type="range"
-              min={50}
-              max={1000}
-              step={50}
-              value={animationSpeed}
-              onChange={e => {
-                const ms = Number(e.target.value);
+          <div className="sprite-editor__speed">
+            <Slider
+              label="Playback Speed"
+              min={1}
+              max={30}
+              step={1}
+              defaultValue={8}
+              value={Math.max(1, Math.min(30, Math.round(1000 / Math.max(1, animationSpeed))))}
+              formatValue={fps => `${fps} fps (${Math.round(1000 / fps)}ms)`}
+              ariaLabel="Animation speed in frames per second"
+              onChange={nextFps => {
+                const fps = Math.max(1, Math.min(30, Math.round(nextFps)));
+                const ms = Math.max(33, Math.round(1000 / fps));
                 setAnimationSpeed(ms);
                 if (selectedAnimation) {
-                  updateAnimation(selectedAnimation, {
-                    speed: Math.max(1, Math.round(1000 / ms)),
-                  });
+                  updateAnimation(selectedAnimation, { speed: fps });
                 }
               }}
             />
-          </label>
+          </div>
           <div className="sprite-editor__scrub">
             {animOrder.map((frameIdx, index) => (
               <button

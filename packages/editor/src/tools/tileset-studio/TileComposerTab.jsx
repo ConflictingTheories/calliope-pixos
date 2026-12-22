@@ -58,6 +58,7 @@ export function TileComposerTab({
   const [renameDraft, setRenameDraft] = useState(selectedTile || '');
   const [isolatedLayerIdx, setIsolatedLayerIdx] = useState(null);
   const [previewSize, setPreviewSize] = useState(320);
+  const [texSearch, setTexSearch] = useState('');
 
   const resolvedTiles = bundle.resolvedTiles;
   const resolvedGeometry = bundle.resolvedGeometry;
@@ -490,8 +491,22 @@ export function TileComposerTab({
                     Atlas →
                   </Button>
                 </div>
+                {textureNames.length > 12 && (
+                  <Input
+                    size="small"
+                    placeholder="Filter layer textures…"
+                    value={texSearch}
+                    onChange={e => setTexSearch(e.target.value)}
+                    aria-label="Filter layer textures"
+                  />
+                )}
                 <div className="px-ts-swatch-strip">
-                  {textureNames.slice(0, 12).map(tex => (
+                  {(texSearch.trim()
+                    ? textureNames.filter(tex =>
+                        tex.toLowerCase().includes(texSearch.trim().toLowerCase())
+                      )
+                    : textureNames
+                  ).map(tex => (
                     <AtlasTextureThumb
                       key={tex}
                       atlasImage={atlasImage}

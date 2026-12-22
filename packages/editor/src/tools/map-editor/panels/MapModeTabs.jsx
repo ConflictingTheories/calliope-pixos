@@ -10,6 +10,7 @@ import {
   ArrowLeftRight,
   Box,
   CloudSun,
+  Flame,
   Grid3x3,
   Lightbulb,
   SlidersHorizontal,
@@ -26,6 +27,12 @@ const MODES = [
   { id: 'objects', label: 'Objects', Icon: Box, hint: 'Place props & edit behaviors' },
   { id: 'animatedTiles', label: 'Animated', Icon: Sparkles, hint: 'Place animated tile effects' },
   { id: 'lights', label: 'Lights', Icon: Lightbulb, hint: 'Place and tune scene lights' },
+  {
+    id: 'emitters',
+    label: 'Emitters',
+    Icon: Flame,
+    hint: 'Place & tune ambient particle emitters',
+  },
   {
     id: 'portals',
     label: 'Portals',
@@ -54,6 +61,7 @@ export function MapModeTabs({
   objects = [],
   animatedTiles = [],
   lights = [],
+  emitters = [],
   portals = [],
   scriptCount = 0,
 }) {
@@ -63,6 +71,7 @@ export function MapModeTabs({
     objects: objects.length,
     animatedTiles: animatedTiles.length,
     lights: lights.length,
+    emitters: emitters.length,
     portals: portals.length,
     attributes: '—',
     triggers: scriptCount,

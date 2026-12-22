@@ -1,0 +1,10 @@
+# Moonlit Conservatory — Act II: The Eclipse Ledger
+@mode live
+@camera pan [x=7.5,y=2.2,duration=900]
+@subtitle "ACT II · The Eclipse Ledger"
+@char Archivist portrait=textures/portraits/archivist.png
+@char Celeste portrait=textures/portraits/celeste.png
+Archivist: "Every petal in this dome records a memory of the city below. Read the final page aloud."
+@vfx portal_ring [target=archivist]
+Celeste: "Wait... this handwriting is mine—dated a year from tonight."
+@end

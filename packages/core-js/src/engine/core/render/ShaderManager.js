@@ -339,25 +339,27 @@ export default class ShaderManager {
     shaderProgram.uShadowSoftness = gl.getUniformLocation(shaderProgram, 'uShadowSoftness');
     shaderProgram.uShadowTexelSize = gl.getUniformLocation(shaderProgram, 'uShadowTexelSize');
 
-    // Light uniforms
+    // Light uniforms (skipped when WebGL2 LightsBlock UBO is active to save 288 driver lookups)
     shaderProgram.maxLights = 32; // Max number of lights supported by the shader
     shaderProgram.uLightCount = gl.getUniformLocation(shaderProgram, 'uLightCount');
     shaderProgram.uLights = [];
-    for (let i = 0; i < shaderProgram.maxLights; i++) {
-      shaderProgram.uLights[i] = {
-        enabled: gl.getUniformLocation(shaderProgram, `uLights[${i}].enabled`),
-        color: gl.getUniformLocation(shaderProgram, `uLights[${i}].color`),
-        position: gl.getUniformLocation(shaderProgram, `uLights[${i}].position`),
-        attenuation: gl.getUniformLocation(shaderProgram, `uLights[${i}].attenuation`),
-        direction: gl.getUniformLocation(shaderProgram, `uLights[${i}].direction`),
-        scatteringCoefficients: gl.getUniformLocation(
-          shaderProgram,
-          `uLights[${i}].scatteringCoefficients`
-        ),
-        density: gl.getUniformLocation(shaderProgram, `uLights[${i}].density`),
-        lightType: gl.getUniformLocation(shaderProgram, `uLights[${i}].lightType`),
-        coneCos: gl.getUniformLocation(shaderProgram, `uLights[${i}].coneCos`),
-      };
+    if (!shaderProgram.lightUbo) {
+      for (let i = 0; i < shaderProgram.maxLights; i++) {
+        shaderProgram.uLights[i] = {
+          enabled: gl.getUniformLocation(shaderProgram, `uLights[${i}].enabled`),
+          color: gl.getUniformLocation(shaderProgram, `uLights[${i}].color`),
+          position: gl.getUniformLocation(shaderProgram, `uLights[${i}].position`),
+          attenuation: gl.getUniformLocation(shaderProgram, `uLights[${i}].attenuation`),
+          direction: gl.getUniformLocation(shaderProgram, `uLights[${i}].direction`),
+          scatteringCoefficients: gl.getUniformLocation(
+            shaderProgram,
+            `uLights[${i}].scatteringCoefficients`
+          ),
+          density: gl.getUniformLocation(shaderProgram, `uLights[${i}].density`),
+          lightType: gl.getUniformLocation(shaderProgram, `uLights[${i}].lightType`),
+          coneCos: gl.getUniformLocation(shaderProgram, `uLights[${i}].coneCos`),
+        };
+      }
     }
 
     // Assign distinct default texture sampler units so samplers never alias unit 0
@@ -489,7 +491,7 @@ export default class ShaderManager {
             viewMatrix: self.camera.uViewMat,
             projectionMatrix: self.uProjMat,
             cameraPosition: cp,
-            cameraNear: self.camera?.zNear ?? 0.5,
+            cameraNear: self.camera?.zNear ?? 0.1,
             cameraFar: self.camera?.zFar ?? 160.0,
             sunDirection: atm.sunDirection || DEFAULT_SUN_DIR,
             sunColor: atm.sunColor || DEFAULT_SUN_COL,

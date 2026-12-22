@@ -1,0 +1,32 @@
+-- Velvet Heist — Tactical Stealth Mode
+Stealth = Stealth or {
+  alert = 0, stolen = false, won = false, coinCool = 0,
+  guards = {
+    { id = 'guard_a', x = 6.5, y = 2.5, dir = 1, minY = 2, maxY = 9, lureX = nil, lureY = nil },
+    { id = 'guard_b', x = 11, y = 8.5, dir = -1, minY = 2, maxY = 9, lureX = nil, lureY = nil },
+  }
+}
+
+function stealth_hud(inShadow)
+  local state = Stealth.alert >= 95 and 'ALERT!' or (Stealth.alert > 25 and 'SUSPICIOUS' or (inShadow and 'SHADOWED' or 'HIDDEN'))
+  pixos.ui.meter('alert', { label = 'Alert (' .. state .. ')', value = math.floor(Stealth.alert), max = 100, color = Stealth.alert > 50 and '#ef4444' or '#c084fc' })
+  pixos.ui.panel('heist_info', {
+    title = 'VELVET HEIST · TACTICAL STEALTH',
+    lines = {
+      Stealth.won and 'HEIST COMPLETE! Escaped with the Star Sapphire!' or (Stealth.stolen and 'SAPPHIRE STOLEN! Return to West Entry (2, 6)!' or 'Slip past Guard Vision Cones (Red) and steal the Sapphire (East).'),
+      '[Q] Toss Distraction Coin  |  [Shift] Silent Creep'
+    }
+  })
+end
+
+pixos.register_mode('stealth', {
+  picker = false,
+  setup = function()
+    pixos.camera_set_angle(0, 48, 15.8, 0)
+    pixos.bind_camera('phantom')
+    pixos.play_bgm('audio/music/heist.ogg', { volume = 0.55 })
+    stealth_hud(false)
+    return {}
+  end,
+  teardown = function() end,
+})

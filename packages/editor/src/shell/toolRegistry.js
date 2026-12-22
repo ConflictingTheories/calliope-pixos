@@ -122,7 +122,7 @@ export const TOOLS = [
     id: 'vfx-skill-editor',
     title: 'VFX & Skill Timeline Editor',
     load: () => import('../tools/vfx-skill-editor/VFXSkillEditor.jsx'),
-    matches: n => n.endsWith('.vfx.json'),
+    matches: n => n.endsWith('.vfx.json') || n.endsWith('.pxfx'),
     chunk: 'tool-vfx',
   }),
   defineTool({

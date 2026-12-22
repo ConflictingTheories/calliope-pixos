@@ -60,7 +60,7 @@ const CATEGORY_LABELS = {
   maps: 'Maps',
   modes: 'Game Modes',
   characters: 'Characters',
-  database: 'Game Database',
+  database: 'State & World Database',
   vfx: 'VFX & Skills',
   tilesets: 'Tilesets',
   sprites: 'Sprites',
@@ -195,7 +195,7 @@ function categorizePath(path, manifestCategories) {
   if (/^modes\/[^/]+\/(?:mode\.json|(?:setup|update|teardown)\.pxs)$/i.test(lower)) {
     return 'modes';
   }
-  if (lower.endsWith('.vfx.json') || /^vfx\/.*\.pxc$/i.test(lower)) {
+  if (lower.endsWith('.vfx.json') || lower.endsWith('.pxfx') || /^vfx\/.*\.pxc$/i.test(lower)) {
     return 'vfx';
   }
   if (
@@ -409,8 +409,14 @@ export function buildAssetCatalog(zip, manifest, getData) {
       } else if (cat === 'vfx') {
         const stem = basenameOf(e.fullPath)
           .replace(/\.vfx\.json$/i, '')
-          .replace(/\.pxc$/i, '');
-        for (const cand of [`vfx/${stem}.pxc`, `cutscenes/${stem}.pxc`, 'data/skills.json']) {
+          .replace(/\.(?:pxc|pxfx)$/i, '');
+        for (const cand of [
+          `vfx/${stem}.vfx.json`,
+          `vfx/${stem}.pxfx`,
+          `vfx/${stem}.pxc`,
+          `cutscenes/${stem}.pxc`,
+          'data/skills.json',
+        ]) {
           if (cand !== e.fullPath && byPath.has(cand)) {
             links.push({ type: 'related', target: cand, label: basenameOf(cand) });
           }

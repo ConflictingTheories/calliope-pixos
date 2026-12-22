@@ -1,0 +1,44 @@
+return function(time, params)
+  local pos = pixos.get_sprite_pos('resident')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+  local dx, dy = 0, 0
+  if pixos.input_down('right') or pixos.input_down('d') then dx = 0.085 end
+  if pixos.input_down('left') or pixos.input_down('a') then dx = -0.085 end
+  if pixos.input_down('down') or pixos.input_down('s') then dy = 0.085 end
+  if pixos.input_down('up') or pixos.input_down('w') then dy = -0.085 end
+  if dx ~= 0 or dy ~= 0 then pixos.move_sprite('resident', dx, dy) end
+
+  Life.tickAccum = Life.tickAccum + 16.67
+  if Life.tickAccum >= 1200 then
+    Life.tickAccum = 0
+    Life.energy = math.max(0, Life.energy - 1.2)
+    Life.hunger = math.max(0, Life.hunger - 1.5)
+    Life.fun = math.max(0, Life.fun - 1.0)
+    Life.social = math.max(0, Life.social - 0.8)
+    Life.hour = (Life.hour + 0.5) % 24
+    life_apply_time(); life_hud()
+  end
+
+  if pixos.input_pressed('t') then Life.hour = (Life.hour + 4) % 24; life_apply_time(); life_hud() end
+  if pixos.input_pressed('e') or pixos.input_pressed('space') then
+    if math.abs(px - 2.6) + math.abs(py - 2.6) < 2.3 then
+      Life.energy = 100; Life.hour = (Life.hour + 6) % 24; Life.hearts = Life.hearts + 1
+      pixos.play_sfx('audio/sfx/happy.ogg'); pixos.play_pixel_vfx('heal_aura', { targetId = 'resident' })
+      pixos.show_banner('REFRESHING NAP! ENERGY 100%', '#38bdf8', 1300)
+    elseif math.abs(px - 2.6) + math.abs(py - 6.6) < 2.3 then
+      Life.hunger = 100; Life.hearts = Life.hearts + 1
+      pixos.play_sfx('audio/sfx/happy.ogg'); pixos.play_pixel_vfx('sparkle', { targetId = 'resident' })
+      pixos.show_banner('COOKED MAPLE STEW! HUNGER 100%', '#f59e0b', 1300)
+    elseif math.abs(px - 6.8) + math.abs(py - 2.2) < 2.3 then
+      Life.fun = 100; Life.hearts = Life.hearts + 1
+      pixos.play_sfx('audio/sfx/happy.ogg'); pixos.play_pixel_vfx('vfx/cozy_hearts.pxfx', { targetId = 'resident' })
+      pixos.show_banner('COZY READING SESSION! FUN 100%', '#c084fc', 1300)
+    elseif math.abs(px - 12) + math.abs(py - 5) < 2.6 then
+      Life.social = 100; Life.hearts = Life.hearts + 2
+      pixos.play_sfx('audio/sfx/happy.ogg'); pixos.play_pixel_vfx('vfx/cozy_hearts.pxfx', { targetId = 'neighbor_lin' })
+      pixos.show_dialogue('Neighbor Lin', 'Lovely weather in Maple Hearth today! Drop by the garden anytime.')
+    end
+    life_apply_time(); life_hud()
+  end
+end

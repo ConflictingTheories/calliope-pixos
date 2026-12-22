@@ -1,0 +1,69 @@
+return function(time, params)
+  if Stealth.won then return end
+  local pos = pixos.get_sprite_pos('phantom')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+  local spd = pixos.input_down('shift') and 0.055 or 0.095
+  local dx, dy = 0, 0
+  if pixos.input_down('right') or pixos.input_down('d') then dx = spd end
+  if pixos.input_down('left') or pixos.input_down('a') then dx = -spd end
+  if pixos.input_down('down') or pixos.input_down('s') then dy = spd end
+  if pixos.input_down('up') or pixos.input_down('w') then dy = -spd end
+  if dx ~= 0 or dy ~= 0 then pixos.move_sprite('phantom', dx, dy) end
+
+  local inShadow = (math.abs(px - 3) < 0.9 and (math.abs(py - 3) < 0.9 or math.abs(py - 8) < 0.9))
+    or (math.abs(px - 10) < 0.9 and math.abs(py - 8) < 0.9)
+
+  if Stealth.coinCool > 0 then Stealth.coinCool = Stealth.coinCool - 16.67 end
+  if pixos.input_pressed('q') and Stealth.coinCool <= 0 then
+    Stealth.coinCool = 2200
+    pixos.play_sfx('audio/sfx/coin.ogg')
+    pixos.play_pixel_vfx('vfx/coin_ping.pxfx', { targetId = 'phantom' })
+    Stealth.guards[1].lureX, Stealth.guards[1].lureY = px + 2, py
+    pixos.show_banner('COIN TOSSED — GUARD INVESTIGATING!', '#fbbf24', 1200)
+  end
+
+  pixos.clear_tile_highlights()
+  local spotted = false
+  for _, g in ipairs(Stealth.guards) do
+    if g.lureX then
+      local ldx, ldy = g.lureX - g.x, g.lureY - g.y
+      local ld = math.sqrt(ldx * ldx + ldy * ldy)
+      if ld < 0.3 then g.lureX, g.lureY = nil, nil
+      else g.x = g.x + (ldx / ld) * 0.04; g.y = g.y + (ldy / ld) * 0.04 end
+    else
+      g.y = g.y + g.dir * 0.036
+      if g.y >= g.maxY then g.dir = -1 elseif g.y <= g.minY then g.dir = 1 end
+    end
+    pixos.set_sprite_pos(g.id, g.x, g.y, 0)
+    for step = 1, 3 do
+      local vx = math.floor(g.x + 0.5)
+      local vy = math.floor(g.y + g.dir * step + 0.5)
+      if vy > 0 and vy < 11 then pixos.highlight_tile(vx, vy, '#ef4444') end
+      if not inShadow and math.abs(px - g.x) < 1.1 and math.abs(py - (g.y + g.dir * step)) < 0.95 then spotted = true end
+    end
+  end
+
+  if spotted then
+    Stealth.alert = math.min(100, Stealth.alert + 2.6)
+    if Stealth.alert >= 100 then
+      pixos.play_sfx('audio/sfx/alarm.ogg'); pixos.screen_shake(0.35, 280); Stealth.alert = 0
+      pixos.set_sprite_pos('phantom', 2, 6, 0)
+      pixos.show_banner('SPOTTED! RESETTING TO ENTRY SHADOWS', '#ef4444', 1600)
+    end
+  else
+    Stealth.alert = math.max(0, Stealth.alert - 0.6)
+  end
+
+  if not Stealth.stolen and math.abs(px - 13) + math.abs(py - 6) < 1.5 then
+    Stealth.stolen = true
+    pixos.set_sprite_pos('sapphire', -50, -50, 0)
+    pixos.play_sfx('audio/sfx/coin.ogg'); pixos.play_pixel_vfx('sparkle', { targetId = 'phantom' })
+    pixos.show_banner('STAR SAPPHIRE ACQUIRED! REACH WEST EXIT!', '#38bdf8', 1800)
+  elseif Stealth.stolen and math.abs(px - 2) + math.abs(py - 6) < 1.4 then
+    Stealth.won = true
+    pixos.play_pixel_vfx('portal_ring', { targetId = 'phantom' })
+    pixos.show_banner('VELVET HEIST COMPLETE — CLEAN EXTRACTION!', '#c084fc', 2500)
+  end
+  stealth_hud(inShadow)
+end

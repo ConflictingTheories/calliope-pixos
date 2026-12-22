@@ -1,0 +1,88 @@
+{
+  "title": "Blackwood Ward",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "genre": "Survival Horror",
+  "description": "Flagship claustrophobic 2.5HD survival horror inside an abandoned hospital wing. Features heavy volumetric darkness fog, a dynamic facing flashlight cone with battery management, sanity drain, a haunted Thornstalker Apparition, and 3 Fuse Cells to power the exit.",
+  "author": "PixoSpritz",
+  "tags": ["Horror", "Survival", "Flashlight", "Sanity", "Fog"],
+  "initialZones": ["ward_corridor"],
+  "maps": ["ward_corridor"],
+  "modes": ["survival_horror"],
+  "tilesets": ["emberfall"],
+  "sprites": ["survivor", "apparition", "fuse_1", "fuse_2", "fuse_3"],
+  "models": [
+    "models/bedSingle.obj",
+    "models/cabinetBed.obj",
+    "models/bookcaseClosed.obj",
+    "models/corridor-end.obj",
+    "models/column-large.obj"
+  ],
+  "textures": [
+    "textures/emberfall_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/survivor.png",
+    "textures/portraits/survivor.png",
+    "textures/sprites/apparition.png",
+    "textures/portraits/apparition.png",
+    "textures/sprites/fuse_1.png",
+    "textures/sprites/fuse_2.png",
+    "textures/sprites/fuse_3.png"
+  ],
+  "audio": ["audio/music/ward_drone.ogg", "audio/sfx/stalker.ogg", "audio/sfx/click.ogg"],
+  "cutscenes": [],
+  "vfx": ["vfx/static_dread.pxfx"],
+  "triggers": [],
+  "theme": {
+    "preset": "obsidian-forge"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "move": "WASD / Arrows",
+    "flashlight": "F (Toggle Flashlight — Hides you from Stalker)",
+    "interact": "E / Space",
+    "menu": "Esc"
+  },
+  "menus": {
+    "start": {
+      "title": "BLACKWOOD WARD",
+      "items": [
+        {
+          "label": "Enter Ward",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  }
+}

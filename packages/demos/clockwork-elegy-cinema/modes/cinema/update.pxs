@@ -1,0 +1,17 @@
+return function(time, params)
+  if pixos.input_pressed('1') then
+    Cinema.act = 1; cinema_hud(); pixos.play_cutscene('cutscenes/act1_overture.pxc')
+  elseif pixos.input_pressed('2') then
+    Cinema.act = 2; cinema_hud(); pixos.play_cutscene('cutscenes/act2_ascension.pxc')
+  elseif pixos.input_pressed('3') then
+    Cinema.act = 3; cinema_hud(); pixos.play_cutscene('cutscenes/act3_finale.pxc')
+  elseif pixos.input_pressed('c') then
+    Cinema.lens = (Cinema.lens + 1) % 3
+    if Cinema.lens == 0 then pixos.camera_set_angle(18, 21, 10.5, 650)
+    elseif Cinema.lens == 1 then pixos.camera_set_angle(-32, 16, 7.8, 650)
+    else pixos.camera_set_angle(0, 44, 15.5, 650) end
+  elseif pixos.input_pressed('space') then
+    local f = Cinema.act == 1 and 'cutscenes/act1_overture.pxc' or (Cinema.act == 2 and 'cutscenes/act2_ascension.pxc' or 'cutscenes/act3_finale.pxc')
+    pixos.play_cutscene(f)
+  end
+end

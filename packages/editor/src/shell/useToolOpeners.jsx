@@ -473,6 +473,25 @@ export function useToolOpeners({
         renderCutsceneTool(entry);
         return;
       }
+      if (name.endsWith('.pxfx')) {
+        const fullPath = getEntryFullPath(entry) || name;
+        await openVfxFileTab({
+          entry,
+          fullPath,
+          getData,
+          findEntryByPath,
+          assetCatalog,
+          catalogWithSync,
+          bus,
+          writeFileRef,
+          refreshPackageViewRef,
+          openFileRef,
+          handleAssetSelectRef,
+          openTab,
+          VFXSkillEditor,
+        });
+        return;
+      }
       if (name.endsWith('.pxa')) {
         const rawBytes = await getData(entry, false);
         if (rawBytes) {
@@ -721,9 +740,7 @@ export function useToolOpeners({
     ]
   );
 
-  useEffect(() => {
-    openFileRef.current = openFile;
-  }, [openFile, openFileRef]);
+  openFileRef.current = openFile;
 
   const openPackageAsset = useCallback(
     (path, entry, opts = {}) => {

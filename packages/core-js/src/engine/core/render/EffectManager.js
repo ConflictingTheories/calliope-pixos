@@ -641,6 +641,22 @@ export default class EffectManager {
   }
 
   /**
+   * Returns (and lazily compiles if needed) the WebGL program for a registered effect.
+   * @param {string} effectId
+   * @returns {WebGLProgram|null}
+   */
+  getEffectProgram(effectId) {
+    if (!effectId) return null;
+    const id = String(effectId);
+    if (this.programs[id]) return this.programs[id];
+    const entry = this.registry[id];
+    if (!entry || !this.gl) return null;
+    const program = this._compileProgram(id, entry);
+    this.programs[id] = program;
+    return program;
+  }
+
+  /**
    * Lists all registered effect IDs (built-in + custom).
    * @returns {string[]}
    */
@@ -1005,7 +1021,7 @@ export default class EffectManager {
     }
     const cam = this.renderManager?.camera;
     if (uniforms.uCameraNear !== undefined && uniforms.uCameraNear !== null) {
-      gl.uniform1f(uniforms.uCameraNear, cam?.zNear ?? 0.5);
+      gl.uniform1f(uniforms.uCameraNear, cam?.zNear ?? 0.1);
     }
     if (uniforms.uCameraFar !== undefined && uniforms.uCameraFar !== null) {
       gl.uniform1f(uniforms.uCameraFar, cam?.zFar ?? 160.0);

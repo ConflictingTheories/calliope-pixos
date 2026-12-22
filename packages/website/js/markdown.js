@@ -95,17 +95,40 @@
   }
 
   /**
-   * Splits table row.
+   * Splits a Markdown table row on unescaped `|` delimiters outside inline backtick spans.
+   * Unescapes `\|` to `|` in returned cell values.
    * @param {string} line - Line.
-   * @returns {Array}
+   * @returns {Array<string>}
    */
   function splitTableRow(line) {
-    return line
-      .trim()
-      .replace(/^\|/, '')
-      .replace(/\|$/, '')
-      .split('|')
-      .map(cell => cell.trim());
+    let s = line.trim();
+    if (s.startsWith('|')) s = s.slice(1);
+    if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+
+    const cells = [];
+    let current = '';
+    let inCode = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === '\\' && s[i + 1] === '|') {
+        current += '|';
+        i += 1;
+        continue;
+      }
+      if (ch === '`') {
+        inCode = !inCode;
+        current += ch;
+        continue;
+      }
+      if (ch === '|' && !inCode) {
+        cells.push(current.trim());
+        current = '';
+        continue;
+      }
+      current += ch;
+    }
+    cells.push(current.trim());
+    return cells;
   }
 
   /**

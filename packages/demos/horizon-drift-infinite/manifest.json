@@ -1,0 +1,84 @@
+{
+  "title": "Horizon Drift",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "genre": "Infinite World",
+  "description": "Flagship endless 2.5HD frontier with terraced stone ruins, oak groves, and seamless N/S/E/W horizon chunk streaming across seeded biomes (Emerald Meadow, Amber Canyon, Crystal Tundra, Ember Wastes) with dynamic atmosphere shifts and Waystone Shrines.",
+  "author": "PixoSpritz",
+  "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless"],
+  "initialZones": ["frontier_origin"],
+  "maps": ["frontier_origin"],
+  "modes": ["infinite_world"],
+  "tilesets": ["garden"],
+  "sprites": ["drifter", "waystone"],
+  "models": [
+    "models/bridge_stone.obj",
+    "models/altar-stone.obj",
+    "models/diorama-oak-tree.obj",
+    "models/diorama-rock-crag.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-bush.obj"
+  ],
+  "textures": [
+    "textures/garden_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/drifter.png",
+    "textures/portraits/drifter.png",
+    "textures/sprites/waystone.png"
+  ],
+  "audio": ["audio/music/frontier.ogg", "audio/sfx/waystone.ogg"],
+  "cutscenes": [],
+  "vfx": ["vfx/waystone_beacon.pxfx"],
+  "triggers": [],
+  "theme": {
+    "preset": "classic-crystal"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "move": "WASD / Arrows (Hold Shift to Sprint)",
+    "attune": "E / Space (Attune Biome Waystone)",
+    "menu": "Esc"
+  },
+  "menus": {
+    "start": {
+      "title": "HORIZON DRIFT",
+      "items": [
+        {
+          "label": "Explore Frontier",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  }
+}

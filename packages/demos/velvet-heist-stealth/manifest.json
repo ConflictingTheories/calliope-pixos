@@ -1,0 +1,89 @@
+{
+  "title": "Velvet Heist",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "genre": "Tactical Stealth",
+  "description": "Flagship moonlit museum stealth infiltration with painterly Phantom Thief & armored Sentinel guards, live floor-highlighted vision cones, shadow alcoves, distraction coin tosses, and a Star Sapphire vault extraction.",
+  "author": "PixoSpritz",
+  "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist"],
+  "initialZones": ["velvet_gallery"],
+  "maps": ["velvet_gallery"],
+  "modes": ["stealth"],
+  "tilesets": ["emberfall"],
+  "sprites": ["phantom", "guard_a", "guard_b", "sapphire"],
+  "models": [
+    "models/desk.obj",
+    "models/bookcaseClosed.obj",
+    "models/detail-light-single.obj",
+    "models/column-large.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-bench.obj"
+  ],
+  "textures": [
+    "textures/emberfall_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/phantom.png",
+    "textures/portraits/phantom.png",
+    "textures/sprites/guard_a.png",
+    "textures/portraits/guard_a.png",
+    "textures/sprites/guard_b.png",
+    "textures/portraits/guard_b.png",
+    "textures/sprites/sapphire.png"
+  ],
+  "audio": ["audio/music/heist.ogg", "audio/sfx/coin.ogg", "audio/sfx/alarm.ogg"],
+  "cutscenes": [],
+  "vfx": ["vfx/coin_ping.pxfx"],
+  "triggers": [],
+  "theme": {
+    "preset": "royal-velvet"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "move": "WASD / Arrows (Hold Shift to Creep)",
+    "distract": "Q (Toss Distraction Coin)",
+    "interact": "E / Space (Steal Sapphire / Extract)",
+    "menu": "Esc"
+  },
+  "menus": {
+    "start": {
+      "title": "VELVET HEIST",
+      "items": [
+        {
+          "label": "Begin Heist",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  }
+}

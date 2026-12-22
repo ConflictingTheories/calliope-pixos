@@ -20,7 +20,7 @@ import './TilesetStudio.css';
  * Consolidated PixoSpritz Tileset Studio.
  * Single managed unit for `tileset.json`, `tiles.json`, and `geometry.json`
  * with a continuous 4-stage pipeline:
- *   1. Geometry Bricks  →  2. Tile Composer  →  3. Atlas & Materials  →  4. 2.5HD Sandbox
+ *   1. Atlas & Materials  →  2. Geometry Bricks  →  3. Tile Composer  →  4. 2.5HD Sandbox
  *
  * @param {{
  *   dirPath?: string,
@@ -214,19 +214,19 @@ export default function TilesetStudio({
   const tabItems = useMemo(
     () => [
       {
+        key: 'atlas',
+        label: `1. Atlas & Materials (${texCount})`,
+        icon: <MapIcon size={13} aria-hidden="true" />,
+      },
+      {
         key: 'geometry',
-        label: `1. Geometry Bricks (${geoCount})`,
+        label: `2. Geometry Bricks (${geoCount})`,
         icon: <Box size={13} aria-hidden="true" />,
       },
       {
         key: 'tiles',
-        label: `2. Tile Composer (${tileCount})`,
+        label: `3. Tile Composer (${tileCount})`,
         icon: <Layers size={13} aria-hidden="true" />,
-      },
-      {
-        key: 'atlas',
-        label: `3. Atlas & Materials (${texCount})`,
-        icon: <MapIcon size={13} aria-hidden="true" />,
       },
       {
         key: 'sandbox',

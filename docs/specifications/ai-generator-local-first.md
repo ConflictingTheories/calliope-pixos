@@ -1,55 +1,35 @@
-# AI Generator — Local-First Architecture
+# Local-First AI Studio Guide
 
-The AI asset generator (`packages/editor/src/tools/ai-generator/`) is a local-first, optional studio tool integrated under the **Code** workspace. It has no hard dependency from the rest of the editor shell and requires no API keys, accounts, or subscriptions in its default configuration.
+The **AI Asset Studio** is a local-first, optional assistant built into PixoSpritz Studio under the **Code** workspace. It requires no accounts, subscriptions, or cloud API keys in its default setup — everything can run on your own machine or fall back to built-in procedural generators.
 
-## Provider Layer (`services/aiService.js`)
+## Supported Providers
 
-Providers are organized into two groups:
+- **Local (default):** **Ollama**, **llama.cpp server**, and **LM Studio** (all via OpenAI-compatible endpoints). Local providers require no API key and keep your project assets private on your machine.
+- **Cloud (opt-in, advanced):** OpenAI, Anthropic, Google, and custom OpenAI-compatible endpoints. Cloud keys are stored only in your local browser/app settings and never sent to PixoSpritz servers.
 
-- **Local (default):** Ollama, llama.cpp server, and LM Studio. All speak OpenAI-compatible chat APIs (`/v1/chat/completions`, `/v1/models`). The default provider is **Ollama** at `http://localhost:11434`. Local providers need no API key, and `isConfigured()` returns `true` for them.
-- **Cloud (opt-in, advanced):** OpenAI, Anthropic, Google, and Custom endpoints. Cloud providers require the user's own API key or subscription; PixoSpritz stores keys only in local configuration.
+## Hardware Tiers & Specialist Models
 
-Key exports:
+Studio automatically profiles available memory and GPU support to recommend an appropriate local model suite:
 
-- `PROVIDER_META`: per-provider label, group, key requirement, default endpoint, chat/health paths, and description.
-- `getLocalBaseUrl()`: per-provider endpoint resolution with user override.
-- `checkLocalHealth()`: non-throwing check returning `{ ok, models, error }`.
-- `localChatCompletion()`: OpenAI-compatible POST with best-effort `response_format: { type: 'json_object' }` for providers that support it.
-- `localGenerateImage()` / `generateImage()` / `generateAudio()`: routes through the configured local image/TTS endpoint (SD- or TTS-compatible server) when set, falling back to a configured cloud provider or returning a "not configured" error.
+- **Small tier (≤ 8 GB RAM):** Lightweight quantized models for dialogue, PixoScript, and JSON data generation.
+- **Medium tier (16 GB RAM):** Sequential single-model swapping across specialist tasks (story, dialogue, PixoScript, level design, sprites, overlays, 3D props, and audio) while staying under a 16 GB RAM budget.
+- **Large tier (32 GB+ or discrete GPU):** Higher-capacity models for rapid multi-step asset generation.
 
-## Hardware Profiler & Specialist Model Catalog
+When no local image, 3D, or audio model is running, Studio automatically falls back to built-in procedural synthesizers to generate valid `.glb` props, starter `map.json` layouts, aligned sprite overlay sheets, character sheets, and `.wav` SFX/BGM.
 
-`services/hardwareProfiler.js`:
+## Available Studio Generation Tools
 
-- `profileHardware(env)`: non-throwing hardware probe. On Node it reads `os.totalmem()` and `os.cpus()` (via injectable `env.nodeOs` for tests); in browsers it inspects `navigator.hardwareConcurrency`, `navigator.deviceMemory`, `performance.memory`, and `navigator.gpu`. Unknown values default to the conservative tier.
-- `tierForHardware({ ramGB, discreteGpu })`: maps to `small` (<=8 GB), `medium` (16 GB), or `large` (32 GB+ or discrete GPU).
+The AI Studio produces standard PixoSpritz cartridge assets directly inside your open project:
 
-`services/modelCatalog.js` & `services/localModelManager.js`:
+- **World & Design:** `map.json` layouts, tilesets, `network.json`, and game database tables.
+- **Characters & Art:** Sprite sheets, character JSON sheets, modular overlay sheets, portraits, and 3D `.glb` props.
+- **Story & Code:** PixoScript (`.pxs`) triggers/modes, SpritzCut (`.pxc`) cutscenes, story arcs, and dialogue trees.
+- **Audio:** Procedural or model-synthesized `.wav` sound effects and music loops.
 
-- `MODEL_CATALOG`: curated small-purpose local models across 13 game-creation `TASK_DOMAINS` (`orchestrator`, `story`, `dialogue`, `code`, `level_design`, `config`, `network`, `sprites`, `overlays`, `3d_objects`, `tts`, `sfx`, `music`).
-- `recommendSpecialistSuite(profile, ramBudgetGB = 16)`: selects a specialist suite where each individual model stays <= 5.8 GB RAM, using sequential single-model swapping via `LocalModelManager.prepareForModel()` to keep peak active RAM under 16 GB.
-- `tools/local-ai/local-ai-server.mjs` (`npm run start:local-ai`): zero-dependency local sidecar HTTP server (`:11435`) and CLI (`--status`, `--pull-suite`) enforcing `LocalRamGuard` and routing chat, image, audio, and 3D requests, falling back to built-in procedural synthesizers (`services/proceduralGenerators.js`: valid `.glb` meshes, `map.json`, aligned sprite overlay sheets, `network.json`, character builds, and WAV SFX/BGM).
+## Project Context Controls
 
-## Tool Layer (`services/aiTools.js`)
+In the **Setup** tab, you explicitly control what the assistant can read before generating:
 
-Generation capabilities are registered as structured tools with `name`, `description`, `inputSchema` (JSON Schema), and `handler`. `validateToolArgs` enforces required fields, primitive types, and enums before execution; `runTool(name, args, ctx)` returns a uniform `{ ok, tool, result | error }` envelope and never throws.
-
-Registered tools include `bake_3d_sprite`, `generate_sprite`, `generate_sprite_config`, `generate_spritesheet_image`, `generate_portrait`, `generate_tileset`, `generate_audio`, `generate_script`, `generate_cutscene`, `create_spritz_scaffold`, `list_project_assets`, plus specialist tools `generate_story_arc`, `generate_dialogue`, `generate_map_level`, `generate_3d_object`, `generate_overlay_sheet`, `generate_character_build`, `generate_sfx`, `generate_music`, `generate_network_config`, and `generate_game_config`.
-
-`services/assetOrchestrator.js` dispatches through `runTool` via `this.callTool(name, args, onRetry)` rather than calling generator functions directly. Orchestration (retries, file writing, progress) stays in the orchestrator while model interaction goes through the tool registry.
-
-## Context Assembler (`services/contextAssembler.js`)
-
-`assembleContext({ includeCurrentFile, includeProject, includeAssets, currentDocument, projectRepository, manifest, selection })` builds a budgeted structured context:
-
-- File content is capped at 8k chars, asset listings at 120 entries, manifest at 4k chars, and total summary at 12k chars, with truncations noted in the output.
-- `describeInclusion()` renders a human-readable summary (for example, `"current file + assets"`) so the UI displays what the model receives.
-
-## UI (`index.jsx`, `SetupPanel.jsx`)
-
-- **Setup** tab: provider picker (local group default, cloud group labeled as advanced), per-provider endpoint/key fields, connection check with detected model list, hardware tier card with recommended models and text-model override, and explicit context toggles (current file, project listing, assets).
-- `handleGenerate` assembles context once per run according to the active toggles and passes it to both orchestrators.
-
-## Tests
-
-Unit tests live under `packages/editor/src/tools/ai-generator/services/__tests__/`: `hardwareProfiler.test.js`, `aiTools.test.js`, and `contextAssembler.test.js`. Run with `npx vitest run packages/editor/src/tools/ai-generator`.
+- **Current File** — includes the active tab you are editing.
+- **Project Structure** — includes your `manifest.json` and cartridge layout.
+- **Asset Catalog** — includes names and paths of existing sprites, maps, audio, and scripts so generated files link cleanly.

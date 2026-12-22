@@ -66,4 +66,38 @@ describe('Mobile HUD touch controls & InputManager virtual actions', () => {
     );
     expect(screen.getByRole('group', { name: 'Virtual gamepad controls' })).toBeTruthy();
   });
+
+  it('supports 8-way D-pad, analog control sticks (L/R), visual styles, and custom button labels', () => {
+    const { rerender } = render(
+      <TacticalHudOverlay
+        engine={mockEngine}
+        showTouchControls
+        touchConfig={{
+          directionMode: 'dpad8',
+          style: 'neon',
+          showShoulders: true,
+          showSystem: true,
+          buttons: { a: { label: 'OK', action: 'interact' } },
+        }}
+      />
+    );
+    const group = screen.getByRole('group', { name: 'Virtual gamepad controls' });
+    expect(group.getAttribute('data-touch-style')).toBe('neon');
+    expect(screen.getByRole('button', { name: 'Move up-left' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Interact or confirm' }).textContent).toBe('OK');
+
+    rerender(
+      <TacticalHudOverlay
+        engine={mockEngine}
+        showTouchControls
+        touchConfig={{
+          directionMode: 'stick',
+          rightStick: true,
+          style: 'themed',
+        }}
+      />
+    );
+    expect(screen.getByRole('slider', { name: 'Left analog stick' })).toBeTruthy();
+    expect(screen.getByRole('slider', { name: 'Right analog stick (camera)' })).toBeTruthy();
+  });
 });

@@ -122,6 +122,7 @@ function EditorShellInner({
   onOpenWorld,
   onOpenSettings,
   onOpenAsText,
+  onReadAssetText = null,
   theme = 'dark',
   onToggleTheme,
   onConsoleExecute,
@@ -290,12 +291,31 @@ function EditorShellInner({
 
   const handleInspectorVisibility = useCallback(
     nextOpen => {
-      const shouldOpen = typeof nextOpen === 'boolean' ? nextOpen : !inspectorOpen;
+      const shouldOpen =
+        typeof nextOpen === 'function'
+          ? Boolean(nextOpen(inspectorOpen))
+          : typeof nextOpen === 'boolean'
+            ? nextOpen
+            : !inspectorOpen;
       if (isNarrow && shouldOpen) handleAssetsVisibility(false);
       setInspectorOpen(shouldOpen);
     },
     [handleAssetsVisibility, inspectorOpen, isNarrow]
   );
+
+  const handleInspectorVisibilityRef = useRef(handleInspectorVisibility);
+  handleInspectorVisibilityRef.current = handleInspectorVisibility;
+  const stableSetInspectorOpen = useCallback(
+    nextOpen => handleInspectorVisibilityRef.current?.(nextOpen),
+    []
+  );
+  const syncInspectorState = shellInspector?.syncInspectorState;
+  useEffect(() => {
+    syncInspectorState?.(inspectorOpen, stableSetInspectorOpen);
+  }, [inspectorOpen, stableSetInspectorOpen, syncInspectorState]);
+  useEffect(() => {
+    return () => syncInspectorState?.(false, null);
+  }, [syncInspectorState]);
 
   const closeMobileDrawer = useCallback(() => {
     handleAssetsVisibility(false);
@@ -725,11 +745,7 @@ function EditorShellInner({
 
           <span className="editor-shell__header__divider" aria-hidden="true" />
           {onOpenCommandPalette && (
-            <Tooltip
-              text="Command palette"
-              shortcut={formatShortcut('Ctrl+K')}
-              placement="bottom"
-            >
+            <Tooltip text="Command palette" shortcut={formatShortcut('Ctrl+K')} placement="bottom">
               <Button
                 className="editor-shell__icon-btn editor-shell__action--secondary"
                 variant="ghost"
@@ -1018,7 +1034,9 @@ function EditorShellInner({
             onSwitchToAssets={() => handleAssetsVisibility(true)}
             onClose={() => handleInspectorVisibility(false)}
             onPlay={onPlay ? handlePlay : undefined}
+            onOpenAsset={onAssetSelect}
             onOpenAsText={onOpenAsText}
+            onReadAssetText={onReadAssetText}
             onAssetDelete={onAssetDelete}
             onAssetLink={onAssetLink}
             toast={toast}
@@ -1044,7 +1062,9 @@ function EditorShellInner({
               onSwitchToAssets={() => handleAssetsVisibility(true)}
               onClose={() => handleInspectorVisibility(false)}
               onPlay={onPlay ? handlePlay : undefined}
+              onOpenAsset={onAssetSelect}
               onOpenAsText={onOpenAsText}
+              onReadAssetText={onReadAssetText}
               onAssetDelete={onAssetDelete}
               onAssetLink={onAssetLink}
               toast={toast}
@@ -1121,7 +1141,7 @@ function EditorShellInner({
                 const next = FORMAT_MODES[(idx + 1) % FORMAT_MODES.length];
                 if (next) handleSelectFormatMode(next.id);
               }}
-              title={`Studio format: ${activeFormatMeta.label} — ${activeFormatMeta.description} (click or press Ctrl+Shift+M to cycle)`}
+              title={`Studio focus: ${activeFormatMeta.label} — ${activeFormatMeta.description} (UI-only filter; all projects are standard .pxz Spritz cartridges. Click or press Ctrl+Shift+M to cycle)`}
               aria-label={`Studio format: ${activeFormatMeta.label}. Click to cycle format mode.`}
             >
               Format: {activeFormatMeta.label}

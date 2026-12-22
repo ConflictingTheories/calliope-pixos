@@ -1,0 +1,90 @@
+{
+  "title": "Harborcrest Builder",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "genre": "City Builder",
+  "description": "Flagship elevated 2.5HD coastal city builder populated with Kenney City & Fantasy Town 3D cottages, windmills, market stalls, lantern towers, and harbor fountains. Click tiles to construct, orbit the diorama, and grow Gold, Timber, Population, and Happiness.",
+  "author": "PixoSpritz",
+  "tags": ["City Builder", "Strategy", "Economy", "Isometric", "Diorama"],
+  "initialZones": ["harbor_peninsula"],
+  "maps": ["harbor_peninsula"],
+  "modes": ["city_builder"],
+  "tilesets": ["garden"],
+  "sprites": ["cursor_beacon", "town_mayor", "harbor_vendor"],
+  "models": [
+    "models/building-type-a.obj",
+    "models/building-type-b.obj",
+    "models/building-a.obj",
+    "models/fountain-round-detail.obj",
+    "models/windmill.obj",
+    "models/diorama-cottage-thatch.obj",
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-stall.obj",
+    "models/diorama-oak-tree.obj",
+    "models/diorama-bush.obj"
+  ],
+  "textures": [
+    "textures/garden_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/cursor_beacon.png",
+    "textures/sprites/town_mayor.png",
+    "textures/portraits/town_mayor.png",
+    "textures/sprites/harbor_vendor.png"
+  ],
+  "audio": ["audio/music/harbor_theme.ogg", "audio/sfx/build.ogg", "audio/sfx/tax.ogg"],
+  "cutscenes": [],
+  "vfx": ["vfx/build_burst.pxfx"],
+  "triggers": [],
+  "theme": {
+    "preset": "cobalt-filigree"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "build": "Click Tile (Construct Selected Building)",
+    "tool": "1 Cottage · 2 Market · 3 Windmill · 4 Park",
+    "camera": "WASD Pan · Q / E Orbit",
+    "menu": "Esc"
+  },
+  "menus": {
+    "start": {
+      "title": "HARBORCREST BUILDER",
+      "items": [
+        {
+          "label": "Found City",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  }
+}

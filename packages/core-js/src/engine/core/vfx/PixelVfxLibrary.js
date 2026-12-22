@@ -14,14 +14,26 @@
  */
 
 import { BUILTIN_VFX_DEFINITIONS } from './builtinVfxDefinitions.js';
-import { registerCoreVfxEffects } from './vfxCoreEffects.js';
-import { registerEpicVfxEffects } from './vfxEpicEffects.js';
-import { registerAmbientVfxEffects } from './vfxAmbientEffects.js';
 import { registerVfxTransitions } from './vfxTransitions.js';
+import { PXFX_OPCODES, compilePxfx, parsePxfx } from './PxfxCompiler.js';
+import {
+  BUILTIN_PXFX_EFFECTS,
+  BUILTIN_PXFX_TEMPLATES,
+  buildPxfxFromDefinition,
+} from './pxfxBuiltinLibrary.js';
+
+export {
+  BUILTIN_PXFX_EFFECTS,
+  BUILTIN_PXFX_TEMPLATES,
+  PXFX_OPCODES,
+  buildPxfxFromDefinition,
+  compilePxfx,
+  parsePxfx,
+};
 
 const VFX_REGISTRY = new Map();
 const TRANSITION_REGISTRY = new Map();
-/** Registers pixel VFX. @param {string} id - ID. @param {{ category?: any, label?: string, description?: any, defaultDuration?: number, create?: any }} entry - Entry. */
+/** Registers pixel VFX. @param {string} id - ID. @param {{ category?: any, label?: string, description?: any, defaultDuration?: number, source?: string, palette?: string[], create?: any }} entry - Entry. */
 export function registerPixelVfx(id, entry) {
   if (!id || typeof entry?.create !== 'function') {
     throw new Error('registerPixelVfx requires an id and a create(options) function');
@@ -32,6 +44,8 @@ export function registerPixelVfx(id, entry) {
     label: entry.label || id,
     description: entry.description || '',
     defaultDuration: entry.defaultDuration ?? 0.65,
+    source: typeof entry.source === 'string' ? entry.source : null,
+    palette: Array.isArray(entry.palette) ? entry.palette : null,
     create: entry.create,
   });
 }
@@ -52,14 +66,22 @@ export function registerTransition(id, entry) {
 /** Lists pixel VFX. @returns {Array} */
 export function listPixelVfx() {
   return Array.from(VFX_REGISTRY.values()).map(
-    ({ id, category, label, description, defaultDuration }) => ({
+    ({ id, category, label, description, defaultDuration, source, palette }) => ({
       id,
       category,
       label,
       description,
       defaultDuration,
+      palette,
+      hasPxfxSource: Boolean(source),
     })
   );
+}
+
+/** Returns the editable PixoFX (.pxfx) assembly source for a registered pixel VFX effect. @param {string} kind @returns {string|null} */
+export function getPixelVfxSource(kind) {
+  const resolved = resolvePixelVfxId(kind);
+  return VFX_REGISTRY.get(resolved)?.source || null;
 }
 
 /** Lists transitions. @returns {Array} */
@@ -74,9 +96,22 @@ export function listTransitions() {
   );
 }
 
-registerCoreVfxEffects(registerPixelVfx);
-registerEpicVfxEffects(registerPixelVfx);
-registerAmbientVfxEffects(registerPixelVfx);
+// Register every built-in pixel VFX effect directly via PixoFX (.pxfx) assembly
+for (const item of BUILTIN_PXFX_EFFECTS) {
+  const compiled = compilePxfx(item.source, {
+    resolvePreset: (presetId, opts) => createPixelVfx(presetId, opts),
+  });
+  const parsedPalette = parsePxfx(item.source).ast.palette;
+  registerPixelVfx(item.id, {
+    ...compiled,
+    id: item.id,
+    label: item.label || compiled.label,
+    category: item.category || compiled.category,
+    description: item.description || compiled.description,
+    palette: parsedPalette,
+    source: item.source,
+  });
+}
 
 // Aliases so existing @vfx names (thunder, ice, heal, sparks, etc.) map to presets
 const VFX_ALIASES = {
@@ -133,27 +168,64 @@ export const PIXEL_VFX_COMMON_OPTIONS = [
 ];
 
 /** Register a VFX definition object or instance-factory as a first-class effect. Accepts either: - an effect factory entry: `{ label, category, create(options) }` - a `.vfx.json`-style descriptor: `{ id, label, preset, overrides, ... }` which is compiled into a wrapped effect that forwards overrides to the underlying preset, enabling clone/customize workflows from data files. @param {string|object} idOrDef @param {object} [entry] @returns {string} The normalized effect id */
+/**
+ * Compiles and registers a PixoFX (`.pxfx`) assembly source string directly into the library.
+ * @param {string} source
+ * @param {string} [overrideId]
+ * @returns {string}
+ */
+export function registerPxfxSource(source, overrideId = null, meta = null) {
+  const compiled = compilePxfx(source, {
+    resolvePreset: (presetId, opts) => createPixelVfx(presetId, opts),
+  });
+  const parsedPalette = parsePxfx(source).ast.palette;
+  const id = String(overrideId || compiled.id || 'custom_pxfx').toLowerCase();
+  registerPixelVfx(id, {
+    ...compiled,
+    ...(meta || {}),
+    id,
+    palette: meta?.palette || parsedPalette,
+    source: String(source || ''),
+  });
+  return id;
+}
+
 export function registerVfxDefinition(idOrDef, entry = null) {
   let id = typeof idOrDef === 'string' ? idOrDef : idOrDef?.id;
   let def = typeof idOrDef === 'string' ? entry : idOrDef;
   if (!id || !def) throw new Error('registerVfxDefinition requires an id and a definition');
+  if (!def.create && typeof def.pxfx === 'string') {
+    return registerPxfxSource(def.pxfx, id, {
+      label: def.label || def.name || id,
+      description: def.description || '',
+      category: def.category || 'custom',
+    });
+  }
   if (!def.create && (def.preset || def.base || def.extends)) {
     const baseId = String(def.preset || def.base || def.extends).toLowerCase();
     const overrides = def.overrides || def.options || {};
+    const pxfxSource = buildPxfxFromDefinition({ ...def, id, base: baseId, overrides });
+    const compiled = compilePxfx(pxfxSource, {
+      resolvePreset: (presetId, opts) => createPixelVfx(presetId, opts),
+    });
+    const parsedPalette = parsePxfx(pxfxSource).ast.palette;
     const baseDuration =
-      VFX_REGISTRY.get(VFX_ALIASES[baseId] || baseId)?.defaultDuration ?? def.defaultDuration;
+      VFX_REGISTRY.get(VFX_ALIASES[baseId] || baseId)?.defaultDuration ??
+      compiled.defaultDuration ??
+      def.defaultDuration;
     def = {
       label: def.label || def.name || id,
       description: def.description || '',
       category: def.category || 'custom',
-      defaultDuration: baseDuration ?? 0.7,
+      defaultDuration: overrides.duration ?? baseDuration ?? 0.7,
+      palette: overrides.palette || parsedPalette,
+      source: pxfxSource,
       create(opts = {}) {
         const merged = { ...overrides, ...(opts || {}) };
         if (opts?.palette && overrides.palette && Array.isArray(overrides.palette)) {
           merged.palette = overrides.palette;
         }
-        const fx = createPixelVfx(baseId, merged);
-        // Preserve the instance contract while tagging its source definition.
+        const fx = compiled.create(merged);
         fx.definitionId = String(id).toLowerCase();
         fx.baseKind = baseId;
         return fx;
@@ -217,6 +289,16 @@ export function hasPixelVfx(kind) {
 
 /** Creates pixel VFX. @param {string} kind - Kind. @param {Object} [options] - Options. @returns {unknown} */
 export function createPixelVfx(kind, options = {}) {
+  if (
+    typeof kind === 'string' &&
+    kind.includes('\n') &&
+    /^\s*(?:;|\/\/|FX\s|NAME\s|PHASE\s|PALETTE\s)/im.test(kind)
+  ) {
+    const compiled = compilePxfx(kind, {
+      resolvePreset: (presetId, opts) => createPixelVfx(presetId, opts),
+    });
+    return compiled.create(options);
+  }
   const resolved = resolvePixelVfxId(kind);
   const entry =
     VFX_REGISTRY.get(resolved) ||
@@ -244,6 +326,5 @@ export function createTransition(kind, options = {}) {
   return entry.create(options);
 }
 
-// Register the shipped "designed variant" definitions last so they can delegate
-// to every procedural base effect that was registered above.
+// Register the shipped "designed variant" definitions as native editable PixoFX (.pxfx) effects
 registerVfxDefinitions(BUILTIN_VFX_DEFINITIONS);

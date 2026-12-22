@@ -1,0 +1,94 @@
+{
+  "title": "Clockwork Manor",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "genre": "Point-n-Click Adventure",
+  "description": "Flagship point-and-click detective mystery in a richly furnished Victorian manor study. Powered by tile picking, A* click-to-walk pathfinding, hotspot highlights, painted clue props, inventory combination, and a hidden bookcase vault.",
+  "author": "PixoSpritz",
+  "tags": ["Point-n-Click", "Adventure", "Mystery", "Inventory", "Pathfinding"],
+  "initialZones": ["manor_study"],
+  "maps": ["manor_study"],
+  "modes": ["point_and_click"],
+  "tilesets": ["emberfall"],
+  "sprites": ["detective", "desk_clue", "clock_gear", "secret_shelf"],
+  "models": [
+    "models/bookcaseClosed.obj",
+    "models/bookcaseOpen.obj",
+    "models/desk.obj",
+    "models/chairCushion.obj",
+    "models/chairDesk.obj",
+    "models/lampRoundTable.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-barrel.obj"
+  ],
+  "textures": [
+    "textures/emberfall_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/detective.png",
+    "textures/portraits/detective.png",
+    "textures/sprites/desk_clue.png",
+    "textures/sprites/clock_gear.png",
+    "textures/sprites/secret_shelf.png"
+  ],
+  "audio": [
+    "audio/music/manor_mystery.ogg",
+    "audio/sfx/clue.ogg",
+    "audio/sfx/vault_open.ogg",
+    "audio/sfx/step.ogg"
+  ],
+  "cutscenes": ["cutscenes/manor_intro.pxc"],
+  "vfx": ["vfx/clue_glint.pxfx"],
+  "triggers": [],
+  "theme": {
+    "preset": "storybook-walnut"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "click": "Left Click (Walk / Examine / Interact)",
+    "move": "WASD / Arrows (Optional)",
+    "use": "E / Space (Interact Nearest Hotspot)",
+    "menu": "Esc"
+  },
+  "menus": {
+    "start": {
+      "title": "CLOCKWORK MANOR",
+      "items": [
+        {
+          "label": "Investigate Manor",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  }
+}

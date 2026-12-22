@@ -229,6 +229,42 @@ function serializeAstCommand(ast) {
     }
     case 'set':
       return `@set ${ast.key}=${ast.value}`;
+    case 'voice': {
+      const meta = {
+        ...(ast.args || {}),
+        ...(ast.actor ? { actor: ast.actor } : {}),
+        ...(ast.blocking === false ? { blocking: false } : {}),
+        ...(ast.volume !== undefined && ast.volume !== 1 ? { volume: ast.volume } : {}),
+      };
+      const extra = serializeBracketMeta(meta);
+      return `@voice ${ast.target || ''}${extra ? ' ' + extra : ''}`.trim();
+    }
+    case 'emotion': {
+      const parts = ['@emotion'];
+      if (ast.actor) parts.push(ast.actor);
+      parts.push(ast.expression || 'neutral');
+      const extra = serializeBracketMeta(ast.args);
+      if (extra) parts.push(extra);
+      return parts.join(' ');
+    }
+    case 'subtitle': {
+      const meta = {
+        ...(ast.args || {}),
+        ...(ast.duration ? { duration: ast.duration } : {}),
+        ...(ast.speaker ? { speaker: ast.speaker } : {}),
+      };
+      const extra = serializeBracketMeta(meta);
+      const body = ast.text ? `"${String(ast.text).replace(/"/g, '\\"')}"` : 'clear';
+      return `@subtitle ${body}${extra ? ' ' + extra : ''}`;
+    }
+    case 'branch': {
+      const meta = {
+        ...(ast.args || {}),
+        ...(ast.condition ? { when: ast.condition } : {}),
+      };
+      const extra = serializeBracketMeta(meta);
+      return `@branch ${ast.target || ''}${extra ? ' ' + extra : ''}`.trim();
+    }
     case 'parallel': {
       const inner = (ast.events || []).map(serializeAstCommand).filter(Boolean).join('\n');
       return `@parallel\n${inner}\n@endparallel`;

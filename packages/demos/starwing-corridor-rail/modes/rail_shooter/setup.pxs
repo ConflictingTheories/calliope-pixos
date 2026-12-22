@@ -1,0 +1,35 @@
+-- Starwing Trench — 2.5HD On-Rails Arcade Shooter
+Rail = Rail or {
+  shipX = 6, shipY = 17.5, shield = 100, score = 0, combo = 0,
+  fireCool = 0, rollTimer = 0,
+  drones = {
+    { id = 'drone_1', x = 4, y = 4, spd = 0.095 },
+    { id = 'drone_2', x = 6, y = 1.5, spd = 0.115 },
+    { id = 'drone_3', x = 8, y = 6, spd = 0.09 },
+  }
+}
+
+function rail_hud()
+  pixos.ui.meter('shield', { label = 'Deflector Shield', value = math.floor(Rail.shield), max = 100, color = '#22d3ee' })
+  pixos.ui.counter('score', { label = 'Score', value = Rail.score, icon = '★' })
+  pixos.ui.panel('rail_bar', {
+    title = 'STARWING TRENCH · ON-RAILS SORTIE',
+    lines = {
+      '[A/D / Left/Right] Bank Starfighter  |  [Space] Fire Plasma Blasters',
+      '[Shift] Barrel Roll Shield  |  Intercept incoming drone waves!'
+    }
+  })
+end
+
+pixos.register_mode('rail_shooter', {
+  picker = false,
+  setup = function()
+    pixos.camera_set_angle(0, 18, 8.8, 0)
+    pixos.bind_camera('starwing')
+    pixos.set_bloom({ intensity = 0.6, threshold = 0.65 })
+    pixos.play_bgm('audio/music/trench_run.ogg', { volume = 0.55 })
+    rail_hud()
+    return {}
+  end,
+  teardown = function() end,
+})

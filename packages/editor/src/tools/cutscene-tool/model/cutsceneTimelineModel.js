@@ -35,9 +35,11 @@ export function getLaneForEvent(ev) {
     case 'bubble':
     case 'portrait':
     case 'cutin':
+    case 'emotion':
       return 'actors';
     case 'dialogue':
     case 'say':
+    case 'subtitle':
     case 'choice':
       return 'dialogue';
     case 'bgm':

@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/map-sidecars.schema.json",
+  "title": "PixoSpritz Map Sidecar Grids",
+  "description": "Schema for zone grid sidecar files (cells.json, heights.json, attributes.json) stored under maps/<id>/.",
+  "type": "object",
+  "definitions": {
+    "CellsGrid": {
+      "type": "array",
+      "description": "2D row-major array [y][x] of tile name strings (or null for empty)",
+      "items": {
+        "type": "array",
+        "items": { "type": ["string", "null"] }
+      }
+    },
+    "HeightsGrid": {
+      "type": "array",
+      "description": "2D row-major array [y][x] of Z-up elevation numbers (or null)",
+      "items": {
+        "type": "array",
+        "items": { "type": ["number", "null"] }
+      }
+    },
+    "AttributesGrid": {
+      "type": "array",
+      "description": "2D row-major array [y][x] of per-cell attribute objects (walkable, allowJump, elevationType, upperZ, stairsDir, underpassWalkable, tags)",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": ["object", "null"],
+          "properties": {
+            "walkable": { "type": "boolean" },
+            "allowJump": {
+              "type": "boolean",
+              "description": "Allows jumping into or across a non-walkable tile (e.g. water or secret gaps)"
+            },
+            "elevationType": {
+              "type": "string",
+              "enum": ["ground", "stairs", "ladder", "overpass", "bridge"]
+            },
+            "upperZ": { "type": "number" },
+            "stairsDir": { "type": "string", "enum": ["N", "S", "E", "W"] },
+            "underpassWalkable": { "type": "boolean" }
+          },
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "properties": {
+    "cells": { "$ref": "#/definitions/CellsGrid" },
+    "heights": { "$ref": "#/definitions/HeightsGrid" },
+    "attributes": { "$ref": "#/definitions/AttributesGrid" }
+  },
+  "additionalProperties": true
+}

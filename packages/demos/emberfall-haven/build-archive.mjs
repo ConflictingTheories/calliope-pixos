@@ -2081,8 +2081,13 @@ return function(time, params)
       local sx = (rfx / mag) * speed
       local sy = (rfy / mag) * speed
       local nx, ny = px + sx, py + sy
-      local nextFloor = pixos.get_cell_height(math.floor(nx), math.floor(ny)) or 0
-      if pixos.can_walk(nx, ny, 'avatar') or (not Haven.grounded and Haven.z >= nextFloor - 0.15) then
+      local canEnter = function(tx, ty)
+        if Haven.grounded then
+          return pixos.can_walk(tx, ty, 'avatar', { z = Haven.z })
+        end
+        return pixos.can_jump_to(tx, ty, Haven.z, 'avatar')
+      end
+      if canEnter(nx, ny) then
         if Haven.grounded then
           pixos.move_sprite('avatar', sx, sy)
         else
@@ -2093,11 +2098,19 @@ return function(time, params)
           end
         end
         px, py = nx, ny
+      else
+        if math.abs(sx) > 0.001 and canEnter(px + sx, py) then
+          if Haven.grounded then pixos.move_sprite('avatar', sx, 0) end
+          px = px + sx
+        elseif math.abs(sy) > 0.001 and canEnter(px, py + sy) then
+          if Haven.grounded then pixos.move_sprite('avatar', 0, sy) end
+          py = py + sy
+        end
       end
     end
   end
 
-  local floorZ = pixos.get_cell_height(math.floor(px), math.floor(py)) or 0
+  local floorZ = pixos.get_cell_height(px, py, Haven.z) or 0
   if Haven.grounded and pixos.is_action_pressed('jump') then
     Haven.vz = Haven.jumpForce
     Haven.grounded = false

@@ -72,6 +72,12 @@ export default class AudioSystem {
     /** @type {Map<string, string>} */
     this.sourceChannels = new Map();
 
+    /** @type {Map<string, { gainNode: GainNode|null, panner: PannerNode|null }>} */
+    this._sourceNodes = new Map();
+
+    /** @type {Map<string, Promise<AudioBuffer|null>>} */
+    this._inFlightDecodes = new Map();
+
     /** @type {Set<ReturnType<typeof setTimeout>>} */
     this._fadeTimeouts = new Set();
 
@@ -439,8 +445,9 @@ export default class AudioSystem {
     gainNode.gain.value = volume;
 
     // Connect with optional spatial audio
+    let panner = null;
     if (position) {
-      const panner = this.context.createPanner();
+      panner = this.context.createPanner();
       this.configurePanner(panner, position);
       source.connect(gainNode);
       gainNode.connect(panner);
@@ -454,6 +461,7 @@ export default class AudioSystem {
     const id = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     this.activeSources.set(id, source);
     this.sourceChannels.set(id, channel);
+    this._sourceNodes.set(id, { gainNode, panner });
 
     const shouldDuck = Boolean(this.autoDuckDialogue && channel === 'dialogue');
     if (shouldDuck) {
@@ -461,6 +469,7 @@ export default class AudioSystem {
     }
 
     source.onended = () => {
+      this._disconnectSourceNodes(id, source);
       this.activeSources.delete(id);
       this.sourceChannels.delete(id);
       if (shouldDuck) {
@@ -470,6 +479,34 @@ export default class AudioSystem {
 
     source.start();
     return id;
+  }
+
+  /**
+   * Disconnects per-sound WebAudio nodes to avoid leaking graph connections.
+   * @private
+   * @param {string} id
+   * @param {AudioBufferSourceNode|null|undefined} source
+   */
+  _disconnectSourceNodes(id, source) {
+    try {
+      source?.disconnect?.();
+    } catch {
+      /* ignore */
+    }
+    const nodes = this._sourceNodes.get(id);
+    if (nodes) {
+      try {
+        nodes.gainNode?.disconnect?.();
+      } catch {
+        /* ignore */
+      }
+      try {
+        nodes.panner?.disconnect?.();
+      } catch {
+        /* ignore */
+      }
+      this._sourceNodes.delete(id);
+    }
   }
 
   /**
@@ -484,6 +521,7 @@ export default class AudioSystem {
       } catch {
         // Already stopped
       }
+      this._disconnectSourceNodes(id, source);
       this.activeSources.delete(id);
       this.sourceChannels.delete(id);
     }
@@ -503,6 +541,7 @@ export default class AudioSystem {
         } catch {
           // Already stopped
         }
+        this._disconnectSourceNodes(id, source);
         this.activeSources.delete(id);
         this.sourceChannels.delete(id);
       }
@@ -647,9 +686,20 @@ export default class AudioSystem {
       return null;
     }
     if (this.bufferCache.has(key)) return this.bufferCache.get(key);
-    const decoded = await this.context.decodeAudioData(arrayBuffer.slice(0));
-    this.bufferCache.set(key, decoded);
-    return decoded;
+    const inFlight = this._inFlightDecodes.get(key);
+    if (inFlight) return inFlight;
+
+    const promise = (async () => {
+      const decoded = await this.context.decodeAudioData(arrayBuffer.slice(0));
+      this.bufferCache.set(key, decoded);
+      return decoded;
+    })();
+    this._inFlightDecodes.set(key, promise);
+    try {
+      return await promise;
+    } finally {
+      this._inFlightDecodes.delete(key);
+    }
   }
 
   /**
@@ -880,15 +930,17 @@ export default class AudioSystem {
     }
     this._fadeTimeouts.clear();
 
-    this.activeSources.forEach(source => {
+    this.activeSources.forEach((source, id) => {
       try {
         source.stop();
       } catch {
         // Source already stopped
       }
+      this._disconnectSourceNodes(id, source);
     });
     this.activeSources.clear();
     this.sourceChannels.clear();
+    this._sourceNodes.clear();
 
     for (const [id, track] of this.musicTracks) {
       try {
@@ -896,12 +948,34 @@ export default class AudioSystem {
       } catch {
         // Source already stopped
       }
+      try {
+        track.source?.disconnect?.();
+        track.gain?.disconnect?.();
+      } catch {
+        /* ignore */
+      }
       this.musicTracks.delete(id);
     }
 
     for (const groupId of Array.from(this.stemGroups.keys())) {
       this.stopStems(groupId, 0);
     }
+
+    for (const [channelName, state] of this._duckState.entries()) {
+      const channel = this.channels.get(channelName);
+      if (channel?.gainNode?.gain) {
+        const restoreVol = channel.muted ? 0 : state.baseVolume;
+        const now = this.context?.currentTime;
+        if (
+          now !== undefined &&
+          typeof channel.gainNode.gain.cancelScheduledValues === 'function'
+        ) {
+          channel.gainNode.gain.cancelScheduledValues(now);
+        }
+        channel.gainNode.gain.value = restoreVol;
+      }
+    }
+    this._duckState.clear();
   }
 
   /**
@@ -986,7 +1060,7 @@ export default class AudioSystem {
    * @param {number} uy - Up Y
    * @param {number} uz - Up Z
    */
-  setListenerOrientation(fx, fy, fz, ux = 0, uy = 1, uz = 0) {
+  setListenerOrientation(fx, fy, fz, ux = 0, uy = 0, uz = 1) {
     if (!this.context) return;
 
     const listener = this.context.listener;
@@ -1123,6 +1197,7 @@ export default class AudioSystem {
 
     this.stopAll();
     this.bufferCache.clear();
+    this._inFlightDecodes.clear();
     this.channels.clear();
     this.trackMetadata.clear();
 

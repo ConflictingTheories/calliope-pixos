@@ -520,6 +520,13 @@ export default class ShadowManager {
     const up = Math.abs(dir[2]) > 0.98 ? [0, 1, 0] : [0, 0, 1];
     const res = this.config.resolution || 2048;
     const halfRes = res * 0.5;
+    const snap = this.config.texelSnap !== false;
+    const q = v => Math.round((Number(v) || 0) * 10000);
+    const cacheKey = `${q(dir[0])},${q(dir[1])},${q(dir[2])}|${q(c[0])},${q(c[1])},${q(c[2])}|${q(fullExtent)}|${count}|${q(split)}|${res}|${snap ? 1 : 0}`;
+    if (this._lastCascadeKey === cacheKey && this.cascadeMatrices.length === count) {
+      return this.cascadeMatrices;
+    }
+    this._lastCascadeKey = cacheKey;
 
     this.cascadeMatrices = extents.map(ext => {
       const dist = ext * 2.0 + 24.0;

@@ -1,0 +1,45 @@
+-- Prism Sanctuary — Grid Sokoban Spatial Puzzle
+Puz = Puz or {
+  px = 3, py = 5,
+  blocks = { { id = 'prism_a', x = 5, y = 4 }, { id = 'prism_b', x = 5, y = 6 } },
+  pads = { { x = 9, y = 4 }, { x = 9, y = 6 } },
+  moves = 0, solved = false, history = {}, cool = 0,
+}
+
+function puz_sync_sprites()
+  pixos.set_sprite_pos('seeker', Puz.px, Puz.py, 1)
+  for _, b in ipairs(Puz.blocks) do pixos.set_sprite_pos(b.id, b.x, b.y, 1) end
+end
+
+function puz_count_aligned()
+  local n = 0
+  for _, p in ipairs(Puz.pads) do
+    for _, b in ipairs(Puz.blocks) do if b.x == p.x and b.y == p.y then n = n + 1 end end
+  end
+  return n
+end
+
+function puz_hud()
+  local aligned = puz_count_aligned()
+  pixos.ui.counter('moves', { label = 'Moves', value = Puz.moves, icon = '◆' })
+  pixos.ui.meter('prisms', { label = 'Prisms Aligned', value = aligned, max = #Puz.pads, color = '#38bdf8' })
+  pixos.ui.panel('puz_info', {
+    title = 'PRISM SANCTUARY · MARBLE SANCTUM',
+    lines = {
+      Puz.solved and 'SANCTUM CLEARED! Prismatic resonance restored!' or 'Push both Crystal Prisms onto the glowing East Geo Pads.',
+      '[WASD/Arrows] Step & Push  |  [Z] Undo  |  [R] Reset'
+    }
+  })
+end
+
+pixos.register_mode('puzzle', {
+  picker = false,
+  setup = function()
+    pixos.camera_set_angle(0, 50, 15.5, 0)
+    pixos.camera_focus(6.5, 5.5, 1)
+    pixos.play_bgm('audio/music/sanctuary.ogg', { volume = 0.55 })
+    puz_sync_sprites(); puz_hud()
+    return {}
+  end,
+  teardown = function() end,
+})

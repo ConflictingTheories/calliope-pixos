@@ -1,8 +1,11 @@
 # Spritz Package Format — Specification v1.2.0
 
-A **Spritz** (`.pxz`) is the distributable playable cartridge of the PixoSpritz ecosystem: an
-interactive, playable package (game, visual novel, diorama, interactive story) authored in
-PixoSpritz Studio and played by the PixoSpritz Console & runtime.
+A **Spritz** (`.pxz`) is the distributable playable cartridge of the PixoSpritz ecosystem: a
+single unified package format for 2.5HD games, visual novels, animated podcasts, diorama movies,
+and interactive stories — authored in PixoSpritz Studio and executed identically by every
+compatible PixoSpritz Console & engine implementation.
+
+**Coordinate system:** Canonical **Z-up right-handed** world space (`+X` East, `+Y` South, `+Z` Up; 1 tile = 1 world unit).
 
 This document is the normative spec for PixoSpritz cartridge packages (`manifest.json`, `.pxz`, `initialZones`, …).
 
@@ -111,7 +114,7 @@ finds.
 
 - `map.schema.json` — zone/map documents (`tileset`, `bounds` required). Supports `extends`, `cells`, `heights`, `attributes`, `sprites`, `objects`, `portals`, `animatedTiles`, `lights` (`point`, `directional`, `spot`, `ambient` with `pos`, `direction`, `angle`, `color`, `intensity`/`density`, `range`/`radius`, `flicker`, `enabled`), `triggerVolumes` (and legacy `contactZones`, supporting `aabb` and `cylinder` shapes with `onEnter`/`onExit`/`onlyAvatar`), `onLoad`, `scripts`, `selectTrigger`, `connections`, `camera`, `skybox`/`skyboxShader`/`skyboxTexture`/`skyboxParams`, `atmosphere`, `fog`, `emitters`, `audioSrc`, `ambientSound`, `menu`, `vfxHooks`, and `dynamicState`.
 - `sprite.schema.json` — sprite descriptors (`type`, `src`, `sheetSize`, `tileSize` required). Supports `extends`, `portraitSrc`, `frames`, `directions`, `animations`, `defaultAnimation`, `states`, `drawOffset`, `hotspotOffset`, `boundingBox`, `anchor`, `worldSize`, `worldScale`, `bindCamera`, `enableSpeech`, `cutouts`, `castShadow`, `receiveShadow`, `billboard`, `collisionType`, `interactable`, `blocking`, `walkable`, `sourceClips`, `sourceModel`, `rigProfile`, `layerSlot`, and `layerOrder`.
-- `save.schema.json` — save-game documents (`version`, `format`, `gameId`, `timestamp`, `player` required). Supports `gameVersion`, `playTime`, `slotId`, `slotName`, `branch`, `parentId`, `label`, `checksum`, `screenshot`, `quests`, `flags`, `inventory`, and `portable`.
+- `save.schema.json` — save-game documents **v2.0.0** (`version: "2.0.0"`, `format: "pxa-save"`, `gameId`, `timestamp`, `player` required). Stored inside a `.pxa` Memory Card (`saves/<universeId>/<gameId>/<slotId>.json`, see `memory-card.schema.json` v2.0.0). Supports `universeId`, `gameVersion`, `playTime`, `slotId`, `slotName`, `namespace`, `branch`, `parentId`, `label`, `avatarId`, `checksum`, `screenshot`, `character`, `party`, `flags`, `stateRegistry`, `zones`, and `quests`.
 - `ui-theme.schema.json` — standalone HUD/menu theme files supporting `borderImage`, `nineSlice`, `cursorSprite`, `cursorSymbol`, `fontFamily`, `titleFontFamily`, `fontSize`, `borderRadius`, `borderWidth`, `colors`, and `sfx`.
 - `character.schema.json` — RPG character & BYOC `.pxa` sheets supporting `classId`, `level`, `portraitSrc`, `rigProfile`, `appearance`, `stats`, `resources`, `equipment`, `statuses`, `skills`, `role`, `playability`, and `customization`.
 - **Tileset Bundles (`tilesets/<name>/`)** — managed as a single unit combining `tileset.json` (atlas coordinates, `sideTextures`, `emissive`, `tileLights`, `tileEmitters`, `animations`), `tiles.json` (composite tile layer stacks `[geometry, texture, zOffset]`), and `geometry.json` (3D brick `vertices`, `surfaces`, `type` walkability mask, `walkPoly`, `heightProfile: { mode: 'constant' | 'linear' | 'ramp', minZ, maxZ, dir }`, and `cliffEdges: 'auto' | 'all' | 'none' | { N, S, E, W }`). All three files support recursive `extends` inheritance (single parent string or ordered parent array).
@@ -313,7 +316,7 @@ An **asset pack** (`.pxpack`, ZIP archive with `pack.json`) bundles reusable spr
 
 ```
 my-pack.pxpack
-├── pack.json          # Pack metadata (id, title, version, category, license, files[])
+├── pack.json          # Pack metadata (format: "pixopack", id, name, version, genreTag, paletteGroup, contents{})
 ├── sprites/           # Optional sprite sheets & metadata
 ├── tilesets/          # Optional tileset atlases
 ├── audio/             # Optional OGG/WAV loops and SFX

@@ -80,8 +80,7 @@ export default class PhysicsManager {
     this.staticSpatialHash = new SpatialHash(cellSize);
     /** @type {SpatialHash} Per-tick hash for dynamic bodies */
     this.dynamicSpatialHash = new SpatialHash(cellSize);
-    /** @type {SpatialHash} Legacy alias pointing to dynamicSpatialHash */
-    this.spatialHash = this.dynamicSpatialHash;
+    // Dynamic spatial hash is rebuilt only when dynamic bodies move
     /** @type {Map<Object, Set<Object>>} */
     this.currentCollisions = new Map(); // Track ongoing collisions for events
     /** @type {Map<Object, Set<Object>>} */
@@ -102,6 +101,12 @@ export default class PhysicsManager {
     this._triggerSeen = new Set();
     /** @type {Array<Object>} */
     this._ccdHits = [];
+    /** @type {Array<number>} */
+    this._bodyPrevMinZ = [];
+    /** @type {Array<number>} */
+    this._bodyPrevMinY = [];
+    /** @type {Array<Object|null>} */
+    this._bodyCcdHit = [];
     /** @type {{ prevMinZ: number, prevMinY: number }} */
     this._prevInfo = { prevMinZ: 0, prevMinY: 0 };
     /** @type {Vector} */
@@ -557,6 +562,10 @@ export default class PhysicsManager {
         this._triggerNextOccupancy.set(id, nextSet);
       }
       nextSet.clear();
+      const triggerBox =
+        trigger.shape !== 'cylinder' && typeof trigger.getAABB === 'function'
+          ? trigger.getAABB()
+          : null;
 
       for (let i = 0; i < candidates.length; i++) {
         const body = candidates[i];
@@ -568,6 +577,21 @@ export default class PhysicsManager {
         const layerB = trigger.collisionLayer ?? CollisionMask.Layers.DEFAULT;
         const maskB = trigger.collisionMask ?? CollisionMask.Layers.ALL;
         if (!CollisionMask.shouldCollide(layerA, maskA, layerB, maskB)) continue;
+
+        if (triggerBox && body.shape !== 'cylinder') {
+          const bodyBox = body.getAABB();
+          if (
+            !bodyBox ||
+            bodyBox.max.x <= triggerBox.min.x ||
+            bodyBox.min.x >= triggerBox.max.x ||
+            bodyBox.max.y <= triggerBox.min.y ||
+            bodyBox.min.y >= triggerBox.max.y ||
+            bodyBox.max.z <= triggerBox.min.z ||
+            bodyBox.min.z >= triggerBox.max.z
+          ) {
+            continue;
+          }
+        }
 
         if (this._bodiesOverlap(body, trigger)) {
           nextSet.add(body);
@@ -728,7 +752,7 @@ export default class PhysicsManager {
     // 1. Advance moving platforms & carry standing bodies
     this._updateMovingPlatforms(deltaTime);
 
-    // 2. Rebuild dynamic spatial hash only (staticSpatialHash stays persistent)
+    // 2. Rebuild dynamic spatial hash at pre-step positions for swept CCD queries
     this.dynamicSpatialHash.clear();
     for (let i = 0; i < this.bodies.length; i++) {
       this.dynamicSpatialHash.insert(this.bodies[i]);
@@ -737,22 +761,29 @@ export default class PhysicsManager {
     // Track collisions for event system using double-buffered Map + pooled Sets
     const newCollisions = this._nextCollisions;
     newCollisions.clear();
-    const ccdHits = this._ccdHits;
     const prevInfo = this._prevInfo;
     const sweptCandidates = this._sweptCandidates;
     const sweptMin = this._sweptMin;
     const sweptMax = this._sweptMax;
     const sweptBox = this._sweptBox;
+    const prevMinZs = this._bodyPrevMinZ;
+    const prevMinYs = this._bodyPrevMinY;
+    const ccdHitsPerBody = this._bodyCcdHit;
+    prevMinZs.length = this.bodies.length;
+    prevMinYs.length = this.bodies.length;
+    ccdHitsPerBody.length = this.bodies.length;
 
+    // Pass 1: integrate velocities + swept CCD using pre-step spatial hash
     for (let bIdx = 0; bIdx < this.bodies.length; bIdx++) {
       const body = this.bodies[bIdx];
+      ccdHitsPerBody[bIdx] = null;
       const position = body.position || body.pos;
       if (!position) continue;
 
       // Capture previous bottom coordinates for one-way ledge checks
       const prevAABB = body.getAABB?.();
-      const prevMinZ = prevAABB ? prevAABB.min.z : position.z;
-      const prevMinY = prevAABB ? prevAABB.min.y : position.y;
+      prevMinZs[bIdx] = prevAABB ? prevAABB.min.z : position.z;
+      prevMinYs[bIdx] = prevAABB ? prevAABB.min.y : position.y;
 
       // Apply gravity if enabled
       if (body.useGravity && body.velocity) {
@@ -764,7 +795,6 @@ export default class PhysicsManager {
       }
 
       // Integration with Swept AABB Continuous Collision Detection (CCD) for fast bodies
-      ccdHits.length = 0;
       if (body.velocity) {
         const dx = body.velocity.x * deltaTime;
         const dy = body.velocity.y * deltaTime;
@@ -816,7 +846,7 @@ export default class PhysicsManager {
             if (other.isOneWay) {
               const axis = other.oneWayAxis || 'z';
               const velAxis = body.velocity[axis];
-              const prevBottom = axis === 'y' ? prevMinY : prevMinZ;
+              const prevBottom = axis === 'y' ? prevMinYs[bIdx] : prevMinZs[bIdx];
               const ledgeTop = axis === 'y' ? otherAABB.max.y : otherAABB.max.z;
               if (velAxis > 0 || prevBottom < ledgeTop - 0.05) continue;
             }
@@ -835,7 +865,7 @@ export default class PhysicsManager {
             if (earliest.axis === 0) body.velocity.x = 0;
             else if (earliest.axis === 1) body.velocity.y = 0;
             else if (earliest.axis === 2) body.velocity.z = 0;
-            if (earliestOther) ccdHits.push(earliestOther);
+            if (earliestOther) ccdHitsPerBody[bIdx] = earliestOther;
           } else {
             position.x += dx;
             position.y += dy;
@@ -847,19 +877,40 @@ export default class PhysicsManager {
           position.z += dz;
         }
       }
+    }
 
-      // Collision detection and resolution
+    // 3. Pass 2: rebuild dynamic spatial hash post-integration so neighbor queries are current
+    this.dynamicSpatialHash.clear();
+    for (let i = 0; i < this.bodies.length; i++) {
+      this.dynamicSpatialHash.insert(this.bodies[i]);
+    }
+
+    for (let bIdx = 0; bIdx < this.bodies.length; bIdx++) {
+      const body = this.bodies[bIdx];
+      const position = body.position || body.pos;
+      if (!position) continue;
+
       const collisions = this._detectCollisions(body);
-      for (let i = 0; i < ccdHits.length; i++) collisions.add(ccdHits[i]);
+      const ccdOther = ccdHitsPerBody[bIdx];
+      if (ccdOther) collisions.add(ccdOther);
       newCollisions.set(body, collisions);
 
-      // Resolve collisions
-      prevInfo.prevMinZ = prevMinZ;
-      prevInfo.prevMinY = prevMinY;
+      prevInfo.prevMinZ = prevMinZs[bIdx];
+      prevInfo.prevMinY = prevMinYs[bIdx];
       this._resolveCollisions(body, collisions, prevInfo);
     }
 
-    // Emit collision events
+    // Symmetrize dynamic-dynamic collision entries (so CCD hits & post-resolution match both ways)
+    for (const [body, collisions] of newCollisions.entries()) {
+      for (const other of collisions) {
+        const otherSet = newCollisions.get(other);
+        if (otherSet && other !== body) {
+          otherSet.add(body);
+        }
+      }
+    }
+
+    // Emit deduplicated collision events
     this._emitCollisionEvents(newCollisions);
 
     // Evaluate scriptable trigger volumes
@@ -1181,19 +1232,30 @@ export default class PhysicsManager {
       const previousCollisions = prevMap.get(body) || this._emptySet;
 
       for (const other of collisions) {
+        const otherIsDynamic = newCollisions.has(other);
         if (!previousCollisions.has(other)) {
           if (typeof body.onCollisionEnter === 'function') body.onCollisionEnter(other);
-          if (typeof other.onCollisionEnter === 'function') other.onCollisionEnter(body);
+          if (!otherIsDynamic && typeof other.onCollisionEnter === 'function') {
+            other.onCollisionEnter(body);
+          }
         } else {
           if (typeof body.onCollisionStay === 'function') body.onCollisionStay(other);
-          if (typeof other.onCollisionStay === 'function') other.onCollisionStay(body);
+          if (!otherIsDynamic && typeof other.onCollisionStay === 'function') {
+            other.onCollisionStay(body);
+          }
         }
       }
 
       for (const other of previousCollisions) {
         if (!collisions.has(other)) {
           if (typeof body.onCollisionExit === 'function') body.onCollisionExit(other);
-          if (typeof other.onCollisionExit === 'function') other.onCollisionExit(body);
+          if (
+            !newCollisions.has(other) &&
+            !prevMap.has(other) &&
+            typeof other.onCollisionExit === 'function'
+          ) {
+            other.onCollisionExit(body);
+          }
         }
       }
     }

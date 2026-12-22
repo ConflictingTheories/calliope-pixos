@@ -263,11 +263,12 @@ export default class Avatar extends Sprite {
       const curX = this.pos.x;
       const curY = this.pos.y;
       const canEnter = (tx, ty) => {
+        const walkOpts = { z: this.pos.z };
         if (!this.zone.isInZone(tx, ty)) {
           const z = this.zone.world?.zoneContaining?.(tx, ty);
-          return Boolean(z && z.loaded && z.isWalkable(tx, ty, Direction.All, this.id));
+          return Boolean(z && z.loaded && z.isWalkable(tx, ty, Direction.All, this.id, walkOpts));
         }
-        return Boolean(this.zone.isWalkable(tx, ty, Direction.All, this.id));
+        return Boolean(this.zone.isWalkable(tx, ty, Direction.All, this.id, walkOpts));
       };
 
       let nextX = curX + nx * stepDist;

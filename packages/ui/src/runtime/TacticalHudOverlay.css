@@ -1138,6 +1138,7 @@
     max(10px, env(safe-area-inset-bottom, 10px)) max(10px, env(safe-area-inset-left, 10px));
   pointer-events: none;
   z-index: 30;
+  opacity: var(--pixos-touch-opacity, 0.92);
 }
 
 .pixos-touch-dpad {
@@ -1219,6 +1220,149 @@
 .pixos-touch-action-btn.is-secondary {
   border-color: rgba(248, 113, 113, 0.75);
   background: rgba(239, 68, 68, 0.22);
+}
+
+
+.pixos-touch-cluster {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  transform: scale(var(--pixos-touch-scale, 1));
+  transform-origin: bottom left;
+}
+
+.pixos-touch-cluster--left {
+  align-items: flex-start;
+}
+
+.pixos-touch-cluster--right {
+  align-items: flex-end;
+  transform-origin: bottom right;
+}
+
+.pixos-touch-right-deck {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.pixos-touch-dpad-btn.is-up-left {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 11px;
+  opacity: 0.82;
+}
+.pixos-touch-dpad-btn.is-up-right {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 11px;
+  opacity: 0.82;
+}
+.pixos-touch-dpad-btn.is-down-left {
+  grid-column: 1;
+  grid-row: 3;
+  font-size: 11px;
+  opacity: 0.82;
+}
+.pixos-touch-dpad-btn.is-down-right {
+  grid-column: 3;
+  grid-row: 3;
+  font-size: 11px;
+  opacity: 0.82;
+}
+
+/* Interactive Touch Analog Thumbstick */
+.pixos-touch-stick {
+  pointer-events: auto;
+  position: relative;
+  width: clamp(92px, 22vw, 122px);
+  height: clamp(92px, 22vw, 122px);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.55), rgba(10, 14, 28, 0.82));
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.pixos-touch-stick.is-active {
+  border-color: var(--pixos-accent, #4ecdc4);
+  cursor: grabbing;
+}
+
+.pixos-touch-stick-nub {
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.3), rgba(78, 205, 196, 0.55));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transition: transform 30ms linear;
+}
+
+/* Visual Theme Variants for Virtual Touch Controller */
+.pixos-hud-touch-controls[data-touch-style='themed'] .pixos-touch-btn,
+.pixos-hud-touch-controls[data-touch-style='themed'] .pixos-touch-stick {
+  background: var(--pixos-panel-surface, rgba(10, 14, 28, 0.82));
+  border-color: var(--pixos-panel-border, #38bdf8);
+  color: var(--pixos-text, #f8fafc);
+}
+
+.pixos-hud-touch-controls[data-touch-style='themed'] .pixos-touch-action-btn.is-primary {
+  border-color: var(--pixos-accent, #fde047);
+  background: var(--pixos-selection-bg, rgba(56, 189, 248, 0.25));
+}
+
+.pixos-hud-touch-controls[data-touch-style='minimal'] .pixos-touch-btn,
+.pixos-hud-touch-controls[data-touch-style='minimal'] .pixos-touch-stick {
+  background: rgba(15, 23, 42, 0.24);
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  backdrop-filter: none;
+}
+
+.pixos-hud-touch-controls[data-touch-style='neon'] .pixos-touch-btn,
+.pixos-hud-touch-controls[data-touch-style='neon'] .pixos-touch-stick {
+  background: rgba(10, 8, 28, 0.78);
+  border-color: var(--px-info-text, #22d3ee);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.35);
+  color: var(--px-text-primary, #e0f2fe);
+}
+
+.pixos-hud-touch-controls[data-touch-style='neon'] .pixos-touch-action-btn.is-primary {
+  border-color: var(--px-brand-accent, #f472b6);
+  box-shadow: 0 0 12px rgba(244, 114, 182, 0.45);
+}
+
+.pixos-touch-shoulder-btn {
+  pointer-events: auto;
+  min-width: 54px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.pixos-touch-system {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  touch-action: none;
+  transform: scale(var(--pixos-touch-scale, 1));
+  transform-origin: bottom center;
+}
+
+.pixos-touch-system-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  min-height: 26px;
 }
 
 .pixos-touch-btn.is-pressed,

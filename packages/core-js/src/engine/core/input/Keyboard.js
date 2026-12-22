@@ -119,6 +119,17 @@ export default class Keyboard {
     }
 
     this.shift = e.shiftKey;
+
+    // Route keyboard navigation directly to an active MenuManager overlay before
+    // the gameplay lock guard drops the keystroke.
+    const activeMenu = this.engine?.menuManager?.getActive?.();
+    if (activeMenu && !e.repeat && this.engine.menuManager.handleKeyDown?.(e.key)) {
+      e.preventDefault();
+      this.justPressedKeys.length = 0;
+      this.justPressedCodes.length = 0;
+      return;
+    }
+
     if (this.engine?.isGameplayLocked?.()) {
       this.justPressedKeys.length = 0;
       this.justPressedCodes.length = 0;

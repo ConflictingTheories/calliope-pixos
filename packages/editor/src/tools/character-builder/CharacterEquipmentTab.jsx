@@ -1,3 +1,13 @@
+import { Button } from '@pixospritz/ui';
+
+function formatStatSummary(stats) {
+  if (!stats || typeof stats !== 'object') return '';
+  return Object.entries(stats)
+    .filter(([, v]) => typeof v === 'number' && v !== 0)
+    .map(([k, v]) => `${k} ${v > 0 ? `+${v}` : v}`)
+    .join(', ');
+}
+
 export function CharacterEquipmentTab({
   charData,
   schema,
@@ -23,7 +33,7 @@ export function CharacterEquipmentTab({
                   className="char-text-btn"
                   onClick={() => onOpenAsset('data/items.json')}
                 >
-                  Items DB
+                  Items DB ({itemsCatalog.length})
                 </button>
                 <button
                   type="button"
@@ -42,11 +52,13 @@ export function CharacterEquipmentTab({
             const equippedRaw = charData.equipment?.[slotDef.id];
             const equippedId =
               typeof equippedRaw === 'string' ? equippedRaw : equippedRaw?.id || '';
+            const equippedItem = itemsCatalog.find(it => it.id === equippedId);
+            const statSummary = formatStatSummary(equippedItem?.stats);
             return (
               <div key={slotDef.id} className="char-equip-row">
                 <div className="char-layer-meta">
                   <strong>{slotDef.label || slotDef.id}</strong>
-                  <span>{slotDef.visualSlot || slotDef.id}</span>
+                  <span>{statSummary || slotDef.visualSlot || slotDef.id}</span>
                 </div>
                 <select
                   className="ps-input"
@@ -67,9 +79,20 @@ export function CharacterEquipmentTab({
         </div>
 
         {itemsCatalog.length === 0 && (
-          <p className="char-hint">
-            Add equippable items in <code>data/items.json</code> to equip them here.
-          </p>
+          <div className="char-row">
+            <p className="char-hint">
+              Add equippable items in <code>data/items.json</code> to equip them here.
+            </p>
+            {onOpenAsset && (
+              <Button
+                size="small"
+                variant="secondary"
+                onClick={() => onOpenAsset('data/items.json')}
+              >
+                Open Items DB
+              </Button>
+            )}
+          </div>
         )}
       </section>
 
@@ -101,9 +124,10 @@ export function CharacterEquipmentTab({
           {(charData.inventory || []).map((entry, idx) => {
             const id = typeof entry === 'string' ? entry : entry.id;
             const qty = typeof entry === 'object' ? (entry.quantity ?? 1) : 1;
+            const itemDef = itemsCatalog.find(it => it.id === id);
             return (
               <span key={`${id}-${idx}`} className="char-chip">
-                {id} ×{qty}
+                {itemDef?.name || id} ×{qty}
                 <button
                   type="button"
                   onClick={() =>

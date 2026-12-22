@@ -1258,9 +1258,11 @@ export default class NetworkManager {
         });
       }
     }
-    this.engine?.eventSystem?.emit?.('net:chat-message', entry);
-    this.engine?.eventSystem?.emit?.('chat:message', entry);
-    this.engine?._callbackManager?.emit?.('chat:message', entry);
+    const evSys = this.engine?.eventSystem;
+    const cbMgr = this.engine?._callbackManager;
+    evSys?.emit?.('net:chat-message', entry);
+    evSys?.emit?.('chat:message', entry);
+    if (cbMgr && cbMgr !== evSys) cbMgr.emit?.('chat:message', entry);
     dispatchEngineEvent(this.engine, 'pixos:chat-message', entry);
   }
 

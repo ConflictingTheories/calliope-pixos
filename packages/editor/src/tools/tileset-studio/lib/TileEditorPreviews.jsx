@@ -316,6 +316,7 @@ export function TilePreview({
             distance: Math.max(1.8, Math.min(14, c.distance * (event.deltaY > 0 ? 1.1 : 0.9))),
           }));
         }}
+        onContextMenu={event => event.preventDefault()}
         className="tile-editor__preview-canvas"
         style={{ width: size, height: size }}
       />

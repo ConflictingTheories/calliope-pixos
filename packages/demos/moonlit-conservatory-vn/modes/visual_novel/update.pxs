@@ -1,0 +1,21 @@
+return function(time, params)
+  if pixos.input_pressed('1') then
+    VN.act = 1; pixos.play_sfx('audio/sfx/page.ogg'); vn_refresh_hud()
+    pixos.play_cutscene('cutscenes/act1_arrival.pxc')
+  elseif pixos.input_pressed('2') then
+    VN.act = 2; VN.trust = math.min(100, VN.trust + 25); VN.mystery = math.min(100, VN.mystery + 35)
+    pixos.play_sfx('audio/sfx/choice.ogg'); vn_refresh_hud()
+    pixos.play_cutscene('cutscenes/act2_confession.pxc')
+  elseif pixos.input_pressed('3') then
+    VN.act = 3; VN.mystery = 100; pixos.play_sfx('audio/sfx/choice.ogg'); vn_refresh_hud()
+    pixos.play_cutscene('cutscenes/act3_starlight_ending.pxc')
+  elseif pixos.input_pressed('c') then
+    VN.angleIdx = (VN.angleIdx + 1) % 3
+    if VN.angleIdx == 0 then pixos.camera_set_angle(22, 25, 10.2, 550)
+    elseif VN.angleIdx == 1 then pixos.camera_set_angle(-28, 20, 8.6, 550)
+    else pixos.camera_set_angle(0, 38, 13.5, 550) end
+  elseif pixos.input_pressed('space') then
+    local scene = VN.act == 1 and 'cutscenes/act1_arrival.pxc' or (VN.act == 2 and 'cutscenes/act2_confession.pxc' or 'cutscenes/act3_starlight_ending.pxc')
+    pixos.play_cutscene(scene)
+  end
+end

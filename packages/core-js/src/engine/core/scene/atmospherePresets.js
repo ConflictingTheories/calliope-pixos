@@ -100,8 +100,26 @@ export const ATMOSPHERE_ALIASES = {
   holy: 'celestial',
 };
 
+function normalizeAtmosphereAliases(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  const out = { ...obj };
+  if (out.sunDirection === undefined && out.sunDir !== undefined) out.sunDirection = out.sunDir;
+  if (out.skyAmbient === undefined && out.skyColor !== undefined) out.skyAmbient = out.skyColor;
+  if (out.groundAmbient === undefined && out.groundColor !== undefined) {
+    out.groundAmbient = out.groundColor;
+  }
+  if (out.rimLightColor === undefined && out.rimColor !== undefined) {
+    out.rimLightColor = out.rimColor;
+  }
+  if (out.rimLightStrength === undefined && out.rimIntensity !== undefined) {
+    out.rimLightStrength = out.rimIntensity;
+  }
+  return out;
+}
+
 /**
  * Resolves a preset name or atmosphere config object into normalized lighting, fog, and post-FX overrides.
+ * Supports `map.schema.json` alias keys (`sunDir`, `skyColor`, `groundColor`, `rimColor`, `rimIntensity`).
  * @param {string|object|null|undefined} input
  * @returns {object}
  */
@@ -116,7 +134,7 @@ export function resolveAtmosphereConfig(input) {
     const key = String(input.preset).trim().toLowerCase();
     const resolved = ATMOSPHERE_ALIASES[key] || key;
     const base = resolved && ATMOSPHERE_PRESETS[resolved] ? ATMOSPHERE_PRESETS[resolved] : {};
-    return { ...base, ...input };
+    return normalizeAtmosphereAliases({ ...base, ...input });
   }
-  return input;
+  return normalizeAtmosphereAliases(input);
 }

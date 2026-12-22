@@ -1,0 +1,90 @@
+{
+  "title": "Maple Hearth",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "genre": "Life Sim",
+  "description": "Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters (Energy, Hunger, Fun, Social), furniture routines, and dynamic Dawn/Day/Dusk/Night atmosphere lighting.",
+  "author": "PixoSpritz",
+  "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD"],
+  "initialZones": ["hearth_cottage"],
+  "maps": ["hearth_cottage"],
+  "modes": ["life_sim"],
+  "tilesets": ["garden"],
+  "sprites": ["resident", "neighbor_lin", "hearth_cat"],
+  "models": [
+    "models/bedDouble.obj",
+    "models/bookcaseOpen.obj",
+    "models/chairCushion.obj",
+    "models/desk.obj",
+    "models/lampRoundTable.obj",
+    "models/diorama-oak-tree.obj",
+    "models/diorama-bench.obj",
+    "models/diorama-fence.obj",
+    "models/diorama-bush.obj",
+    "models/diorama-fountain.obj"
+  ],
+  "textures": [
+    "textures/garden_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/resident.png",
+    "textures/sprites/neighbor_lin.png",
+    "textures/sprites/hearth_cat.png",
+    "textures/portraits/hearth_cat.png"
+  ],
+  "audio": ["audio/music/cozy_day.ogg", "audio/sfx/happy.ogg"],
+  "cutscenes": [],
+  "vfx": ["vfx/cozy_hearts.pxfx"],
+  "triggers": [],
+  "theme": {
+    "preset": "illuminated-parchment"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "move": "WASD / Arrows",
+    "interact": "E / Space (Bed, Kitchen, Bookshelf, Neighbor)",
+    "time": "T (Advance Time of Day)",
+    "menu": "Esc"
+  },
+  "menus": {
+    "start": {
+      "title": "MAPLE HEARTH",
+      "items": [
+        {
+          "label": "Move In",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  }
+}

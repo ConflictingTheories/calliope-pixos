@@ -136,13 +136,29 @@ function buildPreviewState(activeWidgets) {
 }
 
 /**
- * @param {{ theme: any, hudLayout: Record<string, any>, activeZoneLabel?: string }} props - Component props.
+ * @param {{ theme: any, hudLayout: Record<string, any>, touchConfig?: Record<string, any>, showControllerPreview?: boolean, onToggleControllerPreview?: Function, activeZoneLabel?: string }} props - Component props.
  * @returns {JSX.Element}
  */
-export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = null }) {
+export default function HudStagePreview({
+  theme,
+  hudLayout,
+  touchConfig = null,
+  showControllerPreview = false,
+  onToggleControllerPreview = null,
+  activeZoneLabel = null,
+}) {
   const [activeWidgets, setActiveWidgets] = useState(INITIAL_WIDGET_STATE);
   const [showSafeGrid, setShowSafeGrid] = useState(false);
-  const [viewportPreset, setViewportPreset] = useState('16:9'); // '16:9' | '4:3'
+  const [viewportPreset, setViewportPreset] = useState('16:9'); // '16:9' | '4:3' | 'mobile'
+  const [localControllerPreview, setLocalControllerPreview] = useState(false);
+
+  const controllerVisible = onToggleControllerPreview
+    ? Boolean(showControllerPreview)
+    : localControllerPreview;
+  const toggleController = () => {
+    if (onToggleControllerPreview) onToggleControllerPreview(!controllerVisible);
+    else setLocalControllerPreview(v => !v);
+  };
 
   const previewState = useMemo(() => buildPreviewState(activeWidgets), [activeWidgets]);
   const resolvedLayout = resolveHudLayout(hudLayout);
@@ -210,7 +226,26 @@ export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = nu
             >
               4:3 (640×480)
             </button>
+            <button
+              type="button"
+              className={`ps-hud-stage-tab${viewportPreset === 'mobile' ? ' is-active' : ''}`}
+              aria-pressed={viewportPreset === 'mobile'}
+              onClick={() => {
+                setViewportPreset('mobile');
+                if (!controllerVisible) toggleController();
+              }}
+            >
+              Mobile (19.5:9)
+            </button>
           </div>
+          <button
+            type="button"
+            className={`ps-hud-stage-tab${controllerVisible ? ' is-active' : ''}`}
+            aria-pressed={controllerVisible}
+            onClick={toggleController}
+          >
+            Controller Pad
+          </button>
           <label className="ps-hud-check">
             <input
               type="checkbox"
@@ -223,7 +258,7 @@ export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = nu
       </div>
 
       <div
-        className={`ps-hud-stage${viewportPreset === '4:3' ? ' ps-hud-stage--4x3' : ''}`}
+        className={`ps-hud-stage${viewportPreset === '4:3' ? ' ps-hud-stage--4x3' : ''}${viewportPreset === 'mobile' ? ' ps-hud-stage--mobile' : ''}`}
         data-testid="hud-stage-viewport"
         data-aspect={viewportPreset}
       >
@@ -246,6 +281,8 @@ export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = nu
           renderDialogue
           theme={theme}
           hudLayout={resolvedLayout}
+          touchConfig={touchConfig}
+          showTouchControls={controllerVisible}
           previewState={previewState}
         />
       </div>

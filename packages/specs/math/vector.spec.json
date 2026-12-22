@@ -2,7 +2,15 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://pixospritz.dev/schemas/vector.spec.json",
   "title": "Vector Specification",
-  "description": "Shared vector math specifications for JS and C engines",
+  "description": "Shared vector math specifications for JS and C engines (Z-up right-handed world space)",
+
+  "coordinateSystem": {
+    "handedness": "right-handed",
+    "upAxis": "+Z",
+    "eastAxis": "+X",
+    "southAxis": "+Y",
+    "description": "Canonical PixoSpritz Z-up right-handed world space (+X East, +Y South, +Z Up)."
+  },
 
   "definitions": {
     "Vector2": {
@@ -127,11 +135,11 @@
   "constants": {
     "ZERO": { "x": 0, "y": 0, "z": 0 },
     "ONE": { "x": 1, "y": 1, "z": 1 },
-    "UP": { "x": 0, "y": 1, "z": 0 },
-    "DOWN": { "x": 0, "y": -1, "z": 0 },
+    "UP": { "x": 0, "y": 0, "z": 1 },
+    "DOWN": { "x": 0, "y": 0, "z": -1 },
     "LEFT": { "x": -1, "y": 0, "z": 0 },
     "RIGHT": { "x": 1, "y": 0, "z": 0 },
-    "FORWARD": { "x": 0, "y": 0, "z": -1 },
-    "BACK": { "x": 0, "y": 0, "z": 1 }
+    "FORWARD": { "x": 0, "y": -1, "z": 0 },
+    "BACK": { "x": 0, "y": 1, "z": 0 }
   }
 }

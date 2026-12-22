@@ -1,0 +1,91 @@
+{
+  "title": "Clockwork Elegy",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "movie",
+  "formatVersion": "1.2.0",
+  "genre": "Animated Film",
+  "description": "Flagship 2.5HD animated short film directed in SpritzCut 2.0 on a rain-slicked clocktower bridge. Showcases painterly 8-dir actors, sweeping camera rails, wet cobblestone speculars, lantern towers, rain & bloom, and custom clockwork_pulse.pxfx choreography.",
+  "author": "PixoSpritz",
+  "tags": ["Cinema", "Movie", "Machinima", "Camera Rails", "2.5HD", "VFX"],
+  "initialZones": ["clocktower_viaduct"],
+  "maps": ["clocktower_viaduct"],
+  "modes": ["cinema"],
+  "tilesets": ["emberfall"],
+  "sprites": ["automaton", "watchmaker"],
+  "models": [
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-stone-bridge.obj",
+    "models/diorama-streetlamp.obj",
+    "models/diorama-parapet.obj",
+    "models/diorama-cottage-slate.obj",
+    "models/column-large.obj"
+  ],
+  "textures": [
+    "textures/emberfall_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/automaton.png",
+    "textures/portraits/automaton.png",
+    "textures/sprites/watchmaker.png",
+    "textures/portraits/watchmaker.png"
+  ],
+  "audio": ["audio/music/elegy_score.ogg", "audio/sfx/chime_bell.ogg", "audio/sfx/clock_pulse.ogg"],
+  "cutscenes": [
+    "cutscenes/act1_overture.pxc",
+    "cutscenes/act2_ascension.pxc",
+    "cutscenes/act3_finale.pxc"
+  ],
+  "vfx": ["vfx/clockwork_pulse.pxfx"],
+  "triggers": [],
+  "theme": {
+    "preset": "obsidian-forge"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "replay": "Space (Play Current Reel)",
+    "acts": "1 / 2 / 3 (Jump Act)",
+    "lens": "C (Toggle Wide / Close / Crane)",
+    "menu": "Esc"
+  },
+  "menus": {
+    "start": {
+      "title": "CLOCKWORK ELEGY",
+      "items": [
+        {
+          "label": "Roll Film",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  }
+}

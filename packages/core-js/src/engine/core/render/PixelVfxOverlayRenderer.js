@@ -11,6 +11,8 @@ import {
 import {
   createPixelVfx,
   createTransition,
+  hasPixelVfx,
+  registerPxfxSource,
   registerVfxDefinition,
   registerVfxDefinitions,
   listPixelVfxByCategory,
@@ -195,6 +197,26 @@ export default class PixelVfxOverlayRenderer {
    * @param {object} [options]
    */
   playPixelVfx(kind, options = {}) {
+    if (typeof kind === 'string' && /\.pxfx$/i.test(kind.trim()) && !hasPixelVfx(kind)) {
+      const clean = kind.trim().replace(/^\/+/, '');
+      const zip = this.engine?.spritz?.zip || this.engine?.getPackageZip?.();
+      const zipEntry = zip?.file?.(clean) || zip?.find?.(clean) || null;
+      if (zipEntry) {
+        const read =
+          typeof zipEntry.async === 'function' ? zipEntry.async('string') : zipEntry.getText?.();
+        if (read && typeof read.then === 'function') {
+          read
+            .then(src => {
+              if (src) {
+                const id = registerPxfxSource(src, clean);
+                this.playPixelVfx(id, options);
+              }
+            })
+            .catch(() => {});
+          return null;
+        }
+      }
+    }
     const fx = createPixelVfx(kind, options);
     const normalizedKind = String(kind || 'fire').toLowerCase();
     const isScreenKind =

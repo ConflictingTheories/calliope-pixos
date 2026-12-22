@@ -3,10 +3,13 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { create, rotate, translate, set } from '../../utils/math/matrix4.js';
-import { Vector, negate, degToRad } from '../../utils/math/vector.js';
+import { create, rotate, translate } from '../../utils/math/matrix4.js';
+import { Vector, degToRad } from '../../utils/math/vector.js';
 import { projectScreenToTile, buildLookAtViewMatrix } from './CameraProjection.js';
 
+const AXIS_X = [1, 0, 0];
+const AXIS_Y = [0, 1, 0];
+const AXIS_Z = [0, 0, 1];
 const MIN_PITCH_DEG = 5;
 const MAX_PITCH_DEG = 82;
 const DEFAULT_PITCH_DEG = 42;
@@ -56,6 +59,16 @@ export class Camera {
     this.uViewMat = create();
     /** @type {number} */
     this.fov = 45;
+    /** @type {number} */
+    this.zNear = 0.1;
+    /** @type {number} */
+    this.zFar = 160.0;
+    /** @type {number[]} */
+    this._scratchTrans = [0, 0, 0];
+    /** @type {number[]} */
+    this._scratchNegOffset = [0, 0, 0];
+    /** @type {number|null} */
+    this._lastCamStepTime = null;
     /** @type {Vector} */
     this.thetaLimits = new Vector(...[1.5 * Math.PI, 1.8 * Math.PI, 0]);
     /** @type {number} */
@@ -238,15 +251,41 @@ export class Camera {
     const tz = finiteOr(this.cameraPosition?.z ?? this.cameraTarget?.z, -1);
     this._setFocusPoint(tx, ty, tz);
 
-    set(create(), this.uViewMat);
-    translate(this.uViewMat, this.uViewMat, [sx, sy, -effectiveDist + sz]);
-    rotate(this.uViewMat, this.uViewMat, degToRad(pitchDeg), [1, 0, 0]);
+    const m = this.uViewMat;
+    m[0] = 1;
+    m[1] = 0;
+    m[2] = 0;
+    m[3] = 0;
+    m[4] = 0;
+    m[5] = 1;
+    m[6] = 0;
+    m[7] = 0;
+    m[8] = 0;
+    m[9] = 0;
+    m[10] = 1;
+    m[11] = 0;
+    m[12] = 0;
+    m[13] = 0;
+    m[14] = 0;
+    m[15] = 1;
+    const t = this._scratchTrans;
+    t[0] = sx;
+    t[1] = sy;
+    t[2] = -effectiveDist + sz;
+    translate(m, m, t);
+    rotate(m, m, degToRad(pitchDeg), AXIS_X);
     if (Math.abs(rollDeg) > 1e-4) {
-      rotate(this.uViewMat, this.uViewMat, degToRad(rollDeg), [0, 1, 0]);
+      rotate(m, m, degToRad(rollDeg), AXIS_Y);
     }
-    rotate(this.uViewMat, this.uViewMat, degToRad(yawDeg), [0, 0, 1]);
-    negate(this.cameraPosition, this.cameraOffset);
-    translate(this.uViewMat, this.uViewMat, this.cameraOffset.toArray());
+    rotate(m, m, degToRad(yawDeg), AXIS_Z);
+    this.cameraOffset.x = -this.cameraPosition.x;
+    this.cameraOffset.y = -this.cameraPosition.y;
+    this.cameraOffset.z = -this.cameraPosition.z;
+    const neg = this._scratchNegOffset;
+    neg[0] = this.cameraOffset.x;
+    neg[1] = this.cameraOffset.y;
+    neg[2] = this.cameraOffset.z;
+    translate(m, m, neg);
 
     // Compute world-space eye position from view-matrix back axis
     this.eyePosition.x = tx + this.uViewMat[2] * effectiveDist;
@@ -340,7 +379,7 @@ export class Camera {
    * Advances smooth target follow if active and not overridden by a cutaway/tween/freecam.
    * @private
    */
-  _stepFollow = () => {
+  _stepFollow = (dtSec = 1 / 60) => {
     if (this.renderingManager?.engine?._freecamActive) return;
     if (this.mode === 'free' || this.mode === 'scripted') return;
     if (this._cutawayStack && this._cutawayStack.length > 0) return;
@@ -357,7 +396,7 @@ export class Camera {
       this._setFocusPoint(targetPos.x, targetPos.y, targetPos.z);
       this._snapNextFollow = false;
     } else {
-      const lerp = 0.16;
+      const lerp = 1 - Math.exp(-10.5 * Math.max(0, Math.min(dtSec, 0.1)));
       this._setFocusPoint(
         this.cameraPosition.x + (targetPos.x - this.cameraPosition.x) * lerp,
         this.cameraPosition.y + (targetPos.y - this.cameraPosition.y) * lerp,
@@ -803,13 +842,27 @@ export class Camera {
   /**
    * Updates follow tracking, smooth angle interpolation, and rebuilds the view matrix.
    */
-  setCamera = () => {
-    this._stepFollow();
+  setCamera = dtSec => {
+    let dt = 1 / 60;
+    if (typeof dtSec === 'number' && Number.isFinite(dtSec) && dtSec > 0) {
+      dt = Math.min(dtSec, 0.1);
+    } else {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (this._lastCamStepTime !== null) {
+        const elapsed = (now - this._lastCamStepTime) * 0.001;
+        // Treat sub-4ms gaps (e.g. tight sync loops / tests) as one nominal 60Hz frame
+        if (elapsed >= 0.004 && elapsed <= 0.1) dt = elapsed;
+      }
+      this._lastCamStepTime = now;
+    }
 
+    this._stepFollow(dt);
+
+    const angleLerp = 1 - Math.exp(-11.9 * dt);
     // Smoothly tween legacy yaw/pitch targets when snapYaw / cyclePitchPreset are invoked
     if (typeof this._yawTargetDeg === 'number') {
       const curr = this.getYawDeg();
-      const next = curr + (this._yawTargetDeg - curr) * 0.18;
+      const next = curr + (this._yawTargetDeg - curr) * angleLerp;
       this._setOrientationDeg(next);
       if (Math.abs(this._yawTargetDeg - next) < 0.05) {
         this._setOrientationDeg(this._yawTargetDeg);
@@ -818,7 +871,7 @@ export class Camera {
     if (typeof this._pitchTargetDeg === 'number') {
       const targetP = clamp(this._pitchTargetDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
       const curr = this.getPitchDeg();
-      const next = curr + (targetP - curr) * 0.18;
+      const next = curr + (targetP - curr) * angleLerp;
       this._setOrientationDeg(undefined, next);
       if (Math.abs(targetP - next) < 0.05) {
         this._setOrientationDeg(undefined, targetP);
@@ -904,7 +957,7 @@ export class Camera {
    * @param {number} dTheta - The angle delta.
    */
   changeAngle = dTheta => {
-    this.lookAt(this.eyePosition.toArray(), this.cameraTarget.toArray(), dTheta);
+    this.orbitBy(dTheta, 0);
   };
 
   /**

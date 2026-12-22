@@ -1,0 +1,10 @@
+; PixoFX (.pxfx) — Broadcast Soundwave Ring
+FX "soundwave_pulse"
+CATEGORY feedback
+DURATION 0.85
+SEED 904
+PALETTE #ffffff #38bdf8 #f43f5e
+
+PHASE 0.00 1.00 front
+  WAVE  x=0 y=-6 amp=3..0 freq=0.45 r=6..24 col=1 glow=1 ease=out
+  RING  x=0 y=-6 rx=4..20 ry=2..9 col=2 glow=2 thick=1 ease=out

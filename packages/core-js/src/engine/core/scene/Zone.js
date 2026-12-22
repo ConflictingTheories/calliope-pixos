@@ -821,6 +821,42 @@ export default class Zone extends Loadable {
 
   activate = () => activateZone(this);
 
+  _disposeChunks = gl => {
+    if (!gl || !Array.isArray(this.chunks)) return;
+    for (const chunk of this.chunks) {
+      if (chunk?.vao && typeof gl.deleteVertexArray === 'function') {
+        gl.deleteVertexArray(chunk.vao);
+      }
+      if (chunk?._vaoCache) {
+        if (typeof gl.deleteVertexArray === 'function') {
+          for (const vao of chunk._vaoCache.values()) {
+            if (vao) gl.deleteVertexArray(vao);
+          }
+        }
+        chunk._vaoCache.clear();
+      }
+      if (chunk?.vPos) gl.deleteBuffer(chunk.vPos);
+      if (chunk?.vTex) gl.deleteBuffer(chunk.vTex);
+      if (chunk?.vNorm) gl.deleteBuffer(chunk.vNorm);
+      if (chunk?.vAO) gl.deleteBuffer(chunk.vAO);
+      if (chunk?.vEmissive) gl.deleteBuffer(chunk.vEmissive);
+    }
+  };
+
+  /**
+   * Rebuilds all chunked terrain meshes and marks overlay textures dirty
+   * (called after WebGL context loss/restore or live geometry edits).
+   */
+  rebuildMeshes = () => {
+    this._disposeChunks(this.engine?.gl);
+    this.cellVertexPosBuf = null;
+    this.cellVertexTexBuf = null;
+    if (this.tileOverlay) {
+      this.tileOverlay.dirty = true;
+    }
+    this.chunks = buildZoneChunks(this);
+  };
+
   /**
    * Release WebGL chunk VBOs, tile overlay texture, and child sprite/object GPU resources.
    */
@@ -842,24 +878,7 @@ export default class Zone extends Loadable {
     this.loaded = false;
     this.engine?.physicsManager?.removeTriggerVolumesByPrefix?.(`zone:${this.id}:`);
     if (gl) {
-      if (Array.isArray(this.chunks)) {
-        for (const chunk of this.chunks) {
-          if (chunk?.vao && typeof gl.deleteVertexArray === 'function') {
-            gl.deleteVertexArray(chunk.vao);
-          }
-          if (chunk?._vaoCache && typeof gl.deleteVertexArray === 'function') {
-            for (const vao of chunk._vaoCache.values()) {
-              if (vao) gl.deleteVertexArray(vao);
-            }
-            chunk._vaoCache.clear();
-          }
-          if (chunk?.vPos) gl.deleteBuffer(chunk.vPos);
-          if (chunk?.vTex) gl.deleteBuffer(chunk.vTex);
-          if (chunk?.vNorm) gl.deleteBuffer(chunk.vNorm);
-          if (chunk?.vAO) gl.deleteBuffer(chunk.vAO);
-          if (chunk?.vEmissive) gl.deleteBuffer(chunk.vEmissive);
-        }
-      }
+      this._disposeChunks(gl);
       if (Array.isArray(this.cellVertexPosBuf)) {
         for (const row of this.cellVertexPosBuf) {
           if (!Array.isArray(row)) continue;
@@ -899,8 +918,6 @@ export default class Zone extends Loadable {
   onTilesetDefinitionLoaded = () => {
     const width = this.size[0];
     const height = this.size[1];
-    const rm = this.engine.renderManager;
-    const gl = this.engine.gl;
 
     // Guard: Check if cells are loaded
     if (!this.cells || this.cells.length === 0) {
@@ -910,82 +927,35 @@ export default class Zone extends Loadable {
       return;
     }
 
-    this.cellVertexPosBuf = Array.from({ length: height }, () => new Array(width));
-    this.cellVertexTexBuf = Array.from({ length: height }, () => new Array(width));
+    this.cellVertexPosBuf = null;
+    this.cellVertexTexBuf = null;
     this.cellPickingId = Array.from({ length: height }, () => new Array(width));
     this.walkability = new Uint16Array(width * height);
 
-    // Precompute
+    // Precompute lightweight walkability + picking IDs only; per-cell VBOs are built
+    // lazily on demand via ensureZoneCellBuffers() if legacy GPU picker fallback runs.
     let k = 0;
     for (let j = 0; j < height; j++) {
       for (let i = 0; i < width; i++, k++) {
         const cell = this.cells[k];
-
-        // Guard: Skip if cell is undefined (tile lookup failed)
-        if (!cell || !Array.isArray(cell)) {
-          console.warn(`[Zone] Cell [${j},${i}] is undefined - missing tile in tileset`);
-          // Create empty buffers
-          this.cellVertexPosBuf[j][i] = rm.createBuffer(new Float32Array([]), gl.STATIC_DRAW, 3);
-          this.cellVertexTexBuf[j][i] = rm.createBuffer(new Float32Array([]), gl.STATIC_DRAW, 2);
-          this.cellPickingId[j][i] = [
-            (i & 0xff) / 255,
-            (j & 0xff) / 255,
-            (this.objId & 0x3f) / 255,
-            1.0,
-          ];
-          this.walkability[k] = 0;
-          continue;
-        }
-
-        const layers = Math.floor(cell.length / 3);
-
-        let cellVertices = [];
-        let cellTex = [];
-        let walk = Direction.All;
-
-        // Get height override for this cell if heights data exists
-        const heightOverride =
-          this.heights && this.heights[j] && typeof this.heights[j][i] === 'number'
-            ? this.heights[j][i]
-            : null;
-
-        // Log first few cells only in debug mode
-        if (this.engine?.debug && k < 5) {
-          debug('Zone.finalize', `Cell [${j},${i}] heightOverride:`, heightOverride);
-        }
-
-        for (let l = 0; l < layers; l++) {
-          const tileId = cell[3 * l];
-          const tileVariant = cell[3 * l + 1];
-          let z = cell[3 * l + 2];
-          if (typeof z !== 'number') z = 0;
-          const tilePos = [this.bounds[0] + i, this.bounds[1] + j, z];
-          walk &= this.tileset.getWalkability(tileId);
-
-          // Pass height override to getTileVertices
-          cellVertices = cellVertices.concat(
-            this.tileset.getTileVertices(tileId, tilePos, heightOverride)
-          );
-          cellTex = cellTex.concat(this.tileset.getTileTexCoords(tileId, tileVariant));
-        }
-
-        // override walkability if provided
-        if (cell.length === 3 * layers + 1) walk = cell[3 * layers];
-        this.walkability[k] = walk;
-
-        // GPU buffers
-        const vPos = rm.createBuffer(new Float32Array(cellVertices), gl.STATIC_DRAW, 3);
-        const vTex = rm.createBuffer(new Float32Array(cellTex), gl.STATIC_DRAW, 2);
-        this.cellVertexPosBuf[j][i] = vPos;
-        this.cellVertexTexBuf[j][i] = vTex;
-
-        // Picking ID packed as [col, row, zoneId&0x3f, 1.0] so bits 22..23 stay 00 ('tile')
         this.cellPickingId[j][i] = [
           (i & 0xff) / 255,
           (j & 0xff) / 255,
           (this.objId & 0x3f) / 255,
           1.0,
         ];
+        if (!cell || !Array.isArray(cell)) {
+          console.warn(`[Zone] Cell [${j},${i}] is undefined - missing tile in tileset`);
+          this.walkability[k] = 0;
+          continue;
+        }
+        const layers = Math.floor(cell.length / 3);
+        let walk = Direction.All;
+        for (let l = 0; l < layers; l++) {
+          walk &= this.tileset.getWalkability(cell[3 * l]);
+        }
+        if (cell.length === 3 * layers + 1) walk = cell[3 * layers];
+        this.walkability[k] = walk;
       }
     }
 
@@ -1142,7 +1112,7 @@ export default class Zone extends Loadable {
    * Throttled zone input tick hook.
    * @param {number} time - The current frame timestamp.
    */
-  checkInput = async time => {
+  checkInput = time => {
     const throttleMs = this.inputThrottleMs ?? 16;
     if (time <= this.lastKey + throttleMs) return;
     this.lastKey = time;
@@ -1158,14 +1128,21 @@ export default class Zone extends Loadable {
 
   onSelect = (row, cell) => onSelectTile(this, row, cell);
 
-  isWalkable = (x, y, direction = Direction.All, ignoreSpriteId = null) =>
-    isWalkable(this, x, y, direction, ignoreSpriteId);
+  isWalkable = (x, y, direction = Direction.All, ignoreSpriteId = null, opts = null) =>
+    isWalkable(this, x, y, direction, ignoreSpriteId, opts);
 
-  canWalk = (x, y, directionOrIgnore = Direction.All, ignoreSpriteId = 'avatar') => {
+  canWalk = (x, y, directionOrIgnore = Direction.All, ignoreSpriteId = 'avatar', opts = null) => {
     const dir = typeof directionOrIgnore === 'number' ? directionOrIgnore : Direction.All;
     const ignoreId = typeof directionOrIgnore === 'string' ? directionOrIgnore : ignoreSpriteId;
-    return Boolean(this.isWalkable(x, y, dir, ignoreId));
+    const walkOpts =
+      directionOrIgnore && typeof directionOrIgnore === 'object' ? directionOrIgnore : opts;
+    return Boolean(this.isWalkable(x, y, dir, ignoreId, walkOpts));
   };
+
+  canJumpTo = (x, y, z = 0, ignoreSpriteId = 'avatar', opts = null) =>
+    Boolean(
+      this.isWalkable(x, y, Direction.All, ignoreSpriteId, { ...(opts || {}), z, airborne: true })
+    );
 
   within = (x, a, b, include = false) => (include ? x >= a && x <= b : x > a && x < b);
 

@@ -59,6 +59,7 @@ export default function TacticalHudOverlay({
   previewState = null,
   onPreviewAction = null,
   showTouchControls = false,
+  touchConfig = null,
   engine = null,
   containerRef = null,
 }) {
@@ -1032,8 +1033,14 @@ export default function TacticalHudOverlay({
         renderCursor={renderCursor}
       />
 
-      {(touchOverride ?? showTouchControls) && !isPreview && (
+      {(touchOverride ?? showTouchControls) && (
         <HudTouchControls
+          touchConfig={
+            touchConfig ||
+            hudLayout?.touchControls ||
+            engine?.spritz?.manifest?.controls?.touch ||
+            null
+          }
           activeVirtualKeys={activeVirtualKeys}
           setActiveVirtualKeys={setActiveVirtualKeys}
           getEngine={getEngine}

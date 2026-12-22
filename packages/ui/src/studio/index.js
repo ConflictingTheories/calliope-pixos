@@ -36,6 +36,14 @@ export { InputGroup } from './inputs/InputGroup';
 export { Radio, RadioGroup } from './inputs/Radio';
 export { Toggle } from './inputs/Toggle';
 export { SelectPicker } from './inputs/SelectPicker';
+export { ScrubNumber } from './inputs/ScrubNumber';
+export { Slider } from './inputs/Slider';
+export { Vec2Input, Vec3Input } from './inputs/VecInput';
+export { ColorPicker } from './inputs/ColorPicker';
+export { SegmentedControl } from './inputs/SegmentedControl';
+
+// Layout
+export { CollapsibleSection } from './layout/CollapsibleSection';
 
 // Display
 export { Message } from './display/Message';

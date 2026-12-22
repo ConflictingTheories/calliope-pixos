@@ -15,6 +15,7 @@
 
 import { debug } from '@Engine/utils/debugLogger.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
+import { openWorldZone } from './worldZoneStack.js';
 
 export default class AvatarManager {
   /**
@@ -420,13 +421,11 @@ export default class AvatarManager {
       this.removeFromMap(currentMap);
     }
 
-    // Load the target map (prefer zip archive loader when running from a .pxz bundle)
-    const zip = this.world?.spritz?.zip;
-    if (zip && typeof zip.file === 'function' && typeof this.world.loadZoneFromZip === 'function') {
-      await this.world.loadZoneFromZip(targetMap, zip, false, dest?.transition);
-    } else {
-      await this.world.loadZone(targetMap);
-    }
+    // Load the target map via canonical World.openZone helper
+    await openWorldZone(this.world, targetMap, {
+      skipCache: false,
+      transition: dest?.transition,
+    });
 
     // Place avatar at destination
     this.placeInMap(targetMap, { viaPortal: true, portal });

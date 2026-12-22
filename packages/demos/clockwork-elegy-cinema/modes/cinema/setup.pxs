@@ -1,0 +1,26 @@
+-- Clockwork Elegy — 2.5HD Animated Film Transport
+Cinema = Cinema or { act = 1, lens = 0 }
+
+function cinema_hud()
+  pixos.ui.panel('cinema_bar', {
+    title = 'CLOCKWORK ELEGY · 2.5HD SHORT FILM',
+    lines = {
+      'Reel Act ' .. tostring(Cinema.act) .. ' of 3  |  [1/2/3] Select Act',
+      '[Space] Replay Reel  |  [C] Camera Lens  |  Export in SpritzCut'
+    }
+  })
+end
+
+pixos.register_mode('cinema', {
+  picker = false,
+  setup = function()
+    pixos.camera_set_angle(18, 21, 10.5, 0)
+    pixos.set_bloom({ intensity = 0.55, threshold = 0.68 })
+    pixos.set_focal_shift(0.5, 0.28, 1.6)
+    pixos.play_bgm('audio/music/elegy_score.ogg', { volume = 0.72 })
+    cinema_hud()
+    pixos.play_cutscene('cutscenes/act1_overture.pxc')
+    return {}
+  end,
+  teardown = function() end,
+})

@@ -1,0 +1,7 @@
+# Midnight Frequency — Segment 3: Listener Q&A
+@mode live
+@camera pan [x=6.8,y=5.2,duration=700]
+@subtitle "LISTENER Q&A · Exporting 9:16 Clips Directly From Studio"
+@char Maya portrait=textures/portraits/host_maya.png
+Maya: "Question from Calgary: can I cut a 9:16 vertical clip straight out of SpritzCut? Yes—hit Export Video and pick 9:16!"
+@end

@@ -1,0 +1,26 @@
+-- Midnight Frequency — 2.5HD Animated Podcast Studio
+Pod = Pod or { seg = 1, cam = 0 }
+
+function pod_hud()
+  pixos.ui.panel('on_air', {
+    title = '● ON AIR · MIDNIGHT FREQUENCY (EP. 42)',
+    lines = {
+      'Segment ' .. tostring(Pod.seg) .. '/3 · [1] Intro  [2] Deep Dive  [3] Listener Q&A',
+      '[C] Switch Camera Shot  |  [Space] Replay Segment'
+    }
+  })
+end
+
+pixos.register_mode('podcast', {
+  picker = false,
+  setup = function()
+    pixos.camera_set_angle(8, 22, 9.2, 0)
+    pixos.camera_focus(6.8, 5.2, 0.5)
+    pixos.play_bgm('audio/music/lofi_bed.ogg', { volume = 0.42 })
+    pixos.play_sfx('audio/sfx/ident.ogg')
+    pod_hud()
+    pixos.play_cutscene('cutscenes/ep_01_intro.pxc')
+    return {}
+  end,
+  teardown = function() end,
+})

@@ -6,6 +6,7 @@ import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { SKYBOX_PRESETS } from '../map-editor/render/mapWebGLRenderer.js';
 import { createBuiltinSkyboxPreview, createCustomSkyboxPreview } from './skyboxPreview.js';
+import { buildSkyboxPresetPxsl } from './skyboxPresetPxsl.js';
 import './SkyboxEditor.css';
 
 const PRESETS = SKYBOX_PRESETS.map(p => ({
@@ -18,42 +19,8 @@ const PRESETS = SKYBOX_PRESETS.map(p => ({
 
 const PREVIEW_BG = Object.fromEntries(SKYBOX_PRESETS.map(p => [p.id, p.bg]));
 
-/**
- * @param {string} [name] - Name.
- * @returns {string}
- */
-const CUSTOM_SKYBOX_STARTER = (name = 'custom_skybox') => `@shader "${name}"
-
-@vertex
-input position: vec3
-input uv: vec2
-uniform modelMatrix: mat4
-uniform viewMatrix: mat4
-uniform projectionMatrix: mat4
-output vUV: vec2
-
-main {
-  vUV = uv
-  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0)
-}
-
-@fragment
-input vUV: vec2
-uniform time: float
-uniform tint: vec3
-output fragColor: vec4
-
-main {
-  let dir = normalize(vec3(vUV.x * 2.0 - 1.0, vUV.y * 2.0 - 1.0, 1.0))
-  let horizon = vec3(0.95, 0.55, 0.35)
-  let zenith = vec3(0.10, 0.16, 0.38)
-  let sky = skyGradient(horizon, zenith, vUV.y)
-  let twinkle = 0.65 + 0.35 * sin(time * 2.0 + vUV.x * 20.0)
-  let starField = vec3(stars(dir, 90.0)) * (1.0 - vUV.y) * twinkle
-  let sun = sunDisc(dir, normalize(vec3(0.25, 0.35, 1.0)), 0.05, 0.22)
-  let color = (sky + starField + vec3(1.0, 0.9, 0.6) * sun) * tint
-  fragColor = vec4(color, 1.0)
-}`;
+const CUSTOM_SKYBOX_STARTER = (name = 'custom_skybox', presetId = 'cosmic') =>
+  buildSkyboxPresetPxsl(presetId, name);
 
 /**
  * @param {*} rgb - RGB.
@@ -288,10 +255,19 @@ export default function SkyboxEditor({
     [textureItems, selectedTexture]
   );
 
-  const handleCustomizeAsShader = async () => {
-    const cleanBase = `${shader || 'sky'}_custom`.replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
+  const [newSkyboxName, setNewSkyboxName] = useState('');
+
+  const handleCustomizeAsShader = async (presetIdOverride = null, customName = null) => {
+    const basePreset =
+      typeof presetIdOverride === 'string' && presetIdOverride
+        ? presetIdOverride
+        : shader || 'cosmic';
+    const rawBase = (
+      typeof customName === 'string' && customName.trim() ? customName : `${basePreset}_skybox`
+    ).trim();
+    const cleanBase = rawBase.replace(/[^a-z0-9_-]/gi, '_').toLowerCase() || 'custom_skybox';
     const newPath = `shaders/${cleanBase}.pxsl`;
-    const starter = CUSTOM_SKYBOX_STARTER(cleanBase);
+    const starter = CUSTOM_SKYBOX_STARTER(cleanBase, basePreset);
     try {
       if (onSaveShader) {
         await onSaveShader({ name: cleanBase, path: newPath, source: starter });
@@ -299,6 +275,8 @@ export default function SkyboxEditor({
       setCustomShaderPath(newPath);
       setCustomShaderSource(starter);
       setSourceMode('shader');
+      setNewSkyboxName('');
+      toast.success(`Created editable skybox shader ${newPath}`);
       onOpenShaderEditor?.(newPath);
     } catch (err) {
       setError(err?.message || 'Could not create custom skybox shader.');
@@ -394,6 +372,7 @@ export default function SkyboxEditor({
           }}
           role="img"
           aria-label={`${sourceMode === 'texture' ? selectedTexture || 'texture' : sourceMode === 'shader' ? customShaderPath || 'custom shader' : shader} skybox preview`}
+          onContextMenu={e => e.preventDefault()}
           onPointerDown={e => {
             if (sourceMode !== 'preset') return;
             dragRef.current = {
@@ -403,6 +382,7 @@ export default function SkyboxEditor({
               yaw: dragRef.current.yaw,
               pitch: dragRef.current.pitch,
             };
+            e.currentTarget.setPointerCapture?.(e.pointerId);
           }}
           onPointerMove={e => {
             if (!dragRef.current.active) return;
@@ -410,17 +390,20 @@ export default function SkyboxEditor({
             const dy = e.clientY - dragRef.current.y;
             dragRef.current.x = e.clientX;
             dragRef.current.y = e.clientY;
-            dragRef.current.yaw += dx * 0.008;
+            dragRef.current.yaw -= dx * 0.008;
             dragRef.current.pitch = Math.max(
               -1.1,
-              Math.min(1.1, dragRef.current.pitch - dy * 0.006)
+              Math.min(1.1, dragRef.current.pitch + dy * 0.006)
             );
             previewCtrlRef.current?.setCamera?.(dragRef.current.yaw, dragRef.current.pitch);
           }}
-          onPointerUp={() => {
+          onPointerUp={e => {
             dragRef.current.active = false;
+            if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
           }}
-          onPointerLeave={() => {
+          onPointerCancel={() => {
             dragRef.current.active = false;
           }}
         >
@@ -470,13 +453,19 @@ export default function SkyboxEditor({
         {sourceMode === 'preset' && (
           <div className="ps-skybox-editor__gallery" role="listbox" aria-label="Skybox presets">
             {PRESETS.map(p => (
-              <button
+              <div
                 key={p.id}
-                type="button"
                 role="option"
+                tabIndex={0}
                 aria-selected={shader === p.id}
                 className={`ps-skybox-editor__preset-card${shader === p.id ? ' is-active' : ''}`}
                 onClick={() => setShader(p.id)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setShader(p.id);
+                  }
+                }}
               >
                 <span
                   className="ps-skybox-editor__preset-swatch"
@@ -487,7 +476,20 @@ export default function SkyboxEditor({
                   <strong>{p.label}</strong>
                   <small>{p.description}</small>
                 </span>
-              </button>
+                {onOpenShaderEditor && (
+                  <Button
+                    size="small"
+                    variant="ghost"
+                    title={`Fork ${p.label} as an editable .pxsl shader`}
+                    onClick={e => {
+                      e.stopPropagation();
+                      handleCustomizeAsShader(p.id, `skybox_${p.id}`);
+                    }}
+                  >
+                    Edit .pxsl ↗
+                  </Button>
+                )}
+              </div>
             ))}
           </div>
         )}
@@ -547,8 +549,20 @@ export default function SkyboxEditor({
               </p>
             )}
             <div className="ps-skybox-editor__shader-actions">
-              <Button variant="secondary" onClick={handleCustomizeAsShader}>
-                + New Skybox Shader (.pxsl)
+              <input
+                type="text"
+                className="ps-input"
+                style={{ flex: 1, minWidth: 140 }}
+                placeholder="New skybox name (e.g. aurora_dusk)"
+                aria-label="New skybox shader name"
+                value={newSkyboxName}
+                onChange={e => setNewSkyboxName(e.target.value)}
+              />
+              <Button
+                variant="secondary"
+                onClick={() => handleCustomizeAsShader(shader || 'cosmic', newSkyboxName || null)}
+              >
+                + New Skybox (.pxsl)
               </Button>
               {customShaderPath && onOpenShaderEditor && (
                 <Button variant="secondary" onClick={() => onOpenShaderEditor(customShaderPath)}>

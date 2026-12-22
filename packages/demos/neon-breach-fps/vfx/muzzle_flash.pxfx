@@ -1,0 +1,10 @@
+; PixoFX (.pxfx) — FPS Blaster Muzzle Flash
+FX "muzzle_flash"
+CATEGORY combat
+DURATION 0.22
+SEED 117
+PALETTE #ffffff #22d3ee #f43f5e
+
+PHASE 0.00 1.00 front
+  FLASH x=0 y=-8 r=7..1 col=0 glow=1
+  RAYS  n=8 x=0 y=-8 len=16 squash=1 col=1 glow=1

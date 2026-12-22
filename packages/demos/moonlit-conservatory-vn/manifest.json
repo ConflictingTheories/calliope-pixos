@@ -1,0 +1,104 @@
+{
+  "title": "Moonlit Conservatory",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "visual-novel",
+  "formatVersion": "1.2.0",
+  "genre": "Visual Novel",
+  "description": "Flagship branching 2.5HD visual novel set inside a moonlit botanical glasshouse & starlight terrace. Features 8-dir painterly characters, 160x160 illustrated portraits, multi-act SpritzCut 2.0 choices, koi pond diorama staging, trust/mystery meters, and custom starlight_petals.pxfx.",
+  "author": "PixoSpritz",
+  "tags": ["Visual Novel", "Branching Narrative", "SpritzCut", "Portraits", "2.5HD"],
+  "initialZones": ["conservatory_hall"],
+  "maps": ["conservatory_hall"],
+  "modes": ["visual_novel"],
+  "tilesets": ["garden"],
+  "sprites": ["celeste", "rowan", "archivist", "familiar_cat"],
+  "models": [
+    "models/fountain-round-detail.obj",
+    "models/bookcaseOpen.obj",
+    "models/chairCushion.obj",
+    "models/desk.obj",
+    "models/lantern.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-bench.obj",
+    "models/diorama-bush.obj",
+    "models/diorama-oak-tree.obj"
+  ],
+  "textures": [
+    "textures/garden_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/celeste.png",
+    "textures/portraits/celeste.png",
+    "textures/sprites/rowan.png",
+    "textures/portraits/rowan.png",
+    "textures/sprites/archivist.png",
+    "textures/portraits/archivist.png",
+    "textures/sprites/familiar_cat.png",
+    "textures/portraits/familiar_cat.png"
+  ],
+  "audio": ["audio/music/conservatory.ogg", "audio/sfx/choice.ogg", "audio/sfx/page.ogg"],
+  "cutscenes": [
+    "cutscenes/act1_arrival.pxc",
+    "cutscenes/act2_confession.pxc",
+    "cutscenes/act3_starlight_ending.pxc"
+  ],
+  "vfx": ["vfx/starlight_petals.pxfx"],
+  "triggers": ["triggers/talk_rowan.pxs", "triggers/talk_archivist.pxs"],
+  "theme": {
+    "preset": "illuminated-parchment"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "advance": "Space / Enter",
+    "chapters": "1 / 2 / 3 (Jump Act)",
+    "camera": "C (Toggle Stage Angle)",
+    "menu": "Esc"
+  },
+  "menus": {
+    "start": {
+      "title": "MOONLIT CONSERVATORY",
+      "items": [
+        {
+          "label": "Begin Story",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  },
+  "trophies": [
+    {
+      "id": "vn_starlight",
+      "title": "Starlight Vow",
+      "description": "Reach the Starlight Finale of Moonlit Conservatory."
+    }
+  ]
+}

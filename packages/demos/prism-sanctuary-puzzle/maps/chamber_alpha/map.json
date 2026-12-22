@@ -1,0 +1,118 @@
+{
+  "id": "chamber_alpha",
+  "name": "Prism Sanctuary — Marble Sanctum",
+  "mode": "puzzle",
+  "tileset": "garden",
+  "bounds": [0, 0, 13, 11],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/sanctuary.ogg",
+  "atmosphere": {
+    "sunDirection": [0.3, 0.5, 0.8],
+    "sunColor": [0.95, 0.96, 1],
+    "sunIntensity": 0.48,
+    "skyAmbient": [0.22, 0.28, 0.42],
+    "groundAmbient": [0.1, 0.12, 0.18],
+    "fogColor": [0.14, 0.2, 0.34],
+    "fogDensity": 0.008,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.5,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "sprites": [
+    {
+      "id": "seeker",
+      "type": "seeker",
+      "pos": [3, 5, 1],
+      "bindCamera": true,
+      "facing": "E"
+    },
+    {
+      "id": "prism_a",
+      "type": "prism_a",
+      "pos": [5, 4, 1]
+    },
+    {
+      "id": "prism_b",
+      "type": "prism_b",
+      "pos": [5, 6, 1]
+    }
+  ],
+  "portals": [],
+  "lights": [
+    {
+      "id": "pad_light_1",
+      "pos": [9, 4, 3],
+      "color": [0.22, 0.84, 1],
+      "range": 8,
+      "intensity": 1.35
+    },
+    {
+      "id": "pad_light_2",
+      "pos": [9, 6, 3],
+      "color": [0.42, 0.95, 0.65],
+      "range": 8,
+      "intensity": 1.35
+    }
+  ],
+  "emitters": [],
+  "objects": [
+    {
+      "id": "pillar_nw",
+      "type": "column-large",
+      "pos": [1.5, 1.5, 2],
+      "scale": 1.1
+    },
+    {
+      "id": "pillar_ne",
+      "type": "column-large",
+      "pos": [11, 1.5, 2],
+      "scale": 1.1
+    },
+    {
+      "id": "pillar_sw",
+      "type": "column-large",
+      "pos": [1.5, 9, 2],
+      "scale": 1.1
+    },
+    {
+      "id": "pillar_se",
+      "type": "column-large",
+      "pos": [11, 9, 2],
+      "scale": 1.1
+    },
+    {
+      "id": "arch_e",
+      "type": "diorama-stone-arch",
+      "pos": [11, 5, 2],
+      "scale": 1.1
+    },
+    {
+      "id": "banner_1",
+      "type": "flag-banner-short",
+      "pos": [6, 1.2, 2],
+      "scale": 1
+    },
+    {
+      "id": "fountain_n",
+      "type": "diorama-fountain",
+      "pos": [6, 5, 1],
+      "scale": 0.7
+    },
+    {
+      "id": "bush_1",
+      "type": "diorama-bush",
+      "pos": [3, 1.4, 2],
+      "scale": 0.9
+    },
+    {
+      "id": "bush_2",
+      "type": "diorama-bush",
+      "pos": [9, 1.4, 2],
+      "scale": 0.9
+    }
+  ]
+}

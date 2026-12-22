@@ -7,6 +7,16 @@
  */
 
 import { useMemo, useRef, useEffect, useState } from 'react';
+import {
+  Eraser,
+  Mountain,
+  MousePointer2,
+  PaintBucket,
+  Paintbrush,
+  Pipette,
+  Slash,
+  Square,
+} from 'lucide-react';
 import { InputNumber, Tooltip } from '@pixospritz/ui';
 import { tileLayers } from '../model/mapDocument.js';
 import { drawTileThumbnail, primaryTextureForTile } from '../model/mapUi.js';
@@ -16,55 +26,67 @@ const TOOLS = [
   {
     id: 'select',
     label: 'Select',
-    glyph: '⌖',
+    Icon: MousePointer2,
     key: 'V',
     hint: 'Select & inspect any cell or entity (shows transform gizmo)',
   },
-  { id: 'paint', label: 'Paint', glyph: '✎', key: 'P', hint: 'Paint the active tile brush' },
-  { id: 'erase', label: 'Erase', glyph: '⌫', key: 'E', hint: 'Clear tiles from cells' },
+  { id: 'paint', label: 'Paint', Icon: Paintbrush, key: 'P', hint: 'Paint the active tile brush' },
+  { id: 'erase', label: 'Erase', Icon: Eraser, key: 'E', hint: 'Clear tiles from cells' },
   {
     id: 'pick',
     label: 'Eyedrop',
-    glyph: '💧',
+    Icon: Pipette,
     key: 'I',
     hint: 'Eyedropper — sample a tile from the map into your active brush',
   },
-  { id: 'fill', label: 'Fill', glyph: '▧', key: 'F', hint: 'Flood-fill matching adjacent tiles' },
+  {
+    id: 'fill',
+    label: 'Fill',
+    Icon: PaintBucket,
+    key: 'F',
+    hint: 'Flood-fill matching adjacent tiles',
+  },
   {
     id: 'rect',
     label: 'Rect',
-    glyph: '▭',
+    Icon: Square,
     key: 'R',
     hint: 'Click two corners to fill a rectangle',
   },
-  { id: 'line', label: 'Line', glyph: '╱', key: 'M', hint: 'Click two cells to draw a line' },
-  { id: 'height', label: 'Height', glyph: '▲', key: 'H', hint: 'Sculpt elevation & structures' },
+  { id: 'line', label: 'Line', Icon: Slash, key: 'M', hint: 'Click two cells to draw a line' },
+  {
+    id: 'height',
+    label: 'Height',
+    Icon: Mountain,
+    key: 'H',
+    hint: 'Sculpt elevation & structures',
+  },
 ];
 
 const ENTITY_TOOLS = [
   {
     id: 'select',
     label: 'Select',
-    glyph: '⌖',
+    Icon: MousePointer2,
     key: 'V',
     hint: 'Select & inspect an existing entity (moves with 3D gizmo)',
   },
-  { id: 'paint', label: 'Place', glyph: '✎', key: 'P', hint: 'Place a new entity on click' },
+  { id: 'paint', label: 'Place', Icon: Paintbrush, key: 'P', hint: 'Place a new entity on click' },
   {
     id: 'pick',
     label: 'Eyedrop',
-    glyph: '💧',
+    Icon: Pipette,
     key: 'I',
     hint: 'Eyedropper — sample an entity type & Z into the placement brush',
   },
-  { id: 'erase', label: 'Erase', glyph: '⌫', key: 'E', hint: 'Remove an entity on click' },
+  { id: 'erase', label: 'Erase', Icon: Eraser, key: 'E', hint: 'Remove an entity on click' },
 ];
 
 const INSPECT_ONLY_TOOLS = [
   {
     id: 'select',
     label: 'Select',
-    glyph: '⌖',
+    Icon: MousePointer2,
     key: 'V',
     hint: 'Select & inspect any cell or entity',
   },
@@ -187,7 +209,7 @@ export function MapToolbar({
                   aria-pressed={isActive}
                 >
                   <span className="map-segmented__glyph" aria-hidden="true">
-                    {tool.glyph}
+                    <tool.Icon size={13} strokeWidth={1.9} />
                   </span>
                   <span>{tool.label}</span>
                   <kbd>{tool.key}</kbd>

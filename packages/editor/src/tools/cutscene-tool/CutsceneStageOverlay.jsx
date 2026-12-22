@@ -222,7 +222,8 @@ export default function CutsceneStageOverlay({
       if (e.target.closest?.('[data-director-control]')) return;
       e.preventDefault();
       e.stopPropagation();
-      const mode = e.shiftKey || e.button === 1 || e.button === 2 || !isLive ? 'pan' : 'orbit';
+      const mode =
+        e.shiftKey || e.altKey || e.button === 1 || e.button === 2 || !isLive ? 'pan' : 'orbit';
       camDragRef.current = {
         mode,
         lastX: e.clientX,
@@ -244,7 +245,7 @@ export default function CutsceneStageOverlay({
         camDragRef.current.lastY = e.clientY;
         if (camDragRef.current.mode === 'orbit' && isLive) {
           updateCamera(prev => {
-            const nextYaw = ((prev.yaw || 0) + dx * 0.45 + 360) % 360;
+            const nextYaw = ((prev.yaw || 0) - dx * 0.45 + 360) % 360;
             const curPitch = Number.isFinite(prev.pitch) ? prev.pitch : 42;
             const nextPitch = Math.max(12, Math.min(80, curPitch + dy * 0.35));
             return { ...prev, yaw: Math.round(nextYaw), pitch: Math.round(nextPitch) };
@@ -254,8 +255,19 @@ export default function CutsceneStageOverlay({
             if (isLive) {
               const curX = Number.isFinite(prev.focusX) ? prev.focusX : mapWidth / 2;
               const curY = Number.isFinite(prev.focusY) ? prev.focusY : mapHeight / 2;
-              const nextX = Math.max(-4, Math.min(mapWidth + 4, curX - dx * 0.04));
-              const nextY = Math.max(-4, Math.min(mapHeight + 4, curY - dy * 0.04));
+              const yawRad = ((prev.yaw || 0) * Math.PI) / 180;
+              const rightX = Math.cos(yawRad);
+              const rightY = -Math.sin(yawRad);
+              const downX = Math.sin(yawRad);
+              const downY = Math.cos(yawRad);
+              const nextX = Math.max(
+                -4,
+                Math.min(mapWidth + 4, curX - (rightX * dx + downX * dy) * 0.04)
+              );
+              const nextY = Math.max(
+                -4,
+                Math.min(mapHeight + 4, curY - (rightY * dx + downY * dy) * 0.04)
+              );
               return {
                 ...prev,
                 focusX: Math.round(nextX * 10) / 10,

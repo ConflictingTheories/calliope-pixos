@@ -122,21 +122,39 @@ export default class DynamicSprite extends Sprite {
       state.actions.map(async action => {
         debug('DynamicSprite', 'preping actions', action);
         let luaCallback = 'print("no callback")';
-        if (action.trigger && action.trigger !== '') {
-          const trigFile = this.zip?.file?.('triggers/' + action.trigger + '.pxs');
-          if (trigFile) luaCallback = await trigFile.async('string');
-        } else if (action.callback && action.callback !== '') {
-          const cbFile = this.zip?.file?.('callbacks/' + action.callback + '.pxs');
-          if (cbFile) luaCallback = await cbFile.async('string');
+        if (!this._scriptSourceCache) this._scriptSourceCache = new Map();
+        const scriptPath =
+          action.trigger && action.trigger !== ''
+            ? 'triggers/' + action.trigger + '.pxs'
+            : action.callback && action.callback !== ''
+              ? 'callbacks/' + action.callback + '.pxs'
+              : null;
+        if (scriptPath) {
+          if (this._scriptSourceCache.has(scriptPath)) {
+            luaCallback = this._scriptSourceCache.get(scriptPath);
+          } else {
+            const file = this.zip?.file?.(scriptPath);
+            if (file) {
+              luaCallback = await file.async('string');
+              this._scriptSourceCache.set(scriptPath, luaCallback);
+            }
+          }
         }
 
-        // lua script callback is injected via function wrapper
+        // Reuse interpreter instance instead of rebuilding stdlib on every interaction
         let callback = () => {
           debug('DynamicSprite', 'calling callback');
-          let interpreter = new PixoScriptInterpreter(this.engine);
-          interpreter.setScope({ _this: this, zone: sprite.zone, subject: sprite, finish: finish });
-          interpreter.initLibrary();
-          return interpreter.run(luaCallback);
+          if (!this._interpreter) {
+            this._interpreter = new PixoScriptInterpreter(this.engine);
+            this._interpreter.initLibrary();
+          }
+          this._interpreter.setScope({
+            _this: this,
+            zone: sprite.zone,
+            subject: sprite,
+            finish: finish,
+          });
+          return this._interpreter.run(luaCallback);
         };
 
         // supported action types

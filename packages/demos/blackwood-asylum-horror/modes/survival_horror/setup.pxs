@@ -1,0 +1,31 @@
+-- Blackwood Ward — Survival Horror
+Horror = Horror or {
+  battery = 100, sanity = 100, lightOn = true,
+  fuses = 0, taken = {}, faceX = 1, faceY = 0,
+  stalkerX = 12, stalkerY = 2.5, scareCool = 0, escaped = false,
+}
+
+function horror_hud()
+  pixos.ui.meter('battery', { label = 'Flashlight', value = math.floor(Horror.battery), max = 100, color = '#fde047' })
+  pixos.ui.meter('sanity', { label = 'Sanity', value = math.floor(Horror.sanity), max = 100, color = '#ef4444' })
+  pixos.ui.counter('fuses', { label = 'Fuse Cells', value = Horror.fuses, icon = '⚡' })
+  pixos.ui.panel('horror_note', {
+    title = 'BLACKWOOD WARD · SURVIVAL HORROR',
+    lines = {
+      Horror.escaped and 'POWER RESTORED — YOU ESCAPED BLACKWOOD WARD!' or ('Find 3 Fuse Cells (' .. tostring(Horror.fuses) .. '/3) and reach the East Exit.'),
+      '[F] Toggle Flashlight (Hides you from the Apparition)'
+    }
+  })
+end
+
+pixos.register_mode('survival_horror', {
+  picker = false,
+  setup = function()
+    pixos.camera_set_angle(0, 32, 9.8, 0)
+    pixos.bind_camera('survivor')
+    pixos.play_bgm('audio/music/ward_drone.ogg', { volume = 0.65 })
+    horror_hud()
+    return {}
+  end,
+  teardown = function() end,
+})

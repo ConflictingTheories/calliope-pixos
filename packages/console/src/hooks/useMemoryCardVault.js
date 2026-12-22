@@ -248,10 +248,11 @@ export function useMemoryCardVault({
 
   const handleLoadSaveSlot = async slotId => {
     const engine = engineRef.current;
-    if (!engine?.saveManager) return;
+    if (!engine?.saveManager) return false;
     const ok = await engine.saveManager.loadGame(slotId);
     const label = slotId === 0 ? 'Autosave (Slot 0)' : `Slot ${slotId}`;
     setSaveNotice(ok ? `Loaded ${label}` : `No valid save in ${label}`);
+    return ok;
   };
 
   const handleDeleteSaveSlot = async slotId => {

@@ -264,6 +264,39 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
   return base;
 }
 
+const VALID_CAST_SLOTS = ['left', 'center', 'right'];
+const AUTO_CAST_ORDER = ['left', 'right', 'center'];
+
+function normalizeCastSlot(raw) {
+  const s = String(raw || '').toLowerCase();
+  if (VALID_CAST_SLOTS.includes(s)) return s;
+  return null;
+}
+
+function assignCastSlot(state, actor, portraitUrl, expression = null, explicitSlot = null) {
+  const slots = state.castSlots;
+  const actorKey = String(actor || '').toUpperCase();
+  let slot = normalizeCastSlot(explicitSlot);
+  if (!slot && actorKey) {
+    slot =
+      VALID_CAST_SLOTS.find(k => String(slots[k]?.actor || '').toUpperCase() === actorKey) || null;
+  }
+  if (!slot) {
+    slot = AUTO_CAST_ORDER.find(k => !slots[k]) || 'left';
+  }
+  for (const k of VALID_CAST_SLOTS) {
+    if (slots[k]) slots[k] = { ...slots[k], active: false };
+  }
+  slots[slot] = {
+    actor: actor || slots[slot]?.actor || '—',
+    portraitUrl: portraitUrl ?? slots[slot]?.portraitUrl ?? null,
+    expression: expression ?? slots[slot]?.expression ?? null,
+    slot,
+    active: true,
+  };
+  return slot;
+}
+
 /**
  * Deterministically evaluate cumulative cutscene stage state up to `targetIndex`.
  *
@@ -307,9 +340,12 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
     characters: {},
     portraitUrl: null,
     portraitVisible: false,
+    castSlots: { left: null, center: null, right: null },
     cutinUrl: null,
     cutinVisible: false,
     expression: null,
+    subtitle: null,
+    voice: null,
     actors: {},
     actorPaths: {},
     cameraRail: null,
@@ -388,8 +424,51 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
             name: ev.name,
             sprite: ev.sprite || ev.options?.sprite || null,
             portrait: ev.portrait || ev.options?.portrait || ev.sprite || null,
+            slot: normalizeCastSlot(ev.options?.slot || ev.options?.pos),
           };
         }
+        break;
+
+      case 'speaker': {
+        const actorName = ev.actor || ev.name || '';
+        if (actorName) {
+          const key = actorName.toUpperCase();
+          const charInfo = state.characters[key] || {};
+          const slot = normalizeCastSlot(ev.meta?.slot || ev.meta?.pos || charInfo.slot);
+          const portrait = ev.meta?.portrait || charInfo.portrait || null;
+          state.characters[key] = { ...charInfo, name: actorName, portrait, slot };
+          state.speaker = actorName;
+          if (portrait) {
+            assignCastSlot(state, actorName, portrait, state.expression, slot);
+          }
+        }
+        break;
+      }
+
+      case 'emotion': {
+        const expr = String(ev.expression || 'neutral').toLowerCase();
+        state.expression = expr !== 'neutral' ? expr : null;
+        const targetKey = String(ev.actor || '').toUpperCase();
+        for (const k of VALID_CAST_SLOTS) {
+          const entry = state.castSlots[k];
+          if (!entry) continue;
+          if (targetKey ? String(entry.actor || '').toUpperCase() === targetKey : entry.active) {
+            state.castSlots[k] = { ...entry, expression: state.expression };
+          }
+        }
+        break;
+      }
+
+      case 'subtitle':
+        state.subtitle = ev.text
+          ? { text: ev.text, speaker: ev.speaker || state.speaker || null }
+          : null;
+        break;
+
+      case 'voice':
+        state.voice = ev.target
+          ? { target: ev.target, actor: ev.actor || state.speaker || null }
+          : null;
         break;
 
       case 'sprite': {
@@ -678,6 +757,15 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
           state.portraitUrl = rawPortrait;
           state.portraitVisible = Boolean(rawPortrait);
           state.cutinVisible = false;
+          if (rawPortrait) {
+            assignCastSlot(
+              state,
+              actor,
+              rawPortrait,
+              expr,
+              ev.meta?.slot || ev.meta?.pos || charInfo?.slot || null
+            );
+          }
         }
         break;
       }

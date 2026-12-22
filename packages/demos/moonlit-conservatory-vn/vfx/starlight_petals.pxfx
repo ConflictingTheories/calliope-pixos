@@ -1,0 +1,10 @@
+; PixoFX (.pxfx) — Starlight Petals
+FX "starlight_petals"
+CATEGORY magic
+DURATION 1.15
+SEED 711
+PALETTE #ffffff #e9d5ff #c084fc #fde047
+
+PHASE 0.00 1.00 both
+  VORTEX n=14 x=0 y=4 rx=24 rise=38 spin=5.0 glow=1
+  SPARK  n=12 x=0 y=-10 r=8..26 arm=2..1 col=3 glow=1

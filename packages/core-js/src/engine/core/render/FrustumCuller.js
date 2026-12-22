@@ -161,6 +161,9 @@ export default class FrustumCuller {
     this.enabled = true;
     this._vpMatrix = new Float32Array(16);
     this._scratchSphere = new BoundingSphere(new Vector(0, 0, 0), 0);
+    this._scratchZoneMin = new Vector(0, 0, 0);
+    this._scratchZoneMax = new Vector(0, 0, 0);
+    this._scratchZoneAABB = new AABB(this._scratchZoneMin, this._scratchZoneMax);
     this.debug = {
       totalObjects: 0,
       culledObjects: 0,
@@ -231,19 +234,25 @@ export default class FrustumCuller {
 
   /**
    * Check if a zone is visible within the frustum.
-   * Uses the zone's bounds to test against frustum planes.
-   * @param {object} zone - Zone with bounds property [x, y, w, h]
+   * Uses the zone's canonical bounds [minX, minY, maxX, maxY] to test against frustum planes.
+   * @param {object} zone - Zone with bounds property [minX, minY, maxX, maxY]
    * @returns {boolean} True if zone is visible or partially visible
    */
   isZoneVisible(zone) {
     if (!this.enabled) return true;
     if (!zone || !zone.bounds) return true;
 
-    const [x, y, w, h] = zone.bounds;
-    // Create AABB from zone bounds (z from 0 to max height)
-    const aabb = new AABB(new Vector(x, y, 0), new Vector(x + w, y + h, 100));
+    const [minX, minY, maxX, maxY] = zone.bounds;
+    const minZ = zone.minZ ?? -32;
+    const maxZ = zone.maxZ ?? 100;
+    this._scratchZoneMin.x = Math.min(minX, maxX);
+    this._scratchZoneMin.y = Math.min(minY, maxY);
+    this._scratchZoneMin.z = Math.min(minZ, maxZ);
+    this._scratchZoneMax.x = Math.max(minX, maxX);
+    this._scratchZoneMax.y = Math.max(minY, maxY);
+    this._scratchZoneMax.z = Math.max(minZ, maxZ);
 
-    const result = this.frustum.testAABB(aabb);
+    const result = this.frustum.testAABB(this._scratchZoneAABB);
     return result !== 'outside';
   }
 

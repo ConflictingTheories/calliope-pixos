@@ -3,6 +3,33 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Toggle, InputNumber } from '@pixospritz/ui/studio';
+
+vi.mock('@monaco-editor/react', () => ({
+  default: ({ value, onChange, options }) => (
+    <textarea
+      aria-label={options?.ariaLabel || 'Mock code editor'}
+      value={value}
+      onChange={e => onChange?.(e.target.value)}
+    />
+  ),
+  loader: { config: vi.fn() },
+}));
+
+vi.mock('../src/monacoSetup.js', () => ({
+  monaco: {
+    languages: {
+      register: vi.fn(),
+      setMonarchTokensProvider: vi.fn(),
+      setLanguageConfiguration: vi.fn(),
+      registerCompletionItemProvider: vi.fn(),
+      registerHoverProvider: vi.fn(),
+      getLanguages: vi.fn(() => []),
+    },
+    editor: { defineTheme: vi.fn(), setTheme: vi.fn(), setModelMarkers: vi.fn() },
+    MarkerSeverity: { Error: 8, Warning: 4, Info: 2, Hint: 1 },
+  },
+}));
+
 import CharacterBuilderTool from '../src/tools/character-builder/CharacterBuilderTool.jsx';
 import { buildAssetCatalog } from '../src/shell/useAssetCatalog.js';
 import VFXSkillEditor from '../src/tools/vfx-skill-editor/VFXSkillEditor.jsx';

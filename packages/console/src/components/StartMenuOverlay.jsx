@@ -136,6 +136,31 @@ export default function StartMenuOverlay({
         e.stopPropagation();
         if (showBriefing) setShowBriefing(false);
         else onStart?.();
+      } else if (
+        [
+          'a',
+          'A',
+          'd',
+          'D',
+          'ArrowLeft',
+          'ArrowRight',
+          'e',
+          'E',
+          'q',
+          'Q',
+          'r',
+          'R',
+          'j',
+          'J',
+          'k',
+          'K',
+          'm',
+          'M',
+          'Tab',
+        ].includes(e.key)
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
       }
     };
     window.addEventListener('keydown', onKeyDown, true);

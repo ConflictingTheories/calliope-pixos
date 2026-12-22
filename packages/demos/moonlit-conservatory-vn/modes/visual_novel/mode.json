@@ -1,0 +1,5 @@
+{
+  "name": "visual_novel",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

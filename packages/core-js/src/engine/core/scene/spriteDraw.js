@@ -323,12 +323,14 @@ export function drawSpriteFrame(sprite) {
 
     const spriteRimStrength = sprite.rimLightStrength ?? 0.25;
     const spriteRimColor = sprite.rimLightColor || [0.65, 0.8, 1.0];
-    const hasNormalMap = Boolean(sprite.normalMap?.loaded && sprite.normalMap?.texture);
-    const hasEmissiveMap = Boolean(sprite.emissiveMap?.loaded && sprite.emissiveMap?.texture);
+    const normalGlTex = sprite.normalMap?.glTexture || sprite.normalMap?.texture || null;
+    const emissiveGlTex = sprite.emissiveMap?.glTexture || sprite.emissiveMap?.texture || null;
+    const hasNormalMap = Boolean(sprite.normalMap?.loaded && normalGlTex);
+    const hasEmissiveMap = Boolean(sprite.emissiveMap?.loaded && emissiveGlTex);
     const bindSpriteSurfaceMaps = () => {
       if (hasNormalMap && rm.shaderProgram?.uUseNormalMap) {
         gl.activeTexture((gl.TEXTURE0 ?? 33984) + 3);
-        gl.bindTexture(gl.TEXTURE_2D, sprite.normalMap.texture);
+        gl.bindTexture(gl.TEXTURE_2D, normalGlTex);
         if (rm.shaderProgram.uNormalMap) gl.uniform1i(rm.shaderProgram.uNormalMap, 3);
         gl.uniform1f(rm.shaderProgram.uUseNormalMap, 1.0);
         if (rm.shaderProgram.uNormalStrength) {
@@ -337,7 +339,7 @@ export function drawSpriteFrame(sprite) {
       }
       if (hasEmissiveMap && rm.shaderProgram?.uUseEmissiveMap) {
         gl.activeTexture((gl.TEXTURE0 ?? 33984) + 4);
-        gl.bindTexture(gl.TEXTURE_2D, sprite.emissiveMap.texture);
+        gl.bindTexture(gl.TEXTURE_2D, emissiveGlTex);
         if (rm.shaderProgram.uEmissiveMap) gl.uniform1i(rm.shaderProgram.uEmissiveMap, 4);
         gl.uniform1f(rm.shaderProgram.uUseEmissiveMap, 1.0);
         if (rm.shaderProgram.uEmissiveStrength) {

@@ -186,6 +186,7 @@ export default class PixoScriptLibrary {
         if (typeof location === 'number' && typeof running === 'number') {
           try {
             const world = getWorld(engine);
+            if (engine.isGameplayLocked?.() || world?.isPaused) return false;
             const zone = world?.currentZone || envScope.zone;
             const sprite = zone?.getSpriteById?.(spriteId) || world?.spriteDict?.[spriteId];
             if (!sprite || !sprite.pos) return false;
@@ -467,6 +468,7 @@ export default class PixoScriptLibrary {
       },
       is_action_active: action => {
         try {
+          if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           return engine.inputManager ? engine.inputManager.isActionActive(action) : false;
         } catch (e) {
           console.warn('is_action_active failed', e);
@@ -475,6 +477,7 @@ export default class PixoScriptLibrary {
       },
       is_action_held: action => {
         try {
+          if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           return engine.inputManager ? engine.inputManager.isActionActive(action) : false;
         } catch (e) {
           console.warn('is_action_held failed', e);
@@ -483,6 +486,7 @@ export default class PixoScriptLibrary {
       },
       is_action_pressed: action => {
         try {
+          if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           return engine.inputManager ? engine.inputManager.isActionPressed(action) : false;
         } catch (e) {
           console.warn('is_action_pressed failed', e);
@@ -491,6 +495,7 @@ export default class PixoScriptLibrary {
       },
       is_action_buffered: (action, windowMs = 150) => {
         try {
+          if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           return typeof engine.inputManager?.isActionBuffered === 'function'
             ? engine.inputManager.isActionBuffered(action, Number(windowMs) || 150)
             : false;
@@ -501,6 +506,7 @@ export default class PixoScriptLibrary {
       },
       consume_buffered_action: (action, windowMs = 150) => {
         try {
+          if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           return typeof engine.inputManager?.consumeBufferedAction === 'function'
             ? engine.inputManager.consumeBufferedAction(action, Number(windowMs) || 150)
             : false;
@@ -511,6 +517,7 @@ export default class PixoScriptLibrary {
       },
       get_action_input: action => {
         try {
+          if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return null;
           return engine.inputManager ? engine.inputManager.getActionInput(action) : null;
         } catch (e) {
           console.warn('get_action_input failed', e);
@@ -519,6 +526,7 @@ export default class PixoScriptLibrary {
       },
       input_pressed: key => {
         try {
+          if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           const kb = engine.inputManager?.keyboard;
           if (kb) {
             if (kb.wasKeyPressed(key)) return true;
@@ -531,6 +539,7 @@ export default class PixoScriptLibrary {
       },
       input_down: key => {
         try {
+          if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
           const kb = engine.inputManager?.keyboard;
           if (kb) {
             if (kb.isKeyPressed(key)) return true;

@@ -271,6 +271,7 @@ export function GeometryPreview({
           e.preventDefault();
           setZoom(z => Math.max(0.5, Math.min(2.4, z * (e.deltaY > 0 ? 0.9 : 1.1))));
         }}
+        onContextMenu={e => e.preventDefault()}
       />
       <div className="geo-editor__cam-bar">
         <span className="geo-editor__bar-label">Camera</span>

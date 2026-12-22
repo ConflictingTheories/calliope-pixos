@@ -1,0 +1,50 @@
+return function(time, params)
+  local dt = 16.67
+  if Rail.fireCool > 0 then Rail.fireCool = Rail.fireCool - dt end
+  if Rail.rollTimer > 0 then Rail.rollTimer = Rail.rollTimer - dt end
+
+  if pixos.input_down('left') or pixos.input_down('a') then Rail.shipX = math.max(2.4, Rail.shipX - 0.15) end
+  if pixos.input_down('right') or pixos.input_down('d') then Rail.shipX = math.min(9.6, Rail.shipX + 0.15) end
+  if pixos.input_down('up') or pixos.input_down('w') then Rail.shipY = math.max(14.5, Rail.shipY - 0.08) end
+  if pixos.input_down('down') or pixos.input_down('s') then Rail.shipY = math.min(19.0, Rail.shipY + 0.08) end
+  pixos.set_sprite_pos('starwing', Rail.shipX, Rail.shipY, 1)
+
+  if pixos.input_pressed('shift') and Rail.rollTimer <= 0 then
+    Rail.rollTimer = 380; pixos.play_pixel_vfx('shield_aura', { targetId = 'starwing' })
+  end
+
+  if pixos.input_pressed('space') and Rail.fireCool <= 0 then
+    Rail.fireCool = 150
+    pixos.play_sfx('audio/sfx/laser.ogg')
+    pixos.play_pixel_vfx('vfx/plasma_burst.pxfx', { targetId = 'starwing' })
+    for _, d in ipairs(Rail.drones) do
+      if math.abs(d.x - Rail.shipX) < 1.4 and d.y < Rail.shipY and d.y > 1 then
+        Rail.score = Rail.score + 250; Rail.combo = Rail.combo + 1
+        pixos.play_sfx('audio/sfx/boom.ogg')
+        pixos.play_pixel_vfx('explosion', { targetId = d.id })
+        pixos.show_combo(Rail.combo, 'INTERCEPT!')
+        d.y = 1.5; d.x = 3 + ((Rail.score / 250 * 3) % 6)
+        rail_hud()
+      end
+    end
+  end
+
+  for _, d in ipairs(Rail.drones) do
+    d.y = d.y + d.spd
+    if math.abs(d.x - Rail.shipX) < 1.05 and math.abs(d.y - Rail.shipY) < 1.05 then
+      if Rail.rollTimer <= 0 then
+        Rail.shield = math.max(0, Rail.shield - 18); Rail.combo = 0
+        pixos.screen_shake(0.32, 220)
+        if Rail.shield <= 0 then
+          Rail.shield = 100; Rail.score = 0
+          pixos.show_banner('SHIELD BREACHED — REBOOTING SORTIE', '#f43f5e', 1600)
+        end
+        rail_hud()
+      end
+      d.y = 1.5
+    elseif d.y > 20.0 then
+      d.y = 1.5; d.x = 2.8 + ((d.x * 3.7 + 1.3) % 6.4)
+    end
+    pixos.set_sprite_pos(d.id, d.x, d.y, 1)
+  end
+end

@@ -4,9 +4,10 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Input, InputNumber } from '@pixospritz/ui';
+import { Button, CollapsibleSection, Input, InputNumber } from '@pixospritz/ui';
 import { CellSwatch, Tile3DPreview, paintChecker } from './lib/TilesetPreviews.jsx';
 import { EMITTER_PRESETS, TERRAIN_FLAGS, clamp } from './lib/tilesetModel.js';
+import { autoSliceFullSheet, importThirdPartyTileset } from './lib/tilesetImporters.js';
 
 function isCellOpaque(img, col, row, tileSize) {
   if (!img || typeof document === 'undefined') return true;
@@ -65,6 +66,7 @@ export function AtlasMaterialsTab({
   const [zoom, setZoom] = useState(3);
   const [assignMode, setAssignMode] = useState(false);
   const canvasRef = useRef(null);
+  const importInputRef = useRef(null);
 
   const ts = bundle.resolvedTileset;
   const textures = useMemo(() => ts?.textures || {}, [ts]);
@@ -235,6 +237,83 @@ export function AtlasMaterialsTab({
   const sideTex = ts?.sideTextures?.[selectedTexture] || '';
   const emissiveVal = Number(ts?.emissive?.[selectedTexture] || 0);
   const emitterPreset = ts?.tileEmitters?.[selectedTexture]?.preset || '';
+  const isLocalTexture = Boolean(selectedTexture && bundle.tileset?.textures?.[selectedTexture]);
+
+  const handleAutoSliceFullGrid = () => {
+    const res = autoSliceFullSheet({
+      sheetWidth: sheetW,
+      sheetHeight: sheetH,
+      tileSize,
+      existingTextures: textures,
+      skipOccupied: true,
+    });
+    if (res.added > 0) {
+      bundle.updateTileset(`Auto-slice full grid (${res.added} textures)`, cur => ({
+        ...cur,
+        textures: res.textures,
+      }));
+      const firstNew = Object.keys(res.textures).find(k => !(k in textures));
+      if (firstNew) onSelectTexture(firstNew);
+    }
+  };
+
+  const handleImportFile = async e => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const imported = importThirdPartyTileset(text);
+      bundle.updateTileset(`Import tileset from ${file.name}`, cur => ({
+        ...cur,
+        ...(imported.tileSize ? { tileSize: imported.tileSize } : {}),
+        ...(imported.sheetSize ? { sheetSize: imported.sheetSize } : {}),
+        textures: { ...(cur.textures || {}), ...(imported.textures || {}) },
+        ...(imported.animations
+          ? { animations: { ...(cur.animations || {}), ...imported.animations } }
+          : {}),
+      }));
+      const firstImported = Object.keys(imported.textures || {})[0];
+      if (firstImported) onSelectTexture(firstImported);
+      onError('');
+    } catch (err) {
+      onError(`Failed to import tileset: ${err?.message || err}`);
+    }
+  };
+
+  const handleDeleteTexture = () => {
+    if (!selectedTexture || !isLocalTexture) return;
+    const remaining = Object.keys(bundle.tileset?.textures || {}).filter(
+      n => n !== selectedTexture
+    );
+    bundle.updateTileset(`Delete texture "${selectedTexture}"`, cur => {
+      const nextTextures = { ...(cur.textures || {}) };
+      delete nextTextures[selectedTexture];
+      const nextSide = { ...(cur.sideTextures || {}) };
+      delete nextSide[selectedTexture];
+      for (const [k, v] of Object.entries(nextSide)) {
+        if (v === selectedTexture) delete nextSide[k];
+      }
+      const nextEmissive = { ...(cur.emissive || {}) };
+      delete nextEmissive[selectedTexture];
+      const nextLights = { ...(cur.tileLights || {}) };
+      delete nextLights[selectedTexture];
+      const nextEmitters = { ...(cur.tileEmitters || {}) };
+      delete nextEmitters[selectedTexture];
+      const nextMeta = { ...(cur.tileMetadata || {}) };
+      delete nextMeta[selectedTexture];
+      return {
+        ...cur,
+        textures: nextTextures,
+        sideTextures: nextSide,
+        emissive: nextEmissive,
+        tileLights: nextLights,
+        tileEmitters: nextEmitters,
+        tileMetadata: nextMeta,
+      };
+    });
+    onSelectTexture(remaining[0] || '');
+  };
 
   return (
     <section className="px-ts-pane px-ts-pane--atlas" aria-label="Atlas and materials workbench">
@@ -268,6 +347,72 @@ export function AtlasMaterialsTab({
         <Button size="small" variant="secondary" onClick={smartAutoSlice}>
           Smart Auto-Slice Atlas
         </Button>
+
+        <CollapsibleSection title="Atlas Settings & Import" defaultOpen={false}>
+          <div className="px-ts-list">
+            <label className="px-ts-field">
+              <span>Tile Size (px)</span>
+              <InputNumber
+                size="sm"
+                min={1}
+                max={256}
+                value={tileSize}
+                onChange={val =>
+                  bundle.updateTileset('Change atlas tileSize', cur => ({
+                    ...cur,
+                    tileSize: clamp(Math.trunc(Number(val) || 16), 1, 256),
+                  }))
+                }
+              />
+            </label>
+            <div className="px-ts-row">
+              <label className="px-ts-field">
+                <span>Sheet W</span>
+                <InputNumber
+                  size="sm"
+                  min={tileSize}
+                  max={4096}
+                  value={sheetW}
+                  onChange={val =>
+                    bundle.updateTileset('Change atlas sheet width', cur => ({
+                      ...cur,
+                      sheetSize: [clamp(Math.trunc(Number(val) || sheetW), tileSize, 4096), sheetH],
+                    }))
+                  }
+                />
+              </label>
+              <label className="px-ts-field">
+                <span>Sheet H</span>
+                <InputNumber
+                  size="sm"
+                  min={tileSize}
+                  max={4096}
+                  value={sheetH}
+                  onChange={val =>
+                    bundle.updateTileset('Change atlas sheet height', cur => ({
+                      ...cur,
+                      sheetSize: [sheetW, clamp(Math.trunc(Number(val) || sheetH), tileSize, 4096)],
+                    }))
+                  }
+                />
+              </label>
+            </div>
+            <Button size="small" variant="secondary" onClick={handleAutoSliceFullGrid}>
+              Auto-Slice Full Grid
+            </Button>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".tsj,.tsx,.json"
+              style={{ display: 'none' }}
+              aria-label="Import external tileset file"
+              onChange={handleImportFile}
+            />
+            <Button size="small" variant="ghost" onClick={() => importInputRef.current?.click()}>
+              Import .tsj / .tsx / Aseprite / TP…
+            </Button>
+          </div>
+        </CollapsibleSection>
 
         <div className="px-ts-list">
           {filteredNames.map(name => (
@@ -435,6 +580,14 @@ export function AtlasMaterialsTab({
                   Send to Tile Composer →
                 </Button>
               </div>
+              {isLocalTexture && (
+                <div className="px-ts-row px-ts-row--between">
+                  <span className="px-ts-studio__subtitle">Remove from local atlas</span>
+                  <Button size="small" variant="danger" onClick={handleDeleteTexture}>
+                    Delete Texture
+                  </Button>
+                </div>
+              )}
               <div className="px-ts-row">
                 <label className="px-ts-field">
                   <span>Col (X)</span>

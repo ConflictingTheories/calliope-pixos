@@ -116,10 +116,22 @@ export default class ParticleManager {
     this.instanceColors = new Float32Array(this.maxInstances * 4);
     this.instanceSizes = new Float32Array(this.maxInstances);
 
-    // Create instance buffers
+    // Create instance buffers with fixed capacity for zero-reallocation bufferSubData uploads
     this.instancePositionBuf = gl.createBuffer();
     this.instanceColorBuf = gl.createBuffer();
     this.instanceSizeBuf = gl.createBuffer();
+    if (typeof gl.bufferData === 'function') {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instancePositionBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, this.instancePositions.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceColorBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, this.instanceColors.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceSizeBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, this.instanceSizes.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+      this._instanceBuffersAllocated = true;
+    } else {
+      this._instanceBuffersAllocated = false;
+    }
   };
 
   /**
@@ -169,18 +181,20 @@ export default class ParticleManager {
    * Falls back to cameraPosition distance if no view matrix is available.
    * @private
    */
-  _sortBackToFront = () => {
+  _sortBackToFront = (list = this.particles) => {
     const cam = this.renderManager?.camera;
     const v = cam?.uViewMat;
     if (v && v.length >= 16) {
-      return [...this.particles].sort((a, b) => {
+      const target = list === this.particles ? [...list] : list;
+      return target.sort((a, b) => {
         const vzA = v[2] * a.pos[0] + v[6] * a.pos[1] + v[10] * a.pos[2] + v[14];
         const vzB = v[2] * b.pos[0] + v[6] * b.pos[1] + v[10] * b.pos[2] + v[14];
         return vzA - vzB;
       });
     }
     const cameraPos = cam?.cameraPosition || { x: 0, y: 0, z: 0 };
-    return [...this.particles].sort((a, b) => {
+    const target = list === this.particles ? [...list] : list;
+    return target.sort((a, b) => {
       const distA =
         Math.pow(a.pos[0] - cameraPos.x, 2) +
         Math.pow(a.pos[1] - cameraPos.y, 2) +
@@ -227,15 +241,34 @@ export default class ParticleManager {
       this.instanceSizes[i] = p.size;
     }
 
-    // Upload to GPU
+    // Upload to GPU (reuse preallocated storage via bufferSubData when supported)
+    const useSubData = Boolean(
+      this._instanceBuffersAllocated && typeof gl.bufferSubData === 'function'
+    );
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instancePositionBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, this.instancePositions.subarray(0, count * 3), gl.DYNAMIC_DRAW);
+    if (useSubData) {
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instancePositions.subarray(0, count * 3));
+    } else {
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        this.instancePositions.subarray(0, count * 3),
+        gl.DYNAMIC_DRAW
+      );
+    }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceColorBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, this.instanceColors.subarray(0, count * 4), gl.DYNAMIC_DRAW);
+    if (useSubData) {
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instanceColors.subarray(0, count * 4));
+    } else {
+      gl.bufferData(gl.ARRAY_BUFFER, this.instanceColors.subarray(0, count * 4), gl.DYNAMIC_DRAW);
+    }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceSizeBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, this.instanceSizes.subarray(0, count), gl.DYNAMIC_DRAW);
+    if (useSubData) {
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instanceSizes.subarray(0, count));
+    } else {
+      gl.bufferData(gl.ARRAY_BUFFER, this.instanceSizes.subarray(0, count), gl.DYNAMIC_DRAW);
+    }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
@@ -599,15 +632,19 @@ export default class ParticleManager {
     const rm = this.renderManager;
     const gl = this.engine.gl;
     const shader = rm.particleShaderProgram;
-    const sorted = this._sortBackToFront();
-    if (sorted.length === 0) return;
+    if (!this.particles.length) return;
 
-    const normalBatch = [];
-    const additiveBatch = [];
-    for (const p of sorted) {
+    const normalBatch = this._normalBatch || (this._normalBatch = []);
+    const additiveBatch = this._additiveBatch || (this._additiveBatch = []);
+    normalBatch.length = 0;
+    additiveBatch.length = 0;
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
       if (p.blendMode === 'normal') normalBatch.push(p);
       else additiveBatch.push(p);
     }
+    // Only alpha-blended particles require back-to-front sorting; additive is order-independent.
+    if (normalBatch.length > 1) this._sortBackToFront(normalBatch);
 
     // Reset vertex attrib arrays
     for (let i = 0; i < 8; i++) {

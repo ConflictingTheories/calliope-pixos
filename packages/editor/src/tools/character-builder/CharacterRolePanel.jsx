@@ -27,6 +27,7 @@ export function CharacterRolePanel({
   charData,
   playerConfig,
   linkedMaps,
+  availableClasses = [],
   renamingId = false,
   setRenamingId = null,
   renameIdDraft = '',
@@ -154,11 +155,62 @@ export function CharacterRolePanel({
                 </button>
               )}
             </span>
-            <Input
-              value={charData.classId || ''}
-              onChange={e => onMutateChar({ classId: e.target.value })}
-              placeholder="e.g. vanguard, mage"
-            />
+            {availableClasses.length > 0 ? (
+              <div className="char-row">
+                <select
+                  className="ps-input"
+                  aria-label="Character class"
+                  value={charData.classId || ''}
+                  onChange={e => onMutateChar({ classId: e.target.value })}
+                >
+                  <option value="">(None)</option>
+                  {charData.classId &&
+                    !availableClasses.some(c => (c?.id || c) === charData.classId) && (
+                      <option value={charData.classId}>{charData.classId} (custom)</option>
+                    )}
+                  {availableClasses.map(cls => {
+                    const id = typeof cls === 'string' ? cls : cls?.id || '';
+                    const label = typeof cls === 'string' ? cls : cls?.name || id;
+                    if (!id) return null;
+                    return (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    );
+                  })}
+                </select>
+                {(() => {
+                  const matchedClass = availableClasses.find(
+                    c => typeof c === 'object' && c?.id === charData.classId
+                  );
+                  if (!matchedClass?.baseStats) return null;
+                  return (
+                    <Button
+                      size="small"
+                      variant="ghost"
+                      title="Copy baseStats from this class in data/classes.json onto this character"
+                      onClick={() => {
+                        onMutateChar(prev => ({
+                          ...prev,
+                          stats: { ...(prev.stats || {}), ...matchedClass.baseStats },
+                        }));
+                        toast?.success?.(
+                          `Applied ${matchedClass.name || matchedClass.id} base stats`
+                        );
+                      }}
+                    >
+                      Apply Stats
+                    </Button>
+                  );
+                })()}
+              </div>
+            ) : (
+              <Input
+                value={charData.classId || ''}
+                onChange={e => onMutateChar({ classId: e.target.value })}
+                placeholder="e.g. vanguard, mage"
+              />
+            )}
           </label>
         </div>
       </section>

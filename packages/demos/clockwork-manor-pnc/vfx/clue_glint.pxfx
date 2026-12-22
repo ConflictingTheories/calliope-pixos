@@ -1,0 +1,10 @@
+; PixoFX (.pxfx) — Mystery Clue Glint
+FX "clue_glint"
+CATEGORY feedback
+DURATION 0.70
+SEED 314
+PALETTE #ffffff #fef08a #f59e0b
+
+PHASE 0.00 1.00 front
+  SPARK n=10 x=0 y=-6 r=4..18 arm=3..1 col=0..1 glow=1
+  RING  x=0 y=0 rx=3..18 ry=2..8 col=2 glow=1 thick=1 ease=out

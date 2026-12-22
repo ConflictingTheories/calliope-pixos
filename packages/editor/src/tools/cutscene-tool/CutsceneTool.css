@@ -118,16 +118,44 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding: 4px;
   background: var(--color-bg-base);
   position: relative;
+  overflow: hidden;
+  container-type: size;
 }
 
 .cutscene-tool__stage-aspect {
-  width: 100%;
-  max-width: 960px;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
+  max-width: 100%;
+  max-height: 100%;
   aspect-ratio: 16 / 9;
   position: relative;
+}
+
+.cutscene-tool__stage-aspect[data-aspect='9:16'] {
+  width: min(100cqw, calc(100cqh * 9 / 16));
+  height: min(100cqh, calc(100cqw * 16 / 9));
+  aspect-ratio: 9 / 16;
+}
+
+.cutscene-tool__stage-aspect[data-aspect='1:1'] {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  aspect-ratio: 1 / 1;
+}
+
+.cutscene-tool__stage-aspect[data-aspect='4:5'] {
+  width: min(100cqw, calc(100cqh * 4 / 5));
+  height: min(100cqh, calc(100cqw * 5 / 4));
+  aspect-ratio: 4 / 5;
+}
+
+.cutscene-tool__quick-btn.is-active {
+  border-color: var(--px-brand-primary);
+  background: var(--px-brand-primary-muted);
+  color: var(--px-text-primary);
 }
 
 .cutscene-tool__export-overlay {

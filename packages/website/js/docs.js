@@ -21,7 +21,6 @@
         { topic: 'pixoscript-ref', title: 'PixoScript Reference', file: 'PIXOSCRIPT_REFERENCE.md' },
         { topic: 'stdlib', title: 'PixoScript Stdlib', file: 'stdlib.md' },
         { topic: 'cutscenes-vfx', title: 'Cutscenes & VFX', file: 'CUTSCENES_AND_VFX.md' },
-        { topic: 'cutscenes-spec', title: 'SpritzCut (.pxc) Spec', file: 'cutscenes.md' },
         { topic: 'multiplayer', title: 'Multiplayer Guide', file: 'MULTIPLAYER_GUIDE.md' },
         { topic: 'modding-packs', title: 'Modding & Asset Packs', file: 'MODDING_AND_PACKS.md' },
         { topic: 'ai-local', title: 'Local-First AI Studio', file: 'ai-generator-local-first.md' },
@@ -67,15 +66,63 @@
           title: '08 · Triggers & Debugging',
           file: 'tutorials/08-triggers-behaviors-and-debugging.md',
         },
+        {
+          topic: 'tut-09',
+          title: '09 · PixoFX (.pxfx) VFX',
+          file: 'tutorials/09-pixofx-custom-pixel-vfx.md',
+        },
       ],
     },
     {
       label: 'Reference & Desktop',
       items: [
         { topic: 'desktop-offline', title: 'Desktop & Offline', file: 'DESKTOP_AND_OFFLINE.md' },
-        { topic: 'byoc-spec', title: 'Universal Avatar (.pxa)', file: 'UNIVERSAL_AVATAR_BYOC.md' },
-        { topic: 'spritz-format', title: 'Spritz (.pxz) Spec', file: 'SPRITZ_FORMAT.md' },
+        { topic: 'creator-economy', title: 'Creator Economy', file: 'CREATOR_ECONOMY.md' },
         { topic: 'faq', title: 'Creator FAQ', file: 'FAQ.md' },
+      ],
+    },
+    {
+      label: 'Advanced · Cartridge & Asset Specs',
+      items: [
+        { topic: 'spritz-format', title: 'Spritz (.pxz) Format', file: 'SPRITZ_FORMAT.md' },
+        {
+          topic: 'tileset-map-spec',
+          title: 'Maps, Tilesets & 2.5HD',
+          file: 'TILESET_AND_MAP_SPEC.md',
+        },
+        { topic: 'cutscenes-spec', title: 'SpritzCut (.pxc) Spec', file: 'cutscenes.md' },
+        { topic: 'pxfx-spec', title: 'PixoFX (.pxfx) Spec', file: 'pxfx.md' },
+        {
+          topic: 'byoc-spec',
+          title: 'Universal Avatar (.pxa)',
+          file: 'UNIVERSAL_AVATAR_BYOC.md',
+        },
+        {
+          topic: 'asset-style-spec',
+          title: 'Asset Style & Rig Spec',
+          file: 'ASSET_STYLE_AND_SPEC.md',
+        },
+        { topic: 'pxsl-spec', title: 'PXSL Shader Language', file: 'PXSL_SPEC.md' },
+      ],
+    },
+    {
+      label: 'Advanced · Engine Runtime & Conformance',
+      items: [
+        {
+          topic: 'engine-runtime-spec',
+          title: 'Engine Runtime Spec',
+          file: 'ENGINE_RUNTIME_SPEC.md',
+        },
+        {
+          topic: 'pixoscript-vm-spec',
+          title: 'PixoScript VM & Sandbox',
+          file: 'PIXOSCRIPT_VM_SPEC.md',
+        },
+        {
+          topic: 'conformance-schemas',
+          title: 'Schemas, Shaders & Conformance',
+          file: 'CONFORMANCE_AND_SCHEMAS.md',
+        },
       ],
     },
   ];
@@ -85,6 +132,7 @@
   const TOPIC_ALIASES = {
     format: 'spritz-format',
     api: 'pixoscript-ref',
+    pxfx: 'pxfx-spec',
     'vfx-cutscenes': 'cutscenes-vfx',
     'character-designer': 'editor-guide',
     'state-database': 'mental-models',
@@ -114,9 +162,9 @@
    */
   function rewriteDocLink(href, currentFile) {
     const [pathPart, hashPart] = href.split('#');
-    if (!pathPart || !/\.md$/i.test(pathPart)) return href;
+    if (!pathPart) return href;
 
-    // Resolve relative paths like `tutorials/01-first-world.md` or `../GLOSSARY.md`
+    // Resolve relative paths like `tutorials/01-first-world.md` or `specs/formats/map.schema.json`
     const baseDir = currentFile.includes('/')
       ? currentFile.slice(0, currentFile.lastIndexOf('/') + 1)
       : '';
@@ -128,6 +176,12 @@
       else resolved.push(seg);
     }
     const normalized = resolved.join('/');
+
+    if (/^specs\/.+\.(?:json|glsl)$/i.test(normalized)) {
+      return `docs.html?raw=${encodeURIComponent(normalized)}`;
+    }
+    if (!/\.md$/i.test(pathPart)) return href;
+
     const matched = FLAT_DOCS.find(
       d =>
         d.file.toLowerCase() === normalized.toLowerCase() ||
@@ -219,8 +273,42 @@
     if (!contentEl) return;
 
     const params = new URLSearchParams(window.location.search);
-    const docEntry = findDocByTopicOrFile(params.get('topic'), params.get('doc'));
+    const rawPath = params.get('raw');
     const esc = window.PixoSpritzSite.esc;
+
+    if (rawPath) {
+      const safeRaw =
+        rawPath.startsWith('specs/') &&
+        !rawPath.includes('..') &&
+        /\.(?:json|glsl)$/i.test(rawPath);
+      renderSidebar('conformance-schemas');
+      if (!safeRaw) {
+        contentEl.innerHTML = `<h1>Invalid Spec Artifact</h1><p>Requested artifact path is not permitted.</p>`;
+        return;
+      }
+      const fileName = rawPath.split('/').pop();
+      document.title = `${fileName} — PixoSpritz Specs`;
+      try {
+        const res = await fetch(`docs/${rawPath}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const lang = rawPath.endsWith('.glsl') ? 'glsl' : 'json';
+        contentEl.innerHTML = `
+          <p><a href="docs.html?topic=conformance-schemas">← Schemas, Shaders &amp; Conformance</a></p>
+          <h1><code>${esc(fileName)}</code></h1>
+          <p><code>${esc(rawPath)}</code> · <a class="btn btn-secondary btn-sm" href="docs/${esc(rawPath)}" download="${esc(fileName)}">Download raw file</a></p>
+          <pre><code class="language-${lang}">${esc(text)}</code></pre>
+        `;
+        renderToc([]);
+        const pagerEl = document.getElementById('docsPager');
+        if (pagerEl) pagerEl.innerHTML = '';
+      } catch (err) {
+        contentEl.innerHTML = `<h1>Unable to Load Artifact</h1><p>Could not fetch <code>docs/${esc(rawPath)}</code> (${esc(err.message)}).</p>`;
+      }
+      return;
+    }
+
+    const docEntry = findDocByTopicOrFile(params.get('topic'), params.get('doc'));
 
     renderSidebar(docEntry?.topic || '');
 

@@ -1,0 +1,176 @@
+{
+  "id": "conservatory_hall",
+  "name": "Moonlit Conservatory — Glasshouse Atrium",
+  "mode": "visual_novel",
+  "tileset": "garden",
+  "bounds": [0, 0, 16, 14],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/conservatory.ogg",
+  "atmosphere": {
+    "sunDirection": [-0.22, 0.44, 0.86],
+    "sunColor": [0.58, 0.68, 1],
+    "sunIntensity": 0.28,
+    "skyAmbient": [0.16, 0.18, 0.34],
+    "groundAmbient": [0.08, 0.1, 0.16],
+    "fogColor": [0.09, 0.1, 0.22],
+    "fogDensity": 0.011,
+    "rimLightColor": [0.76, 0.56, 1],
+    "rimLightStrength": 0.48,
+    "wetness": 0.32,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "sprites": [
+    {
+      "id": "celeste",
+      "type": "celeste",
+      "pos": [6, 7.5, 0],
+      "bindCamera": true,
+      "facing": "E"
+    },
+    {
+      "id": "rowan",
+      "type": "rowan",
+      "pos": [9.5, 7.5, 0],
+      "facing": "W",
+      "trigger": "triggers/talk_rowan.pxs"
+    },
+    {
+      "id": "archivist",
+      "type": "archivist",
+      "pos": [7.5, 2.2, 1],
+      "facing": "S",
+      "trigger": "triggers/talk_archivist.pxs"
+    },
+    {
+      "id": "familiar_cat",
+      "type": "familiar_cat",
+      "pos": [5.2, 8.8, 0],
+      "facing": "E"
+    }
+  ],
+  "portals": [],
+  "lights": [
+    {
+      "id": "moon_key",
+      "pos": [7.5, 7, 6],
+      "color": [0.72, 0.82, 1],
+      "range": 16,
+      "intensity": 1.3
+    },
+    {
+      "id": "lantern_west",
+      "pos": [4.5, 6, 2.5],
+      "color": [1, 0.78, 0.46],
+      "range": 10,
+      "intensity": 1.2
+    },
+    {
+      "id": "lantern_east",
+      "pos": [10.5, 6, 2.5],
+      "color": [0.78, 0.52, 1],
+      "range": 10,
+      "intensity": 1.15
+    },
+    {
+      "id": "altar_glow",
+      "pos": [7.5, 2, 3],
+      "color": [0.95, 0.85, 1],
+      "range": 9,
+      "intensity": 1.25
+    }
+  ],
+  "emitters": [
+    {
+      "id": "moon_motes",
+      "pos": [7.5, 7, 2],
+      "preset": "fireflies",
+      "rate": 14
+    }
+  ],
+  "objects": [
+    {
+      "id": "atrium_fountain",
+      "type": "fountain-round-detail",
+      "pos": [7.5, 7.5, 0],
+      "scale": 1
+    },
+    {
+      "id": "north_arch",
+      "type": "diorama-stone-arch",
+      "pos": [7.5, 4.2, 0.5],
+      "scale": 1.15
+    },
+    {
+      "id": "shelf_w1",
+      "type": "bookcaseOpen",
+      "pos": [4.5, 1.8, 1],
+      "scale": 1.1
+    },
+    {
+      "id": "shelf_e1",
+      "type": "bookcaseOpen",
+      "pos": [10.5, 1.8, 1],
+      "scale": 1.1
+    },
+    {
+      "id": "desk_n",
+      "type": "desk",
+      "pos": [7.5, 1.4, 1],
+      "scale": 1
+    },
+    {
+      "id": "bench_w",
+      "type": "diorama-bench",
+      "pos": [5, 10.5, 0],
+      "scale": 1
+    },
+    {
+      "id": "bench_e",
+      "type": "diorama-bench",
+      "pos": [10, 10.5, 0],
+      "scale": 1
+    },
+    {
+      "id": "lantern_1",
+      "type": "lantern",
+      "pos": [4.5, 5.5, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "lantern_2",
+      "type": "lantern",
+      "pos": [10.5, 5.5, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "tree_nw",
+      "type": "diorama-oak-tree",
+      "pos": [2, 2.2, 1],
+      "scale": 1.1
+    },
+    {
+      "id": "tree_ne",
+      "type": "diorama-oak-tree",
+      "pos": [13.5, 2.2, 1],
+      "scale": 1.1
+    },
+    {
+      "id": "bush_sw",
+      "type": "diorama-bush",
+      "pos": [4.5, 11.5, 0],
+      "scale": 1
+    },
+    {
+      "id": "bush_se",
+      "type": "diorama-bush",
+      "pos": [10.5, 11.5, 0],
+      "scale": 1
+    }
+  ]
+}

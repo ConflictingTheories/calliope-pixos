@@ -1,0 +1,5 @@
+{
+  "name": "souls_action",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

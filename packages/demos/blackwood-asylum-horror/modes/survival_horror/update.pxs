@@ -1,0 +1,59 @@
+return function(time, params)
+  if Horror.escaped then return end
+  local pos = pixos.get_sprite_pos('survivor')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+  local dx, dy = 0, 0
+  if pixos.input_down('right') or pixos.input_down('d') then dx = 1 end
+  if pixos.input_down('left') or pixos.input_down('a') then dx = -1 end
+  if pixos.input_down('down') or pixos.input_down('s') then dy = 1 end
+  if pixos.input_down('up') or pixos.input_down('w') then dy = -1 end
+  if dx ~= 0 or dy ~= 0 then Horror.faceX, Horror.faceY = dx, dy; pixos.move_sprite('survivor', dx * 0.074, dy * 0.074) end
+
+  if pixos.input_pressed('f') then Horror.lightOn = not Horror.lightOn; pixos.play_sfx('audio/sfx/click.ogg'); horror_hud() end
+  if Horror.lightOn and Horror.battery > 0 then
+    Horror.battery = math.max(0, Horror.battery - 0.028)
+    pixos.update_light('flashlight', { pos = { px + Horror.faceX * 1.7, py + Horror.faceY * 1.7, 1.5 }, intensity = 1.95 })
+  else
+    Horror.lightOn = false
+    pixos.update_light('flashlight', { pos = { px, py, 1.5 }, intensity = 0.2 })
+  end
+
+  local sdx, sdy = px - Horror.stalkerX, py - Horror.stalkerY
+  local dist = math.sqrt(sdx * sdx + sdy * sdy)
+  local stalkSpd = Horror.lightOn and 0.038 or 0.018
+  if dist > 0.5 then
+    Horror.stalkerX = Horror.stalkerX + (sdx / dist) * stalkSpd
+    Horror.stalkerY = Horror.stalkerY + (sdy / dist) * stalkSpd
+    pixos.set_sprite_pos('apparition', Horror.stalkerX, Horror.stalkerY, 0)
+  end
+
+  if Horror.scareCool > 0 then Horror.scareCool = Horror.scareCool - 16.67 end
+  if dist < 2.6 then
+    Horror.sanity = math.max(0, Horror.sanity - 0.25)
+    if Horror.scareCool <= 0 then
+      Horror.scareCool = 1400
+      pixos.play_sfx('audio/sfx/stalker.ogg')
+      pixos.play_pixel_vfx('dark_tendrils', { targetId = 'apparition' })
+      pixos.screen_shake(0.32, 260); horror_hud()
+    end
+  end
+
+  local fuseCoords = { { id = 'fuse_1', x = 3.5, y = 2.5 }, { id = 'fuse_2', x = 8, y = 9 }, { id = 'fuse_3', x = 13, y = 2.5 } }
+  for _, f in ipairs(fuseCoords) do
+    if not Horror.taken[f.id] and math.abs(px - f.x) + math.abs(py - f.y) < 1.4 then
+      Horror.taken[f.id] = true; Horror.fuses = Horror.fuses + 1; Horror.battery = math.min(100, Horror.battery + 25)
+      pixos.set_sprite_pos(f.id, -50, -50, 0); pixos.play_sfx('audio/sfx/click.ogg')
+      pixos.play_pixel_vfx('sparkle', { targetId = 'survivor' })
+      pixos.show_banner('FUSE CELL COLLECTED (' .. tostring(Horror.fuses) .. '/3)', '#22c55e', 1300)
+      horror_hud()
+    end
+  end
+
+  if Horror.fuses >= 3 and math.abs(px - 14) + math.abs(py - 6) < 1.5 then
+    Horror.escaped = true
+    pixos.play_pixel_vfx('holy_beam', { targetId = 'survivor' })
+    pixos.show_banner('EXIT POWERED — YOU SURVIVED BLACKWOOD WARD!', '#4ade80', 2600)
+    horror_hud()
+  end
+end

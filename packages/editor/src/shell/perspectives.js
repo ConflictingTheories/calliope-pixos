@@ -226,7 +226,7 @@ const PERSPECTIVE_META = [
   {
     id: 'story',
     label: 'Story',
-    description: 'Cutscenes, VFX Timelines, Game Database & Game Modes',
+    description: 'Cutscenes, VFX Timelines, State & World Database & Modes',
     workspaces: ['story', 'systems'],
   },
   {
@@ -264,11 +264,21 @@ export function isWorkspaceToolId(toolId) {
 }
 
 /**
- * Tools that explicitly opt out of the Shell's unified Right Inspector.
- * Empty by default: all Studio tools dock into EditorShellInspector via
- * ShellInspectorPortal or ToolInspectorLayout.
+ * Tools that explicitly own and render their own right-hand inspector pane,
+ * opting out of the Shell's unified Right Inspector so they aren't shadowed.
  */
-export const TOOLS_WITH_OWN_INSPECTOR = new Set();
+export const TOOLS_WITH_OWN_INSPECTOR = new Set([
+  'tileset-editor',
+  'sprite-editor',
+  'character-builder',
+  'avatar-viewer',
+  'sprite-baker',
+  'cutscene-tool',
+  'vfx-skill-editor',
+  'game-database-editor',
+  'hud-editor',
+  'menu-editor',
+]);
 
 /**
  * Canonical tool ID resolution.
@@ -330,8 +340,9 @@ export function getDefaultToolForPerspective(perspectiveId) {
 }
 
 /**
- * Format-first Studio Modes align the workspace chrome directly with the
- * four 2.5HD creator formats: Games, Visual Novels, Cinema/Movies, and Podcasts.
+ * UI-only Studio focus presets tailored to common 2.5HD Spritz workflows.
+ * Every project remains a standard `.pxz` Spritz cartridge with identical
+ * runtime & Console execution across Games, Visual Novels, Movies & Podcasts.
  */
 export const FORMAT_MODES = [
   {

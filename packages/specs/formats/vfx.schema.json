@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/vfx.schema.json",
+  "title": "PixoSpritz VFX & Skill Timeline",
+  "description": "Schema for vfx/*.vfx.json timeline definitions combining pixel-art particle bursts, camera shake, screen FX, and audio cues.",
+  "type": "object",
+  "required": ["id"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string" },
+    "preset": { "type": "string" },
+    "durationMs": { "type": "number", "minimum": 0 },
+    "tracks": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "events": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "particles": {
+      "type": ["array", "object"]
+    },
+    "screenFx": {
+      "type": ["array", "object"]
+    },
+    "cameraShake": {
+      "type": ["object", "null"]
+    },
+    "sound": {
+      "type": ["string", "object", "null"]
+    }
+  },
+  "additionalProperties": true
+}

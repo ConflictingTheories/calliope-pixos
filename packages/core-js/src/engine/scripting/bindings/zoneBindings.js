@@ -1,6 +1,7 @@
 import { debug } from '@Engine/utils/debugLogger.js';
 import Pathfinder from '@Engine/core/scene/Pathfinder.js';
 import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
+import { openWorldZone } from '@Engine/core/scene/worldZoneStack.js';
 
 /**
  * PixoScript bindings for zones, portals, tile overlays, pathfinding,
@@ -120,12 +121,11 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
         return payload;
       }
       if (dest.targetMap) {
-        const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
-        if (zip && world.loadZoneFromZip) {
-          await world.loadZoneFromZip(dest.targetMap, zip, false, dest.transition);
-        } else if (world.loadZone) {
-          await world.loadZone(dest.targetMap);
-        }
+        await openWorldZone(world, dest.targetMap, {
+          skipCache: false,
+          transition: dest.transition,
+          zip: engine.spritz?.zip,
+        });
       }
       return dest;
     },
@@ -141,12 +141,11 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
           if (rm?.startTransition && effect && effect !== 'none') {
             await rm.startTransition({ effect, direction: 'out', duration: Math.round(dur / 2) });
           }
-          const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
-          if (zip && world.loadZoneFromZip) {
-            await world.loadZoneFromZip(resolvedZone, zip, false, null);
-          } else if (world.loadZone) {
-            await world.loadZone(resolvedZone);
-          }
+          await openWorldZone(world, resolvedZone, {
+            skipCache: false,
+            transition: null,
+            zip: engine.spritz?.zip,
+          });
           const pos = toPlainVal(targetPos);
           if (pos && (pos.x !== undefined || Array.isArray(pos))) {
             const tx = Array.isArray(pos) ? pos[0] : pos.x;
@@ -173,13 +172,43 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
         return envScope.zone.loadScripts(true);
       }
     },
-    can_walk: (x, y, ignoreSpriteId = 'avatar') => {
+    can_walk: (x, y, ignoreSpriteId = 'avatar', optsTable = null) => {
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
       if (!zone) return false;
-      if (typeof zone.canWalk === 'function') return zone.canWalk(x, y, ignoreSpriteId);
+      const rawOpts = optsTable ? toPlainVal(optsTable) : null;
+      const opts = rawOpts && typeof rawOpts === 'object' ? { ...rawOpts } : {};
+      if (typeof opts.z !== 'number') {
+        const sp =
+          zone.getSpriteById?.(ignoreSpriteId) ||
+          world?.spriteDict?.[ignoreSpriteId] ||
+          zone.avatar;
+        const sz = Array.isArray(sp?.pos) ? sp.pos[2] : sp?.pos?.z;
+        if (typeof sz === 'number' && !Number.isNaN(sz)) opts.z = sz;
+      }
+      if (typeof zone.canWalk === 'function') {
+        return zone.canWalk(x, y, ignoreSpriteId, undefined, opts);
+      }
       if (typeof zone.isWalkable === 'function') {
-        return Boolean(zone.isWalkable(x, y, undefined, ignoreSpriteId));
+        return Boolean(zone.isWalkable(x, y, undefined, ignoreSpriteId, opts));
+      }
+      return true;
+    },
+    can_jump_to: (x, y, z = 0, ignoreSpriteId = 'avatar', optsTable = null) => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      if (!zone) return false;
+      const rawOpts = optsTable ? toPlainVal(optsTable) : null;
+      const opts = {
+        ...(rawOpts && typeof rawOpts === 'object' ? rawOpts : {}),
+        z: Number(z) || 0,
+        airborne: true,
+      };
+      if (typeof zone.canJumpTo === 'function') {
+        return zone.canJumpTo(x, y, opts.z, ignoreSpriteId, opts);
+      }
+      if (typeof zone.isWalkable === 'function') {
+        return Boolean(zone.isWalkable(x, y, undefined, ignoreSpriteId, opts));
       }
       return true;
     },

@@ -35,6 +35,8 @@ export default class ResourceManager {
     this.colors = {};
     /** @type {Object.<string, Speech>} */
     this.speeches = {};
+    /** @type {Map<string, Promise<Texture|null>>} */
+    this._inFlightTextures = new Map();
   }
 
   /**
@@ -66,6 +68,7 @@ export default class ResourceManager {
     this.textures = {};
     this.colors = {};
     this.speeches = {};
+    this._inFlightTextures.clear();
   }
 
   /**
@@ -121,25 +124,38 @@ export default class ResourceManager {
   loadTextureFromZip = async (src, zip) => {
     if (!src || !zip) return null;
     if (this.textures[src]) return this.textures[src];
-    const clean = src.replace(/^\/+/, '');
-    const candidates = clean.startsWith('textures/')
-      ? [clean, src, clean.replace(/^textures\//, '')]
-      : [`textures/${clean}`, clean, src];
-    let file = null;
-    for (const candidate of candidates) {
-      file = zip.file(candidate);
-      if (file) break;
+    const inFlight = this._inFlightTextures.get(src);
+    if (inFlight) return inFlight;
+
+    const promise = (async () => {
+      const clean = src.replace(/^\/+/, '');
+      const candidates = clean.startsWith('textures/')
+        ? [clean, src, clean.replace(/^textures\//, '')]
+        : [`textures/${clean}`, clean, src];
+      let file = null;
+      for (const candidate of candidates) {
+        file = zip.file(candidate);
+        if (file) break;
+      }
+      if (!file) {
+        console.warn(`[ResourceManager] Texture not found in zip: ${src}`);
+        return null;
+      }
+      const imageData = await file.async('arrayBuffer');
+      const buffer = new Uint8Array(imageData);
+      const blob = new Blob([buffer.buffer]);
+      const dataUrl = URL.createObjectURL(blob);
+      const tex = new Texture(dataUrl, this.engine);
+      this.textures[src] = tex;
+      return tex;
+    })();
+
+    this._inFlightTextures.set(src, promise);
+    try {
+      return await promise;
+    } finally {
+      this._inFlightTextures.delete(src);
     }
-    if (!file) {
-      console.warn(`[ResourceManager] Texture not found in zip: ${src}`);
-      return null;
-    }
-    let imageData = await file.async('arrayBuffer');
-    let buffer = new Uint8Array(imageData);
-    let blob = new Blob([buffer.buffer]);
-    let dataUrl = URL.createObjectURL(blob);
-    this.textures[src] = new Texture(dataUrl, this.engine);
-    return this.textures[src];
   };
 
   /**

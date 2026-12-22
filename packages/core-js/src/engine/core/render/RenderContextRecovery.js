@@ -98,9 +98,6 @@ export function rehydrateRenderManagerContext(rm) {
     if (typeof zone.rebuildMeshes === 'function') {
       zone.rebuildMeshes();
       zonesRebuilt++;
-    } else if (typeof zone.buildChunks === 'function') {
-      zone.buildChunks();
-      zonesRebuilt++;
     }
     for (const sp of zone.spriteList || []) {
       if (sp?._vaoCache) sp._vaoCache.clear();

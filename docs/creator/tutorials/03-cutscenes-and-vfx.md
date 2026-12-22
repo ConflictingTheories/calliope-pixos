@@ -20,7 +20,7 @@ HERO: [expression=smile,position=left] The beacons are waking up!
 @end
 ```
 
-3. Click **Play** in the preview stage. **Cutscene Director** parses your script with the shared `PxcParser` and `evaluateCutsceneStateAt` evaluator to preview dialogue, portraits, camera framing, transitions, and concurrent canvas VFX; full live 3D camera moves execute when you playtest in the `core-js` runtime (`Ctrl+T`).
+3. Click **Play** in the preview stage. **Cutscene Director** previews dialogue, portraits, camera framing, transitions, and concurrent canvas VFX directly in Studio; press **Playtest (`Ctrl+T`)** to experience the full live 3D camera choreography in-game.
 
 ## 2. Register & Trigger the Cutscene
 
@@ -42,20 +42,22 @@ pixos.register_mode("explore", {
 })
 ```
 
-## 3. Author & Wire a Custom Pixel-Art VFX Asset
+## 3. Author & Customize Pixel-Art VFX (`.vfx.json` & `.pxfx`)
 
-1. Open **Story -> VFX** (`vfx-skill-editor`), duplicate a spark burst preset into `vfx/ember_burst.vfx.json`, and customize its palette stops, particle count, and caster/target preview coordinates.
-2. Trigger `vfx/ember_burst.vfx.json` directly from your cutscene (`@vfx`), from PixoScript, or declaratively via **VFX Hooks** in the Behavior Editor or Map Layer Inspector:
+1. Open **Story -> VFX** (`vfx-skill-editor`), open **Effect Library**, and click **+ Insert** to place any built-in effect on your timeline—or click **`.pxfx`** on any effect card to fork and customize its native **PixoFX (`.pxfx`)** assembly source directly in the **PixoFX Workshop**.
+2. Save your custom effect as `vfx/ember_burst.pxfx` (or as a multi-beat skill timeline `vfx/ember_burst.vfx.json`) and trigger it from your cutscene (`@vfx`), from PixoScript, or declaratively via **VFX Hooks**:
 
 ```text
 # Inside cutscenes/opening.pxc
-@vfx vfx/ember_burst.vfx.json [x=5] [y=5] [z=1]
+@vfx vfx/ember_burst.pxfx [x=5] [y=5] [z=1]
 ```
 
 ```lua
 -- Inside any .pxs script
-pixos.play_pixel_vfx("vfx/ember_burst.vfx.json", { x = 5, y = 5, z = 1 })
+pixos.play_pixel_vfx("vfx/ember_burst.pxfx", { x = 5, y = 5, z = 1 })
 ```
+
+For a deep dive into writing multi-phase pixel VFX, fractals, sigils, and screen-space weather in `.pxfx`, see [Tutorial 9: Authoring Custom Pixel VFX with PixoFX](09-pixofx-custom-pixel-vfx.md).
 
 ## Next Step
 

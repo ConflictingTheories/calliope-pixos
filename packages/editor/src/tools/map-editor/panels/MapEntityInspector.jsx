@@ -21,6 +21,7 @@ import {
   computeSnappedPlacement,
 } from '../model/placementSnap.js';
 import { BUILT_IN_BEHAVIORS, SCRIPT_HOOKS, isPortalSprite } from '../render/mapWebGLRenderer.js';
+import { BEHAVIOR_PRESETS } from '../../../shared/behaviorPresets.js';
 import MapCellInspector from './MapCellInspector.jsx';
 
 /**
@@ -512,6 +513,85 @@ export function MapEntityInspector(propOverrides = {}) {
                             }
                           </div>
                         </div>
+                        {(item.contactMode || 'solid') !== 'none' && (
+                          <>
+                            <div className="map-editor__field ps-mt-sm">
+                              <label className="map-editor__label">
+                                Collision Footprint W × D × H (tiles)
+                              </label>
+                              <div className="map-editor__row">
+                                <InputNumber
+                                  min={0.1}
+                                  step={0.1}
+                                  value={item.contactFootprint?.[0] ?? 1}
+                                  onChange={v =>
+                                    updateFn(idx, {
+                                      contactFootprint: [
+                                        Math.max(0.1, Number(v) || 0.5),
+                                        item.contactFootprint?.[1] ?? 1,
+                                        ...(item.contactFootprint?.[2] != null
+                                          ? [item.contactFootprint[2]]
+                                          : []),
+                                      ],
+                                    })
+                                  }
+                                  aria-label="Collision footprint width"
+                                />
+                                <span className="map-editor__hint">×</span>
+                                <InputNumber
+                                  min={0.1}
+                                  step={0.1}
+                                  value={item.contactFootprint?.[1] ?? 1}
+                                  onChange={v =>
+                                    updateFn(idx, {
+                                      contactFootprint: [
+                                        item.contactFootprint?.[0] ?? 1,
+                                        Math.max(0.1, Number(v) || 0.5),
+                                        ...(item.contactFootprint?.[2] != null
+                                          ? [item.contactFootprint[2]]
+                                          : []),
+                                      ],
+                                    })
+                                  }
+                                  aria-label="Collision footprint depth"
+                                />
+                                <span className="map-editor__hint">×</span>
+                                <InputNumber
+                                  min={0.1}
+                                  step={0.1}
+                                  value={item.contactFootprint?.[2] ?? 1}
+                                  onChange={v =>
+                                    updateFn(idx, {
+                                      contactFootprint: [
+                                        item.contactFootprint?.[0] ?? 1,
+                                        item.contactFootprint?.[1] ?? 1,
+                                        Math.max(0.1, Number(v) || 0.5),
+                                      ],
+                                    })
+                                  }
+                                  aria-label="Collision footprint height"
+                                />
+                              </div>
+                            </div>
+                            {(item.contactMode || 'solid') === 'solid' && (
+                              <div className="map-editor__field ps-mt-sm">
+                                <label className="map-editor__label">
+                                  Step-Over Height Override (default 0.45)
+                                </label>
+                                <InputNumber
+                                  min={0}
+                                  max={2}
+                                  step={0.05}
+                                  value={item.stepHeight ?? 0.45}
+                                  onChange={v =>
+                                    updateFn(idx, { stepHeight: Math.max(0, Number(v) || 0) })
+                                  }
+                                  aria-label="Object step-over height"
+                                />
+                              </div>
+                            )}
+                          </>
+                        )}
                         {(item.contactMode || 'solid') === 'walkable_top' && (
                           <>
                             <div className="map-editor__field ps-mt-sm">
@@ -524,42 +604,6 @@ export function MapEntityInspector(propOverrides = {}) {
                                 onChange={v => updateFn(idx, { surfaceOffsetZ: Number(v) || 0 })}
                                 aria-label="Walkable surface Z offset"
                               />
-                            </div>
-                            <div className="map-editor__field ps-mt-sm">
-                              <label className="map-editor__label">
-                                Walkable Footprint W × D (tiles, optional override)
-                              </label>
-                              <div className="map-editor__row">
-                                <InputNumber
-                                  min={0.5}
-                                  step={0.5}
-                                  value={item.contactFootprint?.[0] ?? 1}
-                                  onChange={v =>
-                                    updateFn(idx, {
-                                      contactFootprint: [
-                                        Math.max(0.5, Number(v) || 1),
-                                        item.contactFootprint?.[1] ?? 1,
-                                      ],
-                                    })
-                                  }
-                                  aria-label="Walkable footprint width"
-                                />
-                                <span className="map-editor__hint">×</span>
-                                <InputNumber
-                                  min={0.5}
-                                  step={0.5}
-                                  value={item.contactFootprint?.[1] ?? 1}
-                                  onChange={v =>
-                                    updateFn(idx, {
-                                      contactFootprint: [
-                                        item.contactFootprint?.[0] ?? 1,
-                                        Math.max(0.5, Number(v) || 1),
-                                      ],
-                                    })
-                                  }
-                                  aria-label="Walkable footprint depth"
-                                />
-                              </div>
                             </div>
                             <label className="map-editor__toggle ps-mt-sm">
                               <input
@@ -1037,6 +1081,51 @@ export function MapEntityInspector(propOverrides = {}) {
                   })}
                 </div>
               </details>
+
+              <div className="map-editor__divider">
+                <div className="map-editor__section-title">
+                  <span>Attach Behavior Preset (.pxs)</span>
+                </div>
+                <select
+                  aria-label="Attach built-in PixoScript behavior preset"
+                  className="ps-input ps-mt-xs"
+                  value=""
+                  onChange={async e => {
+                    const preset = BEHAVIOR_PRESETS.find(p => p.id === e.target.value);
+                    if (!preset) return;
+                    const entitySlug = String(item.id || preset.id)
+                      .replace(/[^a-z0-9_-]/gi, '_')
+                      .toLowerCase();
+                    const scriptPath = `scripts/behaviors/${entitySlug}_${preset.id}.pxs`;
+                    const source = preset.buildSource({
+                      id: item.id || entitySlug,
+                      x: Math.round(pos[0] ?? 0),
+                      y: Math.round(pos[1] ?? 0),
+                    });
+                    if (onCreateAsset) {
+                      try {
+                        await onCreateAsset(scriptPath, { content: source, open: false });
+                      } catch {
+                        // Ignore if already exists or cancelled
+                      }
+                    }
+                    const hookName = preset.hook || 'onInteract';
+                    updateFn(idx, {
+                      scripts: { ...scripts, [hookName]: scriptPath },
+                      ...(hookName === 'onInteract' ? { selectTrigger: scriptPath } : {}),
+                      ...(hookName === 'onStep' ? { onStep: scriptPath } : {}),
+                    });
+                    toast?.success?.(`Attached ${preset.label} to ${scriptPath}`);
+                  }}
+                >
+                  <option value="">+ Attach native .pxs preset…</option>
+                  {BEHAVIOR_PRESETS.map(p => (
+                    <option key={p.id} value={p.id}>
+                      [{p.category}] {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               <details
                 className="map-editor__divider"

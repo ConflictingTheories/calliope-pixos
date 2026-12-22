@@ -127,15 +127,95 @@
     },
     "sprites": {
       "type": "array",
-      "description": "Placed 2D/billboard sprites and NPCs"
+      "description": "Placed 2D/billboard sprites and NPCs",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "type": "string" },
+          "characterId": { "type": "string" },
+          "pos": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "facing": { "type": ["string", "integer"] },
+          "animation": { "type": "string" },
+          "visible": { "type": "boolean" },
+          "interactable": { "type": "boolean" },
+          "script": { "type": "string" },
+          "selectTrigger": { "type": "string" },
+          "behaviors": {
+            "type": ["array", "object"],
+            "description": "Sprite behavior list or map keyed by behavior name (e.g. { wander: { radius, speed, pauseChance, intervalMs } })"
+          },
+          "scripts": { "type": "object" },
+          "data": { "type": "object" }
+        },
+        "additionalProperties": true
+      }
     },
     "portals": {
       "type": "array",
-      "description": "Zone portal definitions"
+      "description": "Zone portal definitions (canonical pos: [x, y, z]; legacy x/y also accepted)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "pos": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "z": { "type": "number" },
+          "targetZone": { "type": "string" },
+          "target": { "type": "string" },
+          "targetPos": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "facing": { "type": ["string", "integer"] },
+          "transition": { "type": ["string", "object"] },
+          "label": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
     },
     "triggerVolumes": {
       "type": "array",
-      "description": "Spatial contact trigger volumes"
+      "description": "Spatial contact trigger volumes",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "shape": { "type": "string", "enum": ["aabb", "cylinder"], "default": "aabb" },
+          "pos": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "size": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "radius": { "type": "number", "minimum": 0 },
+          "height": { "type": "number", "minimum": 0 },
+          "onEnter": { "type": "string" },
+          "onExit": { "type": "string" },
+          "onlyAvatar": { "type": "boolean" },
+          "once": { "type": "boolean" }
+        },
+        "additionalProperties": true
+      }
     },
     "contactZones": {
       "type": "array",
@@ -190,7 +270,11 @@
           "flicker": { "type": ["object", "boolean", "null"] },
           "intensity": { "type": "number", "minimum": 0, "default": 1 },
           "range": { "type": "number", "minimum": 0 },
-          "angle": { "type": "number", "description": "Spot light cone angle in radians" },
+          "radius": { "type": "number", "minimum": 0, "description": "Alias for range" },
+          "angle": {
+            "type": "number",
+            "description": "Spot light cone angle (radians canonical; runtime normalizes degree values > PI)"
+          },
           "castShadow": { "type": "boolean", "default": false }
         }
       }
@@ -350,11 +434,18 @@
             },
             "fogNear": { "type": "number" },
             "fogFar": { "type": "number" },
-            "sunDir": {
+            "sunDirection": {
               "type": "array",
               "items": { "type": "number" },
               "minItems": 3,
               "maxItems": 3
+            },
+            "sunDir": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "Alias for sunDirection"
             },
             "sunColor": {
               "type": "array",
@@ -363,7 +454,20 @@
               "maxItems": 3
             },
             "sunIntensity": { "type": "number", "minimum": 0 },
+            "skyAmbient": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3
+            },
             "skyColor": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "Alias for skyAmbient"
+            },
+            "groundAmbient": {
               "type": "array",
               "items": { "type": "number" },
               "minItems": 3,
@@ -373,16 +477,29 @@
               "type": "array",
               "items": { "type": "number" },
               "minItems": 3,
-              "maxItems": 3
+              "maxItems": 3,
+              "description": "Alias for groundAmbient"
             },
             "ambientIntensity": { "type": "number", "minimum": 0 },
-            "rimColor": {
+            "rimLightColor": {
               "type": "array",
               "items": { "type": "number" },
               "minItems": 3,
               "maxItems": 3
             },
-            "rimIntensity": { "type": "number", "minimum": 0 },
+            "rimColor": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "Alias for rimLightColor"
+            },
+            "rimLightStrength": { "type": "number", "minimum": 0 },
+            "rimIntensity": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Alias for rimLightStrength"
+            },
             "wetness": { "type": "number", "minimum": 0, "maximum": 1 },
             "windStrength": { "type": "number", "minimum": 0, "maximum": 2 },
             "bloom": { "type": "number", "minimum": 0 },
@@ -467,7 +584,23 @@
     },
     "emitters": {
       "type": "array",
-      "description": "Persistent particle emitters placed in the map"
+      "description": "Persistent particle emitters placed in the map",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "preset": { "type": "string" },
+          "pos": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "rate": { "type": "number", "minimum": 0 },
+          "enabled": { "type": "boolean" }
+        },
+        "additionalProperties": true
+      }
     },
     "vfxHooks": {
       "type": "object",

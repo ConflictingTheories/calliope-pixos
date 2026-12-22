@@ -268,6 +268,28 @@ export function buildInstancedSpriteBuffer(gl, program, instances = []) {
 }
 
 /**
+ * Releases all WebGL resources owned by an instanced sprite batch.
+ * @param {WebGL2RenderingContext|null} gl
+ * @param {object|null} batch
+ */
+export function disposeInstancedSpriteBuffer(gl, batch) {
+  if (!gl || !batch) return;
+  if (batch.vao && typeof gl.deleteVertexArray === 'function') {
+    gl.deleteVertexArray(batch.vao);
+  }
+  if (typeof gl.deleteBuffer === 'function') {
+    if (batch.quadBuffer) gl.deleteBuffer(batch.quadBuffer);
+    if (batch.buffer) gl.deleteBuffer(batch.buffer);
+    if (batch.uvBuffer) gl.deleteBuffer(batch.uvBuffer);
+  }
+  batch.vao = null;
+  batch.quadBuffer = null;
+  batch.buffer = null;
+  batch.uvBuffer = null;
+  batch.instanceCount = 0;
+}
+
+/**
  * Draw instanced sprites using a VAO and `gl.drawArraysInstanced`.
  * @param {WebGL2RenderingContext} gl
  * @param {WebGLProgram} program
@@ -399,6 +421,11 @@ export class UnifiedWebGLRenderer {
       batch.instanceCount,
       uniforms
     );
+  }
+
+  disposeBatch(batch) {
+    if (!this.gl || !batch) return;
+    disposeInstancedSpriteBuffer(this.gl, batch);
   }
 
   renderFrame(projectionMatrix, viewMatrix, camera, scene, options = {}) {

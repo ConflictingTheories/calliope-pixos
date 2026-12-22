@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *           PixoSpritz – Design System (Forge theme)
+ *           PixoSpritz – Design System (Sky-Prism theme)
  * ---------------------------------------------------------------
  * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
@@ -15,10 +15,9 @@
  *  - No hardcoded colors in new code. If a value isn't a token here,
  *    it doesn't ship.
  *
- * Brand direction (Kyle, 2026-10-06): ACHROMATIC primary. The primary
- * action color is a high-contrast neutral (near-white) against the
- * Forge dark theme. Chromatic accents (teal / pink / amber) are kept
- * minimal and secondary — signal and delight, never chrome.
+ * Brand direction: Sky-Prism primary (`--px-brand-primary` from
+ * `@pixospritz/tokens`). Chromatic accents (cyan / magenta / amber) are
+ * secondary — signal and delight, never noisy chrome.
  */
 
 @import '@pixospritz/tokens/tokens.css';
@@ -150,7 +149,7 @@
 
   /* ============================================================
    * PRIMARY / SECONDARY ACTION ALIASES
-   * (achromatic primary per Kyle's 2026-10-06 decision)
+   * (Sky-Prism primary from @pixospritz/tokens)
    * ============================================================ */
   --color-primary: var(--color-brand-primary);
   --color-primary-hover: var(--color-brand-primary-hover);
@@ -218,10 +217,10 @@
   /* ============================================================
    * RADII
    * ============================================================ */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-sm: var(--px-radius-xs);
+  --radius-md: var(--px-radius-sm);
+  --radius-lg: var(--px-radius-md);
+  --radius-xl: var(--px-radius-lg);
   --radius-pill: 999px;
 
   /* ============================================================
@@ -231,7 +230,7 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
   --shadow-focus: 0 0 0 2px var(--color-brand-primary-muted);
-  --shadow-glow: 0 0 20px rgba(78, 205, 196, 0.15);
+  --shadow-glow: 0 0 0 2px var(--px-brand-primary-muted);
 
   /* ============================================================
    * MOTION

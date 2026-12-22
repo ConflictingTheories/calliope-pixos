@@ -62,11 +62,11 @@ Every effect renders on PixoSpritz's crisp pixel-art canvas (nearest-neighbor sc
 - **Pixel-Art Transitions**: `bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out`, `clock_wipe`, `vortex_swirl`, `glitch_tear`
 - **Camera, Shaders & Hit Feel**: Screen shake, hit-stop freeze frames, `focalShift` tilt-shift DOF, `radialBlur` anime speed lines, `chromaticAberration`, `bloom`, and cutaway zooms (open **Astral Sanctum** from the Pixoverse Gallery and click **Remix in Studio** for full working examples)
 
-### Designed Variants & Cloning
+### Designed Variants, Cloning & PixoFX (`.pxfx`) Assembly
 
-PixoSpritz includes ready-made _designed variants_ of the base effects that re-skin a base effect through palette and timing overrides — `crimson_flame`, `frost_bloom`, `verdant_spark`, `aether_slash`, `shadow_bolt`, `golden_holy`, `toxic_miasma`, `sakura_drift`, `arcane_sigil`, `storm_fury`, `stardust`, and `jade_barrier`.
+Every built-in pixel VFX effect—both the 35 base effects and the 12 designed variants (`crimson_flame`, `frost_bloom`, `verdant_spark`, `aether_slash`, `shadow_bolt`, `golden_holy`, `toxic_miasma`, `sakura_drift`, `arcane_sigil`, `storm_fury`, `stardust`, `jade_barrier`)—is authored directly in **PixoFX (`.pxfx`)**, PixoSpritz's native pixel VFX assembly sub-DSL.
 
-Open the **Effect Library** in the VFX & Skill Editor to browse every effect by category and **+ Insert** one at the playhead. Use **Clone VFX** to duplicate a selected `@vfx` keyframe with a fresh seed (so its random shapes differ), and **Save as new…** to fork the timeline into its own `vfx/<name>.vfx.json`.
+Open the **Effect Library** in the VFX & Skill Editor to browse every effect by category, click **+ Insert** to place it at the playhead, or click **`.pxfx`** on any effect card to open its live `.pxfx` assembly in the **PixoFX Workshop**, tweak opcodes/palettes/phases with live `Both`/`Back`/`Front` preview, and save it as `vfx/<name>.pxfx`. See the [PixoFX (`.pxfx`) Specification](../specifications/pxfx.md) and [Tutorial 9: Authoring Custom Pixel VFX with PixoFX](tutorials/09-pixofx-custom-pixel-vfx.md) for the full 27-opcode reference.
 
 ### Per-Effect Pixel Controls
 

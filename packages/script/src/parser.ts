@@ -925,6 +925,10 @@ const parse = (data: string, opts: { async?: boolean } = {}): string => {
     setExtraInfo(ast);
     return generate(ast).toString();
   } finally {
+    scopeToParentScope.clear();
+    nodeToScope.clear();
+    gotoToParentGoto.clear();
+    nodeToGoto.clear();
     asyncMode = false;
   }
 };

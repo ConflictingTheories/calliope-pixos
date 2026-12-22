@@ -1,0 +1,33 @@
+-- Ashen Cathedral — Souls-Lite Action Combat
+Souls = Souls or {
+  hp = 100, maxHp = 100, stam = 100, maxStam = 100, flasks = 3,
+  rollTimer = 0, atkCool = 0, invuln = 0, faceX = 0, faceY = -1,
+  boss = { hp = 260, maxHp = 260, x = 7.5, y = 4.5, windup = 0, cool = 1100, alive = true },
+  souls = 0,
+}
+
+function souls_hud()
+  pixos.ui.meter('hp', { label = 'Vigor', value = math.floor(Souls.hp), max = Souls.maxHp, color = '#dc2626' })
+  pixos.ui.meter('stam', { label = 'Stamina', value = math.floor(Souls.stam), max = Souls.maxStam, color = '#22c55e' })
+  pixos.ui.counter('flasks', { label = 'Ember Flasks', value = Souls.flasks, icon = '🜂' })
+  if Souls.boss.alive then pixos.update_health_bar('Hollow Prelate', Souls.boss.hp, Souls.boss.maxHp) end
+  pixos.ui.panel('souls_tip', {
+    title = 'ASHEN CATHEDRAL · SOULS-LITE',
+    lines = {
+      '[Space/J] Light Swing  [K] Heavy Cleave  [Shift] Dodge Roll (i-frames)',
+      '[H] Ember Flask  |  Rest near Brazier Bonfire (SW) + [E] to Restore'
+    }
+  })
+end
+
+pixos.register_mode('souls_action', {
+  picker = false,
+  setup = function()
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('ashen_knight')
+    pixos.play_bgm('audio/music/cathedral_boss.ogg', { volume = 0.62 })
+    souls_hud()
+    return {}
+  end,
+  teardown = function() end,
+})

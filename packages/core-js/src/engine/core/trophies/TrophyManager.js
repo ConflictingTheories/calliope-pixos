@@ -208,6 +208,11 @@ export default class TrophyManager {
     return [...this.definitions.values()].map(def => this._stateFor(def));
   }
 
+  /** @returns {string[]} unlocked trophy IDs. */
+  getUnlockedIds() {
+    return [...this.unlocked.keys()];
+  }
+
   /** @returns {TrophyState[]} only unlocked trophies. */
   unlockedList() {
     return this.list().filter(t => t.unlocked);

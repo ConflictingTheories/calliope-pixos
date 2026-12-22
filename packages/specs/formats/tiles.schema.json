@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/tiles.schema.json",
+  "title": "PixoSpritz Composite Tiles Definition",
+  "description": "Schema for tilesets/<name>/tiles.json mapping tile names to composite [geometryId, textureId, zOffset, flags?] layer stacks.",
+  "type": "object",
+  "properties": {
+    "extends": {
+      "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }],
+      "description": "Parent tile definition bundles to inherit from"
+    }
+  },
+  "additionalProperties": {
+    "type": "array",
+    "description": "Single layer tuple [geometry, texture, zOffset?, flags?] or array of layer tuples"
+  }
+}

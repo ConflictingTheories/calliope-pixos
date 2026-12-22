@@ -1,0 +1,11 @@
+; PixoFX (.pxfx) — Starfighter Twin Plasma Bolt
+FX "plasma_burst"
+CATEGORY combat
+DURATION 0.35
+SEED 404
+PALETTE #ffffff #22d3ee #3b82f6
+
+PHASE 0.00 1.00 front
+  BEAM  x0=-4 y0=-4 x1=-4 y1=-56 w=2 col=1 glow=1
+  BEAM  x0=4 y0=-4 x1=4 y1=-56 w=2 col=1 glow=1
+  FLASH x=0 y=-6 r=4..1 col=0 glow=1

@@ -1,0 +1,93 @@
+{
+  "title": "Ashen Cathedral",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "genre": "Souls-Lite Action RPG",
+  "description": "Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollow Prelate boss, stamina-managed light/heavy swings, i-frame dodge rolls, Ember Flask healing at a glowing Brazier Bonfire, and telegraphed boss strikes.",
+  "author": "PixoSpritz",
+  "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina"],
+  "initialZones": ["ashen_nave"],
+  "maps": ["ashen_nave"],
+  "modes": ["souls_action"],
+  "tilesets": ["emberfall"],
+  "sprites": ["ashen_knight", "hollow_prelate", "bonfire"],
+  "models": [
+    "models/altar-stone.obj",
+    "models/column-large.obj",
+    "models/crypt-a.obj",
+    "models/coffin-old.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-rock-crag.obj"
+  ],
+  "textures": [
+    "textures/emberfall_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/ashen_knight.png",
+    "textures/portraits/ashen_knight.png",
+    "textures/sprites/hollow_prelate.png",
+    "textures/portraits/hollow_prelate.png",
+    "textures/sprites/bonfire.png"
+  ],
+  "audio": [
+    "audio/music/cathedral_boss.ogg",
+    "audio/sfx/clang.ogg",
+    "audio/sfx/slash.ogg",
+    "audio/sfx/roll.ogg"
+  ],
+  "cutscenes": [],
+  "vfx": ["vfx/boss_telegraph.pxfx"],
+  "triggers": [],
+  "theme": {
+    "preset": "obsidian-forge"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true
+  },
+  "controls": {
+    "move": "WASD / Arrows",
+    "attack": "Space / J (Light) · K (Heavy)",
+    "dodge": "Shift (Dodge Roll i-frames)",
+    "heal": "H (Ember Flask · Refills at Bonfire)"
+  },
+  "menus": {
+    "start": {
+      "title": "ASHEN CATHEDRAL",
+      "items": [
+        {
+          "label": "Kindle Bonfire",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "PAUSE MENU",
+      "items": [
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    }
+  }
+}

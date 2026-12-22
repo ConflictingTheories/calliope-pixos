@@ -257,6 +257,188 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
+.cutscene-player__expr-pill {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--px-bg-overlay);
+  border: 1px solid var(--px-border-default);
+  color: var(--px-text-primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.cutscene-player__expr-pill.is-positive {
+  border-color: var(--px-success);
+  color: var(--px-success-text);
+}
+
+.cutscene-player__expr-pill.is-warm {
+  border-color: var(--px-warning);
+  color: var(--px-warning-text);
+}
+
+.cutscene-player__expr-pill.is-cool {
+  border-color: var(--px-info);
+  color: var(--px-info-text);
+}
+
+.cutscene-player__expr-pill.is-accent {
+  border-color: var(--px-brand-accent);
+  color: var(--px-purple-text);
+}
+
+.cutscene-player__cast-stage {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 108px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 11;
+}
+
+.cutscene-player__cast-slot {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: var(--px-radius-sm);
+  overflow: hidden;
+  background: var(--px-bg-surface);
+  border: 1px solid var(--px-border-default);
+  box-shadow: var(--px-shadow-md);
+  transition:
+    opacity var(--px-duration-base) var(--px-ease),
+    transform var(--px-duration-base) var(--px-ease),
+    border-color var(--px-duration-base) var(--px-ease);
+}
+
+.cutscene-player__cast-slot--center {
+  margin: 0 auto;
+}
+
+.cutscene-player__cast-slot--right {
+  margin-left: auto;
+}
+
+.cutscene-player__cast-slot.is-dim {
+  opacity: 0.72;
+  transform: scale(0.96);
+}
+
+.cutscene-player__cast-slot.is-speaking {
+  opacity: 1;
+  transform: translateY(-4px);
+  border-color: var(--px-brand-primary);
+  box-shadow: var(--px-focus-ring), var(--px-shadow-md);
+}
+
+.cutscene-player__cast-meta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 6px;
+  background: var(--px-bg-overlay);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--px-text-primary);
+}
+
+.cutscene-player__cast-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cutscene-player__lipsync {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+.cutscene-player__lipsync > span {
+  display: block;
+  width: 2px;
+  background: var(--px-brand-primary);
+  border-radius: 1px;
+  height: calc(3px + var(--lip-level, 0.5) * 7px);
+}
+
+.cutscene-player__lipsync > span:nth-child(2) {
+  height: calc(4px + var(--lip-level, 0.5) * 6px);
+}
+
+.cutscene-player__voice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--px-bg-overlay);
+  border: 1px solid var(--px-brand-primary);
+  color: var(--px-text-primary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.cutscene-player__subtitle {
+  position: absolute;
+  left: 50%;
+  bottom: 108px;
+  transform: translateX(-50%);
+  max-width: min(86%, 680px);
+  padding: 5px 12px;
+  border-radius: var(--px-radius-xs);
+  background: var(--px-bg-overlay);
+  border: 1px solid var(--px-border-default);
+  color: var(--px-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  z-index: 22;
+}
+
+.cutscene-player__subtitle-speaker {
+  color: var(--px-brand-warm);
+}
+
+.cutscene-player__safe-zones {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.cutscene-player__safe-action {
+  position: absolute;
+  inset: 5%;
+  border: 1px dashed var(--px-brand-primary);
+  opacity: 0.45;
+}
+
+.cutscene-player__safe-title {
+  position: absolute;
+  inset: 10%;
+  border: 1px dashed var(--px-brand-warm);
+  opacity: 0.45;
+}
+
 .cutscene-player__cutin {
   position: absolute;
   left: 6%;

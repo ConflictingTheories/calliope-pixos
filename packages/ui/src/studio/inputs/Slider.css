@@ -1,0 +1,113 @@
+.ps-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  --ps-slider-pct: 0%;
+}
+
+.ps-slider.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.ps-slider__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ps-slider__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--px-text-secondary);
+}
+
+.ps-slider__value {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--px-radius-xs);
+  background: var(--px-bg-elevated);
+  border: 1px solid var(--px-border-subtle);
+  color: var(--px-text-primary);
+  font-family: var(--px-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  user-select: none;
+}
+
+.ps-slider__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ps-slider__input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 4px;
+  margin: 6px 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--px-brand-primary) 0%,
+    var(--px-brand-primary) var(--ps-slider-pct),
+    var(--px-bg-active) var(--ps-slider-pct),
+    var(--px-bg-active) 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.ps-slider__input:focus-visible {
+  box-shadow: var(--px-focus-ring);
+}
+
+.ps-slider__input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--px-text-primary);
+  border: 2px solid var(--px-brand-primary);
+  box-shadow: var(--px-shadow-sm);
+  cursor: pointer;
+  transition: transform var(--px-duration-fast) var(--px-ease);
+}
+
+.ps-slider__input::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.ps-slider__input::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--px-text-primary);
+  border: 2px solid var(--px-brand-primary);
+  box-shadow: var(--px-shadow-sm);
+  cursor: pointer;
+  transition: transform var(--px-duration-fast) var(--px-ease);
+}
+
+.ps-slider--xs .ps-slider__input::-webkit-slider-thumb,
+.ps-slider--xs .ps-slider__input::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+}
+
+.ps-slider--md .ps-slider__input {
+  height: 5px;
+}
+
+.ps-slider--md .ps-slider__input::-webkit-slider-thumb,
+.ps-slider--md .ps-slider__input::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+}

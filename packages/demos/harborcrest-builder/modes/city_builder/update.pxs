@@ -1,0 +1,54 @@
+return function(time, params)
+  if pixos.input_pressed('1') then City.tool = 1; city_hud()
+  elseif pixos.input_pressed('2') then City.tool = 2; city_hud()
+  elseif pixos.input_pressed('3') then City.tool = 3; city_hud()
+  elseif pixos.input_pressed('4') then City.tool = 4; city_hud() end
+
+  if pixos.input_down('q') then pixos.camera_orbit(-1.6, 0) end
+  if pixos.input_down('e') then pixos.camera_orbit(1.6, 0) end
+  local panX, panY = 0, 0
+  if pixos.input_down('right') or pixos.input_down('d') then panX = 0.14 end
+  if pixos.input_down('left') or pixos.input_down('a') then panX = -0.14 end
+  if pixos.input_down('down') or pixos.input_down('s') then panY = 0.14 end
+  if pixos.input_down('up') or pixos.input_down('w') then panY = -0.14 end
+  if panX ~= 0 or panY ~= 0 then pixos.camera_pan(panX, panY) end
+
+  local hov = pixos.get_hovered_tile()
+  pixos.clear_tile_highlights()
+  if hov then
+    local hx, hy = hov.x or hov[1], hov.y or hov[2]
+    if hx and hy and hx > 1 and hy > 1 and hx < 14 and hy < 12 then
+      pixos.highlight_tile(hx, hy, City.tools[City.tool].col)
+      pixos.set_sprite_pos('cursor_beacon', hx, hy, 1)
+    end
+  end
+
+  local clk = pixos.consume_clicked_tile()
+  if clk then
+    local cx, cy = clk.x or clk[1], clk.y or clk[2]
+    local key = tostring(cx) .. ':' .. tostring(cy)
+    local t = City.tools[City.tool]
+    if cx > 1 and cy > 1 and cx < 14 and cy < 12 and not City.built[key] then
+      if City.gold >= t.costG and City.wood >= t.costW then
+        City.gold = City.gold - t.costG; City.wood = City.wood - t.costW
+        City.pop = City.pop + t.pop; City.happy = math.min(100, City.happy + t.happy)
+        City.built[key] = t
+        pixos.play_sfx('audio/sfx/build.ogg')
+        pixos.play_pixel_vfx('vfx/build_burst.pxfx', { targetId = 'cursor_beacon' })
+        pixos.show_banner('BUILT ' .. string.upper(t.name) .. '!', t.col, 1100)
+        city_hud()
+      else
+        pixos.ui.toast('Not enough Gold or Timber!', { kind = 'warn', durationMs = 1200 })
+      end
+    end
+  end
+
+  City.incomeAccum = City.incomeAccum + 16.67
+  if City.incomeAccum >= 3000 then
+    City.incomeAccum = 0
+    local gInc, wInc = 14, 8
+    for _, b in pairs(City.built) do gInc = gInc + (b.inc or 0); wInc = wInc + (b.woodInc or 0) end
+    City.gold = City.gold + gInc; City.wood = City.wood + wInc
+    pixos.play_sfx('audio/sfx/tax.ogg'); city_hud()
+  end
+end

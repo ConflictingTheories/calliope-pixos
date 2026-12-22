@@ -187,8 +187,13 @@ return function(time, params)
       local sx = Haven.faceX * speed
       local sy = Haven.faceY * speed
       local nx, ny = px + sx, py + sy
-      local nextFloor = pixos.get_cell_height(nx, ny) or 0
-      if pixos.can_walk(nx, ny, 'avatar') or (not Haven.grounded and Haven.z >= nextFloor - 0.15) then
+      local canEnter = function(tx, ty)
+        if Haven.grounded then
+          return pixos.can_walk(tx, ty, 'avatar', { z = Haven.z })
+        end
+        return pixos.can_jump_to(tx, ty, Haven.z, 'avatar')
+      end
+      if canEnter(nx, ny) then
         if Haven.grounded then
           pixos.move_sprite('avatar', sx, sy)
         else
@@ -200,20 +205,20 @@ return function(time, params)
           end
         end
         px, py = nx, ny
-      elseif Haven.grounded then
-        -- Smooth wall/prop sliding along X or Y so diagonal movement never snags
-        if math.abs(sx) > 0.001 and pixos.can_walk(px + sx, py, 'avatar') then
-          pixos.move_sprite('avatar', sx, 0)
+      else
+        -- Smooth wall/prop sliding along X or Y (both grounded and mid-jump)
+        if math.abs(sx) > 0.001 and canEnter(px + sx, py) then
+          if Haven.grounded then pixos.move_sprite('avatar', sx, 0) end
           px = px + sx
-        elseif math.abs(sy) > 0.001 and pixos.can_walk(px, py + sy, 'avatar') then
-          pixos.move_sprite('avatar', 0, sy)
+        elseif math.abs(sy) > 0.001 and canEnter(px, py + sy) then
+          if Haven.grounded then pixos.move_sprite('avatar', 0, sy) end
           py = py + sy
         end
       end
     end
   end
 
-  local floorZ = pixos.get_cell_height(px, py) or 0
+  local floorZ = pixos.get_cell_height(px, py, Haven.z) or 0
   if Haven.grounded and pixos.is_action_pressed('jump') then
     Haven.vz = Haven.jumpForce
     Haven.grounded = false

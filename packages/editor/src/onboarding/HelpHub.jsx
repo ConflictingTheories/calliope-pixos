@@ -4,12 +4,16 @@ import './HelpHub.css';
 
 const CORE_CONCEPTS = [
   [
-    'Cartridge (.pxz)',
-    'Your whole game: maps, sprites, scripts, cutscenes, audio and data in one portable file.',
+    'Spritz Cartridge (.pxz)',
+    'One portable file for 2.5HD games, visual novels, animated podcasts, and diorama movies — identical runtime everywhere.',
   ],
   [
-    'Zone',
-    'A playable map. Paint tiles, set elevation, and place sprites, objects, lights and portals.',
+    'Zone / Scene',
+    'A playable 2.5HD stage. Paint tiles, set elevation, and place sprites, objects, lights and portals.',
+  ],
+  [
+    'State & World Database',
+    'Reusable tables under data/*.json (items, classes, skills, factions, stages, and flags).',
   ],
   [
     'Portal',
@@ -138,7 +142,7 @@ export default function HelpHub({
               live.
             </li>
             <li>
-              Open <strong>Project Overview</strong> or press <kbd>Ctrl</kbd>+<kbd>P</kbd> to jump
+              Open <strong>World Overview</strong> or press <kbd>Ctrl</kbd>+<kbd>P</kbd> to jump
               between maps, scripts, and assets across your project.
             </li>
             <li>

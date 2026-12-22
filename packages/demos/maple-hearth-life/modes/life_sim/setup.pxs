@@ -1,0 +1,43 @@
+-- Maple Hearth — Cozy Sims-Like Life Sim
+Life = Life or {
+  energy = 85, hunger = 80, fun = 75, social = 70,
+  hearts = 0, hour = 9, tickAccum = 0,
+}
+
+function life_apply_time()
+  local h = Life.hour % 24
+  if h >= 6 and h < 17 then
+    pixos.set_atmosphere({ sunColor = { 1.0, 0.94, 0.82 }, sunIntensity = 0.58, fogColor = { 0.58, 0.72, 0.84 } })
+  elseif h >= 17 and h < 20 then
+    pixos.set_atmosphere({ sunColor = { 1.0, 0.56, 0.34 }, sunIntensity = 0.35, fogColor = { 0.35, 0.22, 0.3 } })
+  else
+    pixos.set_atmosphere({ sunColor = { 0.35, 0.48, 0.85 }, sunIntensity = 0.16, fogColor = { 0.08, 0.1, 0.2 } })
+  end
+end
+
+function life_hud()
+  pixos.ui.meter('energy', { label = 'Energy', value = math.floor(Life.energy), max = 100, color = '#38bdf8' })
+  pixos.ui.meter('hunger', { label = 'Hunger', value = math.floor(Life.hunger), max = 100, color = '#f59e0b' })
+  pixos.ui.meter('fun', { label = 'Fun', value = math.floor(Life.fun), max = 100, color = '#c084fc' })
+  pixos.ui.meter('social', { label = 'Social', value = math.floor(Life.social), max = 100, color = '#4ade80' })
+  pixos.ui.counter('hearts', { label = 'Cozy Hearts', value = Life.hearts, icon = '♥' })
+  pixos.ui.panel('life_info', {
+    title = string.format('MAPLE HEARTH · %02d:00', math.floor(Life.hour % 24)),
+    lines = {
+      'Stand near Bed (NW), Kitchen (SW), Bookshelf (NE), or Lin (Garden) + [E]',
+      '[T] Advance Time of Day  |  Keep all Needs happy to earn Cozy Hearts!'
+    }
+  })
+end
+
+pixos.register_mode('life_sim', {
+  picker = true,
+  setup = function()
+    pixos.camera_set_angle(35, 44, 15.0, 0)
+    pixos.bind_camera('resident')
+    pixos.play_bgm('audio/music/cozy_day.ogg', { volume = 0.5 })
+    life_apply_time(); life_hud()
+    return {}
+  end,
+  teardown = function() end,
+})

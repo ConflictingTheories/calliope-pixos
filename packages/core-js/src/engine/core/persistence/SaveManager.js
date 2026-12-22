@@ -6,6 +6,7 @@
 import SaveSlot from './SaveSlot';
 import SaveMigration from './SaveMigration';
 import { Vector } from '@Engine/utils/math/vector.js';
+import { openWorldZone } from '../scene/worldZoneStack.js';
 
 /**
  * SaveManager handles persisting and loading game state.
@@ -74,11 +75,42 @@ export default class SaveManager {
   }
 
   /**
-   * Gets game ID.
+   * Gets game ID (stable per-cartridge slug even when manifest omits `id`).
    * @returns {string}
    */
   _getGameId() {
-    return this.engine?.spritz?.manifest?.id || 'default';
+    const manifest = this.engine?.spritz?.manifest;
+    if (manifest?.id) return String(manifest.id);
+    if (manifest?.title) {
+      const slug = String(manifest.title)
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      if (slug) return slug;
+    }
+    return 'default';
+  }
+
+  /**
+   * Resolves the active player/avatar sprite across standard and custom-named demos.
+   * @param {object|null} world
+   * @param {string|null} [preferredId=null]
+   * @returns {object|null}
+   */
+  _resolveAvatar(world, preferredId = null) {
+    if (!world) return null;
+    const zone = world.currentZone || null;
+    if (preferredId) {
+      const byId = zone?.getSpriteById?.(preferredId) || world.spriteDict?.[preferredId];
+      if (byId) return byId;
+    }
+    if (world.avatarManager?.avatar) return world.avatarManager.avatar;
+    if (zone?.avatar) return zone.avatar;
+    if (world.avatar) return world.avatar;
+    const spriteList = Array.isArray(zone?.spriteList) ? zone.spriteList : [];
+    const bound = spriteList.find(s => s && (s.id === 'avatar' || s.bindCamera));
+    if (bound) return bound;
+    return spriteList[0] || null;
   }
 
   /**
@@ -319,11 +351,11 @@ export default class SaveManager {
     // parentId links to the save this branched from, branch names the timeline.
     const spritz = this.engine.spritz;
     const world = spritz ? spritz.world : null;
-    const avatar = world ? world.avatarManager?.avatar : null;
+    const avatar = this._resolveAvatar(world);
     const manifest = spritz?.manifest || {};
 
-    if (!world || !avatar) {
-      console.error('Cannot save: world or avatar not initialized');
+    if (!world) {
+      console.error('Cannot save: world not initialized');
       return false;
     }
 
@@ -336,8 +368,8 @@ export default class SaveManager {
     if (charMgr) {
       const targetCharId =
         activeByocDoc?.id ||
-        avatar.characterId ||
-        avatar.id ||
+        avatar?.characterId ||
+        avatar?.id ||
         Array.from(charMgr.characters?.keys?.() || [])[0];
       const sheet = targetCharId ? charMgr.getCharacter?.(targetCharId) : null;
       if (sheet && typeof sheet.serialize === 'function') {
@@ -381,11 +413,15 @@ export default class SaveManager {
     const universeId = manifest.universe?.id || 'standalone';
 
     // Build canonical .pxa Memory Card save slot
+    const avatarPos = avatar?.pos;
+    const posArr = Array.isArray(avatarPos)
+      ? [avatarPos[0] ?? 0, avatarPos[1] ?? 0, avatarPos[2] ?? 0]
+      : [avatarPos?.x ?? 0, avatarPos?.y ?? 0, avatarPos?.z ?? 0];
     const saveData = {
       version: SaveMigration.CURRENT_VERSION,
       format: SaveMigration.FORMAT,
       universeId,
-      gameId: manifest.id || 'default',
+      gameId: this._getGameId(),
       gameVersion: manifest.version || '1.0.0',
       timestamp: new Date().toISOString(),
       playTime: Math.max(0, Math.round(Number(this.engine.simTime) || 0)),
@@ -401,10 +437,10 @@ export default class SaveManager {
       avatarId: activeByocDoc?.id || activeCharacterSnapshot?.id || null,
       player: {
         zone: world.currentZoneId || 'unknown',
-        position: [avatar.pos?.x ?? 0, avatar.pos?.y ?? 0, avatar.pos?.z ?? 0],
-        facing: avatar.facing || 0,
-        sprite: avatar.id ? String(avatar.id) : null,
-        state: avatar.state || 'idle',
+        position: posArr,
+        facing: avatar?.facing ?? 0,
+        sprite: avatar?.id ? String(avatar.id) : null,
+        state: avatar?.state || 'idle',
       },
       character: activeCharacterSnapshot,
       party: partySnapshot,
@@ -652,31 +688,11 @@ export default class SaveManager {
         return false;
       }
 
-      // Load zone first (prefer zip loader when running from a .pxz archive)
-      const zip = spritz?.zip || world?.spritz?.zip;
-      if (zip && typeof world.loadZoneFromZip === 'function') {
-        await world.loadZoneFromZip(saveData.player.zone, zip, false);
-      } else {
-        await world.loadZone(saveData.player.zone);
-      }
-
-      // Restore player position and state (preserve live WebGL picking objId)
-      const avatar = world.avatarManager?.avatar || world.currentZone?.avatar;
-      if (avatar) {
-        avatar.pos = new Vector(
-          saveData.player.position[0],
-          saveData.player.position[1],
-          saveData.player.position[2]
-        );
-        avatar.facing = saveData.player.facing || saveData.player.direction || 0;
-        if (saveData.player.state) avatar.state = saveData.player.state;
-      }
-
       // Snapshot live state so a mid-restore error rolls back
       const prevFlags =
         typeof this.engine.store?.all === 'function' ? { ...this.engine.store.all() } : null;
       const prevSimTime = this.engine.simTime;
-      try {
+      const applySavedFlags = () => {
         if (typeof this.engine.store?.clear === 'function') {
           this.engine.store.clear();
         }
@@ -685,6 +701,41 @@ export default class SaveManager {
             this.engine.store.set(k, v);
           }
         }
+      };
+
+      // Pre-apply flags before opening a different zone so init scripts see restored flags,
+      // and skip redundant zone reload if already in the target zone.
+      applySavedFlags();
+      const targetZone = saveData.player?.zone;
+      if (targetZone && targetZone !== 'unknown' && world.currentZoneId !== targetZone) {
+        await openWorldZone(world, targetZone, {
+          skipCache: false,
+          zip: spritz?.zip || world?.spritz?.zip,
+        });
+      }
+
+      // Restore player position and state (preserve live WebGL picking objId)
+      const avatar = this._resolveAvatar(world, saveData.player?.sprite || null);
+      if (avatar && Array.isArray(saveData.player?.position)) {
+        if (avatar._tileStep) avatar._tileStep = null;
+        const [px = 0, py = 0, pz = 0] = saveData.player.position;
+        avatar.pos = new Vector(px, py, pz);
+        const savedFacing = saveData.player.facing ?? saveData.player.direction ?? 0;
+        if (typeof savedFacing === 'string' && typeof avatar.setFacing === 'function') {
+          avatar.setFacing(savedFacing);
+        } else {
+          avatar.facing = savedFacing;
+        }
+        if (saveData.player.state) avatar.state = saveData.player.state;
+        const cam = this.engine?.renderManager?.camera;
+        if (cam && typeof cam.setTarget === 'function') {
+          cam.setTarget([px, py, pz]);
+        }
+      }
+
+      try {
+        // Re-apply flags after openWorldZone so zone init scripts cannot clobber saved state
+        applySavedFlags();
 
         if (
           saveData.stateRegistry &&
@@ -726,6 +777,11 @@ export default class SaveManager {
         }
         this.engine.simTime = prevSimTime;
         throw restoreErr;
+      }
+
+      this.engine?.menuManager?.hide?.();
+      if (!this.engine?.uiFocus?.isGameplayLocked?.()) {
+        world.isPaused = false;
       }
 
       this.engine?._callbackManager?.emit?.('save:loaded', {

@@ -7,7 +7,7 @@ import NetworkEditor from '../../tools/world-inspectors/NetworkEditor.jsx';
 import HudEditorTool from '../../tools/hud-editor/HudEditorTool.jsx';
 import { MapViewportBar } from '../../tools/map-editor/panels/MapViewportBar.jsx';
 
-describe('Studio Audit Upgrades — Batch 1 Regressions', () => {
+describe('Studio Audit Upgrades — Batch 2 Regressions', () => {
   it('formatShortcut renders macOS glyphs on Apple platforms and Ctrl+ elsewhere', () => {
     expect(formatShortcut('Ctrl+S', true)).toBe('⌘S');
     expect(formatShortcut('Ctrl+Shift+Z', true)).toBe('⇧⌘Z');

@@ -520,7 +520,7 @@ export default class Hud {
    * @param {string} text - The text to display.
    * @param {boolean} [scrolling=false] - Whether to enable scrolling.
    * @param {Object} [options={}] - Additional options for the textbox.
-   * @returns {textScrollBox|null} The created textbox instance.
+   * @returns {TextScrollBox|null} The created textbox instance.
    */
   scrollText = (text, scrolling = false, options = {}) => {
     const ctx = this.engine?.ctx || this.ctx;
@@ -622,7 +622,7 @@ export default class Hud {
  */
 export class TextScrollBox {
   /**
-   * Creates an instance of textScrollBox.
+   * Creates an instance of TextScrollBox.
    * @param {CanvasRenderingContext2D} ctx - The canvas context.
    */
   constructor(ctx) {
@@ -1014,6 +1014,3 @@ export class TextScrollBox {
     ctx.restore(); // remove the clipping
   };
 }
-
-/** @deprecated Use PascalCase `TextScrollBox` instead. */
-export const textScrollBox = TextScrollBox;

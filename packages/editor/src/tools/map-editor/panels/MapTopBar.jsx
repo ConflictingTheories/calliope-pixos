@@ -80,6 +80,7 @@ export function MapTopBar({
           objects={objects}
           animatedTiles={animatedTiles}
           lights={lights}
+          emitters={Array.isArray(map?.emitters) ? map.emitters : []}
           portals={portalEntries}
           scriptCount={scriptCount}
         />

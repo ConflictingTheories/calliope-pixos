@@ -17,6 +17,21 @@ export function WelcomeEmptyState({
   handleLoadTemplate,
 }) {
   const [templatesList, setTemplatesList] = useState([]);
+  const [templateFormat, setTemplateFormat] = useState('all');
+  const [loadingTemplateId, setLoadingTemplateId] = useState(null);
+
+  const FORMAT_FILTERS = [
+    { id: 'all', label: 'All' },
+    { id: 'game', label: 'Game' },
+    { id: 'visual-novel', label: 'Visual Novel' },
+    { id: 'cinema', label: 'Movie' },
+    { id: 'podcast', label: 'Podcast' },
+  ];
+
+  const visibleTemplates =
+    templateFormat === 'all'
+      ? templatesList
+      : templatesList.filter(t => (t.formatMode || 'game') === templateFormat);
 
   useEffect(() => {
     if (modals.startIntent !== 'make' || templatesList.length > 0) return undefined;
@@ -50,10 +65,10 @@ export function WelcomeEmptyState({
               : 'Sign In to Creator Account'}
         </button>
       </div>
-      <h2 className="editor-empty-state__title">Start with a world.</h2>
+      <h2 className="editor-empty-state__title">Start with a Spritz.</h2>
       <p className="editor-empty-state__desc">
-        Create a clean blank 2.5HD cartridge, start from a template, import a <code>.pxpack</code>{' '}
-        kit, or remix a playable Pixoverse world.
+        Create a portable 2.5HD <code>.pxz</code> cartridge — games, visual novels, animated
+        podcasts, and diorama movies all share the exact same runtime.
       </p>
       <div className="editor-start-hero">
         <button
@@ -160,6 +175,97 @@ export function WelcomeEmptyState({
             The Elemental Trials (starter)
           </UIButton>
           <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('moonlit-conservatory-vn')}
+          >
+            Moonlit Conservatory (VN)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('clockwork-elegy-cinema')}
+          >
+            Clockwork Elegy (Film)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('midnight-frequency-podcast')}
+          >
+            Midnight Frequency (Podcast)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('clockwork-manor-pnc')}
+          >
+            Clockwork Manor (Point-n-Click)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('prism-sanctuary-puzzle')}
+          >
+            Prism Sanctuary (Puzzle)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('maple-hearth-life')}
+          >
+            Maple Hearth (Life Sim)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('harborcrest-builder')}
+          >
+            Harborcrest (City Builder)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('ashen-cathedral-souls')}
+          >
+            Ashen Cathedral (Souls-Lite)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('blackwood-asylum-horror')}
+          >
+            Blackwood Ward (Horror)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('velvet-heist-stealth')}
+          >
+            Velvet Heist (Stealth)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('horizon-drift-infinite')}
+          >
+            Horizon Drift (Infinite World)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('starwing-corridor-rail')}
+          >
+            Starwing Trench (Rail Shooter)
+          </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('neon-breach-fps')}
+          >
+            Neon Breach (FPS)
+          </UIButton>
+          <UIButton
             variant="ghost"
             size="medium"
             onClick={() => {
@@ -195,20 +301,47 @@ export function WelcomeEmptyState({
       </div>
       {modals.startIntent === 'make' && (
         <div className="editor-empty-state__quickstart">
-          <h3 className="editor-empty-state__quickstart-title">Choose a starting template</h3>
+          <div className="editor-empty-state__quickstart-head">
+            <h3 className="editor-empty-state__quickstart-title">Choose a starting template</h3>
+            <div
+              role="group"
+              aria-label="Filter templates by format"
+              style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}
+            >
+              {FORMAT_FILTERS.map(f => (
+                <UIButton
+                  key={f.id}
+                  size="small"
+                  variant={templateFormat === f.id ? 'primary' : 'ghost'}
+                  aria-pressed={templateFormat === f.id}
+                  onClick={() => setTemplateFormat(f.id)}
+                >
+                  {f.label}
+                </UIButton>
+              ))}
+            </div>
+          </div>
           <div className="editor-quickstart-grid">
-            {templatesList.map(t => (
+            {visibleTemplates.map(t => (
               <button
                 type="button"
                 key={t.id}
                 className="editor-quickstart-card"
-                onClick={() => handleLoadTemplate(t)}
+                disabled={Boolean(loadingTemplateId)}
+                onClick={async () => {
+                  setLoadingTemplateId(t.id);
+                  try {
+                    await handleLoadTemplate(t);
+                  } finally {
+                    setLoadingTemplateId(null);
+                  }
+                }}
               >
                 <div className="editor-quickstart-card__title">
                   <span className="editor-quickstart-card__icon" aria-hidden="true">
-                    {t.icon || '📄'}
+                    {loadingTemplateId === t.id ? '⏳' : t.icon || '📄'}
                   </span>
-                  <span>{t.name}</span>
+                  <span>{loadingTemplateId === t.id ? `Opening ${t.name}…` : t.name}</span>
                   {t.difficulty && (
                     <span className="editor-quickstart-card__level">{t.difficulty}</span>
                   )}

@@ -1,0 +1,9 @@
+# Moonlit Conservatory — Act III: Starlight Vow
+@mode live
+@camera zoom 13 [duration=1000]
+@subtitle "FINALE · Starlight Vow"
+@vfx vfx/starlight_petals.pxfx [target=celeste]
+@vfx holy_beam [target=archivist]
+Celeste: "Then open the dome to the stars. Some stories are meant to be remembered forward."
+Rowan: "And I'll be right beside you when dawn reaches the glass."
+@end

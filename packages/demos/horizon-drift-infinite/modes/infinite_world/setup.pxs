@@ -1,0 +1,55 @@
+-- Horizon Drift — Infinite Procedural Chunk Streaming
+Drift = Drift or {
+  cx = 0, cy = 0, shrines = 0, attuned = {},
+  biomes = {
+    { name = 'Emerald Meadow', fog = { 0.48, 0.72, 0.62 }, sun = { 1.0, 0.96, 0.84 } },
+    { name = 'Amber Canyon', fog = { 0.74, 0.46, 0.28 }, sun = { 1.0, 0.72, 0.44 } },
+    { name = 'Crystal Tundra', fog = { 0.62, 0.82, 0.96 }, sun = { 0.86, 0.94, 1.0 } },
+    { name = 'Ember Wastes', fog = { 0.34, 0.14, 0.16 }, sun = { 1.0, 0.46, 0.28 } },
+  }
+}
+
+function drift_biome(cx, cy)
+  local idx = (math.abs(cx * 7 + cy * 13) % #Drift.biomes) + 1
+  return Drift.biomes[idx]
+end
+
+function drift_hud()
+  local b = drift_biome(Drift.cx, Drift.cy)
+  local dist = math.abs(Drift.cx) + math.abs(Drift.cy)
+  pixos.ui.counter('shrines', { label = 'Waystones', value = Drift.shrines, icon = '✦' })
+  pixos.ui.counter('dist', { label = 'Chunks From Origin', value = dist, icon = '🧭' })
+  pixos.ui.panel('compass', {
+    title = string.format('SECTOR (%d, %d) · %s', Drift.cx, Drift.cy, b.name),
+    lines = {
+      'Walk past any N / S / E / W edge to stream a new procedural biome chunk!',
+      '[E/Space] Attune Biome Waystone  |  [Shift] Sprint'
+    }
+  })
+end
+
+function drift_stream_chunk(nx, ny, spawnX, spawnY)
+  Drift.cx, Drift.cy = nx, ny
+  local b = drift_biome(nx, ny)
+  local seed = math.abs(nx * 73856093 + ny * 19349663) % 99991
+  pixos.set_atmosphere({ sunColor = b.sun, fogColor = b.fog })
+  pixos.set_sprite_pos('drifter', spawnX, spawnY, 1)
+  local wx = 5 + (seed % 6)
+  local wy = 5 + (math.floor(seed / 7) % 6)
+  pixos.set_sprite_pos('waystone', wx, wy, 1)
+  pixos.play_pixel_vfx('vfx/waystone_beacon.pxfx', { targetId = 'waystone' })
+  pixos.show_banner('ENTERED ' .. string.upper(b.name) .. ' (' .. nx .. ', ' .. ny .. ')', '#38bdf8', 1300)
+  drift_hud()
+end
+
+pixos.register_mode('infinite_world', {
+  picker = false,
+  setup = function()
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('drifter')
+    pixos.play_bgm('audio/music/frontier.ogg', { volume = 0.55 })
+    drift_hud()
+    return {}
+  end,
+  teardown = function() end,
+})

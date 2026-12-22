@@ -81,7 +81,7 @@ describe('PhysicsManager nullish defaults (P4-02)', () => {
     // addBody writes the given mask through; _detectCollisions must not
     // coerce the explicit 0 back to ALL via ||.
     expect(a.collisionMask).toBe(0);
-    pm.spatialHash.insert(b); // b is a collision candidate
+    pm.dynamicSpatialHash.insert(b); // b is a collision candidate
     const hits = pm._detectCollisions(a);
     expect(hits.has(b)).toBe(false);
   });

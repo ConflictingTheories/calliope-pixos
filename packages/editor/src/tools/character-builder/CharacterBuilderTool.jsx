@@ -1,11 +1,12 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Plus, Save, Sliders, UserCog } from 'lucide-react';
+import { Copy, Plus, Save, Sliders, Trash2, UserCog } from 'lucide-react';
 import {
   CharacterSheet,
   resolveCharacterSchema,
 } from 'pixospritz-core/engine/core/character/index.js';
 import { Button } from '@pixospritz/ui';
+import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -22,6 +23,7 @@ import { CharacterPreviewStage } from './CharacterPreviewStage.jsx';
 import { CharacterRolePanel } from './CharacterRolePanel.jsx';
 import { CharacterSchemaEditor } from './CharacterSchemaEditor.jsx';
 import { CharacterAppearanceTab } from './CharacterAppearanceTab.jsx';
+import { CharacterCastTab } from './CharacterCastTab.jsx';
 import { CharacterEquipmentTab } from './CharacterEquipmentTab.jsx';
 import { CharacterStatusTab } from './CharacterStatusTab.jsx';
 import './CharacterBuilderTool.css';
@@ -59,6 +61,7 @@ export default function CharacterBuilderTool({
   onRegisterUndoHandler = null,
 }) {
   const toast = useToast();
+  const { confirm, ConfirmDialog } = useConfirm();
   const isStandaloneSchema = Boolean(
     (filePath || documentPath || '').endsWith('character-schema.json')
   );
@@ -69,6 +72,9 @@ export default function CharacterBuilderTool({
   const [statusesFromDb, setStatusesFromDb] = useState(false);
   const [itemsCatalog, setItemsCatalog] = useState([]);
   const [skillsCatalog, setSkillsCatalog] = useState([]);
+  const [availableClasses, setAvailableClasses] = useState([]);
+  const [packageImagePaths, setPackageImagePaths] = useState([]);
+  const [packageAudioPaths, setPackageAudioPaths] = useState([]);
   const [rosterEntries, setRosterEntries] = useState([]);
   const [linkedMaps, setLinkedMaps] = useState([]);
   const [inGameMapSpritePath, setInGameMapSpritePath] = useState('');
@@ -147,6 +153,9 @@ export default function CharacterBuilderTool({
 
       const skillsJson = await readZipJson(zip, 'data/skills.json');
       const normalizedSkills = Array.isArray(skillsJson) ? skillsJson : [];
+
+      const classesJson = await readZipJson(zip, 'data/classes.json');
+      const normalizedClasses = Array.isArray(classesJson) ? classesJson : [];
 
       const allPackagePaths =
         Array.isArray(packageFiles) && packageFiles.length > 0
@@ -233,6 +242,9 @@ export default function CharacterBuilderTool({
       setStatusesFromDb(hasDbStatuses);
       setItemsCatalog(normalizedItems);
       setSkillsCatalog(normalizedSkills);
+      setAvailableClasses(normalizedClasses);
+      setPackageImagePaths(allPackagePaths.filter(p => /\.(png|webp|jpg|jpeg)$/i.test(p)).sort());
+      setPackageAudioPaths(allPackagePaths.filter(p => /\.(wav|mp3|ogg|m4a)$/i.test(p)).sort());
       setRosterEntries(roster);
       setLinkedMaps(foundMaps);
       setInGameMapSpritePath(detectedMapSprite);
@@ -978,14 +990,47 @@ export default function CharacterBuilderTool({
             <Plus size={13} />
           </Button>
           {viewMode === 'character' && (
-            <Button
-              size="small"
-              variant="ghost"
-              onClick={handleDuplicateCharacter}
-              title="Duplicate character"
-            >
-              <Copy size={13} />
-            </Button>
+            <>
+              <Button
+                size="small"
+                variant="ghost"
+                onClick={handleDuplicateCharacter}
+                title="Duplicate character"
+              >
+                <Copy size={13} />
+              </Button>
+              {typeof deleteFile === 'function' &&
+                (filePath || documentPath)?.startsWith('characters/') && (
+                  <Button
+                    size="small"
+                    variant="ghost"
+                    aria-label="Delete character"
+                    title="Delete character"
+                    onClick={async () => {
+                      const targetPath = filePath || documentPath;
+                      const label = charData.name || charData.id || targetPath;
+                      const ok = await confirm(`Delete character "${label}" (${targetPath})?`);
+                      if (!ok) return;
+                      try {
+                        await deleteFile(targetPath);
+                        await onRefresh?.();
+                        setDirty(false);
+                        toast.success(`Deleted ${targetPath}`);
+                        const nextEntry = rosterEntries.find(r => r.path !== targetPath);
+                        if (nextEntry) {
+                          if (typeof onSelectCharacter === 'function')
+                            onSelectCharacter(nextEntry.path);
+                          else onOpenAsset?.(nextEntry.path);
+                        }
+                      } catch (err) {
+                        toast.error(`Failed to delete character: ${err?.message || err}`);
+                      }
+                    }}
+                  >
+                    <Trash2 size={13} />
+                  </Button>
+                )}
+            </>
           )}
         </div>
 
@@ -1062,6 +1107,7 @@ export default function CharacterBuilderTool({
                 {[
                   { id: 'role', label: 'Overview' },
                   { id: 'appearance', label: 'Visuals' },
+                  { id: 'cast', label: 'Cast & Voice' },
                   { id: 'equipment', label: 'Gear' },
                   { id: 'status', label: 'Stats & Skills' },
                 ].map(t => (
@@ -1084,6 +1130,7 @@ export default function CharacterBuilderTool({
                     charData={charData}
                     playerConfig={playerConfig}
                     linkedMaps={linkedMaps}
+                    availableClasses={availableClasses}
                     renamingId={renamingId}
                     setRenamingId={setRenamingId}
                     renameIdDraft={renameIdDraft}
@@ -1112,6 +1159,16 @@ export default function CharacterBuilderTool({
                     removeAppearanceLayer={removeAppearanceLayer}
                     onOpenAsset={onOpenAsset}
                     onOpenTool={onOpenTool}
+                  />
+                )}
+
+                {activeTab === 'cast' && (
+                  <CharacterCastTab
+                    charData={charData}
+                    packageImagePaths={packageImagePaths}
+                    packageAudioPaths={packageAudioPaths}
+                    mutateChar={mutateChar}
+                    toast={toast}
                   />
                 )}
 
@@ -1146,6 +1203,7 @@ export default function CharacterBuilderTool({
           )}
         </main>
       </div>
+      <ConfirmDialog />
     </div>
   );
 }

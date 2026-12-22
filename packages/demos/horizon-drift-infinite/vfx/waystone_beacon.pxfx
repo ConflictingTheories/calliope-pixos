@@ -1,0 +1,10 @@
+; PixoFX (.pxfx) — Frontier Waystone Beacon
+FX "waystone_beacon"
+CATEGORY magic
+DURATION 0.90
+SEED 808
+PALETTE #ffffff #38bdf8 #fde047
+
+PHASE 0.00 1.00 front
+  COLUMN x=0 y=2 w=14 rings=2 glow=1
+  SPARK  n=10 x=0 y=-12 r=6..24 arm=2..1 col=2 glow=1

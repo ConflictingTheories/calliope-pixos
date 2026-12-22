@@ -222,6 +222,158 @@
       "genre": "Multiplayer Social & Arena",
       "teaches": ["WebSocket Zone Sync", "BYOC .pxa Avatars", "Shared Trophies & Emotes"],
       "formatMode": "game"
+    },
+    {
+      "id": "point-and-click",
+      "name": "Point-n-Click Adventure",
+      "icon": "🔍",
+      "genre": "Point-n-Click Adventure",
+      "formatMode": "game",
+      "difficulty": "intermediate",
+      "category": "intermediate",
+      "tierOrder": 12,
+      "tags": ["Point-n-Click", "Adventure", "Mystery", "Inventory", "Pathfinding"],
+      "teaches": ["Tile Picker & A* Pathing", "Hotspot Inspection", "Inventory Puzzles"],
+      "learningGoals": ["Tile Picker & A* Pathing", "Hotspot Inspection", "Inventory Puzzles"],
+      "description": "Flagship point-and-click detective mystery in a richly furnished Victorian manor study. Powered by tile picking, A* click-to-walk pathfinding, hotspot highlights, painted clue props, inventory combination, and a hidden bookcase vault."
+    },
+    {
+      "id": "spatial-puzzle",
+      "name": "Spatial Puzzle",
+      "icon": "🧩",
+      "genre": "Spatial Puzzle",
+      "formatMode": "game",
+      "difficulty": "intermediate",
+      "category": "intermediate",
+      "tierOrder": 13,
+      "tags": ["Puzzle", "Sokoban", "Spatial", "Undo", "VFX"],
+      "teaches": ["Grid Block Pushing", "Undo/Reset Stack", "Prismatic VFX Feedback"],
+      "learningGoals": ["Grid Block Pushing", "Undo/Reset Stack", "Prismatic VFX Feedback"],
+      "description": "Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Eclipse Crystals onto glowing Azure/Emerald Geo Pads with full undo stack, reset, and prismatic beam VFX."
+    },
+    {
+      "id": "life-sim",
+      "name": "Life Sim",
+      "icon": "🏡",
+      "genre": "Life Sim",
+      "formatMode": "game",
+      "difficulty": "intermediate",
+      "category": "intermediate",
+      "tierOrder": 14,
+      "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD"],
+      "teaches": ["Needs Meters HUD", "Dynamic Day/Night Lighting", "Furniture Routines"],
+      "learningGoals": ["Needs Meters HUD", "Dynamic Day/Night Lighting", "Furniture Routines"],
+      "description": "Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters (Energy, Hunger, Fun, Social), furniture routines, and dynamic Dawn/Day/Dusk/Night atmosphere lighting."
+    },
+    {
+      "id": "city-builder",
+      "name": "City Builder",
+      "icon": "🏙️",
+      "genre": "City Builder",
+      "formatMode": "game",
+      "difficulty": "advanced",
+      "category": "advanced",
+      "tierOrder": 15,
+      "tags": ["City Builder", "Strategy", "Economy", "Isometric", "Diorama"],
+      "teaches": ["Tile Cursor Construction", "Economy & Population Ticks", "Diorama Orbit Camera"],
+      "learningGoals": [
+        "Tile Cursor Construction",
+        "Economy & Population Ticks",
+        "Diorama Orbit Camera"
+      ],
+      "description": "Flagship elevated 2.5HD coastal city builder populated with Kenney City & Fantasy Town 3D cottages, windmills, market stalls, lantern towers, and harbor fountains. Click tiles to construct, orbit the diorama, and grow Gold, Timber, Population, and Happiness."
+    },
+    {
+      "id": "souls-lite",
+      "name": "Souls-Lite Action RPG",
+      "icon": "🔥",
+      "genre": "Souls-Lite Action RPG",
+      "formatMode": "game",
+      "difficulty": "advanced",
+      "category": "advanced",
+      "tierOrder": 16,
+      "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina"],
+      "teaches": ["Stamina & Dodge i-Frames", "Telegraphed Boss Patterns", "Bonfire Checkpoints"],
+      "learningGoals": [
+        "Stamina & Dodge i-Frames",
+        "Telegraphed Boss Patterns",
+        "Bonfire Checkpoints"
+      ],
+      "description": "Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollow Prelate boss, stamina-managed light/heavy swings, i-frame dodge rolls, Ember Flask healing at a glowing Brazier Bonfire, and telegraphed boss strikes."
+    },
+    {
+      "id": "survival-horror",
+      "name": "Survival Horror",
+      "icon": "🔦",
+      "genre": "Survival Horror",
+      "formatMode": "game",
+      "difficulty": "intermediate",
+      "category": "intermediate",
+      "tierOrder": 17,
+      "tags": ["Horror", "Survival", "Flashlight", "Sanity", "Fog"],
+      "teaches": ["Dynamic Flashlight Cone", "Heavy Darkness Fog", "Stalker AI & Sanity"],
+      "learningGoals": ["Dynamic Flashlight Cone", "Heavy Darkness Fog", "Stalker AI & Sanity"],
+      "description": "Flagship claustrophobic 2.5HD survival horror inside an abandoned hospital wing. Features heavy volumetric darkness fog, a dynamic facing flashlight cone with battery management, sanity drain, a haunted Thornstalker Apparition, and 3 Fuse Cells to power the exit."
+    },
+    {
+      "id": "tactical-stealth",
+      "name": "Tactical Stealth",
+      "icon": "🕶️",
+      "genre": "Tactical Stealth",
+      "formatMode": "game",
+      "difficulty": "advanced",
+      "category": "advanced",
+      "tierOrder": 18,
+      "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist"],
+      "teaches": ["Guard Vision Cones", "Shadow Cover & Alert Meter", "Distraction Lures"],
+      "learningGoals": ["Guard Vision Cones", "Shadow Cover & Alert Meter", "Distraction Lures"],
+      "description": "Flagship moonlit museum stealth infiltration with painterly Phantom Thief & armored Sentinel guards, live floor-highlighted vision cones, shadow alcoves, distraction coin tosses, and a Star Sapphire vault extraction."
+    },
+    {
+      "id": "infinite-world",
+      "name": "Infinite World",
+      "icon": "🧭",
+      "genre": "Infinite World",
+      "formatMode": "game",
+      "difficulty": "advanced",
+      "category": "advanced",
+      "tierOrder": 19,
+      "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless"],
+      "teaches": ["Infinite Border Streaming", "Seeded Biome Shifts", "Dynamic Atmosphere"],
+      "learningGoals": ["Infinite Border Streaming", "Seeded Biome Shifts", "Dynamic Atmosphere"],
+      "description": "Flagship endless 2.5HD frontier with terraced stone ruins, oak groves, and seamless N/S/E/W horizon chunk streaming across seeded biomes (Emerald Meadow, Amber Canyon, Crystal Tundra, Ember Wastes) with dynamic atmosphere shifts and Waystone Shrines."
+    },
+    {
+      "id": "rail-shooter",
+      "name": "Rail Shooter",
+      "icon": "✈️",
+      "genre": "Rail Shooter",
+      "formatMode": "game",
+      "difficulty": "intermediate",
+      "category": "intermediate",
+      "tierOrder": 20,
+      "tags": ["Rail Shooter", "Arcade", "Sci-Fi", "Action", "VFX"],
+      "teaches": ["Chase-Cam Trench Framing", "Wave Interception & Combos", "Barrel Roll Shield"],
+      "learningGoals": [
+        "Chase-Cam Trench Framing",
+        "Wave Interception & Combos",
+        "Barrel Roll Shield"
+      ],
+      "description": "Flagship 2.5HD on-rails trench shooter featuring high-res Kenney Space Shooter Redux starfighter & interceptor billboards flying through a metallic Precursor canyon lined with Space Kit corridors, twin plasma blasters, barrel-roll shield, and combo chains."
+    },
+    {
+      "id": "first-person-shooter",
+      "name": "First-Person Shooter",
+      "icon": "🎯",
+      "genre": "First-Person Shooter",
+      "formatMode": "game",
+      "difficulty": "advanced",
+      "category": "advanced",
+      "tierOrder": 21,
+      "tags": ["FPS", "First-Person", "Shooter", "Sci-Fi", "Hitscan"],
+      "teaches": ["Eye-Level FPS Camera", "Yaw Look & Strafing", "Hitscan Cone & Muzzle VFX"],
+      "learningGoals": ["Eye-Level FPS Camera", "Yaw Look & Strafing", "Hitscan Cone & Muzzle VFX"],
+      "description": "Flagship eye-level First-Person Shooter inside a neon Precursor cyber-corridor facility with Space Kit arches, Kenney Space Shooter Redux security drones & Sentinel boss, yaw turning & strafing, hitscan blaster fire with muzzle_flash.pxfx, and reload."
     }
   ]
 }

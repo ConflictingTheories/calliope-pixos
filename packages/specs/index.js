@@ -28,6 +28,14 @@ import packSchema from './formats/pack.schema.json' with { type: 'json' };
 import avatarBundleSchema from './formats/avatar-bundle.schema.json' with { type: 'json' };
 import uiThemeSchema from './formats/ui-theme.schema.json' with { type: 'json' };
 import assetSpecSchema from './formats/asset-spec.schema.json' with { type: 'json' };
+import tilesetSchema from './formats/tileset.schema.json' with { type: 'json' };
+import tilesSchema from './formats/tiles.schema.json' with { type: 'json' };
+import geometrySchema from './formats/geometry.schema.json' with { type: 'json' };
+import mapSidecarsSchema from './formats/map-sidecars.schema.json' with { type: 'json' };
+import vfxSchema from './formats/vfx.schema.json' with { type: 'json' };
+import universeSchema from './formats/universe.schema.json' with { type: 'json' };
+import localeSchema from './formats/locale.schema.json' with { type: 'json' };
+import dataTableSchema from './formats/data-table.schema.json' with { type: 'json' };
 
 // Constants
 import directions from './constants/directions.json' with { type: 'json' };
@@ -44,6 +52,15 @@ import {
   validateCharacterSchema,
   validateUiTheme,
   validateAssetSpec,
+  validatePack,
+  validateTileset,
+  validateTiles,
+  validateGeometry,
+  validateMapSidecars,
+  validateVfx,
+  validateUniverse,
+  validateLocale,
+  validateDataTable,
   schemas,
   ISSUE_CODES,
 } from './src/validator.js';
@@ -67,6 +84,14 @@ export const formats = {
   avatarBundle: avatarBundleSchema,
   uiTheme: uiThemeSchema,
   assetSpec: assetSpecSchema,
+  tileset: tilesetSchema,
+  tiles: tilesSchema,
+  geometry: geometrySchema,
+  mapSidecars: mapSidecarsSchema,
+  vfx: vfxSchema,
+  universe: universeSchema,
+  locale: localeSchema,
+  dataTable: dataTableSchema,
 };
 
 export const constants = {
@@ -133,6 +158,15 @@ export {
   validateCharacterSchema,
   validateUiTheme,
   validateAssetSpec,
+  validatePack,
+  validateTileset,
+  validateTiles,
+  validateGeometry,
+  validateMapSidecars,
+  validateVfx,
+  validateUniverse,
+  validateLocale,
+  validateDataTable,
   schemas,
   ISSUE_CODES,
 };
@@ -150,4 +184,13 @@ export default {
   validateCharacterSchema,
   validateUiTheme,
   validateAssetSpec,
+  validatePack,
+  validateTileset,
+  validateTiles,
+  validateGeometry,
+  validateMapSidecars,
+  validateVfx,
+  validateUniverse,
+  validateLocale,
+  validateDataTable,
 };

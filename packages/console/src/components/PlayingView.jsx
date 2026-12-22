@@ -7,6 +7,7 @@ import StartMenuOverlay from './StartMenuOverlay.jsx';
 import TrophiesDrawer from './TrophiesDrawer.jsx';
 import MediaTransportBar from './MediaTransportBar.jsx';
 import ClipShareModal from './ClipShareModal.jsx';
+import ControlsConfigurator from './ControlsConfigurator.jsx';
 import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifestUrl.js';
 
 const DEFAULT_CONTROLS = [
@@ -130,6 +131,7 @@ export default function PlayingView({
   const [showClipShare, setShowClipShare] = useState(false);
   const [startMenuDismissed, setStartMenuDismissed] = useState(false);
   const [trophyToast, setTrophyToast] = useState(null);
+  const [engineReadyTick, setEngineReadyTick] = useState(0);
   const moreWrapRef = useRef(null);
   const localEngineRef = useRef(null);
 
@@ -226,17 +228,9 @@ export default function PlayingView({
       if (!engine || trophies.length === 0) return;
       const matchedSet = new Set();
       // 1. Canonical TrophyManager unlocks (persisted under pixos_trophies::<gameId>)
-      const tm = engine.trophyManager;
-      if (tm) {
-        const tmIds =
-          typeof tm.getUnlockedIds === 'function'
-            ? tm.getUnlockedIds()
-            : typeof tm.getUnlocked === 'function'
-              ? tm.getUnlocked().map(t => (typeof t === 'string' ? t : t?.id))
-              : [];
-        for (const id of tmIds || []) {
-          if (id) matchedSet.add(id);
-        }
+      const tmIds = engine.trophyManager?.getUnlockedIds?.() || [];
+      for (const id of tmIds) {
+        if (id) matchedSet.add(id);
       }
       // 2. Store flags fallback
       const store = engine.store;
@@ -286,7 +280,6 @@ export default function PlayingView({
       const action = typeof item === 'string' ? item : item.action || '';
       const label = typeof item === 'string' ? item : item.label || item.title || '';
       const engine = localEngineRef.current;
-      const world = engine?.spritz?.world || engine?.world || null;
 
       if (
         action === 'resume' ||
@@ -322,56 +315,20 @@ export default function PlayingView({
         setShowTrophies(true);
         return;
       }
-      if (action === 'load_map' || action.startsWith('load_map:') || item?.map) {
-        const mapId =
-          item?.map ||
-          (action.startsWith('load_map:') ? action.slice('load_map:'.length) : item?.target);
-        if (mapId && world) {
-          setStartMenuDismissed(true);
-          const loadPromise =
-            world.spritz?.zip && typeof world.loadZoneFromZip === 'function'
-              ? world.loadZoneFromZip(mapId, world.spritz.zip)
-              : world.loadZone?.(mapId, true);
-          if (loadPromise) {
-            Promise.resolve(loadPromise).catch(() => {});
-          }
-        }
-        return;
-      }
-      if (action.startsWith('script:') || item?.script) {
-        const scriptPath = item?.script || action.slice('script:'.length);
-        if (scriptPath) {
-          setStartMenuDismissed(true);
-          if (typeof world?.runScript === 'function') {
-            Promise.resolve(world.runScript(scriptPath)).catch(() => {});
-          } else if (typeof engine?.scriptEngine?.runScript === 'function') {
-            Promise.resolve(engine.scriptEngine.runScript(scriptPath)).catch(() => {});
-          }
-        }
-        return;
-      }
-      if (action.startsWith('cutscene:') || item?.cutscene) {
-        const cutscenePath = item?.cutscene || action.slice('cutscene:'.length);
-        if (cutscenePath) {
-          setStartMenuDismissed(true);
-          if (typeof engine?.cutsceneManager?.playPxcFile === 'function') {
-            Promise.resolve(engine.cutsceneManager.playPxcFile(cutscenePath)).catch(() => {});
-          } else if (typeof engine?.playCutscene === 'function') {
-            Promise.resolve(engine.playCutscene(cutscenePath)).catch(() => {});
-          } else {
-            const player = engine?.cutscenePlayer || world?.cutscenePlayer;
-            if (typeof player?.play === 'function') {
-              Promise.resolve(player.play(cutscenePath)).catch(() => {});
-            }
-          }
-        }
-        return;
-      }
-      if (action === 'open_menu' || action.startsWith('open_menu:')) {
-        const target = item?.target || action.slice('open_menu:'.length);
-        if (target && engine?.menuManager?.show) {
-          engine.menuManager.show(target);
-        }
+      const isOpenMenu = action === 'open_menu' || action.startsWith('open_menu:');
+      if (
+        isOpenMenu ||
+        action === 'load_map' ||
+        action.startsWith('load_map:') ||
+        action.startsWith('script:') ||
+        action.startsWith('cutscene:') ||
+        item?.map ||
+        item?.script ||
+        item?.cutscene
+      ) {
+        if (!isOpenMenu) setStartMenuDismissed(true);
+        const normalized = typeof item === 'string' ? { action: item } : item;
+        engine?.menuManager?.executeItem?.(normalized);
       }
     },
     [
@@ -393,20 +350,70 @@ export default function PlayingView({
     return () => window.removeEventListener('pixos:menu-action', onMenuAction);
   }, [handleMenuAction]);
 
-  const handleEngineReadyWrapped = useCallback(
-    engine => {
-      localEngineRef.current = engine;
-      syncTrophiesFromStore(engine);
-      onEngineReady?.(engine);
-    },
-    [onEngineReady, syncTrophiesFromStore]
-  );
-
   const pauseMenu = activeManifest?.menus?.pause;
   const pauseMenuItems = Array.isArray(pauseMenu?.items) ? pauseMenu.items : [];
   const hasStartMenu = Boolean(activeManifest?.menus?.start);
   const showStartMenu = hasStartMenu && !startMenuDismissed;
+  const hasConsoleOverlay =
+    showMoreMenu || showTrophies || showSaveDrawer || showControls || showClipShare;
   const unlockedCount = trophies.filter(t => unlockedTrophies.includes(t.id)).length;
+
+  const handleEngineReadyWrapped = useCallback(
+    engine => {
+      localEngineRef.current = engine;
+      if (engine?.uiFocus) {
+        if (showStartMenu) {
+          engine.uiFocus.push('console:start-menu', { blocksGameplay: true, blocksPicker: true });
+        }
+        if (hasConsoleOverlay) {
+          engine.uiFocus.push('console:overlay', { blocksGameplay: true, blocksPicker: true });
+        }
+      }
+      setEngineReadyTick(t => t + 1);
+      syncTrophiesFromStore(engine);
+      onEngineReady?.(engine);
+    },
+    [hasConsoleOverlay, onEngineReady, showStartMenu, syncTrophiesFromStore]
+  );
+
+  // Keep engine.uiFocus strictly synchronized with Start Menu & Console modal overlays
+  // so gameplay input, avatar movement, and scene picking are completely locked whenever
+  // a Console overlay is visible.
+  useEffect(() => {
+    const engine = localEngineRef.current;
+    if (!engine?.uiFocus) return undefined;
+    if (showStartMenu) {
+      engine.uiFocus.push('console:start-menu', { blocksGameplay: true, blocksPicker: true });
+    } else {
+      engine.uiFocus.pop('console:start-menu');
+    }
+    if (hasConsoleOverlay) {
+      engine.uiFocus.push('console:overlay', { blocksGameplay: true, blocksPicker: true });
+    } else {
+      engine.uiFocus.pop('console:overlay');
+    }
+    if (!showStartMenu && !hasConsoleOverlay) {
+      refocusGameCanvas();
+    }
+    return () => {
+      engine.uiFocus?.pop?.('console:start-menu');
+      engine.uiFocus?.pop?.('console:overlay');
+    };
+  }, [showStartMenu, hasConsoleOverlay, engineReadyTick, refocusGameCanvas]);
+
+  const handleLoadSlotWrapped = useCallback(
+    async slotId => {
+      const ok = await onLoadSlot?.(slotId);
+      if (ok) {
+        setStartMenuDismissed(true);
+        onCloseSaveDrawer?.();
+        localEngineRef.current?.menuManager?.hide?.();
+        requestAnimationFrame(refocusGameCanvas);
+      }
+      return ok;
+    },
+    [onLoadSlot, onCloseSaveDrawer, refocusGameCanvas]
+  );
 
   useEffect(() => {
     if (!showMoreMenu) return undefined;
@@ -600,7 +607,7 @@ export default function PlayingView({
                       onToggleControls();
                     }}
                   >
-                    Controls Help
+                    Controls &amp; Gamepad
                   </button>
                   <button
                     type="button"
@@ -740,7 +747,7 @@ export default function PlayingView({
           accountSignedIn={accountSignedIn}
           saveNotice={saveNotice}
           onSaveSlot={onSaveSlot}
-          onLoadSlot={onLoadSlot}
+          onLoadSlot={handleLoadSlotWrapped}
           onDeleteSlot={onDeleteSlot}
           onSelectAvatar={onSelectAvatar}
           onTriggerAvatarPicker={onTriggerAvatarPicker}
@@ -752,27 +759,13 @@ export default function PlayingView({
       )}
 
       {showControls && (
-        <div className="console-controls-popover" role="dialog" aria-label="Game controls">
-          <div className="drawer-header-row">
-            <strong>Controls</strong>
-            <Button
-              variant="secondary"
-              size="small"
-              className="launcher-button secondary compact"
-              onClick={onCloseControls}
-            >
-              Close
-            </Button>
-          </div>
-          <ul>
-            {resolveControlsList(activeManifest).map((row, idx) => (
-              <li key={`${row.action}-${idx}`}>
-                <span>{row.action}</span>
-                <span>{row.binding}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ControlsConfigurator
+          engine={localEngineRef.current}
+          manifest={activeManifest}
+          gameKey={cartridgeKey}
+          manifestRows={resolveControlsList(activeManifest)}
+          onClose={onCloseControls}
+        />
       )}
 
       <div
@@ -829,7 +822,13 @@ export default function PlayingView({
         />
         {trophyToast && (
           <div className="trophy-toast" role="status" aria-live="polite">
-            🏆 Trophy Unlocked: <strong>{trophyToast}</strong>
+            <span className="trophy-toast__icon" aria-hidden="true">
+              🏆
+            </span>
+            <span className="trophy-toast__body">
+              <span className="trophy-toast__eyebrow">Trophy Unlocked</span>
+              <strong className="trophy-toast__title">{trophyToast}</strong>
+            </span>
           </div>
         )}
       </div>

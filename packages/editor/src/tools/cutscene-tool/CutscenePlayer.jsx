@@ -23,6 +23,7 @@ import { createPixelVfx, hasPixelVfx } from 'pixospritz-core/engine/core/vfx/Pix
 import {
   ASPECT_PRESETS,
   DeterministicFrameExporter,
+  createAudioCaptureBus,
 } from 'pixospritz-core/engine/core/render/FrameCapture.js';
 import {
   UnifiedWebGLRenderer,
@@ -114,6 +115,7 @@ const CutscenePlayer = forwardRef(
       documentAssetRevision = 0,
       onInsertDirective = null,
       onActiveEventChange = null,
+      showSafeZones = false,
     },
     ref
   ) => {
@@ -127,7 +129,11 @@ const CutscenePlayer = forwardRef(
     const [playing, setPlaying] = useState(false);
     const [cutinVisible, setCutinVisible] = useState(false);
     const [portraitVisible, setPortraitVisible] = useState(false);
+    const [castSlots, setCastSlots] = useState({ left: null, center: null, right: null });
     const [currentExpression, setCurrentExpression] = useState(null);
+    const [activeSubtitle, setActiveSubtitle] = useState(null);
+    const [activeVoice, setActiveVoice] = useState(null);
+    const [lipSyncLevel, setLipSyncLevel] = useState(0);
     const [sceneMode, setSceneMode] = useState('backdrop');
     const [liveActors, setLiveActors] = useState({});
     const [actorSprites, setActorSprites] = useState({});
@@ -180,6 +186,8 @@ const CutscenePlayer = forwardRef(
     const nextIdRef = useRef(1);
     const previewFlagsRef = useRef(new Map());
     const previewAudioRef = useRef({ bgm: null, bgmAudio: null, sfxAudios: new Set() });
+    const exportAudioBusRef = useRef(null);
+    const lipSyncIntervalRef = useRef(null);
 
     // Live refs for zero-DOM-scraping composite video export
     const exportStateRef = useRef({});
@@ -187,6 +195,10 @@ const CutscenePlayer = forwardRef(
       backdropSrc,
       portraitSrc,
       portraitVisible,
+      castSlots,
+      currentExpression,
+      activeSubtitle,
+      activeVoice,
       cutinSrc,
       cutinVisible,
       speaker,
@@ -883,7 +895,15 @@ const CutscenePlayer = forwardRef(
       setDialogueText('(press Play)');
       setCutinVisible(false);
       setPortraitVisible(false);
+      setCastSlots({ left: null, center: null, right: null });
       setCurrentExpression(null);
+      setActiveSubtitle(null);
+      setActiveVoice(null);
+      setLipSyncLevel(0);
+      if (lipSyncIntervalRef.current) {
+        clearInterval(lipSyncIntervalRef.current);
+        lipSyncIntervalRef.current = null;
+      }
       setSceneMode(initialMode);
       setLiveActors({});
       setLiveBubbles({});
@@ -962,10 +982,33 @@ const CutscenePlayer = forwardRef(
       setLivePostProcessing(evaluated.postProcessing || { bloom: null, focal: null, effects: {} });
       setLiveLights(evaluated.lights || []);
       setCurrentExpression(evaluated.expression);
+      setActiveSubtitle(evaluated.subtitle || null);
+      setActiveVoice(evaluated.voice || null);
+      setLipSyncLevel(0);
       setSpeaker(evaluated.speaker);
       setDialogueText(evaluated.dialogueText);
       setZoneBanner(evaluated.banner);
       setBackdropOptions(evaluated.backdropOptions || null);
+
+      const evalSlots = evaluated.castSlots || { left: null, center: null, right: null };
+      const slotKeys = ['left', 'center', 'right'];
+      const hasAnyEvalSlot = slotKeys.some(k => evalSlots[k]?.portraitUrl);
+      if (hasAnyEvalSlot) {
+        Promise.all(
+          slotKeys.map(async k => {
+            const entry = evalSlots[k];
+            if (!entry) return [k, null];
+            const resolvedUrl = entry.portraitUrl
+              ? await resolveEditorAsset(entry.portraitUrl, false)
+              : null;
+            return [k, { ...entry, portraitSrc: resolvedUrl || entry.portraitUrl || null }];
+          })
+        ).then(entries => {
+          setCastSlots(Object.fromEntries(entries));
+        });
+      } else {
+        setCastSlots({ left: null, center: null, right: null });
+      }
 
       if (evaluated.choice?.options?.length) {
         setPendingChoice({
@@ -1210,8 +1253,12 @@ const CutscenePlayer = forwardRef(
         if (!url || url.startsWith('data:image/svg+xml')) return null;
         try {
           const audio = new Audio(url);
+          audio.crossOrigin = 'anonymous';
           audio.loop = loop;
           audio.volume = loop ? 0.5 : 0.7;
+          if (exportAudioBusRef.current) {
+            exportAudioBusRef.current.connectMediaElement(audio);
+          }
           if (loop) {
             stopBgmAudio();
             previewAudioRef.current.bgm = target;
@@ -1330,7 +1377,8 @@ const CutscenePlayer = forwardRef(
             setBackdropOptions(options || null);
           }
         },
-        onDialogueStart: ({ actor, portraitUrl, expression, isCutin }) => {
+        onDialogueStart: ({ actor, portraitUrl, expression, isCutin, slot }) => {
+          const resolvedExpr = expression && expression !== 'neutral' ? expression : null;
           if (isCutin) {
             setCutinSrc(portraitUrl || null);
             setCutinVisible(Boolean(portraitUrl));
@@ -1339,8 +1387,39 @@ const CutscenePlayer = forwardRef(
             setPortraitSrc(portraitUrl || null);
             setPortraitVisible(Boolean(portraitUrl));
             setCutinVisible(false);
+            if (portraitUrl && actor) {
+              setCastSlots(prev => {
+                const next = { left: null, center: null, right: null };
+                const actorKey = String(actor).toUpperCase();
+                let targetSlot = ['left', 'center', 'right'].includes(
+                  String(slot || '').toLowerCase()
+                )
+                  ? String(slot).toLowerCase()
+                  : null;
+                if (!targetSlot) {
+                  targetSlot =
+                    ['left', 'center', 'right'].find(
+                      k => String(prev[k]?.actor || '').toUpperCase() === actorKey
+                    ) ||
+                    ['left', 'right', 'center'].find(k => !prev[k]) ||
+                    'left';
+                }
+                for (const k of ['left', 'center', 'right']) {
+                  if (prev[k]) next[k] = { ...prev[k], active: false };
+                }
+                next[targetSlot] = {
+                  actor,
+                  portraitUrl,
+                  portraitSrc: portraitUrl,
+                  expression: resolvedExpr,
+                  slot: targetSlot,
+                  active: true,
+                };
+                return next;
+              });
+            }
           }
-          setCurrentExpression(expression && expression !== 'neutral' ? expression : null);
+          setCurrentExpression(resolvedExpr);
           setSpeaker(actor || '—');
           setDialogueText('');
         },
@@ -1660,6 +1739,72 @@ const CutscenePlayer = forwardRef(
               });
               break;
             }
+            case 'emotion': {
+              const expr = String(ev.expression || 'neutral').toLowerCase();
+              const resolvedExpr = expr !== 'neutral' ? expr : null;
+              setCurrentExpression(resolvedExpr);
+              const targetKey = String(ev.actor || '').toUpperCase();
+              setCastSlots(prev => {
+                const next = { ...prev };
+                for (const k of ['left', 'center', 'right']) {
+                  const entry = next[k];
+                  if (!entry) continue;
+                  if (
+                    targetKey ? String(entry.actor || '').toUpperCase() === targetKey : entry.active
+                  ) {
+                    next[k] = { ...entry, expression: resolvedExpr };
+                  }
+                }
+                return next;
+              });
+              break;
+            }
+            case 'subtitle': {
+              const nextSub = ev.text
+                ? { text: ev.text, speaker: ev.speaker || speaker || null }
+                : null;
+              setActiveSubtitle(nextSub);
+              if (nextSub && Number(ev.duration) > 0) {
+                scheduleTimer(() => setActiveSubtitle(null), Number(ev.duration));
+              }
+              break;
+            }
+            case 'voice': {
+              setActiveVoice(
+                ev.target ? { target: ev.target, actor: ev.actor || speaker || null } : null
+              );
+              if (lipSyncIntervalRef.current) {
+                clearInterval(lipSyncIntervalRef.current);
+                lipSyncIntervalRef.current = null;
+              }
+              if (ev.target) {
+                let tick = 0;
+                setLipSyncLevel(0.6);
+                lipSyncIntervalRef.current = setInterval(() => {
+                  if (stopFlag.current) {
+                    clearInterval(lipSyncIntervalRef.current);
+                    lipSyncIntervalRef.current = null;
+                    setLipSyncLevel(0);
+                    return;
+                  }
+                  tick += 1;
+                  setLipSyncLevel(0.25 + ((Math.sin(tick * 1.7) + 1) / 2) * 0.75);
+                }, 95);
+                scheduleTimer(
+                  () => {
+                    if (lipSyncIntervalRef.current) {
+                      clearInterval(lipSyncIntervalRef.current);
+                      lipSyncIntervalRef.current = null;
+                    }
+                    setLipSyncLevel(0);
+                  },
+                  Number(ev.duration) || 2200
+                );
+              } else {
+                setLipSyncLevel(0);
+              }
+              break;
+            }
             case 'effect': {
               const sub = String(ev.subcmd || '').toLowerCase();
               if (sub === 'flash') {
@@ -1735,6 +1880,11 @@ const CutscenePlayer = forwardRef(
 
     function internalStop() {
       stopFlag.current = true;
+      if (lipSyncIntervalRef.current) {
+        clearInterval(lipSyncIntervalRef.current);
+        lipSyncIntervalRef.current = null;
+      }
+      setLipSyncLevel(0);
       if (playerRef.current) {
         playerRef.current.stop();
         playerRef.current = null;
@@ -1796,17 +1946,26 @@ const CutscenePlayer = forwardRef(
       }
 
       const targetFps = 30;
+      const frameIntervalMs = 1000 / targetFps;
+      const audioBus = createAudioCaptureBus();
+      exportAudioBusRef.current = audioBus;
+      if (audioBus) {
+        await audioBus.resume();
+      }
       const exporter = new DeterministicFrameExporter(outCanvas, {
         width,
         height,
         fps: targetFps,
         bitrate: 4_500_000,
         format,
+        audioStream: audioBus?.stream || null,
+        realtime: true,
       });
 
       let rafId = null;
       let frameCount = 0;
-      const drawCompositeFrame = () => {
+      let lastFrameTime = 0;
+      const renderAndCapture = () => {
         renderWebGLStageRef.current?.();
         drawCompositeExportFrame({
           outCtx,
@@ -1821,7 +1980,13 @@ const CutscenePlayer = forwardRef(
         });
         exporter.captureFrame();
         frameCount += 1;
-        rafId = requestAnimationFrame(drawCompositeFrame);
+      };
+      const tickExport = now => {
+        if (!lastFrameTime || now - lastFrameTime >= frameIntervalMs) {
+          lastFrameTime = now - ((now - lastFrameTime) % frameIntervalMs || 0);
+          renderAndCapture();
+        }
+        rafId = requestAnimationFrame(tickExport);
       };
 
       try {
@@ -1830,9 +1995,13 @@ const CutscenePlayer = forwardRef(
           stopRecording: () => {
             if (rafId) cancelAnimationFrame(rafId);
             exporter.cancel();
+            exportAudioBusRef.current?.dispose();
+            exportAudioBusRef.current = null;
           },
         };
-        drawCompositeFrame();
+        renderAndCapture();
+        lastFrameTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        rafId = requestAnimationFrame(tickExport);
 
         await internalPlay({
           forExport: true,
@@ -1851,6 +2020,8 @@ const CutscenePlayer = forwardRef(
       } catch (err) {
         if (rafId) cancelAnimationFrame(rafId);
         exporter.cancel();
+        exportAudioBusRef.current?.dispose();
+        exportAudioBusRef.current = null;
         setIsExporting(false);
         onExportProgress?.({
           status: 'error',
@@ -1867,18 +2038,20 @@ const CutscenePlayer = forwardRef(
         message: 'Finalizing video...',
       });
       const result = await exporter.finish();
+      exportAudioBusRef.current?.dispose();
+      exportAudioBusRef.current = null;
       exportContextRef.current = null;
       setIsExporting(false);
 
       const blob = result?.blob;
-      const exportExt = result?.format || 'mp4';
+      const exportExt = result?.format || 'webm';
       if (blob) {
         downloadBlob(blob, `cutscene-export-${Date.now()}.${exportExt}`, { revokeMs: 60000 });
       }
       onExportProgress?.({
         status: 'complete',
         progress: 100,
-        message: `Export complete! ${frameCount} frames (${result?.mode || 'webcodecs'})`,
+        message: `Export complete! ${frameCount} frames (${result?.hasAudio ? 'video+audio' : 'video'}, ${result?.mode || 'mediarecorder'})`,
       });
 
       return {
@@ -1887,7 +2060,8 @@ const CutscenePlayer = forwardRef(
         duration: frameCount / targetFps,
         size: blob?.size || 0,
         format: exportExt,
-        mode: result?.mode || 'webcodecs',
+        hasAudio: Boolean(result?.hasAudio),
+        mode: result?.mode || 'mediarecorder',
       };
     }
 
@@ -2229,7 +2403,12 @@ const CutscenePlayer = forwardRef(
         <CutsceneHudOverlay
           portraitVisible={portraitVisible}
           portraitSrc={portraitSrc}
+          castSlots={castSlots}
           currentExpression={currentExpression}
+          activeSubtitle={activeSubtitle}
+          activeVoice={activeVoice}
+          lipSyncLevel={lipSyncLevel}
+          showSafeZones={showSafeZones}
           cutinVisible={cutinVisible}
           cutinSrc={cutinSrc}
           sceneMode={sceneMode}

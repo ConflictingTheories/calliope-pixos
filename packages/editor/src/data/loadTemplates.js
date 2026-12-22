@@ -2,19 +2,21 @@ let cachedIndexPromise = null;
 let cachedTemplatesPromise = null;
 const cachedTemplateById = new Map();
 
-const templateModules =
-  typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function'
-    ? import.meta.glob('./templates/*.json')
-    : {};
+const templateModules = import.meta.glob('./templates/*.json');
 
 /**
- * Lazily loads the lightweight template metadata index (~4 KB) without
+ * Lazily loads the lightweight template metadata index (~13 KB) without
  * pulling any embedded template assets or textures into memory.
  * @returns {Promise<{ templates: Array<Record<string, any>>, categories: Array<Record<string, any>> }>}
  */
 export function loadTemplatesIndex() {
   if (!cachedIndexPromise) {
-    cachedIndexPromise = import('./templates-index.json').then(mod => mod.default || mod);
+    cachedIndexPromise = import('./templates-index.json')
+      .then(mod => mod.default || mod)
+      .catch(err => {
+        cachedIndexPromise = null;
+        throw err;
+      });
   }
   return cachedIndexPromise;
 }
@@ -22,6 +24,7 @@ export function loadTemplatesIndex() {
 /**
  * Lazily loads a single starter template (including its `files` payload) on demand
  * from its dedicated code-split chunk (`./templates/<id>.json`).
+ * Never caches failed or null lookups so HMR/network recovery works cleanly.
  * @param {string} templateId
  * @returns {Promise<Record<string, any> | null>}
  */
@@ -31,7 +34,22 @@ export function loadTemplateById(templateId) {
 
   const key = `./templates/${templateId}.json`;
   const loader = templateModules[key];
-  const promise = loader ? loader().then(mod => mod.default || mod) : Promise.resolve(null);
+  if (typeof loader !== 'function') {
+    return Promise.resolve(null);
+  }
+  const promise = loader()
+    .then(mod => {
+      const data = mod?.default || mod || null;
+      if (!data || !data.files) {
+        cachedTemplateById.delete(templateId);
+        return null;
+      }
+      return data;
+    })
+    .catch(err => {
+      cachedTemplateById.delete(templateId);
+      throw err;
+    });
 
   cachedTemplateById.set(templateId, promise);
   return promise;
@@ -45,14 +63,21 @@ export function loadTemplateById(templateId) {
  */
 export function loadTemplatesData() {
   if (!cachedTemplatesPromise) {
-    cachedTemplatesPromise = loadTemplatesIndex().then(async index => {
-      const entries = index?.templates || [];
-      const loaded = await Promise.all(entries.map(meta => loadTemplateById(meta.id)));
-      return {
-        categories: index?.categories || [],
-        templates: loaded.filter(Boolean),
-      };
-    });
+    cachedTemplatesPromise = loadTemplatesIndex()
+      .then(async index => {
+        const entries = index?.templates || [];
+        const loaded = await Promise.all(
+          entries.map(meta => loadTemplateById(meta.id).catch(() => null))
+        );
+        return {
+          categories: index?.categories || [],
+          templates: loaded.filter(Boolean),
+        };
+      })
+      .catch(err => {
+        cachedTemplatesPromise = null;
+        throw err;
+      });
   }
   return cachedTemplatesPromise;
 }

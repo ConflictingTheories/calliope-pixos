@@ -9,6 +9,7 @@
  */
 
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
+import { openWorldZone } from '../scene/worldZoneStack.js';
 
 function normalizeMenuItem(item, index) {
   if (typeof item === 'string') {
@@ -59,7 +60,7 @@ export class MenuManager {
    * @returns {*|null}
    */
   _getWorld() {
-    return this.engine?.spritz?.world || this.engine?.world || null;
+    return this.engine?.getWorld?.() || this.engine?.spritz?.world || this.engine?.world || null;
   }
 
   /**
@@ -100,11 +101,16 @@ export class MenuManager {
       console.warn(`Menu not found: ${id}`);
       return;
     }
+    const wasActive = Boolean(this.activeMenu);
     this.activeMenu = menu;
     this.selection = 0;
     const world = this._getWorld();
     if (world) {
+      if (!wasActive) {
+        this._wasPausedBeforeMenu = Boolean(world.isPaused);
+      }
       world._activeMenu = menu;
+      world.isPaused = true;
     }
     this.engine?.uiFocus?.push?.('menu-manager', {
       blocksGameplay: true,
@@ -116,11 +122,17 @@ export class MenuManager {
    * Hide the active menu.
    */
   hide() {
+    const wasActive = Boolean(this.activeMenu);
+    const wasPausedBefore = Boolean(this._wasPausedBeforeMenu);
     this.activeMenu = null;
     this.selection = 0;
+    this._wasPausedBeforeMenu = false;
     const world = this._getWorld();
     if (world) {
       world._activeMenu = null;
+      if (wasActive && !wasPausedBefore) {
+        world.isPaused = false;
+      }
     }
     this.engine?.uiFocus?.pop?.('menu-manager');
   }
@@ -170,13 +182,24 @@ export class MenuManager {
     if (!this.activeMenu || !Array.isArray(this.activeMenu.items)) return null;
     const item = this.activeMenu.items[this.selection];
     if (!item || item.enabled === false) return null;
+    return this.executeItem(item, this.activeMenu.id);
+  }
+
+  /**
+   * Execute a single normalized menu item through canonical engine subsystems.
+   * Shared by both `select()` and host console overlays (e.g. `PlayingView`).
+   * @param {object} item
+   * @param {string|null} [menuId]
+   * @returns {*|null}
+   */
+  executeItem(item, menuId = this.activeMenu?.id || null) {
+    if (!item || item.enabled === false) return null;
 
     if (typeof item.onSelect === 'function') {
       item.onSelect(item, this);
     }
 
     const action = typeof item.action === 'string' ? item.action : '';
-    const menuId = this.activeMenu.id;
     const world = this._getWorld();
 
     if (action === 'resume' || action === 'close' || action === 'back') {
@@ -190,10 +213,7 @@ export class MenuManager {
         item.map ||
         (action.startsWith('load_map:') ? action.slice('load_map:'.length) : item.target);
       if (mapId && world) {
-        const loadPromise =
-          world.spritz?.zip && typeof world.loadZoneFromZip === 'function'
-            ? world.loadZoneFromZip(mapId, world.spritz.zip)
-            : world.loadZone?.(mapId, true);
+        const loadPromise = openWorldZone(world, mapId, { remotely: true });
         if (loadPromise) {
           Promise.resolve(loadPromise).catch(err => console.warn('Menu load_map failed:', err));
         }
@@ -202,25 +222,21 @@ export class MenuManager {
     } else if (action.startsWith('script:') || item.script) {
       const scriptPath = item.script || action.slice('script:'.length);
       if (scriptPath) {
-        const runner =
-          typeof world?.runScript === 'function'
-            ? () => world.runScript(scriptPath)
-            : typeof this.engine?.scriptEngine?.runScript === 'function'
-              ? () => this.engine.scriptEngine.runScript(scriptPath)
-              : null;
-        if (runner) {
-          Promise.resolve(runner()).catch(err => console.warn('Menu script failed:', err));
+        const runPromise =
+          typeof this.engine?.runScript === 'function'
+            ? this.engine.runScript(scriptPath)
+            : world?.runScript?.(scriptPath);
+        if (runPromise) {
+          Promise.resolve(runPromise).catch(err => console.warn('Menu script failed:', err));
         }
       }
       this.hide();
     } else if (action.startsWith('cutscene:') || item.cutscene) {
       const cutscenePath = item.cutscene || action.slice('cutscene:'.length);
       if (cutscenePath) {
-        const player = this.engine?.cutscenePlayer || world?.cutscenePlayer;
-        if (player?.play) {
-          Promise.resolve(player.play(cutscenePath)).catch(err =>
-            console.warn('Menu cutscene failed:', err)
-          );
+        const runPromise = this.engine?.cutsceneManager?.playPxcFile?.(cutscenePath);
+        if (runPromise) {
+          Promise.resolve(runPromise).catch(err => console.warn('Menu cutscene failed:', err));
         }
       }
       this.hide();

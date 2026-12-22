@@ -1,0 +1,41 @@
+-- Neon Breach — First-Person Shooter Mode
+FPS = FPS or {
+  yaw = 0, hp = 100, ammo = 12, maxAmmo = 12, fireCool = 0,
+  drones = {
+    { id = 'sec_drone_1', x = 4, y = 7, hp = 60, alive = true },
+    { id = 'sec_drone_2', x = 10, y = 7, hp = 60, alive = true },
+    { id = 'sec_drone_3', x = 7, y = 3.5, hp = 90, alive = true },
+  }
+}
+
+function fps_remaining()
+  local n = 0
+  for _, d in ipairs(FPS.drones) do if d.alive then n = n + 1 end end
+  return n
+end
+
+function fps_hud()
+  pixos.ui.meter('hp', { label = 'Armor', value = FPS.hp, max = 100, color = '#22c55e' })
+  pixos.ui.counter('ammo', { label = 'Pulse Cells', value = FPS.ammo, icon = '▮' })
+  pixos.ui.counter('hostiles', { label = 'Hostiles', value = fps_remaining(), icon = '◎' })
+  pixos.ui.panel('fps_reticle', {
+    title = 'NEON BREACH FPS · [ + ]',
+    lines = {
+      '[W/S] Move  [A/D] Turn Yaw  [Q/E] Strafe  |  [Space/F] Fire  [R] Reload',
+      fps_remaining() == 0 and 'SECTOR 7 CLEARED!' or 'Eliminate all Security Drones & the Sentinel Boss.'
+    }
+  })
+end
+
+pixos.register_mode('fps', {
+  picker = false,
+  setup = function()
+    pixos.bind_camera('fps_agent')
+    pixos.camera_set_angle(FPS.yaw, 9, 1.15, 0)
+    pixos.set_bloom({ intensity = 0.55, threshold = 0.68 })
+    pixos.play_bgm('audio/music/breach_beat.ogg', { volume = 0.52 })
+    fps_hud()
+    return {}
+  end,
+  teardown = function() end,
+})

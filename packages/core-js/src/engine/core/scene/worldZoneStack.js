@@ -6,6 +6,50 @@
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
 
 /**
+ * Canonical helper to open/load a zone on either a real `World` instance
+ * (`world.openZone`) or a lightweight test mock implementing `loadZoneFromZip`/`loadZone`.
+ * @param {object|null} world
+ * @param {string} zoneId
+ * @param {{ zip?: object|null, skipCache?: boolean, transition?: object|null, remotely?: boolean }} [opts={}]
+ * @returns {Promise<any>|null}
+ */
+export function openWorldZone(world, zoneId, opts = {}) {
+  if (!world || !zoneId) return null;
+  if (typeof world.openZone === 'function') {
+    return world.openZone(zoneId, opts);
+  }
+  const zip =
+    opts.zip || world.spritz?.zip || world.engine?.spritz?.zip || world.spritz?.bundleZip || null;
+  if (zip && typeof world.loadZoneFromZip === 'function') {
+    if (opts.transition !== undefined) {
+      return world.loadZoneFromZip(zoneId, zip, Boolean(opts.skipCache), opts.transition);
+    }
+    if (opts.skipCache !== undefined) {
+      return world.loadZoneFromZip(zoneId, zip, Boolean(opts.skipCache));
+    }
+    return world.loadZoneFromZip(zoneId, zip);
+  }
+  if (typeof world.loadZone === 'function') {
+    if (opts.transition !== undefined) {
+      return world.loadZone(
+        zoneId,
+        Boolean(opts.remotely),
+        Boolean(opts.skipCache),
+        opts.transition
+      );
+    }
+    if (opts.skipCache !== undefined) {
+      return world.loadZone(zoneId, Boolean(opts.remotely), Boolean(opts.skipCache));
+    }
+    if (opts.remotely) {
+      return world.loadZone(zoneId, true);
+    }
+    return world.loadZone(zoneId);
+  }
+  return null;
+}
+
+/**
  * Zone-stack (`pushZone` / `popZone`) and modal dialog/choice queue helpers
  * extracted from `World.js` to keep the world orchestrator focused and modular.
  */
@@ -192,14 +236,11 @@ export function pushWorldZone(world, zoneId, opts = {}) {
 
     const transition =
       opts.transition !== undefined ? opts.transition : { effect: 'fade', duration: 360 };
-    const zip =
-      opts.zip || world.spritz?.zip || world.engine?.spritz?.zip || world.spritz?.bundleZip;
-    let subZone = null;
-    if (zip && typeof world.loadZoneFromZip === 'function') {
-      subZone = await world.loadZoneFromZip(zoneId, zip, true, transition);
-    } else if (typeof world.loadZone === 'function') {
-      subZone = await world.loadZone(zoneId, false, true, transition);
-    }
+    const subZone = await openWorldZone(world, zoneId, {
+      skipCache: true,
+      transition,
+      zip: opts.zip,
+    });
 
     if (typeof opts.mode === 'string' && opts.mode && world.modeManager?.set) {
       await world.modeManager.set(opts.mode, opts.modeParams);
@@ -227,16 +268,15 @@ export function popWorldZone(world, opts = {}) {
     world.engine?.inputManager?.flushTransientInput?.();
     const transition =
       opts.transition !== undefined ? opts.transition : { effect: 'fade', duration: 360 };
-    const zip =
-      opts.zip || world.spritz?.zip || world.engine?.spritz?.zip || world.spritz?.bundleZip;
 
     let parentZone = null;
     if (snapshot.zoneId) {
-      if (zip && typeof world.loadZoneFromZip === 'function') {
-        parentZone = await world.loadZoneFromZip(snapshot.zoneId, zip, false, transition);
-      } else if (typeof world.loadZone === 'function') {
-        parentZone = await world.loadZone(snapshot.zoneId, false, false, transition);
-      } else if (world.zoneDict[snapshot.zoneId]) {
+      parentZone = await openWorldZone(world, snapshot.zoneId, {
+        skipCache: false,
+        transition,
+        zip: opts.zip,
+      });
+      if (!parentZone && world.zoneDict[snapshot.zoneId]) {
         parentZone = world.zoneDict[snapshot.zoneId];
         world.currentZoneId = snapshot.zoneId;
         parentZone.activate?.();

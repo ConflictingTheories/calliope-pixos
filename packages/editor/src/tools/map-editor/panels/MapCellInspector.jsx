@@ -61,10 +61,23 @@ function MapCellInspector({
         <label className="map-editor__toggle">
           <input
             type="checkbox"
-            checked={!!cellAttr.walkable}
+            checked={cellAttr.walkable !== false}
             onChange={e => updateCell(attr => ({ ...attr, walkable: e.target.checked }))}
           />
           Walkable
+        </label>
+        <label
+          className="map-editor__toggle"
+          title="Allows jumping into or across a non-walkable tile (such as water or a secret gap)"
+        >
+          <input
+            type="checkbox"
+            checked={Boolean(cellAttr.allowJump)}
+            onChange={e =>
+              updateCell(attr => ({ ...attr, allowJump: e.target.checked || undefined }))
+            }
+          />
+          Allow Jump Into / Over (<code>allowJump</code>)
         </label>
         {renderScriptConnector(
           'Event / Script',

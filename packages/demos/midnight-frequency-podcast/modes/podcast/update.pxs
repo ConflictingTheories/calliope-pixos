@@ -1,0 +1,17 @@
+return function(time, params)
+  if pixos.input_pressed('1') then
+    Pod.seg = 1; pixos.play_sfx('audio/sfx/cue.ogg'); pod_hud(); pixos.play_cutscene('cutscenes/ep_01_intro.pxc')
+  elseif pixos.input_pressed('2') then
+    Pod.seg = 2; pixos.play_sfx('audio/sfx/cue.ogg'); pod_hud(); pixos.play_cutscene('cutscenes/ep_02_deepdive.pxc')
+  elseif pixos.input_pressed('3') then
+    Pod.seg = 3; pixos.play_sfx('audio/sfx/cue.ogg'); pod_hud(); pixos.play_cutscene('cutscenes/ep_03_qa.pxc')
+  elseif pixos.input_pressed('c') then
+    Pod.cam = (Pod.cam + 1) % 3
+    if Pod.cam == 0 then pixos.camera_focus(4.8, 5.5, 0.5); pixos.camera_set_angle(22, 18, 7.0, 450)
+    elseif Pod.cam == 1 then pixos.camera_focus(8.8, 5.5, 0.5); pixos.camera_set_angle(-22, 18, 7.0, 450)
+    else pixos.camera_focus(6.8, 5.2, 0.5); pixos.camera_set_angle(8, 24, 9.8, 450) end
+  elseif pixos.input_pressed('space') then
+    local f = Pod.seg == 1 and 'cutscenes/ep_01_intro.pxc' or (Pod.seg == 2 and 'cutscenes/ep_02_deepdive.pxc' or 'cutscenes/ep_03_qa.pxc')
+    pixos.play_cutscene(f)
+  end
+end

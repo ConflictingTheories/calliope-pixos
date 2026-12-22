@@ -19,9 +19,13 @@ import Editor, { loader } from '@monaco-editor/react';
 // Import Monaco with pre-configured web workers
 import { monaco } from '../../monacoSetup.js';
 import { getMonacoTheme, registerAllEditorLanguages } from '../../shared/monacoLanguages.js';
+import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import CutscenePlayer from './CutscenePlayer';
+import CutsceneTimelinePanel from './CutsceneTimelinePanel.jsx';
 import FlowView from './FlowView.jsx';
 import StoryboardEditor from './StoryboardEditor.jsx';
+import { exportSubtitlesSrt, exportSubtitlesVtt } from './model/subtitleExport.js';
+import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 import './CutsceneTool.css';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -68,6 +72,13 @@ const QUICK_INSERT_TEMPLATES = [
   },
   { label: 'Face Sprite', template: '@sprite hero face N' },
   { label: 'Character', template: '@char HERO sprite=characters/hero' },
+  {
+    label: 'Cast Slot',
+    template: '@char HOST sprite=characters/host portrait=textures/portraits/host.png [slot=right]',
+  },
+  { label: 'Voice Line', template: '@voice audio/voice/line_01.wav [actor=HOST]' },
+  { label: 'Emotion', template: '@emotion HOST smile' },
+  { label: 'Subtitle', template: '@subtitle "Caption text here" [speaker=HOST,duration=2500]' },
   {
     label: 'Speaker',
     template: '@speaker Guide [portrait=textures/portraits/guide.png]\nHello!',
@@ -189,6 +200,7 @@ function CutsceneTool({
   const [selectedEventIndex, setSelectedEventIndex] = useState(null);
   const [exportAspect, setExportAspect] = useState('16:9');
   const [exportFormat, setExportFormat] = useState('auto');
+  const [showSafeZones, setShowSafeZones] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(null);
   const [splitRatio, setSplitRatio] = useState(60);
@@ -477,6 +489,34 @@ function CutsceneTool({
     return editorMode === 'text' ? textContent : serializeEvents(events);
   }, [events, textContent, editorMode]);
 
+  const timelineAstEvents = useMemo(() => {
+    try {
+      return parsePxcScript(scriptText || '') || [];
+    } catch {
+      return [];
+    }
+  }, [scriptText]);
+
+  const handleExportSubtitles = useCallback(
+    kind => {
+      const contentOut =
+        kind === 'vtt'
+          ? exportSubtitlesVtt(timelineAstEvents, { charsPerSec: speed })
+          : exportSubtitlesSrt(timelineAstEvents, { charsPerSec: speed });
+      const mime = kind === 'vtt' ? 'text/vtt;charset=utf-8' : 'application/x-subrip;charset=utf-8';
+      const baseName =
+        (documentPath || 'cutscene')
+          .split('/')
+          .pop()
+          ?.replace(/\.[^.]+$/, '') || 'cutscene';
+      downloadBlob(new Blob([contentOut], { type: mime }), `${baseName}.${kind}`, {
+        revokeMs: 15000,
+      });
+      toast.success(`Exported ${baseName}.${kind}`);
+    },
+    [timelineAstEvents, speed, documentPath, toast]
+  );
+
   const handleSave = useCallback(async () => {
     if (onSave) {
       if (fileExtension === '.pxc') {
@@ -591,6 +631,31 @@ function CutsceneTool({
                 <option value="mp4">MP4</option>
               </select>
               <button
+                type="button"
+                aria-pressed={showSafeZones}
+                onClick={() => setShowSafeZones(v => !v)}
+                className={`cutscene-tool__quick-btn${showSafeZones ? ' is-active' : ''}`}
+                title="Toggle broadcast safe-zone guides (action 90%, title 80%)"
+              >
+                Safe Zones
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExportSubtitles('srt')}
+                className="cutscene-tool__quick-btn"
+                title="Export captions as .srt"
+              >
+                .SRT
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExportSubtitles('vtt')}
+                className="cutscene-tool__quick-btn"
+                title="Export captions as WebVTT (.vtt)"
+              >
+                .VTT
+              </button>
+              <button
                 onClick={handleExportVideo}
                 disabled={isExporting}
                 className={`cutscene-tool__export-btn ${isExporting ? 'cutscene-tool__export-btn--busy' : ''}`}
@@ -611,7 +676,7 @@ function CutsceneTool({
           </div>
 
           <div className="cutscene-tool__stage-wrap">
-            <div className="cutscene-tool__stage-aspect">
+            <div className="cutscene-tool__stage-aspect" data-aspect={exportAspect}>
               <CutscenePlayer
                 ref={cutscenePlayerRef}
                 documentPath={documentPath}
@@ -624,6 +689,7 @@ function CutsceneTool({
                 liveMapName={resolvedLiveMapName}
                 onInsertDirective={insertTemplate}
                 onActiveEventChange={setSelectedEventIndex}
+                showSafeZones={showSafeZones}
               />
             </div>
 
@@ -652,6 +718,13 @@ function CutsceneTool({
               </div>
             )}
           </div>
+
+          <CutsceneTimelinePanel
+            events={timelineAstEvents}
+            charsPerSec={speed}
+            selectedEventIndex={selectedEventIndex}
+            onSelectEvent={handleSelectEvent}
+          />
         </div>
 
         <div
@@ -776,26 +849,47 @@ function CutsceneTool({
                   </div>
                 )}
                 {audioFiles.length > 0 && (
-                  <div className="ps-row-xs">
-                    <select
-                      aria-label="Insert Audio asset"
-                      value=""
-                      onChange={e => {
-                        const p = e.target.value;
-                        if (!p) return;
-                        const fn = /sfx/i.test(p) ? 'playSfx' : 'playBgm';
-                        insertTemplate(`@do ${fn} [name=${p}]`);
-                      }}
-                      className="ps-input ps-flex-1"
-                    >
-                      <option value="">Insert Audio ({audioFiles.length})…</option>
-                      {audioFiles.map(p => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <>
+                    <div className="ps-row-xs">
+                      <select
+                        aria-label="Insert Audio asset"
+                        value=""
+                        onChange={e => {
+                          const p = e.target.value;
+                          if (!p) return;
+                          const fn = /sfx/i.test(p) ? 'playSfx' : 'playBgm';
+                          insertTemplate(`@do ${fn} [name=${p}]`);
+                        }}
+                        className="ps-input ps-flex-1"
+                      >
+                        <option value="">Insert Audio ({audioFiles.length})…</option>
+                        {audioFiles.map(p => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="ps-row-xs">
+                      <select
+                        aria-label="Insert Voice clip"
+                        value=""
+                        onChange={e => {
+                          const p = e.target.value;
+                          if (!p) return;
+                          insertTemplate(`@voice ${p}`);
+                        }}
+                        className="ps-input ps-flex-1"
+                      >
+                        <option value="">Insert Voice (@voice)…</option>
+                        {audioFiles.map(p => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
                 )}
                 {mapIds.length > 0 && (
                   <div className="ps-row-xs">

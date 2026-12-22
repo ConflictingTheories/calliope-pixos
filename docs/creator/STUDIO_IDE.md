@@ -22,9 +22,9 @@ When you open PixoSpritz Studio, you can:
 - **Command Palette (`Ctrl+K` / `Cmd+K`)**: Jump to any tool, command, or editor dialog without leaving the keyboard.
 - **Quick Search (`Ctrl+P` / `Cmd+P`)**: Find any file or script reference inside your spritz.
 - **Playtest (`Ctrl+T`) & Live HMR**: Saves pending changes and launches the active zone immediately in the Console preview (`16:9` default, or the manifest's configured viewport). Saving `.pxs` scripts, `.pxsl`/`.glsl` shaders, `.pxc` cutscenes, `maps/*.json`, or `data/*.json` hot-reloads the running playtest without losing your session. **Alt+Click** any NPC or portal during playtest to jump straight to its script or Portal Editor.
-- **Playtest Profiler (`PlaytestDevTools`)**: Displays a live 40-frame SVG frame-time sparkline with a 16.6ms (60fps) budget indicator alongside entity and draw-call counters.
-- **Git-Ready Folder Workspaces (`FolderFileSystem`)**: Open an unpacked project directory via the File System Access API alongside `.pxz` archives so teams can version-control maps, scripts, and prefabs cleanly in Git.
-- **Schema-Validated Saves**: All direct and structured saves validate JSON and cartridge schemas through `saveCoordinator` before writing.
+- **Playtest Profiler**: Displays a live 40-frame frame-time sparkline with a 16.6ms (60fps) budget indicator alongside entity and draw-call counters.
+- **Folder Workspaces**: Open an unpacked project folder directly alongside `.pxz` archives for easy team collaboration and version control.
+- **Schema-Validated Saves**: All direct and structured saves validate cartridge schemas automatically before writing.
 
 ---
 
@@ -33,7 +33,7 @@ When you open PixoSpritz Studio, you can:
 ### Map Editor & Prefabs (`World`)
 
 - **Tiles Mode**: Paint terrain (`P`), erase (`E`), flood-fill (`F`), draw rectangles (`R`) or lines (`M`), sample tiles (`I`), and sculpt 3D elevation (`H`).
-- **Entities & Prefabs Mode**: Place NPCs, interactive objects, reusable **Entity Prefabs** (`prefabRegistry`), lights (`L`), portals, and script triggers directly on the grid.
+- **Entities & Prefabs Mode**: Place NPCs, interactive objects, reusable **Entity Prefabs**, lights (`L`), portals, and script triggers directly on the grid.
 - **2D / 3D Toggle**: Switch between top-down 2D editing and isometric 3D preview.
 
 ### Character Designer & Sprite Editor (`Chars`)

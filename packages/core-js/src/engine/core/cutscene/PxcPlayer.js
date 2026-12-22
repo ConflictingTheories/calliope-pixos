@@ -100,6 +100,7 @@ export default class PxcPlayer {
 
     // Playback state
     this.skipRequested = false;
+    this._playGen = 0;
     this._pendingWaiters = new Set();
     this._prevTimeScale = null;
     this._live3dActivated = false;
@@ -278,6 +279,7 @@ export default class PxcPlayer {
       return;
     }
 
+    const gen = ++this._playGen;
     this.playbackMachine.send({ type: 'PLAY' });
     this.skipRequested = false;
     this._cutsceneChangedCamera = false;
@@ -312,7 +314,7 @@ export default class PxcPlayer {
 
       for (let i = 0; i < events.length; i++) {
         const event = events[i];
-        if (!this.playbackMachine.matches('playing')) break;
+        if (gen !== this._playGen || !this.playbackMachine.matches('playing')) break;
         if (this.skipRequested) break;
 
         if (event.type === 'label') continue;
@@ -343,9 +345,15 @@ export default class PxcPlayer {
         // Wait while paused
         while (this.playbackMachine.matches('paused')) {
           await new Promise(resolve => setTimeout(resolve, 50));
-          if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
+          if (
+            gen !== this._playGen ||
+            this.skipRequested ||
+            !this.playbackMachine.matches('playing')
+          )
+            break;
         }
-        if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
+        if (gen !== this._playGen || this.skipRequested || !this.playbackMachine.matches('playing'))
+          break;
 
         if (event.type === 'end') {
           break;
@@ -380,11 +388,13 @@ export default class PxcPlayer {
         }
       }
     } finally {
-      this.playbackMachine.send({ type: 'STOP' });
-      this.cleanup();
+      if (gen === this._playGen) {
+        this.playbackMachine.send({ type: 'STOP' });
+        this.cleanup();
+      }
     }
 
-    if (this.callbacks.onCutsceneEnd) {
+    if (gen === this._playGen && this.callbacks.onCutsceneEnd) {
       this.callbacks.onCutsceneEnd();
     }
   }
@@ -421,24 +431,39 @@ export default class PxcPlayer {
   async playCutsceneFile(filePath) {
     try {
       let scriptText = null;
-
-      // Try loading from zip via JSZip .file()
-      const zip = this.engine?.spritz?.zip || this.engine?.spritz?.world?.zip;
-      if (zip && typeof zip.file === 'function') {
-        const zipEntry = zip.file(filePath);
-        if (zipEntry) {
-          scriptText = await zipEntry.async('string');
+      const clean = String(filePath || '').replace(/^\/+/, '');
+      if (this.engine?.assetLoader?.load) {
+        scriptText = await this.engine.assetLoader.load(clean);
+      }
+      const zip =
+        this.engine?.getPackageZip?.() ||
+        this.engine?.spritz?.zip ||
+        this.engine?.spritz?.world?.zip;
+      if (!scriptText && zip && typeof zip.file === 'function') {
+        const candidates = [
+          filePath,
+          clean,
+          ...(clean.startsWith('cutscenes/') ? [] : [`cutscenes/${clean}`]),
+          ...(clean.startsWith('vfx/') ? [] : [`vfx/${clean}`]),
+        ];
+        for (const candidate of candidates) {
+          const zipEntry = zip.file(candidate);
+          if (zipEntry) {
+            scriptText = await zipEntry.async('string');
+            break;
+          }
         }
       }
-
-      // Try loading via fetch
       if (!scriptText && typeof fetch === 'function') {
-        const response = await fetch(filePath);
+        const base = this.engine?.manifestUrl
+          ? String(this.engine.manifestUrl).replace(/[^/]+$/, '')
+          : '';
+        const response = await fetch(base ? `${base}${clean}` : filePath);
         if (response.ok) scriptText = await response.text();
       }
 
       if (scriptText) {
-        if (String(filePath).toLowerCase().endsWith('.vfx.json')) {
+        if (clean.toLowerCase().endsWith('.vfx.json')) {
           const parsed = JSON.parse(scriptText);
           await this.playVfxTimeline(parsed);
           return;
@@ -976,6 +1001,8 @@ export default class PxcPlayer {
 
   /** Stop playback */
   stop() {
+    this._playGen += 1;
+    this.skipRequested = true;
     this.playbackMachine.send({ type: 'STOP' });
     this.cleanup();
   }

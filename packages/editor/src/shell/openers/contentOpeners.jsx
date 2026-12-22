@@ -22,14 +22,18 @@ export async function openVfxFileTab({
   VFXSkillEditor,
 }) {
   const text = await getData(entry, true);
+  const isPxfx = fullPath.toLowerCase().endsWith('.pxfx');
   let parsedVfx = {};
-  try {
-    parsedVfx = JSON.parse(text || '{}');
-  } catch {
-    /* ignore */
+  if (!isPxfx) {
+    try {
+      parsedVfx = JSON.parse(text || '{}');
+    } catch {
+      /* ignore */
+    }
   }
   let companionPxcText = '';
   if (
+    !isPxfx &&
     (!Array.isArray(parsedVfx.tracks) || parsedVfx.tracks.length === 0) &&
     parsedVfx.cutawayScript
   ) {
@@ -42,19 +46,32 @@ export async function openVfxFileTab({
     <VFXSkillEditor
       key={fullPath}
       documentPath={fullPath}
-      initialSkillName={parsedVfx.name || parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
+      initialSkillName={
+        parsedVfx.name || parsedVfx.id || entry.name.replace(/\.(?:vfx\.json|pxfx)$/i, '')
+      }
       initialTracks={parsedVfx.tracks || null}
       initialPxcContent={companionPxcText}
       initialMetadata={parsedVfx}
+      initialPxfxSource={isPxfx ? text : null}
+      initialShowPxfx={isPxfx}
       packageFiles={Array.from(assetCatalog.byPath.keys())}
       usedBy={catalogWithSync?.byPath?.get(fullPath)?.referencedBy || []}
       onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
       onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
+      onReadPackageText={async targetPath => {
+        const target = findEntryByPath(targetPath);
+        return target ? getData(target, true) : '';
+      }}
+      onSavePxfx={async ({ path: pxfxPath, source }) => {
+        await writeFileRef.current?.(pxfxPath, source);
+        refreshPackageViewRef.current?.();
+        reportSaveOk(pxfxPath, `Saved ${pxfxPath}`);
+      }}
       onRegisterUndoHandler={handler => bus.registerUndoHandler(fullPath, handler)}
       onSave={vfxData =>
         saveVfxPayload({
           vfxData,
-          currentPath: fullPath,
+          currentPath: isPxfx ? null : fullPath,
           findEntryByPath,
           writeFile: writeFileRef.current,
           refreshPackageView: refreshPackageViewRef.current,
@@ -62,7 +79,7 @@ export async function openVfxFileTab({
         })
       }
       onExportPxc={async pxcSource => {
-        const pxcPath = fullPath.replace(/\.vfx\.json$/i, '.pxc');
+        const pxcPath = fullPath.replace(/\.(?:vfx\.json|pxfx)$/i, '.pxc');
         await writeFileRef.current?.(pxcPath, pxcSource);
         refreshPackageViewRef.current?.();
         reportSaveOk(pxcPath, `Exported ${pxcPath}`);
@@ -186,6 +203,19 @@ export function openContentRailTab(toolId, ctx) {
         onRegisterUndoHandler={handler => bus.registerUndoHandler('vfx-skill-editor', handler)}
         onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
         onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
+        onReadPackageText={async targetPath => {
+          const target = findEntryByPath(targetPath);
+          return target && ctx.getData ? ctx.getData(target, true) : '';
+        }}
+        onSavePxfx={async ({ path: pxfxPath, source }) => {
+          if (!zip) {
+            toast.info('Open or create a package to save .pxfx files.');
+            return;
+          }
+          await writeFile(pxfxPath, source);
+          refreshPackageView();
+          reportSaveOk(pxfxPath, `Saved ${pxfxPath}`);
+        }}
         onSave={async vfxData => {
           if (!zip) {
             toast.info('Open or create a package to save VFX files.');

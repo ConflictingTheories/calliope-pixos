@@ -1,4 +1,5 @@
-import { getCellTopZ, updateAnimatedChunks } from '../ZoneMeshBuilder.js';
+import { drawZoneSpritesBatched } from './ZoneSpriteBatcher.js';
+import { getCellTopZ, updateAnimatedChunks, ensureZoneCellBuffers } from '../ZoneMeshBuilder.js';
 import { resolveAtmosphereConfig } from '../atmospherePresets.js';
 import { applyPostEffects } from './ZonePostEffects.js';
 
@@ -131,16 +132,7 @@ export function triggerVfxHook(zone, entity, hookName, fallbackPos = null) {
       ? [(rawPos.x ?? 0) + 0.5, (rawPos.y ?? 0) + 0.5, (rawPos.z ?? 0) + 0.5]
       : [zone.bounds?.[0] ?? 0, zone.bounds?.[1] ?? 0, 1];
   const preset = ref.replace(/^vfx\//, '').replace(/\.vfx\.json$/i, '');
-  if (typeof pm.emitBurst === 'function') {
-    pm.emitBurst({ preset, position, count: 24 });
-  } else if (typeof pm.addEmitter === 'function') {
-    pm.addEmitter(`zone:${zone.id}:hook_${hookName}_${Date.now()}`, {
-      preset,
-      position,
-      rate: 8,
-      duration: 0.75,
-    });
-  }
+  pm.emitBurst?.({ preset, position, count: 24 });
 }
 
 /** Handles spawn zone emitters. @param {Zone} zone - Zone. */
@@ -211,10 +203,8 @@ export function spawnZoneEmitters(zone) {
   const tileEmitters = zone.tileset?.tileEmitters;
   if ((!tileLights && !tileEmitters) || !zone.cells || !zone.size) return;
 
-  const width = zone.size[0];
-  const height = zone.size[1];
-  const bx = zone.bounds?.[0] || 0;
-  const by = zone.bounds?.[1] || 0;
+  const [width, height] = zone.size;
+  const [bx = 0, by = 0] = zone.bounds || [];
 
   for (let j = 0; j < height; j++) {
     for (let i = 0; i < width; i++) {
@@ -226,9 +216,7 @@ export function spawnZoneEmitters(zone) {
         const variant = cell[3 * l + 1];
         const lightSpec = tileLights?.[variant];
         if (lightSpec && lm?.addLight) {
-          const ox = lightSpec.offset?.[0] ?? 0.5;
-          const oy = lightSpec.offset?.[1] ?? 0.5;
-          const oz = lightSpec.offset?.[2] ?? 0.85;
+          const [ox = 0.5, oy = 0.5, oz = 0.85] = lightSpec.offset || [];
           lm.addLight(
             `tile:${zone.id}:${i}_${j}_${l}`,
             [bx + i + ox, by + j + oy, zTop + oz],
@@ -243,9 +231,7 @@ export function spawnZoneEmitters(zone) {
         }
         const emitterSpec = tileEmitters?.[variant];
         if (emitterSpec && pm?.addEmitter) {
-          const ox = emitterSpec.offset?.[0] ?? 0.5;
-          const oy = emitterSpec.offset?.[1] ?? 0.5;
-          const oz = emitterSpec.offset?.[2] ?? 0.55;
+          const [ox = 0.5, oy = 0.5, oz = 0.55] = emitterSpec.offset || [];
           pm.addEmitter(`zone:${zone.id}:tile_${i}_${j}_${l}`, {
             ...emitterSpec,
             position: [bx + i + ox, by + j + oy, zTop + oz],
@@ -288,6 +274,7 @@ function resetFlatNormal(gl, rm, shader) {
 
 /** Draws row. @param {Zone} zone - Zone. @param {number} row - Row. @param {*} selectedSet - Selected set. @param {*} highlight - Highlight. @param {WebGLRenderingContext} rm - Rm. @param {*} shaderProgram - Shader program. @param {*} pickerProgram - Picker program. @param {WebGLRenderingContext} gl - GL. */
 export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pickerProgram, gl) {
+  if (!zone.cellVertexPosBuf) ensureZoneCellBuffers(zone);
   if (!zone.cellVertexPosBuf?.[row]) return;
   if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
 
@@ -336,9 +323,10 @@ export function drawCell(zone, row, cell) {
 
   if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
   resetFlatNormal(gl, rm, shader);
-
-  const vPos = zone.cellVertexPosBuf[row][cell];
-  const vTex = zone.cellVertexTexBuf[row][cell];
+  if (!zone.cellVertexPosBuf) ensureZoneCellBuffers(zone);
+  const vPos = zone.cellVertexPosBuf?.[row]?.[cell];
+  const vTex = zone.cellVertexTexBuf?.[row]?.[cell];
+  if (!vPos || !vTex) return;
   const { posAttr, texAttr } = resolvePassAttrs(rm, shader, picker, shadowProgram);
   rm.bindBuffer(vPos, posAttr);
   rm.bindBuffer(vTex, texAttr);
@@ -401,9 +389,13 @@ export function drawZone(zone) {
   // Update the live camera view matrix BEFORE pushing the matrix stack so
   // mvPopMatrix() does not revert camera.uViewMat to a stale matrix before
   // ParticleManager.render() and HUD/VFX world-to-screen projection run.
-  if (!rm.isShadowPass && !zone.engine._freecamActive && !rm.camera._rigManaged) {
+  if (
+    !rm.isShadowPass &&
+    !zone.engine._freecamActive &&
+    !rm.camera._rigManaged &&
+    rm._cameraUpdatedFrame !== zone.engine?.frameCount
+  )
     rm.camera.setCamera();
-  }
   rm.mvPushMatrix();
 
   if (!rm.isPickerPass && zone.chunks && zone.chunks.length > 0) {
@@ -460,9 +452,9 @@ export function drawZone(zone) {
     }
     zone.tileset.texture.attach();
     if (zone.tileOverlay && shaderProgram.uUseTileOverlay) {
+      gl.activeTexture(gl.TEXTURE1);
       const ovTex = zone.tileOverlay.syncToGL(gl);
       if (ovTex) {
-        gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, ovTex);
         if (shaderProgram.uTileOverlayMap) gl.uniform1i(shaderProgram.uTileOverlayMap, 1);
         gl.uniform1f(shaderProgram.uUseTileOverlay, 1.0);
@@ -470,8 +462,8 @@ export function drawZone(zone) {
           gl.uniform2f(shaderProgram.uZoneSize, zone.size[0], zone.size[1]);
         if (shaderProgram.uZoneBounds)
           gl.uniform2f(shaderProgram.uZoneBounds, zone.bounds[0], zone.bounds[1]);
-        gl.activeTexture(gl.TEXTURE0);
       }
+      gl.activeTexture(gl.TEXTURE0);
     }
     const timeSec =
       typeof performance !== 'undefined'
@@ -481,7 +473,8 @@ export function drawZone(zone) {
 
     const frustum =
       rm.frustumCuller?.enabled && rm.uProjMat && rm.camera?.uViewMat ? rm.frustumCuller : null;
-    if (frustum) frustum.update(rm.uProjMat, rm.camera.uViewMat);
+    if (frustum && rm._frustumUpdatedFrame !== zone.engine?.frameCount)
+      frustum.update(rm.uProjMat, rm.camera.uViewMat);
     const scratch = zone._chunkScratchCenter || (zone._chunkScratchCenter = { x: 0, y: 0, z: 0 });
     const hasNorm = shaderProgram.aVertexNormal !== -1 && shaderProgram.aVertexNormal !== undefined;
     const hasAO = shaderProgram.aVertexAO !== -1 && shaderProgram.aVertexAO !== undefined;
@@ -567,8 +560,7 @@ export function drawZone(zone) {
   const drawForward = camDir === 'N' || camDir === 'NE' || camDir === 'NW' || camDir === 'E';
 
   if (drawForward) {
-    let si = 0;
-    let oi = 0;
+    let [si, oi] = [0, 0];
     for (let j = 0; j < zone.size[1]; j++) {
       zone.drawRow(j, zone._selectedSet, zone._highlight, rm, shaderProgram, pickerProgram, gl);
       while (oi < zone.objectList.length && zone.objectList[oi].pos.y - zone.bounds[1] <= j)
@@ -579,8 +571,7 @@ export function drawZone(zone) {
     while (oi < zone.objectList.length) zone.objectList[oi++].draw();
     while (si < zone.spriteList.length) zone.spriteList[si++].draw(zone.engine);
   } else {
-    let si = zone.spriteList.length - 1;
-    let oi = zone.objectList.length - 1;
+    let [si, oi] = [zone.spriteList.length - 1, zone.objectList.length - 1];
     for (let j = zone.size[1] - 1; j >= 0; j--) {
       zone.drawRow(j, zone._selectedSet, zone._highlight, rm, shaderProgram, pickerProgram, gl);
       while (oi >= 0 && zone.objectList[oi].pos.y - zone.bounds[1] >= j)
@@ -596,4 +587,3 @@ export function drawZone(zone) {
 }
 
 export { isSpriteBatchEligible, drawZoneSpritesBatched } from './ZoneSpriteBatcher.js';
-import { drawZoneSpritesBatched } from './ZoneSpriteBatcher.js';

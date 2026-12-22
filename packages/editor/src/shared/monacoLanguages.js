@@ -14,6 +14,7 @@
 import { registerPixoScriptLanguage } from './pixoscriptLanguage.js';
 import { registerSpritzCutLanguage } from './spritzcutLanguage.js';
 import { registerPXSLLanguage } from './pxslLanguage.js';
+import { registerPXFXLanguage } from './pxfxLanguage.js';
 
 export const MONACO_DARK_THEME = 'pixos-dark';
 export const MONACO_LIGHT_THEME = 'pixos-light';
@@ -39,6 +40,8 @@ const LANGUAGE_MAP = {
   pxc: 'spritzcut',
   spritzcut: 'spritzcut',
   pxsl: 'pxsl',
+  pxfx: 'pxfx',
+  pixofx: 'pxfx',
   glsl: 'glsl',
   vert: 'glsl',
   frag: 'glsl',
@@ -430,6 +433,7 @@ export function registerAllEditorLanguages(monaco) {
   registerPixoScriptLanguage(monaco);
   registerSpritzCutLanguage(monaco);
   registerPXSLLanguage(monaco);
+  registerPXFXLanguage(monaco);
   registerGLSLLanguage(monaco);
   registerMonacoThemes(monaco);
 }

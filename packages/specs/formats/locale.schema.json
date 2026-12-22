@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/locale.schema.json",
+  "title": "PixoSpritz Localization Table",
+  "description": "Schema for locales/<code>.json translation tables supporting nested messages objects or flat key-value string maps.",
+  "type": "object",
+  "properties": {
+    "locale": { "type": "string", "description": "BCP-47 locale tag (e.g. en, ja, fr-CA)" },
+    "name": { "type": "string", "description": "Display name of the language" },
+    "direction": { "type": "string", "enum": ["ltr", "rtl"], "default": "ltr" },
+    "messages": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "additionalProperties": true
+}

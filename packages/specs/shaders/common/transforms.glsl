@@ -9,7 +9,7 @@
 // Billboard types
 #define BILLBOARD_NONE 0
 #define BILLBOARD_SPHERICAL 1      // Face camera fully
-#define BILLBOARD_CYLINDRICAL 2    // Face camera horizontally only (Y-axis locked)
+#define BILLBOARD_CYLINDRICAL 2    // Face camera horizontally only (Z-axis locked, Z-up)
 #define BILLBOARD_SCREEN 3         // Align to screen plane
 
 /**
@@ -29,8 +29,8 @@ mat3 createBillboardMatrix(mat4 viewMatrix, int billboardType) {
     vec3 forward = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
     
     if (billboardType == BILLBOARD_CYLINDRICAL) {
-        // Lock Y-axis, only rotate around it
-        up = vec3(0.0, 1.0, 0.0);
+        // Lock Z-axis (canonical Z-up world space), only rotate horizontally
+        up = vec3(0.0, 0.0, 1.0);
         right = normalize(cross(up, forward));
         forward = cross(right, up);
     } else if (billboardType == BILLBOARD_SCREEN) {
@@ -75,12 +75,12 @@ vec4 billboardTransform(
 }
 
 /**
- * Apply isometric projection offset
+ * Apply isometric projection offset (Z-up right-handed: +X East, +Y South, +Z Up)
  * Standard 2:1 isometric ratio
  */
 vec2 toIsometric(vec3 worldPos) {
-    float isoX = (worldPos.x - worldPos.z) * 0.5;
-    float isoY = (worldPos.x + worldPos.z) * 0.25 - worldPos.y * 0.5;
+    float isoX = (worldPos.x - worldPos.y) * 0.5;
+    float isoY = (worldPos.x + worldPos.y) * 0.25 - worldPos.z * 0.5;
     return vec2(isoX, isoY);
 }
 
@@ -107,16 +107,15 @@ vec3 screenToWorldRay(vec2 screenPos, vec2 screenSize, mat4 invProjMatrix, mat4 
 }
 
 /**
- * Calculate sprite depth for proper sorting
- * Considers Y position for top-down games
+ * Calculate sprite depth for proper sorting (Z-up: +Y South depth, +Z elevation bias)
  */
-float calculateSpriteDepth(vec3 worldPos, float yBias) {
-    // Base depth from Z
-    float depth = worldPos.z;
-    
-    // Add Y bias for proper sprite stacking
-    depth += worldPos.y * yBias;
-    
+float calculateSpriteDepth(vec3 worldPos, float zBias) {
+    // Base depth from South (+Y) ground plane axis
+    float depth = worldPos.y;
+
+    // Add Z elevation bias for proper vertical stacking
+    depth += worldPos.z * zBias;
+
     return depth;
 }
 

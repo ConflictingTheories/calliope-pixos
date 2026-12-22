@@ -1,0 +1,5 @@
+{
+  "name": "point_and_click",
+  "setup": "setup.pxs",
+  "update": "update.pxs"
+}

@@ -10,7 +10,7 @@ import {
   frustum,
   perspective,
   set,
-  mul,
+  multiply,
   invert,
 } from '../../utils/math/matrix4.js';
 import { Vector, degToRad } from '../../utils/math/vector.js';
@@ -29,7 +29,6 @@ import DebugOverlayRenderer from '../debug/DebugOverlayRenderer.js';
 import TransitionManager from './TransitionManager.js';
 import ShaderManager, { compileGlShader } from './ShaderManager.js';
 import { createMachine } from '../stateMachine.js';
-import { UnifiedWebGLRenderer } from './UnifiedWebGLRenderer.js';
 import {
   createSpriteBatchForRenderManager,
   ensureSpriteBatchResourcesForRenderManager,
@@ -243,9 +242,6 @@ export default class RenderManager {
     // Shared 3D Debug & Editor Overlay Renderer
     /** @type {DebugOverlayRenderer} */
     this.debugOverlay = new DebugOverlayRenderer(this);
-
-    // Unified WebGL Renderer — canonical 2.5HD instanced/VAO pipeline shared with Studio Editor.
-    this.unifiedRenderer = new UnifiedWebGLRenderer();
   }
 
   /**
@@ -343,14 +339,6 @@ export default class RenderManager {
 
     // Initialize effect manager
     this.effectManager.init();
-
-    // Attach the canonical unified WebGL2 instanced/VAO renderer to this live GL context
-    // and shader program so RenderManager, ZoneRenderer, and Studio share one VAO pipeline.
-    if (this.unifiedRenderer) {
-      this.unifiedRenderer.gl = gl;
-      this.unifiedRenderer.canvas = gl.canvas || null;
-      this.unifiedRenderer.state.program = this.shaderProgram;
-    }
 
     this.initializedWebGl = true;
     this.contextLifecycle.send({ type: 'INIT_OK' });
@@ -562,7 +550,7 @@ export default class RenderManager {
     const viewH = Math.max(1, gl.canvas.clientHeight || gl.canvas.height || 1);
     const aspect = viewW / viewH;
     const zNear = this.camera.zNear ?? 0.1;
-    const zFar = this.camera.zFar ?? 100.0;
+    const zFar = this.camera.zFar ?? 160.0;
 
     gl.enable(gl.DEPTH_TEST);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -644,7 +632,7 @@ export default class RenderManager {
     /** @type {WebGL2RenderingContext} */
     const { gl } = this.engine;
     const zNear = this.camera.zNear ?? 0.1;
-    const zFar = this.camera.zFar ?? 100.0;
+    const zFar = this.camera.zFar ?? 160.0;
 
     const canvasW = Math.max(1, gl.canvas.width || gl.canvas.clientWidth || 1);
     const canvasH = Math.max(1, gl.canvas.height || gl.canvas.clientHeight || 1);
@@ -900,14 +888,18 @@ export default class RenderManager {
       viewRot[13] = 0;
       viewRot[14] = 0;
       viewRot[15] = 1;
-      const vpInv = invert(mul(this.uProjMat, viewRot));
+      const vpScratch = this._skyboxVP || (this._skyboxVP = new Float32Array(16));
+      multiply(vpScratch, this.uProjMat, viewRot);
+      const vpInv = invert(vpScratch);
       // Column-major basis swap: world (X, Y, Z) -> skybox (X, Z, -Y)
       const zUpToYUp =
         this._skyboxZUpToYUp ||
         (this._skyboxZUpToYUp = new Float32Array([
           1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1,
         ]));
-      matrix = mul(zUpToYUp, vpInv);
+      const finalScratch = this._skyboxFinal || (this._skyboxFinal = new Float32Array(16));
+      multiply(finalScratch, zUpToYUp, vpInv);
+      matrix = finalScratch;
     }
     this.skyboxManager.renderSkybox(matrix);
   };
@@ -931,7 +923,7 @@ export default class RenderManager {
     const fieldOfView = degToRad(this.camera.fov);
     const aspect = safeW / safeH;
     const zNear = this.camera.zNear ?? 0.1;
-    const zFar = this.camera.zFar ?? 100.0;
+    const zFar = this.camera.zFar ?? 160.0;
 
     this.uProjMat = perspective(fieldOfView, aspect, zNear, zFar);
     // Maintain Y-flip for coordinate system compatibility
@@ -1183,11 +1175,6 @@ export default class RenderManager {
     this.cameraManager?.dispose?.();
     this.shaderManager?.cleanup?.();
     this.transitionManager?.dispose?.();
-    if (this.unifiedRenderer) {
-      this.unifiedRenderer.state.program = null;
-      this.unifiedRenderer.gl = null;
-      this.unifiedRenderer.canvas = null;
-    }
     this.lightManager?.dispose?.();
     this.shadowManager?.dispose?.();
     if (gl) {

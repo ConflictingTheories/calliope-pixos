@@ -1,6 +1,6 @@
 /**
  * Formalized Character Role, Playability, Customization & Player/Party/BYOC Model
- * Pure helpers shared by CharacterBuilderTool, CastRosterSidebar, CharacterRolePanel,
+ * Pure helpers shared by CharacterBuilderTool, CharacterRolePanel,
  * CharacterSchemaEditor, and unit tests.
  */
 

@@ -10,7 +10,7 @@
  */
 
 import ActionQueue from '@Engine/core/queue/index.js';
-import { textScrollBox } from '@Engine/core/hud/index.js';
+import { TextScrollBox } from '@Engine/core/hud/index.js';
 
 export const SPEECH_BUBBLE_STYLES = Object.freeze({
   default: {
@@ -404,7 +404,7 @@ export default class Speech {
    * @param {string} text
    * @param {boolean} [scrolling=false]
    * @param {Record<string, any>} [options={}]
-   * @returns {textScrollBox|null}
+   * @returns {TextScrollBox|null}
    */
   scrollText = (text, scrolling = false, options = {}) => {
     if (!scrolling && !options.legacyScrollBox) {
@@ -412,7 +412,7 @@ export default class Speech {
       return null;
     }
     if (!this.ctx || !this.canvas) return null;
-    const txt = new textScrollBox(this.ctx);
+    const txt = new TextScrollBox(this.ctx);
     if (options.portrait) {
       txt.init(
         text,
