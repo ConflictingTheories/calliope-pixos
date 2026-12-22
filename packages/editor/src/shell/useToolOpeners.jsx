@@ -81,6 +81,7 @@ export function useToolOpeners({
     refreshPackageViewRef,
     manifestData,
     manifestDataRef,
+    setManifestData,
     updateLog,
     setUpdateLog,
     assets,
@@ -88,6 +89,7 @@ export function useToolOpeners({
     setActiveMapData,
     activeMapPath,
     setActiveMapPath,
+    activeMapPathRef,
     toolCore,
     getData,
     toDataUri,
@@ -222,6 +224,8 @@ export function useToolOpeners({
         writeFile,
         refreshPackageView,
         manifestData,
+        manifestDataRef,
+        activeMapPathRef,
         modals,
         playtest,
         flushDirtySavesRef,
@@ -239,6 +243,8 @@ export function useToolOpeners({
       getData,
       getEntryFullPath,
       manifestData,
+      manifestDataRef,
+      activeMapPathRef,
       modals,
       openFileRef,
       openTab,
@@ -1180,6 +1186,28 @@ export function useToolOpeners({
     [handleRailToolSelect]
   );
 
+  // Keep activeMapPath & activeMapData synchronized whenever the user switches to an open map tab
+  useEffect(() => {
+    if (typeof activeTabId !== 'string') return undefined;
+    const match = activeTabId.match(/^maps\/[^/]+\/map\.json$/);
+    if (!match) return undefined;
+    if (activeMapPathRef?.current === activeTabId) return undefined;
+    setActiveMapPath(activeTabId);
+    const entry = findEntryByPath(activeTabId);
+    if (!entry) return undefined;
+    let cancelled = false;
+    Promise.resolve(getData(entry, true))
+      .then(raw => {
+        if (cancelled || !raw) return;
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (parsed && typeof parsed === 'object') setActiveMapData(parsed);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTabId, activeMapPathRef, findEntryByPath, getData, setActiveMapData, setActiveMapPath]);
+
   const handleAssetDelete = useCallback(async () => {
     const targetId = activeTabId;
     if (!targetId) {
@@ -1191,38 +1219,101 @@ export function useToolOpeners({
       toast('Selected asset not found.');
       return;
     }
+    const zoneMatch = String(targetId).match(/^maps\/([^/]+)\/map\.json$/);
+    const zoneId = zoneMatch ? zoneMatch[1] : null;
     const catalogItem = catalogWithSync.byPath.get(targetId);
     const refs = (catalogItem?.referencedBy || []).map(r => r.label || r.path);
     const refWarning =
       refs.length > 0
         ? ` Warning: Referenced by ${refs.slice(0, 4).join(', ')}${refs.length > 4 ? ` (+${refs.length - 4} more)` : ''}. Deleting this may break those assets.`
         : '';
-    const ok = await confirm(`Delete ${entry.name}? This cannot be undone.${refWarning}`);
+    const promptLabel = zoneId ? `zone "${zoneId}" and all its files` : entry.name;
+    const ok = await confirm(`Delete ${promptLabel}? This cannot be undone.${refWarning}`);
     if (!ok) return;
     try {
-      await zip.remove(entry);
-      setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
-      setTabs(prev => prev.filter(t => t.id !== targetId));
-      if (activeTabId === targetId) {
+      const removedPaths = new Set([targetId]);
+      if (zoneId) {
+        const zonePrefix = `maps/${zoneId}/`;
+        for (const e of getZipEntries(zip)) {
+          if (e.directory) continue;
+          const p = getEntryFullPath(e) || e.name;
+          if (p && p.startsWith(zonePrefix)) {
+            await zip.remove(e);
+            removedPaths.add(p);
+          }
+        }
+        // Also remove the zone folder itself if present
+        const zoneDir = getZipEntries(zip).find(
+          e =>
+            e.directory && (getEntryFullPath(e) || e.name).replace(/\/+$/, '') === `maps/${zoneId}`
+        );
+        if (zoneDir) await zip.remove(zoneDir);
+
+        // Prune zone from manifest.maps & manifest.initialZones
+        const currManifest = manifestDataRef?.current || manifestData;
+        if (currManifest && typeof currManifest === 'object') {
+          const nextMaps = Array.isArray(currManifest.maps)
+            ? currManifest.maps.filter(id => id !== zoneId)
+            : currManifest.maps;
+          const nextInitialZones = Array.isArray(currManifest.initialZones)
+            ? currManifest.initialZones.filter(id => id !== zoneId)
+            : currManifest.initialZones;
+          const patchedInitial =
+            Array.isArray(nextInitialZones) &&
+            nextInitialZones.length === 0 &&
+            Array.isArray(nextMaps) &&
+            nextMaps.length > 0
+              ? [nextMaps[0]]
+              : nextInitialZones;
+          const nextManifest = {
+            ...currManifest,
+            ...(nextMaps !== undefined ? { maps: nextMaps } : {}),
+            ...(patchedInitial !== undefined ? { initialZones: patchedInitial } : {}),
+          };
+          if (writeFile) {
+            await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+          }
+          if (manifestDataRef) manifestDataRef.current = nextManifest;
+          setManifestData?.(nextManifest);
+        }
+      } else {
+        await zip.remove(entry);
+      }
+
+      if (removedPaths.has(activeMapPathRef?.current)) {
+        setActiveMapPath(null);
+        setActiveMapData(null);
+      }
+      refreshPackageView?.();
+      setTabs(prev => prev.filter(t => !removedPaths.has(t.id)));
+      if (removedPaths.has(activeTabId)) {
         setActiveTabId(() => {
-          const remaining = tabsRef.current.filter(t => t.id !== targetId);
+          const remaining = tabsRef.current.filter(t => !removedPaths.has(t.id));
           return remaining.length ? remaining[remaining.length - 1].id : null;
         });
       }
-      toast(`Deleted ${entry.name}`);
+      toast(zoneId ? `Deleted zone "${zoneId}"` : `Deleted ${entry.name}`);
     } catch (err) {
       toast(`Failed to delete: ${err.message}`);
     }
   }, [
+    activeMapPathRef,
     activeTabId,
     catalogWithSync,
     confirm,
     findEntryByPath,
+    getEntryFullPath,
+    manifestData,
+    manifestDataRef,
+    refreshPackageView,
+    setActiveMapData,
+    setActiveMapPath,
     setActiveTabId,
+    setManifestData,
     setTabs,
-    setZip,
     tabsRef,
     toast,
+    writeFile,
     zip,
   ]);
 

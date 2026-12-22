@@ -803,34 +803,52 @@ export default class World {
       ctx._zoneId = zoneId;
     }
 
-    for (const obj of zone.spriteList || []) {
-      if (!obj || obj.removed || obj.visible === false) continue;
-      const hasBehaviors = obj.behaviors && Object.keys(obj.behaviors).length > 0;
-      const hasScripts = obj.scripts && Object.keys(obj.scripts).length > 0;
-      if (!hasBehaviors && !hasScripts) continue;
+    const sprites = zone.spriteList;
+    if (sprites) {
+      for (let i = 0; i < sprites.length; i++) {
+        const obj = sprites[i];
+        if (!obj || obj.removed || obj.visible === false) continue;
+        // Fast skip without Object.keys() or Promise allocation when no behavior/script is attached
+        const hasBehaviors = obj.behaviors != null;
+        const hasScripts = obj.scripts != null;
+        if (!hasBehaviors && !hasScripts) continue;
 
-      const ox = Math.round(obj.pos?.[0] || obj.pos?.x || 0);
-      const oy = Math.round(obj.pos?.[1] || obj.pos?.y || 0);
+        const ox = Math.round(obj.pos?.[0] || obj.pos?.x || 0);
+        const oy = Math.round(obj.pos?.[1] || obj.pos?.y || 0);
 
-      // onUpdate: every frame
-      this.behaviorManager.triggerHook(obj, 'onUpdate', ctx).catch(e => {
-        console.warn(`Behavior onUpdate failed for ${obj.id}:`, e);
-      });
-
-      // onEnter/onExit: if avatar moved
-      if (moved) {
-        const dist = Math.abs(ax - ox) + Math.abs(ay - oy);
-        const wasNear = Math.abs(prevX - ox) + Math.abs(prevY - oy) <= 1;
-        const isNear = dist <= 1;
-
-        if (isNear && !wasNear) {
-          this.behaviorManager.triggerHook(obj, 'onEnter', ctx).catch(e => {
-            console.warn(`Behavior onEnter failed for ${obj.id}:`, e);
+        // onUpdate: only trigger when behavior/script actually defines onUpdate (or flags not cached yet)
+        if (
+          obj._hasOnUpdate === true ||
+          (obj._hasOnUpdate === undefined && hasBehaviors) ||
+          obj.scripts?.onUpdate
+        ) {
+          this.behaviorManager.triggerHook(obj, 'onUpdate', ctx).catch(e => {
+            console.warn(`Behavior onUpdate failed for ${obj.id}:`, e);
           });
-        } else if (!isNear && wasNear) {
-          this.behaviorManager.triggerHook(obj, 'onExit', ctx).catch(e => {
-            console.warn(`Behavior onExit failed for ${obj.id}:`, e);
-          });
+        }
+
+        // onEnter/onExit: only if avatar moved and behavior/script may handle enter/exit
+        if (
+          moved &&
+          (obj._hasOnEnter ||
+            obj._hasOnExit ||
+            obj._hasOnUpdate === undefined ||
+            obj.scripts?.onEnter ||
+            obj.scripts?.onExit)
+        ) {
+          const dist = Math.abs(ax - ox) + Math.abs(ay - oy);
+          const wasNear = Math.abs(prevX - ox) + Math.abs(prevY - oy) <= 1;
+          const isNear = dist <= 1;
+
+          if (isNear && !wasNear) {
+            this.behaviorManager.triggerHook(obj, 'onEnter', ctx).catch(e => {
+              console.warn(`Behavior onEnter failed for ${obj.id}:`, e);
+            });
+          } else if (!isNear && wasNear) {
+            this.behaviorManager.triggerHook(obj, 'onExit', ctx).catch(e => {
+              console.warn(`Behavior onExit failed for ${obj.id}:`, e);
+            });
+          }
         }
       }
     }
@@ -979,20 +997,29 @@ export default class World {
    */
   tickOuter = time => {
     this.checkInput(time);
-    this.eventList.sort((a, b) => {
-      let dt = a.startTime - b.startTime;
-      if (dt !== 0) return dt;
-      return a.id > b.id ? 1 : -1;
-    });
-    let toRemove = [];
-    this.eventList.forEach(event => {
-      if (!event.loaded || event.startTime > time || (event.pausable && this.isPaused)) return;
-      if (event.tick(time)) {
-        toRemove.push(event);
-        event.onComplete();
+    const events = this.eventList;
+    if (events.length > 0) {
+      if (events.length > 1) {
+        events.sort((a, b) => {
+          const dt = a.startTime - b.startTime;
+          if (dt !== 0) return dt;
+          return a.id > b.id ? 1 : -1;
+        });
       }
-    });
-    toRemove.forEach(event => this.removeAction(event.id));
+      let toRemove = null;
+      for (let i = 0; i < events.length; i++) {
+        const event = events[i];
+        if (!event.loaded || event.startTime > time || (event.pausable && this.isPaused)) continue;
+        if (event.tick(time)) {
+          if (!toRemove) toRemove = [];
+          toRemove.push(event);
+          event.onComplete();
+        }
+      }
+      if (toRemove) {
+        for (let i = 0; i < toRemove.length; i++) this.removeAction(toRemove[i].id);
+      }
+    }
     if (this.tick && !this.isPaused) this.tick(time);
   };
 
@@ -1008,17 +1035,20 @@ export default class World {
     // Update camera based on mode (fixed/free/follow/scripted) and refresh view matrix
     // before frustum culling, zone rendering, and world-space particle rendering.
     if (!isShadowPass && rm && rm.camera) {
-      if (typeof rm.camera.updateByMode === 'function') {
-        rm.camera.updateByMode();
+      if (rm._cameraUpdatedFrame !== frameCount) {
+        if (typeof rm.camera.updateByMode === 'function') {
+          rm.camera.updateByMode();
+        }
+        if (
+          !this.engine._freecamActive &&
+          !rm.camera._rigManaged &&
+          rm.camera.mode !== 'follow' &&
+          typeof rm.camera.setCamera === 'function'
+        ) {
+          rm.camera.setCamera();
+        }
+        rm._cameraUpdatedFrame = frameCount;
       }
-      if (
-        !this.engine._freecamActive &&
-        !rm.camera._rigManaged &&
-        typeof rm.camera.setCamera === 'function'
-      ) {
-        rm.camera.setCamera();
-      }
-      rm._cameraUpdatedFrame = frameCount;
     }
 
     // Update frustum from current camera matrices for culling (skip in shadow pass so

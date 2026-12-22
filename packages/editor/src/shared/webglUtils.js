@@ -16,12 +16,21 @@
  * @param {HTMLCanvasElement} canvas - Target canvas element.
  * @returns {WebGL2RenderingContext|null}
  */
+function isMobileWebKitOrCoarse() {
+  if (typeof window === 'undefined' && typeof navigator === 'undefined') return false;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  const platform = typeof navigator !== 'undefined' ? navigator.platform || '' : '';
+  const touch = typeof navigator !== 'undefined' ? navigator.maxTouchPoints || 0 : 0;
+  return /iPhone|iPad|iPod|Android|Mobile|Silk/i.test(ua) || (platform === 'MacIntel' && touch > 1);
+}
+
 export function initWebGL2(canvas) {
   const isTauriWebView =
     typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
+  const isMobile = isMobileWebKitOrCoarse();
   const gl = canvas.getContext('webgl2', {
-    antialias: !isTauriWebView,
-    alpha: !isTauriWebView,
+    antialias: !(isTauriWebView || isMobile),
+    alpha: false,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: false,
     premultipliedAlpha: false,
@@ -53,7 +62,8 @@ export function resizeCanvas(canvas, gl) {
 
   const isTauriWebView =
     typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
-  const ratio = Math.min(globalThis.devicePixelRatio || 1, isTauriWebView ? 1.5 : 2);
+  const isMobile = isMobileWebKitOrCoarse();
+  const ratio = Math.min(globalThis.devicePixelRatio || 1, isTauriWebView || isMobile ? 1.5 : 2);
   const backingWidth = Math.max(1, Math.round(displayWidth * ratio));
   const backingHeight = Math.max(1, Math.round(displayHeight * ratio));
 

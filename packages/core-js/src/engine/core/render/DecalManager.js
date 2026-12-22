@@ -155,13 +155,16 @@ export default class DecalManager {
         : 16;
     this._lastUpdateMs = now;
 
-    const kept = [];
-    for (const d of this.decals) {
+    const keptLen = this.decals.length;
+    let write = 0;
+    for (let i = 0; i < keptLen; i++) {
+      const d = this.decals[i];
       d.age += dt;
       if (d.ttl > 0 && d.age >= d.ttl) continue;
-      kept.push(d);
+      if (write !== i) this.decals[write] = d;
+      write++;
     }
-    this.decals = kept;
+    if (write !== keptLen) this.decals.length = write;
   }
 
   /**
@@ -314,8 +317,20 @@ export default class DecalManager {
       rm.bindBuffer(this._uvBuf, shader.aTextureCoord);
     }
 
+    const model = this._scratchModel || (this._scratchModel = create());
+    const posScratch = this._scratchPos || (this._scratchPos = [0, 0, 0]);
+    const scaleScratch = this._scratchScale || (this._scratchScale = [1, 1, 1]);
+    const colorScratch = this._scratchColor || (this._scratchColor = [1, 1, 1, 1]);
+    const idScratch = this._scratchId || (this._scratchId = [0, 0, 0, 0]);
+    const zAxis = this._zAxis || (this._zAxis = [0, 0, 1]);
+    const frustum =
+      rm.frustumCuller?.enabled && rm.uProjMat && rm.camera?.uViewMat ? rm.frustumCuller : null;
+    const cCenter = this._scratchCullCenter || (this._scratchCullCenter = { x: 0, y: 0, z: 0 });
+    let lastTex = null;
+
     let drawn = 0;
-    for (const d of this.decals) {
+    for (let i = 0; i < this.decals.length; i++) {
+      const d = this.decals[i];
       let alpha = d.opacity;
       if (d.ttl > 0 && d.fadeOutMs > 0) {
         const remaining = d.ttl - d.age;
@@ -325,21 +340,45 @@ export default class DecalManager {
       }
       if (alpha <= 0.01) continue;
 
+      if (frustum) {
+        cCenter.x = d.pos[0] + 0.5;
+        cCenter.y = d.pos[1] + 0.5;
+        cCenter.z = d.pos[2];
+        const radius = Math.max(d.size[0], d.size[1]) + 1.0;
+        if (!frustum.isSphereVisible(cCenter, radius)) continue;
+      }
+
       const tex = this._getShapeTexture(d.shape);
-      if (tex) {
+      if (tex && tex !== lastTex) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tex);
+        lastTex = tex;
       }
 
       rm.mvPushMatrix();
-      const model = create();
-      translate(model, model, [d.pos[0] + 0.5, d.pos[1] + 0.5, d.pos[2]]);
-      if (d.rotation) rotate(model, model, d.rotation, [0, 0, 1]);
+      model.fill(0);
+      model[0] = 1;
+      model[5] = 1;
+      model[10] = 1;
+      model[15] = 1;
+      posScratch[0] = d.pos[0] + 0.5;
+      posScratch[1] = d.pos[1] + 0.5;
+      posScratch[2] = d.pos[2];
+      translate(model, model, posScratch);
+      if (d.rotation) rotate(model, model, d.rotation, zAxis);
       rm.uModelMat = model;
 
+      scaleScratch[0] = d.size[0];
+      scaleScratch[1] = d.size[1];
+      scaleScratch[2] = 1.0;
+      colorScratch[0] = d.color[0];
+      colorScratch[1] = d.color[1];
+      colorScratch[2] = d.color[2];
+      colorScratch[3] = alpha;
+
       shader.setMatrixUniforms({
-        id: [0, 0, 0, 0],
-        scale: [d.size[0], d.size[1], 1.0],
+        id: idScratch,
+        scale: scaleScratch,
         sampler: tex ? 1.0 : 0.0,
         unlit: d.unlit,
         receiveShadow: !d.unlit,
@@ -347,7 +386,7 @@ export default class DecalManager {
         usePbr: d.wetness > 0.01,
         roughness: d.wetness > 0.01 ? 0.1 : 0.7,
         wetness: d.wetness,
-        colorMultiplier: [d.color[0], d.color[1], d.color[2], alpha],
+        colorMultiplier: colorScratch,
       });
       if (!tex && shader.uDiffuse) {
         gl.uniform3f?.(shader.uDiffuse, d.color[0], d.color[1], d.color[2]);
@@ -362,7 +401,8 @@ export default class DecalManager {
     if (shader.aVertexNormal !== -1 && shader.aVertexNormal !== undefined) {
       gl.enableVertexAttribArray?.(shader.aVertexNormal);
     }
-    rm.activateShaderProgram?.();
+    // Note: Do NOT call rm.activateShaderProgram() here — it resets _frameUniformsUploadedFrame
+    // and forces a full re-upload of Frame/Light UBOs + Shadow uniforms!
     return drawn;
   }
 

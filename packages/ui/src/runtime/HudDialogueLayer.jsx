@@ -29,6 +29,7 @@ export default function HudDialogueLayer({
   battleResults,
   dismissBattleResults,
   renderCursor,
+  isTouchMode = false,
 }) {
   const [promptValue, setPromptValue] = useState('');
   const [chatDraft, setChatDraft] = useState('');
@@ -84,8 +85,13 @@ export default function HudDialogueLayer({
               <div className="pixos-hud-dialogue-text">{activeMessage.text}</div>
               {resolvedLayout.dialogue.showContinueHint !== false && (
                 <div className="pixos-hud-dialogue-footer">
-                  {resolvedLayout.dialogue.continueText ||
-                    'Press Enter / Space or click to continue'}
+                  {isTouchMode &&
+                  (!resolvedLayout.dialogue.continueText ||
+                    resolvedLayout.dialogue.continueText ===
+                      'Press Enter / Space or click to continue')
+                    ? 'Tap to continue'
+                    : resolvedLayout.dialogue.continueText ||
+                      'Press Enter / Space or click to continue'}
                 </div>
               )}
             </div>

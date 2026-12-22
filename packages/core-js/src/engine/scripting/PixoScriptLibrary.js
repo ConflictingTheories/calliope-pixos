@@ -43,6 +43,46 @@ const KEY_NAME_ALIASES = {
  * Normalizes key name.
  * @param {string} key - Key.
  */
+const KEY_TO_ACTION_ALIASES_DOWN = {
+  up: ['move_up'],
+  w: ['move_up'],
+  arrowup: ['move_up'],
+  down: ['move_down'],
+  s: ['move_down'],
+  arrowdown: ['move_down'],
+  left: ['move_left'],
+  a: ['move_left'],
+  arrowleft: ['move_left'],
+  right: ['move_right'],
+  d: ['move_right'],
+  arrowright: ['move_right'],
+  ' ': ['interact', 'jump'],
+  space: ['interact', 'jump'],
+  enter: ['interact', 'confirm'],
+  k: ['interact'],
+  j: ['attack'],
+  x: ['attack'],
+  q: ['cam_left'],
+  e: ['cam_right'],
+  r: ['run'],
+  shift: ['run', 'sprint'],
+  f: ['secondary'],
+  c: ['fixed_camera', 'select_btn'],
+  escape: ['cancel', 'clear_speech', 'start', 'menu'],
+  esc: ['cancel', 'clear_speech', 'start', 'menu'],
+  m: ['menu'],
+  tab: ['select_btn'],
+};
+
+const KEY_TO_ACTION_ALIASES_PRESSED = {
+  ...KEY_TO_ACTION_ALIASES_DOWN,
+  e: ['interact', 'confirm'],
+};
+
+/**
+ * Normalizes key name.
+ * @param {string} key - Key.
+ */
 function normalizeKeyName(key) {
   if (!key || typeof key !== 'string') return key;
   const lower = key.toLowerCase();
@@ -527,10 +567,19 @@ export default class PixoScriptLibrary {
       input_pressed: key => {
         try {
           if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
-          const kb = engine.inputManager?.keyboard;
+          const im = engine.inputManager;
+          const kb = im?.keyboard;
           if (kb) {
             if (kb.wasKeyPressed(key)) return true;
             if (kb.wasCodePressed(normalizeKeyName(key))) return true;
+          }
+          if (im && typeof key === 'string') {
+            const actions = KEY_TO_ACTION_ALIASES_PRESSED[key.toLowerCase()];
+            if (actions) {
+              for (let i = 0; i < actions.length; i++) {
+                if (im.isActionPressed?.(actions[i])) return true;
+              }
+            }
           }
           return false;
         } catch {
@@ -540,10 +589,20 @@ export default class PixoScriptLibrary {
       input_down: key => {
         try {
           if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
-          const kb = engine.inputManager?.keyboard;
+          const im = engine.inputManager;
+          const kb = im?.keyboard;
           if (kb) {
             if (kb.isKeyPressed(key)) return true;
             if (kb.isCodePressed(normalizeKeyName(key))) return true;
+          }
+          if (im && typeof key === 'string') {
+            const actions = KEY_TO_ACTION_ALIASES_DOWN[key.toLowerCase()];
+            if (actions) {
+              for (let i = 0; i < actions.length; i++) {
+                const act = actions[i];
+                if (im.isActionActive?.(act) || im.virtualActions?.[act]) return true;
+              }
+            }
           }
           return false;
         } catch {

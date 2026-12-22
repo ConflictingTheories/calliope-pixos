@@ -12,15 +12,20 @@ export default function fs() {
   uniform samplerCube uSkybox;
   uniform mat4 uViewDirectionProjectionInverse;
   uniform float uTime;
+  uniform float uQuality;
   varying vec4 vPosition;
 
-  // Hash functions
+  // Fast arithmetic hash functions (avoids sin() transcendental ALU inside FBM loops)
   float hash(vec3 p) {
-    return fract(sin(dot(p, vec3(12.9898, 78.233, 45.164))) * 43758.5453);
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.x + p.y) * p.z);
   }
   
   float hash2(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
   }
 
   // Value noise
@@ -37,11 +42,13 @@ export default function fs() {
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
   }
 
-  // Fractal brownian motion for nebulae
+  // Adaptive FBM: 3 octaves on mobile (uQuality < 0.5), 5 on desktop
   float fbm(vec2 p) {
     float value = 0.0;
     float amplitude = 0.5;
-    for (int i = 0; i < 6; i++) {
+    int maxOct = uQuality < 0.5 ? 3 : 5;
+    for (int i = 0; i < 5; i++) {
+      if (i >= maxOct) break;
       value += amplitude * noise(p);
       amplitude *= 0.5;
       p *= 2.0;
@@ -93,29 +100,31 @@ export default function fs() {
     vec3 nebulaColor1 = mix(vec3(0.1, 0.05, 0.2), vec3(0.2, 0.1, 0.4), nebula1);
     color += nebulaColor1 * nebula1 * 0.4;
     
-    // Nebula layer 2 - Pink/red (different orientation)
-    vec2 nebulaUV2 = dir.xz + dir.y * 0.5 + vec2(100.0);
-    float nebula2 = fbm(nebulaUV2 * 1.5 + time * 0.08);
-    nebula2 = smoothstep(0.4, 0.85, nebula2);
-    vec3 nebulaColor2 = mix(vec3(0.15, 0.02, 0.05), vec3(0.3, 0.05, 0.15), nebula2);
-    color += nebulaColor2 * nebula2 * 0.3;
-    
-    // Nebula layer 3 - Teal emission nebula
-    vec2 nebulaUV3 = dir.yz + dir.x * 0.5 + vec2(50.0, 200.0);
-    float nebula3 = fbm(nebulaUV3 * 2.5 + time * 0.12);
-    nebula3 = smoothstep(0.5, 0.9, nebula3);
-    vec3 nebulaColor3 = vec3(0.05, 0.15, 0.2) * nebula3;
-    color += nebulaColor3 * 0.25;
+    // Nebula layer 2 - Pink/red (skip on mobile for 2x-3x faster skybox)
+    if (uQuality >= 0.5) {
+      vec2 nebulaUV2 = dir.xz + dir.y * 0.5 + vec2(100.0);
+      float nebula2 = fbm(nebulaUV2 * 1.5 + time * 0.08);
+      nebula2 = smoothstep(0.4, 0.85, nebula2);
+      vec3 nebulaColor2 = mix(vec3(0.15, 0.02, 0.05), vec3(0.3, 0.05, 0.15), nebula2);
+      color += nebulaColor2 * nebula2 * 0.3;
 
-    // Milky Way band (follows a curved path)
+      // Nebula layer 3 - Teal emission nebula
+      vec2 nebulaUV3 = dir.yz + dir.x * 0.5 + vec2(50.0, 200.0);
+      float nebula3 = fbm(nebulaUV3 * 2.5 + time * 0.12);
+      nebula3 = smoothstep(0.5, 0.9, nebula3);
+      vec3 nebulaColor3 = vec3(0.05, 0.15, 0.2) * nebula3;
+      color += nebulaColor3 * 0.25;
+    }
+
+    // Milky Way band (follows a curved path; skip FBM when outside band)
     float milkyWay = abs(dir.y - sin(dir.x * 0.5) * 0.3);
     milkyWay = 1.0 - smoothstep(0.0, 0.4, milkyWay);
-    float milkyNoise = fbm(dir.xz * 8.0 + time * 0.05);
-    color += vec3(0.1, 0.1, 0.12) * milkyWay * milkyNoise;
-    
-    // Add some extra star density in milky way
-    float milkyStars = step(0.97, noise(dir.xz * 500.0)) * milkyWay;
-    color += vec3(0.5, 0.5, 0.6) * milkyStars;
+    if (milkyWay > 0.01) {
+      float milkyNoise = fbm(dir.xz * 8.0 + time * 0.05);
+      color += vec3(0.1, 0.1, 0.12) * milkyWay * milkyNoise;
+      float milkyStars = step(0.97, noise(dir.xz * 500.0)) * milkyWay;
+      color += vec3(0.5, 0.5, 0.6) * milkyStars;
+    }
 
     // Distant galaxies (rare, bright spots)
     float galaxyDensity = 0.0002;

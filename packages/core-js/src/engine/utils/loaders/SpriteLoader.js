@@ -10,13 +10,13 @@ import DynamicAnimatedSprite from '@Engine/dynamic/animatedSprite.js';
 import DynamicAnimatedTile from '@Engine/dynamic/animatedTile.js';
 import RemotePackage from '../RemotePackage.js';
 
-// Helps Loads New Sprite Instance
 /**
- * SpriteLoader class.
+ * SpriteLoader - Loads dynamic sprite, animated sprite, animated tile, and avatar instances
+ * from either a remote package or an in-memory ZIP archive.
  */
 export class SpriteLoader {
   /**
-   * @param {GLEngine} engine - Engine.
+   * @param {import('../core/index.js').default} engine
    */
   constructor(engine) {
     this.engine = engine;
@@ -25,61 +25,56 @@ export class SpriteLoader {
   }
 
   /**
-   * Loads the resource.
-   * @param {string} type - Type.
-   * @param {string} _spritzName - Spritz name.
-   * @param {Function} afterLoad - After load.
-   * @param {Function} runConfigure - Run configure.
-   * @returns {Promise<*>}
+   * Instantiates the appropriate Dynamic* class for a parsed sprite JSON descriptor.
+   * @private
+   */
+  _instantiate(json, source) {
+    switch (json?.type) {
+      case 'animated-sprite':
+        return new DynamicAnimatedSprite(this.engine, json, source);
+      case 'animated-tile':
+        return new DynamicAnimatedTile(this.engine, json, source);
+      case 'avatar':
+        return new DynamicAvatar(this.engine, json, source);
+      default:
+        return new DynamicSprite(this.engine, json, source);
+    }
+  }
+
+  /**
+   * Loads a sprite definition from the active RemotePackage.
+   * @param {string} type
+   * @param {string} _spritzName
+   * @param {Function} [afterLoad]
+   * @param {Function} [runConfigure]
+   * @returns {Promise<object>}
    */
   async load(type, _spritzName, afterLoad, runConfigure) {
     debug('Loader', 'loading sprite from package: ' + type);
     const response = await RemotePackage.file(`sprites/${type}.json`).async('string');
     const json = JSON.parse(response);
-    if (!this.instances[type]) {
-      this.instances[type] = [];
-    }
-    const instances = this.instances[type];
-
-    let instance;
-    switch (json.type) {
-      case 'animated-sprite':
-        instance = new DynamicAnimatedSprite(this.engine, json, RemotePackage);
-        break;
-      case 'animated-tile':
-        instance = new DynamicAnimatedTile(this.engine, json, RemotePackage);
-        break;
-      case 'avatar':
-        instance = new DynamicAvatar(this.engine, json, RemotePackage);
-        break;
-      default:
-        instance = new DynamicSprite(this.engine, json, RemotePackage);
-        break;
-    }
-
+    if (!this.instances[type]) this.instances[type] = [];
+    const instance = this._instantiate(json, RemotePackage);
     await instance.loadJson();
     instance.templateLoaded = true;
     if (runConfigure) await runConfigure(instance);
     if (afterLoad) await afterLoad(instance);
-    instances.push(instance);
+    this.instances[type].push(instance);
     return instance;
   }
 
   /**
-   * Load Sprite.
-   * @param {JSZip} zip - ZIP.
-   * @param {string} type - Type.
-   * @param {string} spritzName - Spritz name.
-   * @returns {Promise<Record<string, any>>}
+   * Loads a sprite definition from a JSZip-compatible archive.
+   * @param {object} zip
+   * @param {string} type
+   * @param {string} spritzName
+   * @param {Function} [afterLoad]
+   * @param {Function} [runConfigure]
+   * @returns {Promise<object|null>}
    */
-  async loadFromZip(zip, type, spritzName) {
+  async loadFromZip(zip, type, spritzName, afterLoad, runConfigure) {
     debug('Loader', 'loading sprite from zip: ' + type + ' for ' + spritzName);
-    let afterLoad = arguments[3];
-    let runConfigure = arguments[4];
-    if (!this.instances[type]) {
-      this.instances[type] = [];
-    }
-    // New Instance
+    if (!this.instances[type]) this.instances[type] = [];
     let json = null;
     try {
       const spriteFile = zip.file(`sprites/${type}.json`);
@@ -92,38 +87,12 @@ export class SpriteLoader {
       console.error(`[SpriteLoader] Failed to parse sprites/${type}.json:`, e);
       return null;
     }
-    let instance = {};
-    switch (json.type) {
-      case 'animated-sprite':
-        instance = new DynamicAnimatedSprite(this.engine, json, zip);
-        await instance.loadJson();
-        break;
-      case 'animated-tile':
-        instance = new DynamicAnimatedTile(this.engine, json, zip);
-        await instance.loadJson();
-        break;
-      case 'avatar':
-        instance = new DynamicAvatar(this.engine, json, zip);
-        await instance.loadJson();
-        break;
-      default:
-        instance = new DynamicSprite(this.engine, json, zip);
-        await instance.loadJson();
-        break;
-    }
+    const instance = this._instantiate(json, zip);
+    await instance.loadJson();
     instance.templateLoaded = true;
-    // Update Existing
-    this.instances[type].forEach(async function (instance) {
-      if (instance.afterLoad) await instance.afterLoad(instance.instance);
-    });
-    // Configure if needed
     if (runConfigure) await runConfigure(instance);
-    // once loaded
-    if (afterLoad) {
-      if (instance.templateLoaded) await afterLoad(instance);
-      else this.instances[type].push({ instance, afterLoad });
-    }
-
+    if (afterLoad) await afterLoad(instance);
+    this.instances[type].push(instance);
     return instance;
   }
 }

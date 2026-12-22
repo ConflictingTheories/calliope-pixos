@@ -6,6 +6,7 @@
  * and contextual Play-from-cell trigger. (Undo/Redo, Save, generic Test,
  * and 2D/3D projection live once in EditorShell and the viewport toolbar.)
  */
+import { memo, useMemo } from 'react';
 import { Play } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 import { MapModeTabs } from './MapModeTabs.jsx';
@@ -15,7 +16,7 @@ import { inBounds, extractCellTile } from '../model/mapDocument.js';
  * @param {{ map: Record<string, any>, entryName: string, cells: Array<any>, heights: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
-export function MapTopBar({
+export const MapTopBar = memo(function MapTopBar({
   map,
   entryName,
   cells,
@@ -34,6 +35,24 @@ export function MapTopBar({
   selectedCell,
   onTestScene,
 }) {
+  const unknownTiles = useMemo(() => {
+    if (!tiles || !Object.keys(tiles).length || !cells.length) return [];
+    const unknown = new Set();
+    for (const row of cells) {
+      for (const cell of row || []) {
+        const { tileType } = extractCellTile(cell);
+        if (
+          tileType &&
+          tileType !== 'EMPTY' &&
+          !Object.prototype.hasOwnProperty.call(tiles, tileType)
+        ) {
+          unknown.add(tileType);
+        }
+      }
+    }
+    return Array.from(unknown);
+  }, [tiles, cells]);
+
   return (
     <div className="map-editor__topbar">
       <div className="map-editor__topbar-left">
@@ -42,33 +61,15 @@ export function MapTopBar({
           {cells[0]?.length || 0}×{cells.length}
         </span>
         <span className="map-editor__meta-pill">{tileset?.name || map?.tileset || 'tileset'}</span>
-        {(() => {
-          if (!tiles || !Object.keys(tiles).length || !cells.length) return null;
-          const unknown = new Set();
-          for (const row of cells) {
-            for (const cell of row || []) {
-              const { tileType } = extractCellTile(cell);
-              if (
-                tileType &&
-                tileType !== 'EMPTY' &&
-                !Object.prototype.hasOwnProperty.call(tiles, tileType)
-              ) {
-                unknown.add(tileType);
-              }
-            }
-          }
-          if (unknown.size === 0) return null;
-          const list = Array.from(unknown).slice(0, 6).join(', ');
-          return (
-            <span
-              className="map-editor__meta-pill"
-              style={{ color: 'var(--color-warning)', borderColor: 'var(--color-warning)' }}
-              title={`Undefined tile key(s) in tiles.json: ${list}`}
-            >
-              ⚠ {unknown.size} missing tile{unknown.size > 1 ? 's' : ''}
-            </span>
-          );
-        })()}
+        {unknownTiles.length > 0 && (
+          <span
+            className="map-editor__meta-pill"
+            style={{ color: 'var(--color-warning)', borderColor: 'var(--color-warning)' }}
+            title={`Undefined tile key(s) in tiles.json: ${unknownTiles.slice(0, 6).join(', ')}`}
+          >
+            ⚠ {unknownTiles.length} missing tile{unknownTiles.length > 1 ? 's' : ''}
+          </span>
+        )}
       </div>
 
       <div className="map-editor__topbar-center">
@@ -111,4 +112,4 @@ export function MapTopBar({
       )}
     </div>
   );
-}
+});

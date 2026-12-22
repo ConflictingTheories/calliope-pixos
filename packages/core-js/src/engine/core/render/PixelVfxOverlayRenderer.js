@@ -342,15 +342,18 @@ export default class PixelVfxOverlayRenderer {
       entry.fx.draw(this.frame, 'back');
       entry.fx.draw(this.frame, 'front');
     }
-    const remaining = [];
-    for (const entry of this.activeEffects) {
+    const list = this.activeEffects;
+    let write = 0;
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
       if (entry.fx.done()) {
         entry._resolve?.();
       } else {
-        remaining.push(entry);
+        if (write !== i) list[write] = entry;
+        write++;
       }
     }
-    this.activeEffects = remaining;
+    if (write !== list.length) list.length = write;
     blitPixelFrameToCanvas(this.frame, ctx, 0, 0, hudW, hudH);
   }
 

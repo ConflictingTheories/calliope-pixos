@@ -55,7 +55,19 @@ export default class Mouse {
     this._onMove = this.onMouseMove.bind(this);
     this._onWheel = this.onWheel.bind(this);
     this._onBlur = this._resetButtons.bind(this);
+    this._onResize = () => {
+      this._cachedRect = null;
+    };
+    this._cachedRect = null;
     this._onContext = e => e.preventDefault();
+  }
+
+  _getCanvasRect(canvas) {
+    if (!canvas || typeof canvas.getBoundingClientRect !== 'function') return null;
+    if (!this._cachedRect) {
+      this._cachedRect = canvas.getBoundingClientRect();
+    }
+    return this._cachedRect;
   }
 
   /**
@@ -81,10 +93,12 @@ export default class Mouse {
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('mouseup', this._onUp);
       window.addEventListener('blur', this._onBlur);
+      window.addEventListener('resize', this._onResize, { passive: true });
       this._windowBound = true;
     } else {
       canvas.addEventListener('mouseup', this._onUp);
     }
+    this._cachedRect = null;
     this._listenersBound = canvas;
   }
 
@@ -103,8 +117,10 @@ export default class Mouse {
     if (this._windowBound && typeof window !== 'undefined') {
       window.removeEventListener('mouseup', this._onUp);
       window.removeEventListener('blur', this._onBlur);
+      window.removeEventListener('resize', this._onResize);
       this._windowBound = false;
     }
+    this._cachedRect = null;
     this._resetButtons();
     this.hoveredTile = null;
     this.clickedTile = null;
@@ -158,7 +174,14 @@ export default class Mouse {
     if (this._isUiLocked()) return;
     e.preventDefault();
     const canvas = e.target; // Use the actual event target
-    const rect = canvas.getBoundingClientRect();
+    this._cachedRect =
+      typeof canvas.getBoundingClientRect === 'function' ? canvas.getBoundingClientRect() : null;
+    const rect = this._cachedRect || {
+      left: 0,
+      top: 0,
+      width: canvas.width || 1,
+      height: canvas.height || 1,
+    };
     const scaleX = canvas.width / Math.max(1, rect.width);
     const scaleY = canvas.height / Math.max(1, rect.height);
     this.position.x = (e.clientX - rect.left) * scaleX;
@@ -201,7 +224,12 @@ export default class Mouse {
    */
   onMouseMove(e) {
     const canvas = this.engine?.canvas || e.target;
-    const rect = canvas.getBoundingClientRect();
+    const rect = this._getCanvasRect(canvas) || {
+      left: 0,
+      top: 0,
+      width: canvas.width || 1,
+      height: canvas.height || 1,
+    };
     const scaleX = canvas.width / Math.max(1, rect.width);
     const scaleY = canvas.height / Math.max(1, rect.height);
     const newX = (e.clientX - rect.left) * scaleX;

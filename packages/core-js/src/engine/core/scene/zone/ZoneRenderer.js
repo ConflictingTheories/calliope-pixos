@@ -3,6 +3,10 @@ import { getCellTopZ, updateAnimatedChunks, ensureZoneCellBuffers } from '../Zon
 import { resolveAtmosphereConfig } from '../atmospherePresets.js';
 import { applyPostEffects } from './ZonePostEffects.js';
 
+const HIGHLIGHT_RED = [1, 0, 0, 1];
+const HIGHLIGHT_YELLOW = [1, 1, 0, 1];
+const alwaysVisible = () => true;
+
 /** Canonical explicit sort layers for 2.5D HD depth ordering. */
 export const SORT_LAYERS = {
   background: 0,
@@ -69,13 +73,7 @@ export function applyAtmosphere(zone, atmOverride = null) {
     fog.near ?? atm.fogNear ?? (flatDensity > 0 ? Math.max(8.0, 28.0 - flatDensity * 28.0) : 22.0);
   rm.fogFar =
     fog.far ?? atm.fogFar ?? (flatDensity > 0 ? Math.max(30.0, 105.0 - flatDensity * 95.0) : 85.0);
-  rm.fogConfig = {
-    enabled: rm.fogEnabled,
-    color: rm.fogColor,
-    near: rm.fogNear,
-    far: rm.fogFar,
-  };
-
+  rm.fogConfig = { enabled: rm.fogEnabled, color: rm.fogColor, near: rm.fogNear, far: rm.fogFar };
   // Apply optional project-default + per-zone shadow configuration from manifest.shadows / atmosphere.shadows
   if (rm.shadowManager) {
     const manifestShadows =
@@ -104,7 +102,6 @@ export function applyAtmosphere(zone, atmOverride = null) {
       rm.shadowManager.configure(manifestShadows);
     }
   }
-
   const pp = zone.postProcessing || zone.world?.spritz?.manifest?.postProcessing || null;
   const hasOverride =
     Boolean(atmOverride) &&
@@ -144,7 +141,6 @@ export function spawnZoneEmitters(zone) {
   if (pm?.removeByPrefix) pm.removeByPrefix(`zone:${zone.id}:`);
   if (lm?.removeByPrefix) lm.removeByPrefix(`tile:${zone.id}:`);
   if (dm?.removeByPrefix) dm.removeByPrefix(`zone:${zone.id}:`);
-
   if (dm?.addDecal && Array.isArray(zone.decals)) {
     zone.decals.forEach((dec, idx) => {
       if (!dec || typeof dec !== 'object') return;
@@ -152,7 +148,6 @@ export function spawnZoneEmitters(zone) {
       dm.addDecal({ ...dec, id });
     });
   }
-
   if (pm?.addEmitter && Array.isArray(zone.emitters)) {
     zone.emitters.forEach((em, idx) => {
       if (!em || typeof em !== 'object') return;
@@ -160,7 +155,6 @@ export function spawnZoneEmitters(zone) {
       pm.addEmitter(id, em);
     });
   }
-
   if (pm?.addEmitter) {
     if (zone.vfxHooks?.ambient) {
       const cx = (zone.bounds?.[0] || 0) + (zone.size?.[0] || 10) / 2;
@@ -198,14 +192,11 @@ export function spawnZoneEmitters(zone) {
   if (zone.vfxHooks?.onEnter) {
     zone.triggerVfxHook(zone, 'onEnter');
   }
-
   const tileLights = zone.tileset?.tileLights;
   const tileEmitters = zone.tileset?.tileEmitters;
   if ((!tileLights && !tileEmitters) || !zone.cells || !zone.size) return;
-
   const [width, height] = zone.size;
   const [bx = 0, by = 0] = zone.bounds || [];
-
   for (let j = 0; j < height; j++) {
     for (let i = 0; i < width; i++) {
       const cell = zone.cells[j * width + i];
@@ -277,7 +268,6 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
   if (!zone.cellVertexPosBuf) ensureZoneCellBuffers(zone);
   if (!zone.cellVertexPosBuf?.[row]) return;
   if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
-
   zone.tileset.texture.attach();
   const vPosRow = zone.cellVertexPosBuf[row];
   const vTexRow = zone.cellVertexTexBuf[row];
@@ -286,7 +276,6 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
   const shadowProgram = rm.isShadowPass ? rm.effectPrograms?.['shadow'] : null;
   resetFlatNormal(gl, rm, shaderProgram);
   const { posAttr, texAttr } = resolvePassAttrs(rm, shaderProgram, pickerProgram, shadowProgram);
-
   for (let cell = 0; cell < width; cell++) {
     const vPos = vPosRow[cell];
     const vTex = vTexRow[cell];
@@ -320,7 +309,6 @@ export function drawCell(zone, row, cell) {
   const shader = rm.shaderProgram;
   const picker = rm.effectPrograms['picker'];
   const shadowProgram = rm.effectPrograms?.['shadow'];
-
   if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
   resetFlatNormal(gl, rm, shader);
   if (!zone.cellVertexPosBuf) ensureZoneCellBuffers(zone);
@@ -330,7 +318,6 @@ export function drawCell(zone, row, cell) {
   const { posAttr, texAttr } = resolvePassAttrs(rm, shader, picker, shadowProgram);
   rm.bindBuffer(vPos, posAttr);
   rm.bindBuffer(vTex, texAttr);
-
   const id = zone.cellPickingId[row][cell];
   if (rm.isShadowPass && shadowProgram) {
     shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
@@ -350,12 +337,10 @@ export function drawCell(zone, row, cell) {
 /** Draws zone. @param {Zone} zone - Zone. */
 export function drawZone(zone) {
   if (!zone.loaded) return;
-
   const rm = zone.engine.renderManager;
   const gl = zone.engine.gl;
   const shaderProgram = rm.shaderProgram;
   const pickerProgram = rm.effectPrograms['picker'];
-
   const sel = zone.selectedTiles;
   const selLen = sel ? sel.length : 0;
   if (sel !== zone._selectedTilesRef || selLen !== zone._selectedTilesLen) {
@@ -363,7 +348,6 @@ export function drawZone(zone) {
     zone._selectedTilesLen = selLen;
     zone._selectedSet = selLen ? new Set(sel.map(t => `${t[0]},${t[1]}`)) : null;
   }
-
   const hlTiles = zone._highlightedTiles;
   const hlLen = hlTiles ? hlTiles.length : 0;
   if (hlTiles !== zone._highlightedTilesRef || hlLen !== zone._highlightedTilesLen) {
@@ -380,12 +364,13 @@ export function drawZone(zone) {
       : null;
   }
   if (!zone._highlightedTileSet) {
-    zone._highlight = zone.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1];
+    zone._highlight =
+      zone.engine.frameCount & 0x8
+        ? HIGHLIGHT_RED || [1, 0, 0, 1]
+        : HIGHLIGHT_YELLOW || [1, 1, 0, 1];
   }
-
   ensureSortedByLayerAndY(zone.spriteList);
   ensureSortedByLayerAndY(zone.objectList);
-
   // Update the live camera view matrix BEFORE pushing the matrix stack so
   // mvPopMatrix() does not revert camera.uViewMat to a stale matrix before
   // ParticleManager.render() and HUD/VFX world-to-screen projection run.
@@ -397,7 +382,6 @@ export function drawZone(zone) {
   )
     rm.camera.setCamera();
   rm.mvPushMatrix();
-
   if (!rm.isPickerPass && zone.chunks && zone.chunks.length > 0) {
     const streamRadius = Number.isFinite(zone.chunkStreamRadius)
       ? zone.chunkStreamRadius
@@ -408,7 +392,6 @@ export function drawZone(zone) {
         : null;
     const focusX = focusPos ? (Array.isArray(focusPos) ? focusPos[0] : (focusPos.x ?? 0)) : 0;
     const focusY = focusPos ? (Array.isArray(focusPos) ? focusPos[1] : (focusPos.y ?? 0)) : 0;
-
     const isShadowPass = Boolean(rm.isShadowPass);
     const shadowProgram = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
     if (isShadowPass && shadowProgram) {
@@ -470,7 +453,6 @@ export function drawZone(zone) {
         ? performance.now() * 0.001
         : (zone.engine.time || 0) * 0.001;
     updateAnimatedChunks(zone.chunks, zone.tileset, timeSec, gl);
-
     const frustum =
       rm.frustumCuller?.enabled && rm.uProjMat && rm.camera?.uViewMat ? rm.frustumCuller : null;
     if (frustum && rm._frustumUpdatedFrame !== zone.engine?.frameCount)
@@ -480,7 +462,25 @@ export function drawZone(zone) {
     const hasAO = shaderProgram.aVertexAO !== -1 && shaderProgram.aVertexAO !== undefined;
     const hasEm =
       shaderProgram.aVertexEmissive !== -1 && shaderProgram.aVertexEmissive !== undefined;
-
+    const attrFlags =
+      zone._chunkAttrFlags ||
+      (zone._chunkAttrFlags = { hasNorm: false, hasAO: false, hasEm: false });
+    attrFlags.hasNorm = hasNorm;
+    attrFlags.hasAO = hasAO;
+    attrFlags.hasEm = hasEm;
+    const terrainUniformOpts =
+      zone._terrainUniformOpts ||
+      (zone._terrainUniformOpts = {
+        id: [0, 0, 0, 1],
+        isSelected: false,
+        sampler: 1.0,
+        colorMultiplier: [1, 1, 1, 1],
+        isIdentityModel: true,
+      });
+    // Opaque terrain chunks never need alpha blending — disabling BLEND unlocks Apple TBDR HSR!
+    const wasBlending = Boolean(gl.BLEND !== undefined && !zone.tileset?.hasTranslucentTiles);
+    if (wasBlending) gl.disable(gl.BLEND);
+    let terrainUniformsUploaded = false;
     for (const chunk of zone.chunks) {
       if (focusPos && chunk.center) {
         const dx = chunk.center[0] - focusX;
@@ -501,9 +501,7 @@ export function drawZone(zone) {
         }
       }
       rm.stats?.trackChunk?.(false);
-      const usedVao = rm.bindChunkVao
-        ? rm.bindChunkVao(chunk, shaderProgram, { hasNorm, hasAO, hasEm })
-        : false;
+      const usedVao = rm.bindChunkVao ? rm.bindChunkVao(chunk, shaderProgram, attrFlags) : false;
       if (!rm.bindChunkVao) {
         rm.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
         rm.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
@@ -511,20 +509,18 @@ export function drawZone(zone) {
         if (chunk.vAO && hasAO) rm.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
         if (chunk.vEmissive && hasEm) rm.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
       }
-      shaderProgram.setMatrixUniforms({
-        id: [0, 0, 0, 1],
-        isSelected: false,
-        sampler: 1.0,
-        colorMultiplier: [1, 1, 1, 1],
-      });
-      if (zone.tileOverlay && shaderProgram.uUseTileOverlay) {
-        gl.uniform1f(shaderProgram.uUseTileOverlay, 1.0);
+      if (!terrainUniformsUploaded) {
+        shaderProgram.setMatrixUniforms(terrainUniformOpts);
+        if (zone.tileOverlay && shaderProgram.uUseTileOverlay)
+          gl.uniform1f(shaderProgram.uUseTileOverlay, 1.0);
+        terrainUniformsUploaded = true;
       }
       gl.drawArrays(gl.TRIANGLES, 0, chunk.numItems);
       if (usedVao) gl.bindVertexArray(null);
       rm.stats?.trackDrawCall?.(1);
       if (rm.debug) rm.debug.tilesDrawn += chunk.numItems / 6;
     }
+    if (wasBlending) gl.enable(gl.BLEND);
     if (hasNorm) {
       gl.disableVertexAttribArray(shaderProgram.aVertexNormal);
       gl.vertexAttrib3f(shaderProgram.aVertexNormal, 0, 0, 1);
@@ -538,51 +534,61 @@ export function drawZone(zone) {
       gl.vertexAttrib1f(shaderProgram.aVertexEmissive, 0.0);
     }
     if (shaderProgram.uUseTileOverlay) gl.uniform1f(shaderProgram.uUseTileOverlay, 0.0);
-    rm.decalManager?.render?.();
     const isLayerVisible =
-      typeof zone.isLayerVisible === 'function' ? name => zone.isLayerVisible(name) : () => true;
-    for (const obj of zone.objectList) {
+      typeof zone.isLayerVisible === 'function' ? name => zone.isLayerVisible(name) : alwaysVisible;
+    const objScratch = zone._objScratchCenter || (zone._objScratchCenter = { x: 0, y: 0, z: 0 });
+    for (let i = 0; i < zone.objectList.length; i++) {
+      const obj = zone.objectList[i];
       if (!isLayerVisible(obj?.layer || obj?.biomeLayer)) continue;
+      if (frustum && obj?.pos) {
+        objScratch.x = Array.isArray(obj.pos) ? (obj.pos[0] ?? 0) : (obj.pos.x ?? 0);
+        objScratch.y = Array.isArray(obj.pos) ? (obj.pos[1] ?? 0) : (obj.pos.y ?? 0);
+        objScratch.z = Array.isArray(obj.pos) ? (obj.pos[2] ?? 0) : (obj.pos.z ?? 0);
+        if (!frustum.isSphereVisible(objScratch, Number(obj.boundingRadius) || 4.0)) continue;
+      }
       obj.draw();
       rm.stats?.trackDrawCall?.(1);
     }
-
-    // Instanced sprite batching: group eligible standard sprites sharing the same
-    // texture into WebGL2 instanced batches when supported by the active shader,
-    // falling back cleanly to per-sprite draw for layered/selected/special sprites.
+    if (rm._deferSkyboxToZone) {
+      rm._deferSkyboxToZone = false;
+      rm.renderSkybox?.();
+      rm._activeProgram = null;
+      shaderProgram._invalidateUniformCache?.();
+      gl.useProgram?.(shaderProgram);
+      rm._activeProgram = shaderProgram;
+    }
+    rm.decalManager?.render?.();
     drawZoneSpritesBatched(zone, rm, gl, isLayerVisible);
-
     rm.mvPopMatrix();
     return;
   }
-
   const camDir = zone.engine.renderManager.camera.cameraDir;
   const drawForward = camDir === 'N' || camDir === 'NE' || camDir === 'NW' || camDir === 'E';
-
-  if (drawForward) {
-    let [si, oi] = [0, 0];
-    for (let j = 0; j < zone.size[1]; j++) {
-      zone.drawRow(j, zone._selectedSet, zone._highlight, rm, shaderProgram, pickerProgram, gl);
-      while (oi < zone.objectList.length && zone.objectList[oi].pos.y - zone.bounds[1] <= j)
-        zone.objectList[oi++].draw();
-      while (si < zone.spriteList.length && zone.spriteList[si].pos.y - zone.bounds[1] <= j)
-        zone.spriteList[si++].draw(zone.engine);
+  const step = drawForward ? 1 : -1;
+  let si = drawForward ? 0 : zone.spriteList.length - 1;
+  let oi = drawForward ? 0 : zone.objectList.length - 1;
+  const inRange = (idx, len) => (drawForward ? idx < len : idx >= 0);
+  const matchesRow = (posY, j) =>
+    drawForward ? posY - zone.bounds[1] <= j : posY - zone.bounds[1] >= j;
+  for (let j = drawForward ? 0 : zone.size[1] - 1; inRange(j, zone.size[1]); j += step) {
+    zone.drawRow(j, zone._selectedSet, zone._highlight, rm, shaderProgram, pickerProgram, gl);
+    while (inRange(oi, zone.objectList.length) && matchesRow(zone.objectList[oi].pos.y, j)) {
+      zone.objectList[oi].draw();
+      oi += step;
     }
-    while (oi < zone.objectList.length) zone.objectList[oi++].draw();
-    while (si < zone.spriteList.length) zone.spriteList[si++].draw(zone.engine);
-  } else {
-    let [si, oi] = [zone.spriteList.length - 1, zone.objectList.length - 1];
-    for (let j = zone.size[1] - 1; j >= 0; j--) {
-      zone.drawRow(j, zone._selectedSet, zone._highlight, rm, shaderProgram, pickerProgram, gl);
-      while (oi >= 0 && zone.objectList[oi].pos.y - zone.bounds[1] >= j)
-        zone.objectList[oi--].draw();
-      while (si >= 0 && zone.spriteList[si].pos.y - zone.bounds[1] >= j)
-        zone.spriteList[si--].draw(zone.engine);
+    while (inRange(si, zone.spriteList.length) && matchesRow(zone.spriteList[si].pos.y, j)) {
+      zone.spriteList[si].draw(zone.engine);
+      si += step;
     }
-    while (oi >= 0) zone.objectList[oi--].draw();
-    while (si >= 0) zone.spriteList[si--].draw(zone.engine);
   }
-
+  while (inRange(oi, zone.objectList.length)) {
+    zone.objectList[oi].draw();
+    oi += step;
+  }
+  while (inRange(si, zone.spriteList.length)) {
+    zone.spriteList[si].draw(zone.engine);
+    si += step;
+  }
   rm.mvPopMatrix();
 }
 

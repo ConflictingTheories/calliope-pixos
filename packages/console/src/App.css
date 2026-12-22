@@ -86,21 +86,20 @@
 /* Screen Container - Responsive Widescreen 16:9 2.5HD Viewport */
 .screen-container {
   position: relative;
-  width: min(92vw, 1280px);
+  width: min(96vw, 1440px);
   aspect-ratio: 16 / 9;
-  max-height: 80vh;
+  max-height: calc(100dvh - 20px);
   background: var(--color-bg-black);
   border-radius: 4px;
   overflow: hidden;
   box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
   isolation: isolate;
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
+  display: block;
 }
 
-/* Ensure game canvas wrapper fills the screen without stretching floating badges/bars */
-.screen-container > :not(.trophy-toast):not(.media-transport-bar):not(.media-subtitle-overlay) {
+/* Ensure game canvas wrapper fills the screen without stretching floating badges/bars or start menu */
+.screen-container
+  > :not(.trophy-toast):not(.media-transport-bar):not(.media-subtitle-overlay):not(.start-menu-overlay) {
   pointer-events: auto;
   position: relative;
   z-index: 10;
@@ -722,8 +721,7 @@
   height: 100dvh;
   max-width: none;
   max-height: none;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  padding: 0;
   border: none;
   border-radius: 0;
   background: var(--color-bg-black);
@@ -1481,12 +1479,17 @@
 
 /* Cartridge Start Menu Title Screen (Unified with hudThemes.js) */
 .start-menu-overlay {
-  position: absolute;
+  position: absolute !important;
   inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 24px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px))
+    max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
   background: radial-gradient(circle at 50% 30%, rgba(16, 22, 46, 0.88), rgba(6, 8, 16, 0.96));
   backdrop-filter: blur(4px);
   --sm-border: var(--pixos-panel-border, rgba(78, 205, 196, 0.55));
@@ -1532,8 +1535,11 @@
   --sm-glow: rgba(56, 189, 248, 0.22);
 }
 .start-menu-card {
-  width: min(100%, 520px);
-  padding: 26px 28px;
+  width: min(92%, 460px);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 24px 26px;
   border-radius: var(--pixos-radius, 12px);
   border: var(--pixos-border-width, 2px) solid var(--sm-border);
   background: var(--sm-surface);
@@ -1803,23 +1809,29 @@
 .media-subtitle-overlay {
   position: absolute;
   left: 50%;
-  bottom: 56px;
+  bottom: 58px;
   transform: translateX(-50%);
-  max-width: min(86%, 720px);
-  padding: 6px 14px;
-  border-radius: var(--px-radius-sm);
-  background: var(--px-bg-overlay);
-  color: var(--px-text-primary);
-  font-size: 14px;
-  line-height: 1.4;
+  max-width: min(88%, 760px);
+  padding: 10px 22px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(6, 9, 18, 0.72), rgba(6, 9, 18, 0.88));
+  color: #f8fafc;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
   text-align: center;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(4px);
   z-index: 45;
   pointer-events: none;
-  border: 1px solid var(--px-border-default);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
 }
 .media-subtitle-speaker {
-  color: var(--color-brand-secondary);
+  color: #fde047;
   font-weight: 600;
+  letter-spacing: 0.06em;
 }
 .media-transport-bar {
   position: absolute;
@@ -1965,19 +1977,19 @@
 
 .console-header.console-hud-bar {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  right: max(10px, env(safe-area-inset-right, 0px));
   left: auto;
   width: auto;
   z-index: 60;
   margin-bottom: 0;
   padding: 4px 6px;
   border-radius: 999px;
-  background: rgba(12, 16, 28, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(11, 15, 25, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  opacity: 0.18;
+  opacity: 0.86;
   transition:
     opacity 180ms var(--px-ease),
     background 180ms var(--px-ease);
@@ -2031,7 +2043,7 @@
 
 .App {
   justify-content: flex-start;
-  padding: clamp(16px, 2.5vw, 28px);
+  padding: clamp(4px, 0.8vw, 10px);
 }
 
 [data-theme='light'] .App {
@@ -2799,5 +2811,219 @@
   }
   50% {
     transform: rotate(12deg) scale(1.06);
+  }
+}
+
+/* ==========================================================================
+ * Mobile / iPhone 12 / Coarse-Pointer Performance & Layout Hardening
+ * Placed last so mobile rules cleanly override late desktop .App/.console-frame rules.
+ * ========================================================================== */
+
+.start-menu-card {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (pointer: coarse), (hover: none), (max-width: 900px) {
+  /* Kill expensive CoreAnimation backdrop-filter IOSurface readbacks over live WebGL */
+  .console-header.console-hud-bar,
+  .console-more-menu,
+  .console-controls-popover,
+  .start-menu-card,
+  .media-transport-bar,
+  .trophy-toast {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .console-header.console-hud-bar {
+    opacity: 0.94;
+    background: rgba(12, 16, 28, 0.92);
+    color: #f8fafc;
+    top: max(6px, env(safe-area-inset-top, 0px));
+    right: max(6px, env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - max(12px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)));
+    padding: 3px 5px;
+  }
+
+  .console-header.console-hud-bar .launcher-button {
+    color: #f8fafc;
+  }
+
+  [data-theme='light'] .console-header.console-hud-bar {
+    background: rgba(255, 255, 255, 0.94);
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.18);
+  }
+
+  [data-theme='light'] .console-header.console-hud-bar .launcher-button {
+    color: #0f172a;
+  }
+
+  .console-hud-bar__actions {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  /* Keep primary mobile controls crisp; secondary Clip & Share moves to Menu/landscape */
+  .console-clip-btn {
+    display: none;
+  }
+
+  .console-more-menu {
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: rgba(12, 16, 28, 0.96);
+    color: #f8fafc;
+    border-color: rgba(78, 205, 196, 0.38);
+  }
+
+  .console-more-item {
+    color: #f8fafc;
+  }
+
+  [data-theme='light'] .console-more-menu {
+    background: rgba(255, 255, 255, 0.98);
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.18);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+  }
+
+  [data-theme='light'] .console-more-item {
+    color: #0f172a;
+  }
+
+  [data-theme='light'] .console-more-item:hover {
+    background: rgba(14, 165, 233, 0.12);
+    color: #0369a1;
+  }
+
+  .screen-container::before {
+    display: none;
+  }
+
+  [data-theme='light'] .App {
+    background-attachment: scroll;
+  }
+
+  .launcher-brand-cube,
+  .launcher-brand-icon,
+  .deck-hero-card,
+  .cart-card {
+    animation: none !important;
+  }
+
+  /* Prevent iOS Safari automatic zoom on focused inputs */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  html,
+  body,
+  .App,
+  .console-frame {
+    overscroll-behavior: none;
+    -webkit-touch-callout: none;
+  }
+
+  .App {
+    padding: 0 !important;
+    min-height: 100dvh;
+    justify-content: flex-start;
+  }
+
+  .console-frame {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .screen-container {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto !important;
+    border-radius: 0;
+  }
+
+  /* Overlay drawers instead of pushing/squishing the WebGL canvas in mobile Safari */
+  .console-controls-popover {
+    position: fixed !important;
+    inset: auto max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px)) !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 75dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    z-index: 90 !important;
+    background: rgba(12, 16, 28, 0.96);
+    color: #f8fafc;
+    margin: 0 !important;
+  }
+
+  [data-theme='light'] .console-controls-popover {
+    background: rgba(255, 255, 255, 0.98);
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.18);
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+  }
+
+  [data-theme='light'] .console-controls-popover li span:last-child {
+    color: #475569;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .App {
+    padding: 0 !important;
+    min-height: 100dvh;
+    justify-content: flex-start;
+  }
+
+  .console-frame {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-sizing: border-box;
+  }
+
+  .screen-container {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto !important;
+    border-radius: 0;
+  }
+
+  .console-header.console-hud-bar {
+    top: max(6px, env(safe-area-inset-top, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+  }
+
+  .start-menu-card {
+    padding: 14px 18px;
+    max-height: calc(100dvh - 16px);
   }
 }

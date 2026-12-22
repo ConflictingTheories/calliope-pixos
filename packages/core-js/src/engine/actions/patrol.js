@@ -23,8 +23,8 @@ export default {
     this.lastKey = 0;
     this.completed = false;
     this.direction = 1;
-    if (this.zone?.engine?.audioSystem && this.sprite?.zip?.file) {
-      const soundPath = this.sprite.patrolSound ?? 'sewer-beat.mp3';
+    if (this.zone?.engine?.audioSystem && this.sprite?.zip?.file && this.sprite.patrolSound) {
+      const soundPath = this.sprite.patrolSound;
       const entry = this.sprite.zip.file(soundPath);
       if (entry) {
         try {

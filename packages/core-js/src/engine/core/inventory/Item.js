@@ -65,15 +65,14 @@ export default class Item {
     /** @type {number} Max enhancement socket slots */
     this.socketCapacity =
       definition.socketCapacity ??
-      definition.pop ??
       (this.rarity === 'legendary' ? 6 : this.rarity === 'rare' ? 4 : 2);
     /** @type {Array<{name:string, stat:string, value:number}>} Socketed enhancements */
-    const rawSockets = Array.isArray(definition.sockets)
-      ? definition.sockets
-      : Array.isArray(definition.specialists)
-        ? definition.specialists
-        : [];
+    const rawSockets = Array.isArray(definition.sockets) ? definition.sockets : [];
     this.sockets = rawSockets.map(s => ({ ...s }));
+    /** @type {Set<string>} Stat keys that do not scale with item level/rarity */
+    this.flatStats = new Set(
+      Array.isArray(definition.flatStats) ? definition.flatStats : ['MV', 'mv', 'JM', 'jm']
+    );
 
     // Modular Character / Equipment / Overlay extensions
     /** @type {string|null} Target equipment slot ID (e.g. 'weapon', 'head', 'body', 'accessory') */
@@ -104,11 +103,7 @@ export default class Item {
     const levelMult = 1 + this.level * 0.05;
     const out = {};
     for (const [k, v] of Object.entries(this.stats)) {
-      if (k === 'MV' || k === 'JM') {
-        out[k] = v;
-      } else {
-        out[k] = Math.round(v * rarityMult * levelMult);
-      }
+      out[k] = this.flatStats.has(k) ? v : Math.round(v * rarityMult * levelMult);
     }
     for (const mod of this.sockets) {
       if (mod.stat) {

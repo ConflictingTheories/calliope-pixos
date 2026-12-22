@@ -47,7 +47,8 @@ export function usePlaytestSession({
   }, []);
 
   const handlePreviewMode = useCallback(
-    modeName => {
+    async modeName => {
+      await flushDirtySavesRef?.current?.();
       const manifest = manifestDataRef?.current;
       const mapId = manifest?.initialZones?.[0] || manifest?.maps?.[0] || 'battle';
       setActiveSceneMapId(mapId);
@@ -55,7 +56,7 @@ export function usePlaytestSession({
       setSceneTestScope('scene');
       setSceneTestOpen(true);
     },
-    [manifestDataRef]
+    [flushDirtySavesRef, manifestDataRef]
   );
 
   const playActiveScene = useCallback(async () => {

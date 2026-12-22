@@ -188,8 +188,10 @@ export class SaveCoordinator {
     // Schema validation parity for direct tool writes when registry knows this document kind
     if (this.registry && !options.skipValidation && typeof content === 'string') {
       const kind =
-        typeof this.registry.resolveKind === 'function' ? this.registry.resolveKind(path) : null;
-      if (kind) {
+        typeof this.registry.resolveKind === 'function'
+          ? this.registry.resolveKind({ path })
+          : null;
+      if (kind && kind !== 'unknown') {
         this._setStatus(path, SaveStatus.VALIDATING);
         let parsed = content;
         if (path.endsWith('.json')) {

@@ -331,11 +331,11 @@ PHASE 0.00 1.00 front
   },
   {
     id: 'summon_circle',
-    label: 'Astral Summon Circle',
+    label: 'Summon Circle',
     category: 'magic',
     description:
       'Ornate concentric pixel rune sigil expanding beneath the caster with rising light pillars.',
-    source: `; PixoFX (.pxfx) — Astral Summon Circle
+    source: `; PixoFX (.pxfx) — Summon Circle
 FX "summon_circle"
 CATEGORY magic
 DURATION 1.15
@@ -404,10 +404,10 @@ PHASE 0.42 1.00 front
   },
   {
     id: 'spirit_storm',
-    label: 'Astral Spirit Storm',
+    label: 'Spirit Storm',
     category: 'magic',
     description: 'Swirling twin vortex of glowing arcane orbs and energy ribbons.',
-    source: `; PixoFX (.pxfx) — Astral Spirit Storm
+    source: `; PixoFX (.pxfx) — Spirit Storm
 FX "spirit_storm"
 CATEGORY magic
 DURATION 1.05

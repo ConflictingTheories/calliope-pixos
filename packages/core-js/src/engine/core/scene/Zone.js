@@ -962,11 +962,19 @@ export default class Zone extends Loadable {
     // Build 16x16 chunked meshes with auto-skirt cliff extrusion for fast rendering
     this.chunks = buildZoneChunks(this);
     this.tileOverlay = new TileOverlayBuffer(width, height);
-    this.geoSystem = new GeoGridSystem(this);
-    if (this.attributes) {
-      this.geoSystem.loadFromAttributes(this.attributes);
-    } else if (this.geoGrid) {
-      this.syncGeoOverlay();
+    const hasGeoData = Boolean(
+      this.geoGrid ||
+      (this.attributes &&
+        (this.attributes.geoPanels?.length ||
+          this.attributes.geoSymbols?.length ||
+          this.attributes.basePanel))
+    );
+    if (hasGeoData) {
+      this.geoSystem = new GeoGridSystem(this);
+      if (this.attributes) this.geoSystem.loadFromAttributes(this.attributes);
+      else this.syncGeoOverlay();
+    } else {
+      this.geoSystem = null;
     }
   };
 

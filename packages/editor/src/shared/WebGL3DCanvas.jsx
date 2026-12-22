@@ -300,33 +300,38 @@ export default function WebGL3DCanvas({
       document.removeEventListener('visibilitychange', syncPause);
       stopLoop();
     };
-  }, [onRender, showGrid, camera, viewMode, transparentBackground]);
+  }, [onRender, showGrid, viewMode, transparentBackground]);
+
+  // Re-render whenever React-committed camera state changes (presets/reset/zoom buttons)
+  useEffect(() => {
+    scheduleRenderRef.current();
+  }, [camera]);
 
   // Mutation / camera helpers
   const panBy = useCallback((dxPixels, dyPixels) => {
-    setCamera(prev => {
-      const mode = viewModeRef.current;
-      const speed = mode === '2D' ? prev.distance * 0.0022 : prev.distance * 0.004;
-      if (mode === '2D') {
-        // 2D is a top-down grab pan (row 0 at top, +Y downward on screen).
-        return {
-          ...prev,
-          centerX: prev.centerX - dxPixels * speed,
-          centerY: prev.centerY - dyPixels * speed,
-        };
-      }
-      // Canonical Z-up screen-aligned ground plane basis matching CameraManager._rebuildViewMatrix():
-      // row 0 (screen right) = (cos(yaw), -sin(yaw)), row 1 (screen down) = (sin(yaw), cos(yaw)).
+    const prev = cameraRef.current;
+    const mode = viewModeRef.current;
+    const speed = mode === '2D' ? prev.distance * 0.0022 : prev.distance * 0.004;
+    let next;
+    if (mode === '2D') {
+      next = {
+        ...prev,
+        centerX: prev.centerX - dxPixels * speed,
+        centerY: prev.centerY - dyPixels * speed,
+      };
+    } else {
       const rightX = Math.cos(prev.angleY);
       const rightY = -Math.sin(prev.angleY);
       const downX = Math.sin(prev.angleY);
       const downY = Math.cos(prev.angleY);
-      return {
+      next = {
         ...prev,
         centerX: prev.centerX - (rightX * dxPixels + downX * dyPixels) * speed,
         centerY: prev.centerY - (rightY * dxPixels + downY * dyPixels) * speed,
       };
-    });
+    }
+    cameraRef.current = next;
+    scheduleRenderRef.current();
   }, []);
 
   const zoomBy = useCallback(factor => {
@@ -395,11 +400,13 @@ export default function WebGL3DCanvas({
       if (state.mode === 'pan' || mode === '2D') {
         panBy(dx, dy);
       } else {
-        setCamera(prev => ({
+        const prev = cameraRef.current;
+        cameraRef.current = {
           ...prev,
           angleY: prev.angleY - dx * 0.005,
           angleX: clamp(prev.angleX + dy * 0.005, MIN_PERSPECTIVE_TILT, MAX_PERSPECTIVE_TILT),
-        }));
+        };
+        scheduleRenderRef.current();
       }
     },
     [onCellHover, panBy]
@@ -411,9 +418,14 @@ export default function WebGL3DCanvas({
       if (wasPainting) {
         interactStateRef.current.wasPaintStroke = true;
       }
+      const wasCameraMove =
+        interactStateRef.current.mode === 'pan' || interactStateRef.current.mode === 'orbit';
       interactStateRef.current.mode = null;
       pointerDownRef.current = false;
       setIsDragging(false);
+      if (wasCameraMove) {
+        setCamera(cameraRef.current);
+      }
       onStrokeEnd?.();
       if (e?.currentTarget?.hasPointerCapture?.(e.pointerId)) {
         e.currentTarget.releasePointerCapture(e.pointerId);

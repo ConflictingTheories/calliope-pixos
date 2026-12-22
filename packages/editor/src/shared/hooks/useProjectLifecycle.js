@@ -49,9 +49,35 @@ export function useProjectLifecycle({
   }, []);
 
   const [zip, setZip] = useState(null);
-  const refreshPackageView = useCallback(() => {
-    if (zip) setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
-  }, [zip]);
+  const zipRef = useRef(zip);
+  zipRef.current = zip;
+  const refreshTimerRef = useRef(null);
+  const refreshPackageView = useCallback((options = {}) => {
+    const flush = () => {
+      refreshTimerRef.current = null;
+      const liveZip = zipRef.current;
+      if (liveZip) setZip(Object.assign(Object.create(Object.getPrototypeOf(liveZip)), liveZip));
+    };
+    if (options?.immediate) {
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+      flush();
+      return;
+    }
+    if (refreshTimerRef.current) return;
+    refreshTimerRef.current = setTimeout(flush, 40);
+  }, []);
+  useEffect(
+    () => () => {
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+    },
+    []
+  );
   const refreshPackageViewRef = useRef(refreshPackageView);
   refreshPackageViewRef.current = refreshPackageView;
 
@@ -167,8 +193,14 @@ export function useProjectLifecycle({
     if (toolCore.store?.isDirty) {
       await toolCore.saveCoordinator?.saveAll();
     }
+    const pending = [];
     for (const tabId of toolCore.store?.externalDirtyDocuments?.() || []) {
-      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+      const detail = { tabId, promises: [] };
+      document.dispatchEvent(new CustomEvent('px:shell-save', { detail }));
+      if (detail.promises.length > 0) pending.push(...detail.promises);
+    }
+    if (pending.length > 0) {
+      await Promise.allSettled(pending);
     }
     await markProjectSaved();
   }, [markProjectSaved, toast, toolCore]);
@@ -449,14 +481,11 @@ export function useProjectLifecycle({
   const flushDirtySavesRef = useRef(flushDirtySaves);
   flushDirtySavesRef.current = flushDirtySaves;
 
-  const readPackageText = useCallback(
-    async path => {
-      const entry = findEntryByPath(path);
-      if (!entry) throw new Error(`File not found in package: ${path}`);
-      return getData(entry, true);
-    },
-    [findEntryByPath, getData]
-  );
+  const readPackageText = useCallback(async path => {
+    const entry = sessionRef.current?.findEntryByPath?.(path);
+    if (!entry) throw new Error(`File not found in package: ${path}`);
+    return sessionRef.current.getData(entry, true);
+  }, []);
 
   // Portal linking needs doorway inventory for every map when Portal Editor opens.
   useEffect(() => {
@@ -561,6 +590,11 @@ export function useProjectLifecycle({
         return;
       }
 
+      // Immediately emit already-cached entries so the catalog never sits blank during decodes
+      if (list.length > 0 && pendingDecode.length > 0) {
+        setAssets([...list]);
+      }
+
       const newlyCreatedBlobs = [];
       const CHUNK_SIZE = 8;
 
@@ -601,11 +635,20 @@ export function useProjectLifecycle({
             }
           })
         );
+        let added = 0;
         for (const item of chunkItems) {
           if (item) {
             nextCache.set(item.path, item);
             list.push({ name: item.name, path: item.path, uri: item.uri });
+            added += 1;
           }
+        }
+        if (
+          runId === buildAssetRunRef.current &&
+          added > 0 &&
+          i + CHUNK_SIZE < pendingDecode.length
+        ) {
+          setAssets([...list]);
         }
         if (i + CHUNK_SIZE < pendingDecode.length) {
           await new Promise(resolve => setTimeout(resolve, 0));
@@ -1045,17 +1088,111 @@ export function useProjectLifecycle({
           toast?.(`A file named "${clean}" already exists.`);
           return;
         }
-        await writeFile(clean, content || '');
-        for (const extra of extraFiles) {
+        let finalContent = content || '';
+        let finalExtras = Array.isArray(extraFiles) ? extraFiles : [];
+
+        // Auto-detect actual project tileset, floor tile key, and mode when creating a new zone
+        if (/^maps\/[^/]+\/map\.json$/i.test(clean) && typeof finalContent === 'string') {
+          try {
+            const mapObj = JSON.parse(finalContent);
+            const currManifest = manifestDataRef.current || manifestData || {};
+            const tilesetEntries = getZipEntries(zip).filter(e => !e.directory);
+            const discoveredTilesets = tilesetEntries
+              .map(e => (e.fullName || e.name || '').match(/^tilesets\/([^/]+)\/tileset\.json$/))
+              .filter(Boolean)
+              .map(m => m[1]);
+            const availableTs = [
+              ...(Array.isArray(currManifest.tilesets) ? currManifest.tilesets : []),
+              ...discoveredTilesets,
+            ].filter(Boolean);
+            const existingMapEntry = tilesetEntries.find(e =>
+              /^maps\/[^/]+\/map\.json$/i.test(e.fullName || e.name || '')
+            );
+            let existingMapObj = null;
+            if (existingMapEntry) {
+              try {
+                const rawExisting = await getData(existingMapEntry, true);
+                existingMapObj = JSON.parse(rawExisting || '{}');
+              } catch {
+                existingMapObj = null;
+              }
+            }
+            if (
+              (!mapObj.tileset || mapObj.tileset === 'default') &&
+              !availableTs.includes('default')
+            ) {
+              mapObj.tileset =
+                existingMapObj?.tileset || availableTs[0] || mapObj.tileset || 'default';
+            }
+            if (
+              existingMapObj?.mode &&
+              (!mapObj.mode ||
+                (mapObj.mode === 'explore' &&
+                  Array.isArray(currManifest.modes) &&
+                  currManifest.modes.length > 0 &&
+                  !currManifest.modes.includes('explore')))
+            ) {
+              mapObj.mode = existingMapObj.mode;
+            }
+            finalContent = JSON.stringify(mapObj, null, 2);
+
+            // Pick actual floor tile key from the resolved tileset (case-preserving)
+            let floorKey = null;
+            if (mapObj.tileset) {
+              const tsEntry =
+                findEntryByPath(`tilesets/${mapObj.tileset}/tiles.json`) ||
+                findEntryByPath(`tilesets/${mapObj.tileset}/tileset.json`);
+              if (tsEntry) {
+                try {
+                  const tsRaw = await getData(tsEntry, true);
+                  const tsJson = JSON.parse(tsRaw || '{}');
+                  const keys = Object.keys(tsJson.tiles || tsJson || {});
+                  floorKey =
+                    keys.find(k => k.toLowerCase() === 'floor') ||
+                    keys.find(k => /floor|grass|ground|stone|tile/i.test(k)) ||
+                    keys[0] ||
+                    null;
+                } catch {
+                  floorKey = null;
+                }
+              }
+            }
+            if (floorKey && floorKey !== 'floor') {
+              finalExtras = finalExtras.map(extra => {
+                if (extra?.path?.endsWith('/cells.json') && typeof extra.content === 'string') {
+                  try {
+                    const grid = JSON.parse(extra.content);
+                    if (Array.isArray(grid)) {
+                      const mapped = grid.map(row =>
+                        Array.isArray(row) ? row.map(c => (c === 'floor' ? floorKey : c)) : row
+                      );
+                      return { ...extra, content: JSON.stringify(mapped) };
+                    }
+                  } catch {
+                    return extra;
+                  }
+                }
+                return extra;
+              });
+            }
+          } catch {
+            // Keep original dialog content if not parseable JSON
+          }
+        }
+
+        await writeFile(clean, finalContent);
+        for (const extra of finalExtras) {
           if (extra?.path) {
             await writeFile(extra.path, extra.content ?? '');
           }
         }
-        if (typeof manifestPatch === 'function' && manifestData) {
-          const patch = manifestPatch(manifestData);
+        const currManifestForPatch = manifestDataRef.current || manifestData;
+        if (typeof manifestPatch === 'function' && currManifestForPatch) {
+          const patch = manifestPatch(currManifestForPatch);
           if (patch && typeof patch === 'object') {
-            const nextManifest = { ...manifestData, ...patch };
+            const nextManifest = { ...currManifestForPatch, ...patch };
             await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+            manifestDataRef.current = nextManifest;
             setManifestData(nextManifest);
           }
         }
@@ -1067,7 +1204,17 @@ export function useProjectLifecycle({
         toast?.(`Failed to create file: ${err.message}`);
       }
     },
-    [zip, findEntryByPath, writeFile, manifestData, refreshPackageView, openFileRef, toast]
+    [
+      zip,
+      findEntryByPath,
+      writeFile,
+      getData,
+      manifestData,
+      manifestDataRef,
+      refreshPackageView,
+      openFileRef,
+      toast,
+    ]
   );
 
   const handleImportFilesToFolder = useCallback(

@@ -240,6 +240,34 @@ export function useMapPackageAssets({
         reloadActiveTileset(null, detail.zip || activeZipRef.current);
       }
 
+      // Selectively invalidate only caches touched by the saved path(s) instead of wiping everything
+      const touchesModel = lowerPaths.some(p => /\.(obj|gltf|glb|mtl)$/i.test(p));
+      const touchesSprite = lowerPaths.some(
+        p => p.includes('sprites/') || /\.(png|jpg|jpeg|webp)$/i.test(p)
+      );
+      if (touchesModel) {
+        modelMeshCacheRef.current.clear();
+      }
+      if (touchesSprite) {
+        for (const cached of spritePreviewCacheRef.current.values()) {
+          const url = cached?.textureDataUrl;
+          if (
+            url &&
+            typeof url === 'string' &&
+            url.startsWith('blob:') &&
+            blobUrlsRef.current.has(url)
+          ) {
+            try {
+              URL.revokeObjectURL(url);
+            } catch {
+              /* ignore */
+            }
+            blobUrlsRef.current.delete(url);
+          }
+        }
+        spritePreviewCacheRef.current.clear();
+      }
+
       // Re-run package asset discovery (sprites, models, scripts, tilesets, audio, modes, portals)
       setPackageVersion(v => v + 1);
     };
@@ -304,8 +332,6 @@ export function useMapPackageAssets({
         entries = buildList(liveZip.root);
       }
       zipEntryMapRef.current = entryMap;
-      modelMeshCacheRef.current.clear();
-      spritePreviewCacheRef.current.clear();
 
       entries.forEach(entry => {
         const fullPath = entry.fullName || entry.name;
@@ -516,7 +542,7 @@ export function useMapPackageAssets({
     return () => {
       cancelled = true;
     };
-  }, [zip, objects, availableModelAssets]);
+  }, [zip, objects, availableModelAssets, packageVersion]);
 
   // Load textured billboard previews for placed sprites and sprite-backed objects
   useEffect(() => {
@@ -668,16 +694,32 @@ export function useMapPackageAssets({
     return () => {
       cancelled = true;
     };
-  }, [zip, sprites, objects]);
+  }, [zip, sprites, objects, packageVersion]);
 
-  // Discover portals across all maps in manifest for seamless portal linking
+  // Discover portals across all maps in manifest (live-reading manifest.json on packageVersion bumps)
   useEffect(() => {
     const liveZip = activeZipRef.current || zip;
-    if (!liveZip || !manifest?.maps?.length) return undefined;
+    if (!liveZip) return undefined;
     let cancelled = false;
     (async () => {
+      let mapIds = Array.isArray(manifest?.maps) ? manifest.maps : [];
+      try {
+        const manifestTxt = await readZipTextSafe(liveZip, 'manifest.json');
+        if (manifestTxt) {
+          const parsedManifest = JSON.parse(manifestTxt);
+          if (Array.isArray(parsedManifest?.maps)) {
+            mapIds = parsedManifest.maps;
+          }
+        }
+      } catch {
+        // fallback to prop manifest.maps
+      }
+      if (!mapIds.length) {
+        if (!cancelled) setPortalsByMap({});
+        return;
+      }
       const result = {};
-      for (const mapId of manifest.maps) {
+      for (const mapId of mapIds) {
         try {
           const txt = await readZipTextSafe(liveZip, `maps/${mapId}/map.json`);
           if (!txt) continue;

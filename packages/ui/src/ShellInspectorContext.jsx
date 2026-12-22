@@ -99,10 +99,11 @@ export function ShellInspectorPortal({ title = null, children }) {
   const isScopeActive = useContext(ShellInspectorScopeContext);
   const [portalId] = useState(() => `shell-inspector-portal-${nextPortalId++}`);
 
+  const registerPortal = ctx?.registerPortal;
   useEffect(() => {
-    if (!ctx || !isScopeActive) return undefined;
-    return ctx.registerPortal(portalId, title);
-  }, [ctx, isScopeActive, portalId, title]);
+    if (!registerPortal || !isScopeActive) return undefined;
+    return registerPortal(portalId, title);
+  }, [registerPortal, isScopeActive, portalId, title]);
 
   if (!ctx) {
     return children;

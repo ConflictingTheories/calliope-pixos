@@ -77,6 +77,10 @@ export function createLightUboState(gl, program) {
  * @param {(raw: any) => number[]} normalizeAtten
  * @param {(type: string) => number} typeToCode
  */
+const DEFAULT_POS_ARR = [0, 0, 0];
+const DEFAULT_DIR_ARR = [0, 0, -1];
+const DEFAULT_SCATTER_ARR = [0.06, 0.05, 0.04];
+
 export function uploadLightsToUbo(
   gl,
   uboState,
@@ -87,13 +91,7 @@ export function uploadLightsToUbo(
 ) {
   if (!uboState?.buffer) return;
   const { data, intView } = uboState;
-  const validLights = Array.isArray(lights) ? lights.filter(l => l && typeof l === 'object') : [];
-  const count = Math.min(validLights.length, MAX_UBO_LIGHTS);
-
-  intView[0] = count;
-  intView[1] = 0;
-  intView[2] = 0;
-  intView[3] = 0;
+  const srcLen = Array.isArray(lights) ? lights.length : 0;
 
   const posBase = 4;
   const colBase = 132;
@@ -101,22 +99,35 @@ export function uploadLightsToUbo(
   const dirBase = 388;
   const scatBase = 516;
 
-  for (let i = 0; i < count; i += 1) {
-    const nl = normalizeLight(validLights[i]);
+  let count = 0;
+  for (let s = 0; s < srcLen && count < MAX_UBO_LIGHTS; s += 1) {
+    const raw = lights[s];
+    if (!raw || typeof raw !== 'object') continue;
+    const nl = normalizeLight(raw);
     const pos = Array.isArray(nl.pos)
       ? nl.pos
       : Array.isArray(nl.direction)
         ? nl.direction
-        : [0, 0, 0];
-    const dir = Array.isArray(nl.direction) ? nl.direction : [0, 0, -1];
-    const atten = normalizeAtten(nl.attenuation);
+        : DEFAULT_POS_ARR;
+    const dir = Array.isArray(nl.direction) ? nl.direction : DEFAULT_DIR_ARR;
+    const atten =
+      Array.isArray(nl.attenuation) && nl.attenuation.length >= 3
+        ? nl.attenuation
+        : normalizeAtten(nl.attenuation);
     const scatter = Array.isArray(nl.scatteringCoefficients)
       ? nl.scatteringCoefficients
-      : [0.06, 0.05, 0.04];
+      : DEFAULT_SCATTER_ARR;
     const clampedDeg = Math.max(1, Math.min(89, Number(nl.angle) || 45));
-    const coneCos = Math.cos((clampedDeg * Math.PI) / 180);
+    const coneCos =
+      nl._cachedAngleDeg === clampedDeg
+        ? nl._cachedConeCos
+        : Math.cos((clampedDeg * Math.PI) / 180);
+    if (nl && typeof nl === 'object' && nl._cachedAngleDeg !== clampedDeg) {
+      nl._cachedAngleDeg = clampedDeg;
+      nl._cachedConeCos = coneCos;
+    }
 
-    const o = i * 4;
+    const o = count * 4;
     data[posBase + o] = pos[0] ?? 0;
     data[posBase + o + 1] = pos[1] ?? 0;
     data[posBase + o + 2] = pos[2] ?? 0;
@@ -141,7 +152,13 @@ export function uploadLightsToUbo(
     data[scatBase + o + 1] = scatter[1] ?? 0.05;
     data[scatBase + o + 2] = scatter[2] ?? 0.04;
     data[scatBase + o + 3] = 0.0;
+    count += 1;
   }
+
+  intView[0] = count;
+  intView[1] = 0;
+  intView[2] = 0;
+  intView[3] = 0;
 
   gl.bindBuffer(gl.UNIFORM_BUFFER, uboState.buffer);
   gl.bufferSubData(gl.UNIFORM_BUFFER, 0, data);

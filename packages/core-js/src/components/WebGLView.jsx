@@ -72,9 +72,13 @@ const WebGLView = ({
   zipData,
   preValidatedArchive,
   manifest,
+  manifestData = null,
+  gameTitle = '',
   fontUrl,
   controlsHint,
   showTouchControls = 'auto',
+  touchConfig = null,
+  onTouchDirectionModeChange = null,
   onEngineReady,
   onErrorDismiss,
 }) => {
@@ -94,6 +98,11 @@ const WebGLView = ({
 
   const [error, setError] = useState(null);
   const [bootAttempt, setBootAttempt] = useState(0);
+  const [bootState, setBootState] = useState({
+    ready: false,
+    label: 'Preparing game engine…',
+    percent: 12,
+  });
   const [engineInstance, setEngineInstance] = useState(null);
   const [manifestTheme, setManifestTheme] = useState(() => manifest?.theme || null);
   const [hasTouched, setHasTouched] = useState(false);
@@ -121,6 +130,8 @@ const WebGLView = ({
     const onFirstTouch = e => {
       if (e.type === 'touchstart' || e.pointerType === 'touch') {
         setHasTouched(true);
+        window.removeEventListener('touchstart', onFirstTouch);
+        window.removeEventListener('pointerdown', onFirstTouch);
       }
     };
     window.addEventListener('touchstart', onFirstTouch, { passive: true, once: true });
@@ -197,8 +208,7 @@ const WebGLView = ({
       const candidates = [
         fontUrl ? new FontFace('minecraftia', `url(${fontUrl})`) : null,
         minecraftia,
-        new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)'),
-        new FontFace('minecraftia', 'url(/console/pixospritz/font/minecraftia.ttf)'),
+        new FontFace('minecraftia', 'url(./pixospritz/font/minecraftia.ttf)'),
       ].filter(Boolean);
 
       for (const face of candidates) {
@@ -233,14 +243,25 @@ const WebGLView = ({
         engine.gameFile = zipData || null;
         engine.preValidatedArchive = preValidatedArchive || null;
 
-        // Connect error handler
+        // Connect error handler & live boot progress stages
         engine.triggerError = err => {
           console.error('Engine Triggered Error:', err);
           setError(err);
         };
+        engine.onBootProgress = info => {
+          if (!cancelled && info) {
+            setBootState({
+              ready: false,
+              label: info.label || 'Loading…',
+              percent: Number.isFinite(info.percent) ? info.percent : 50,
+            });
+          }
+        };
 
-        // load fonts
-        await loadFonts();
+        setBootState({ ready: false, label: 'Starting renderer…', percent: 15 });
+
+        // Kick off font loading without blocking engine boot behind sequential 404s
+        await Promise.race([loadFonts(), new Promise(resolve => setTimeout(resolve, 250))]);
 
         // If the effect was torn down while awaiting, don't start the engine.
         if (cancelled) {
@@ -270,10 +291,11 @@ const WebGLView = ({
           resizeObserver.observe(hud);
         }
 
-        // Also react to window resize, mobile orientation changes, and fullscreen transitions
+        // Also react to window resize, iOS visualViewport changes, orientation changes, and fullscreen transitions
         if (typeof window !== 'undefined') {
           window.addEventListener('resize', scheduleResize);
           window.addEventListener('orientationchange', scheduleResize);
+          window.visualViewport?.addEventListener?.('resize', scheduleResize);
         }
         if (typeof document !== 'undefined') {
           document.addEventListener('fullscreenchange', scheduleResize);
@@ -291,6 +313,16 @@ const WebGLView = ({
             null
         );
         engine.render();
+        const markReady = () => {
+          if (!cancelled) {
+            setBootState({ ready: true, label: 'Ready', percent: 100 });
+          }
+        };
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(markReady);
+        } else {
+          markReady();
+        }
       } catch (e) {
         console.error('WebGLView initialization error:', e);
         setError(e);
@@ -311,6 +343,7 @@ const WebGLView = ({
       if (typeof window !== 'undefined') {
         window.removeEventListener('resize', scheduleResize);
         window.removeEventListener('orientationchange', scheduleResize);
+        window.visualViewport?.removeEventListener?.('resize', scheduleResize);
       }
       if (typeof document !== 'undefined') {
         document.removeEventListener('fullscreenchange', scheduleResize);
@@ -434,6 +467,7 @@ const WebGLView = ({
               width: '100%',
               height: '100%',
               objectFit: 'contain',
+              touchAction: 'none',
             }}
             ref={ref}
             width={internalWidth}
@@ -461,6 +495,25 @@ const WebGLView = ({
           />
           {/* MIPMAP - For Sprite Text / Speech / Titles */}
           <canvas style={{ display: 'none' }} ref={mmRef} width={256} height={256} />
+          {!bootState.ready && !error && (
+            <div className="pixos-boot-overlay" role="status" aria-live="polite">
+              <div className="pixos-boot-card">
+                <div className="pixos-boot-title">
+                  {gameTitle ||
+                    manifestData?.title ||
+                    (manifest && typeof manifest === 'object' ? manifest.title : '') ||
+                    'PixoSpritz'}
+                </div>
+                <div className="pixos-boot-bar">
+                  <div
+                    className="pixos-boot-bar-fill"
+                    style={{ width: `${Math.max(8, Math.min(100, bootState.percent || 12))}%` }}
+                  />
+                </div>
+                <div className="pixos-boot-stage">{bootState.label}</div>
+              </div>
+            </div>
+          )}
           <TacticalHudOverlay
             engine={engineInstance}
             containerRef={containerRef}
@@ -468,12 +521,24 @@ const WebGLView = ({
             controlsHint={controlsHint}
             theme={manifestTheme || manifest?.theme || engineInstance?.spritz?.manifest?.theme}
             hudLayout={manifest?.hud || engineInstance?.spritz?.manifest?.hud || null}
-            touchConfig={
-              manifest?.controls?.touch ||
-              engineInstance?.spritz?.manifest?.controls?.touch ||
-              manifest?.hud?.touchControls ||
-              null
+            manifest={
+              manifestData ||
+              engineInstance?.spritz?.manifest ||
+              (manifest && typeof manifest === 'object' ? manifest : null)
             }
+            touchConfig={(() => {
+              const manifestTouch =
+                manifest?.controls?.touch ||
+                engineInstance?.spritz?.manifest?.controls?.touch ||
+                manifest?.hud?.touchControls ||
+                null;
+              if (!manifestTouch && !touchConfig) return null;
+              return {
+                ...(manifestTouch && typeof manifestTouch === 'object' ? manifestTouch : {}),
+                ...(touchConfig && typeof touchConfig === 'object' ? touchConfig : {}),
+              };
+            })()}
+            onTouchDirectionModeChange={onTouchDirectionModeChange}
             showTouchControls={touchControlsActive}
           />
         </div>

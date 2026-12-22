@@ -9,6 +9,7 @@ import effects, {
   kawaseDownsample,
   kawaseUpsample,
   bloomComposite,
+  finalComposite,
 } from '../../shaders/effects/index.js';
 import { linkGlProgram } from './ShaderManager.js';
 import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
@@ -16,6 +17,8 @@ import { emitEngineTelemetry } from '../../utils/telemetry.js';
 import { runDualKawaseBloomPass } from './DualKawaseBloom.js';
 
 const HDR_LINEAR_EFFECTS = new Set(['lightShafts', 'bloom', 'focalShift']);
+const FUSIBLE_TAIL_EFFECTS = new Set(['toneMap', 'colorGrade', 'vignette', 'filmGrain']);
+const DEPTH_SAMPLING_EFFECTS = new Set(['lightShafts', 'ssao', 'waterReflection']);
 
 /**
  * EffectManager - Manages the WebGL2 HDR post-processing pipeline, off-screen
@@ -46,6 +49,10 @@ export default class EffectManager {
       upsample: null,
       composite: null,
     };
+    this._bloomCompileAttempted = false;
+    /** @type {WebGLProgram|null} */
+    this._finalCompositeProgram = null;
+    this._finalCompositeAttempted = false;
 
     /** @type {string[]} */
     this.activeEffects = [];
@@ -54,20 +61,28 @@ export default class EffectManager {
     /** @type {boolean} */
     this._skippedBeginScene = false;
 
+    const profile = renderManager?.engine?.performanceProfile || null;
     const isTauriWebView =
-      typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
+      profile?.isTauri ??
+      (typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2');
+    const isMobileTier = profile?.tier === 'mobile';
+    const isBalancedTier = profile?.tier === 'balanced' || (!profile && isTauriWebView);
     /**
      * Configurable post-processing pipeline options.
-     * @type {{ hdr: boolean, msaaSamples: number, autoToneMap: boolean, toneMapMode: number, toneMapExposure: number, dualKawaseBloom: boolean, bloomMipLevels: number }}
+     * @type {{ hdr: boolean, msaaSamples: number, autoToneMap: boolean, toneMapMode: number, toneMapExposure: number, dualKawaseBloom: boolean, bloomMipLevels: number, lazyDepthTexture: boolean, focalShiftSamples: number, fuseFinalPass: boolean }}
      */
     this.pipelineConfig = {
-      hdr: true,
-      msaaSamples: isTauriWebView ? 0 : 4,
+      hdr: isMobileTier ? false : true,
+      msaaSamples: isMobileTier || isBalancedTier ? 0 : 4,
       autoToneMap: true,
       toneMapMode: 0, // 0 = ACES Filmic, 1 = AgX, 2 = Reinhard
       toneMapExposure: 1.0,
       dualKawaseBloom: true,
-      bloomMipLevels: isTauriWebView ? 3 : 4,
+      bloomMipLevels: isMobileTier ? 2 : isBalancedTier ? 3 : 4,
+      lazyDepthTexture: Boolean(profile?.lazyDepthTexture),
+      focalShiftSamples:
+        profile?.focalShiftSamples ?? (isMobileTier ? 8 : isBalancedTier ? 16 : 24),
+      fuseFinalPass: Boolean(isMobileTier || isBalancedTier),
     };
 
     // Runtime capability flags populated during _setupFramebuffers()
@@ -114,6 +129,9 @@ export default class EffectManager {
 
     /** @type {WebGLBuffer|null} */
     this.quadBuffer = null;
+    /** @type {WebGLVertexArrayObject|null} */
+    this._quadVao = null;
+    this._quadVaoBoundProgram = null;
 
     /** @type {number} */
     this.width = 0;
@@ -170,6 +188,18 @@ export default class EffectManager {
         Math.min(6, Math.trunc(Number(opts.bloomMipLevels)))
       );
     }
+    if (typeof opts.lazyDepthTexture === 'boolean') {
+      this.pipelineConfig.lazyDepthTexture = opts.lazyDepthTexture;
+    }
+    if (Number.isFinite(Number(opts.focalShiftSamples))) {
+      this.pipelineConfig.focalShiftSamples = Math.max(
+        4,
+        Math.min(24, Math.trunc(Number(opts.focalShiftSamples)))
+      );
+    }
+    if (typeof opts.fuseFinalPass === 'boolean') {
+      this.pipelineConfig.fuseFinalPass = opts.fuseFinalPass;
+    }
 
     const needsRebuild =
       this.width > 0 &&
@@ -177,12 +207,29 @@ export default class EffectManager {
       (prev.hdr !== this.pipelineConfig.hdr ||
         prev.msaaSamples !== this.pipelineConfig.msaaSamples ||
         prev.dualKawaseBloom !== this.pipelineConfig.dualKawaseBloom ||
-        prev.bloomMipLevels !== this.pipelineConfig.bloomMipLevels);
+        prev.bloomMipLevels !== this.pipelineConfig.bloomMipLevels ||
+        prev.lazyDepthTexture !== this.pipelineConfig.lazyDepthTexture);
 
     if (needsRebuild) {
       this._setupFramebuffers();
     }
     return this.getPipelineStatus();
+  }
+
+  /**
+   * Applies a resolved device performance profile to the post-processing pipeline.
+   * @param {object} profile
+   */
+  applyPerformanceProfile(profile) {
+    if (!profile || typeof profile !== 'object') return this.getPipelineStatus();
+    return this.configurePipeline({
+      hdr: profile.hdr,
+      msaaSamples: profile.msaaSamples,
+      bloomMipLevels: profile.bloomMipLevels,
+      lazyDepthTexture: profile.lazyDepthTexture,
+      focalShiftSamples: profile.focalShiftSamples,
+      fuseFinalPass: profile.tier === 'mobile' || profile.tier === 'balanced',
+    });
   }
 
   /**
@@ -341,32 +388,10 @@ export default class EffectManager {
       0
     );
 
-    if (canDepthTex) {
-      this.sceneDepthTexture = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, this.sceneDepthTexture);
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.DEPTH_COMPONENT24,
-        width,
-        height,
-        0,
-        gl.DEPTH_COMPONENT,
-        gl.UNSIGNED_INT,
-        null
-      );
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST || gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST || gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.framebufferTexture2D(
-        gl.FRAMEBUFFER,
-        gl.DEPTH_ATTACHMENT,
-        gl.TEXTURE_2D,
-        this.sceneDepthTexture,
-        0
-      );
-      this.hasDepthTexture = true;
+    const wantDepthTex =
+      canDepthTex && (!this.pipelineConfig.lazyDepthTexture || this._activeEffectsNeedDepth());
+    if (wantDepthTex) {
+      this._attachDepthTexture(width, height);
     } else {
       this.sceneDepthBuffer = gl.createRenderbuffer();
       gl.bindRenderbuffer(gl.RENDERBUFFER, this.sceneDepthBuffer);
@@ -530,11 +555,102 @@ export default class EffectManager {
   }
 
   /**
-   * Sets up a full-screen quad buffer.
+   * Creates and attaches a sampleable `DEPTH_COMPONENT24` texture to the currently bound scene FBO.
+   * @private
+   */
+  _attachDepthTexture(width, height) {
+    const gl = this.gl;
+    if (this.sceneDepthBuffer) {
+      gl.deleteRenderbuffer(this.sceneDepthBuffer);
+      this.sceneDepthBuffer = null;
+    }
+    this.sceneDepthTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.sceneDepthTexture);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.DEPTH_COMPONENT24,
+      width,
+      height,
+      0,
+      gl.DEPTH_COMPONENT,
+      gl.UNSIGNED_INT,
+      null
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST || gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST || gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.DEPTH_ATTACHMENT,
+      gl.TEXTURE_2D,
+      this.sceneDepthTexture,
+      0
+    );
+    this.hasDepthTexture = true;
+  }
+
+  /**
+   * Lazily upgrades `sceneFBO` to a sampleable depth texture when a depth-sampling effect is enabled
+   * under `lazyDepthTexture: true` (mobile profile).
+   * @private
+   */
+  _ensureDepthTexture() {
+    if (this.hasDepthTexture || !this.sceneFBO || !this.isWebGL2) return this.hasDepthTexture;
+    const gl = this.gl;
+    if (
+      typeof gl.DEPTH_COMPONENT24 !== 'number' ||
+      typeof gl.DEPTH_COMPONENT !== 'number' ||
+      typeof gl.UNSIGNED_INT !== 'number'
+    ) {
+      return false;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFBO);
+    this._attachDepthTexture(this.width, this.height);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      if (this.sceneDepthTexture) gl.deleteTexture(this.sceneDepthTexture);
+      this.sceneDepthTexture = null;
+      this.hasDepthTexture = false;
+      this.sceneDepthBuffer = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, this.sceneDepthBuffer);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, this.width, this.height);
+      gl.framebufferRenderbuffer(
+        gl.FRAMEBUFFER,
+        gl.DEPTH_ATTACHMENT,
+        gl.RENDERBUFFER,
+        this.sceneDepthBuffer
+      );
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return this.hasDepthTexture;
+  }
+
+  /**
+   * Signals Apple/mobile TBDR GPUs to discard framebuffer attachments instead of flushing them to DRAM.
+   * @private
+   */
+  _invalidateFbo(target, attachments) {
+    const gl = this.gl;
+    if (typeof gl?.invalidateFramebuffer === 'function' && attachments?.length) {
+      try {
+        gl.invalidateFramebuffer(target, attachments);
+      } catch {
+        // Ignore on drivers/mocks that reject attachment arrays
+      }
+    }
+  }
+
+  /**
+   * Sets up a full-screen quad buffer (and WebGL2 VAO when available).
    * @private
    */
   _setupQuadBuffer() {
     const gl = this.gl;
+    if (this._quadVao && typeof gl.deleteVertexArray === 'function') {
+      gl.deleteVertexArray(this._quadVao);
+      this._quadVao = null;
+    }
     if (this.quadBuffer) {
       gl.deleteBuffer(this.quadBuffer);
       this.quadBuffer = null;
@@ -545,26 +661,35 @@ export default class EffectManager {
       -1.0, -1.0, 1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0,
     ]);
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+
+    if (typeof gl.createVertexArray === 'function' && typeof gl.bindVertexArray === 'function') {
+      this._quadVao = gl.createVertexArray();
+      gl.bindVertexArray(this._quadVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindVertexArray(null);
+      this._quadVaoBoundProgram = null;
+    }
   }
 
   /**
-   * Compiles and initializes all shaders in the effect registry plus internal
-   * Dual-Kawase bloom passes.
+   * Lazy shader initialization: avoids compiling all ~20 unused post-processing shaders
+   * synchronously on boot (critical for fast mobile iOS Safari startup).
+   * Individual effect programs and Dual-Kawase bloom stages compile on first use.
    * @private
    */
   _initEffects() {
-    for (const [id, config] of Object.entries(this.registry)) {
-      try {
-        this.programs[id] = this._compileProgram(id, config);
-      } catch (e) {
-        emitEngineTelemetry('EffectManager', 'effect-init-failed', {
-          effectId: id,
-          message: e?.message || String(e),
-        });
-        console.error(`Failed to initialize effect "${id}":`, e);
-      }
-    }
+    // Intentionally lazy — programs compile via getEffectProgram() / _ensureBloomPrograms()
+  }
 
+  /**
+   * Lazily compiles the internal Dual-Kawase bloom shader stages on first bloom use.
+   * @private
+   */
+  _ensureBloomPrograms() {
+    if (this._bloomCompileAttempted || !this.gl) return this._bloomPrograms;
+    this._bloomCompileAttempted = true;
     const internalBloom = {
       prefilter: bloomPrefilter,
       downsample: kawaseDownsample,
@@ -583,6 +708,26 @@ export default class EffectManager {
         console.warn(`Failed to initialize Dual-Kawase bloom stage "${key}":`, e);
       }
     }
+    return this._bloomPrograms;
+  }
+
+  /**
+   * Lazily compiles the fused finalComposite shader (toneMap + colorGrade + vignette + filmGrain).
+   * @private
+   */
+  _ensureFinalCompositeProgram() {
+    if (this._finalCompositeAttempted || !this.gl) return this._finalCompositeProgram;
+    this._finalCompositeAttempted = true;
+    try {
+      this._finalCompositeProgram = this._compileProgram('finalComposite', finalComposite);
+    } catch (e) {
+      this._finalCompositeProgram = null;
+      emitEngineTelemetry('EffectManager', 'effect-init-failed', {
+        effectId: 'finalComposite',
+        message: e?.message || String(e),
+      });
+    }
+    return this._finalCompositeProgram;
   }
 
   /**
@@ -716,8 +861,15 @@ export default class EffectManager {
    * @param {string} effectId - The ID of the effect to enable.
    */
   enableEffect(effectId) {
-    if (this.programs[effectId] && !this.activeEffects.includes(effectId)) {
-      this.activeEffects.push(effectId);
+    if (!effectId) return;
+    const id = String(effectId);
+    if (!this.hasEffect(id)) return;
+    if (!this.activeEffects.includes(id)) {
+      this.activeEffects.push(id);
+    }
+    if (this.gl) this.getEffectProgram(id);
+    if (this.pipelineConfig.lazyDepthTexture && DEPTH_SAMPLING_EFFECTS.has(id)) {
+      this._ensureDepthTexture();
     }
   }
 
@@ -737,6 +889,13 @@ export default class EffectManager {
     }
     if (params && typeof params === 'object') {
       this.setEffectParams(id, params);
+    }
+    if (
+      this.pipelineConfig.lazyDepthTexture &&
+      (DEPTH_SAMPLING_EFFECTS.has(id) ||
+        (id === 'focalShift' && Number(this.effectParams.focalShift?.uUseDepth ?? 0) > 0.5))
+    ) {
+      this._ensureDepthTexture();
     }
     return true;
   }
@@ -930,7 +1089,8 @@ export default class EffectManager {
       gl.COLOR_BUFFER_BIT,
       gl.NEAREST || gl.LINEAR
     );
-    if (this.hasDepthTexture && this._activeEffectsNeedDepth()) {
+    const needDepth = this.hasDepthTexture && this._activeEffectsNeedDepth();
+    if (needDepth) {
       gl.blitFramebuffer(
         0,
         0,
@@ -944,6 +1104,13 @@ export default class EffectManager {
         gl.NEAREST || gl.LINEAR
       );
     }
+    // Apple/mobile TBDR: discard multisampled renderbuffer tile memory after resolving
+    // so the GPU never flushes 4x MSAA buffers back to DRAM.
+    const msaaAttachments = [];
+    if (gl.COLOR_ATTACHMENT0 !== undefined) msaaAttachments.push(gl.COLOR_ATTACHMENT0);
+    if (gl.DEPTH_ATTACHMENT !== undefined) msaaAttachments.push(gl.DEPTH_ATTACHMENT);
+    this._invalidateFbo(readTarget, msaaAttachments);
+
     gl.bindFramebuffer(readTarget, null);
     gl.bindFramebuffer(drawTarget, null);
   }
@@ -955,7 +1122,12 @@ export default class EffectManager {
    */
   _activeEffectsNeedDepth() {
     for (let i = 0; i < this.activeEffects.length; i++) {
-      const prog = this.programs[this.activeEffects[i]];
+      const id = this.activeEffects[i];
+      if (DEPTH_SAMPLING_EFFECTS.has(id)) return true;
+      if (id === 'focalShift' && Number(this.effectParams.focalShift?.uUseDepth ?? 0) > 0.5) {
+        return true;
+      }
+      const prog = this.programs[id];
       if (prog?.uniforms?.uDepthTexture !== undefined && prog.uniforms.uDepthTexture !== null) {
         return true;
       }
@@ -965,16 +1137,22 @@ export default class EffectManager {
 
   /**
    * Draws the full-screen quad using the currently bound program.
+   * Uses a cached WebGL2 VAO when available to avoid per-pass attrib array toggling.
    * @private
    * @param {WebGLProgram} program
    */
   _drawFullscreenQuad(program) {
     const gl = this.gl;
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
     const aPosition =
       typeof program.aPosition === 'number'
         ? program.aPosition
         : gl.getAttribLocation(program, 'aPosition');
+    if (this._quadVao && aPosition === 0 && typeof gl.bindVertexArray === 'function') {
+      gl.bindVertexArray(this._quadVao);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      return;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
     for (let i = 0; i < 6; i++) {
       if (i !== aPosition) gl.disableVertexAttribArray?.(i);
     }
@@ -993,6 +1171,7 @@ export default class EffectManager {
    * @returns {boolean} True if Dual-Kawase succeeded, false to fall back to single-pass bloom.
    */
   _runDualKawaseBloom(sourceTex, destFbo) {
+    this._ensureBloomPrograms();
     return runDualKawaseBloomPass(this, sourceTex, destFbo);
   }
 
@@ -1052,7 +1231,7 @@ export default class EffectManager {
       this.hdrActive &&
       this.pipelineConfig.autoToneMap &&
       !this.activeEffects.includes('toneMap') &&
-      this.programs.toneMap
+      this.getEffectProgram('toneMap')
     );
     const hasToneMap =
       this.hdrActive && (autoToneMapAdded || this.activeEffects.includes('toneMap'));
@@ -1066,8 +1245,28 @@ export default class EffectManager {
       passes = [...this.activeEffects];
     }
 
+    // Fuse 2+ consecutive tail effects from { toneMap, colorGrade, vignette, filmGrain } into 1 pass
+    // on mobile/balanced tiers (or when explicitly enabled via `pipelineConfig.fuseFinalPass`).
+    let fusedTailStart = passes.length;
+    let fusedTail = null;
+    if (this.pipelineConfig.fuseFinalPass) {
+      for (let i = passes.length - 1; i >= 0; i--) {
+        if (FUSIBLE_TAIL_EFFECTS.has(passes[i])) fusedTailStart = i;
+        else break;
+      }
+      fusedTail = passes.length - fusedTailStart >= 2 ? passes.slice(fusedTailStart) : null;
+      if (fusedTail) {
+        const fusedProg = this._ensureFinalCompositeProgram();
+        if (fusedProg) {
+          passes = passes.slice(0, fusedTailStart);
+          passes.push('__finalComposite__');
+        }
+      }
+    }
+
     let useFirstPingPong = true;
     let currentSourceTex = this.sceneTexture;
+    let prevSourceFbo = this.sceneFBO;
 
     for (let i = 0; i < passes.length; i++) {
       const effectId = passes[i];
@@ -1075,6 +1274,25 @@ export default class EffectManager {
       const targetFbo = useFirstPingPong ? this.pingPongFBO : this.pingPongFBO2;
       const targetTex = useFirstPingPong ? this.pingPongTexture : this.pingPongTexture2;
       const destFbo = isLast ? null : targetFbo;
+
+      // Fused final composite pass (toneMap + colorGrade + vignette + filmGrain)
+      if (effectId === '__finalComposite__' && fusedTail) {
+        const program = this._finalCompositeProgram;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, destFbo);
+        gl.viewport(0, 0, this.width, this.height);
+        gl.useProgram(program);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, currentSourceTex);
+        gl.uniform1i(program.uTexture, 0);
+        gl.uniform1f(program.uTime, timestamp / 1000);
+        this._uploadFusedTailUniforms(program, fusedTail, autoToneMapAdded);
+        this._drawFullscreenQuad(program);
+        if (prevSourceFbo && prevSourceFbo !== this.sceneFBO) {
+          this._invalidateFbo(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+        }
+        prevSourceFbo = destFbo;
+        continue;
+      }
 
       // Use multi-mip Dual-Kawase bloom pyramid when enabled and available
       if (
@@ -1084,6 +1302,7 @@ export default class EffectManager {
       ) {
         if (!isLast) {
           currentSourceTex = targetTex;
+          prevSourceFbo = targetFbo;
           useFirstPingPong = !useFirstPingPong;
         }
         continue;
@@ -1093,7 +1312,7 @@ export default class EffectManager {
       gl.bindFramebuffer(gl.FRAMEBUFFER, destFbo);
       gl.viewport(0, 0, this.width, this.height);
 
-      const program = this.programs[effectId];
+      const program = this.getEffectProgram(effectId);
       if (!program) {
         console.warn(`EffectManager: No program for effect ${effectId}`);
         continue;
@@ -1119,14 +1338,15 @@ export default class EffectManager {
           uMode: this.pipelineConfig.toneMapMode,
           uExposure: this.pipelineConfig.toneMapExposure,
         });
-      } else if (
-        effectId === 'focalShift' &&
-        Number(this.effectParams.focalShift?.uUseDepth ?? 0) > 0.5 &&
-        this.effectParams.focalShift?.uFocusDistance === undefined
-      ) {
-        this._setEffectUniforms('focalShift', program, {
-          uFocusDistance: this.renderManager?.camera?.cameraDistance ?? 16.5,
-        });
+      } else if (effectId === 'focalShift') {
+        const extra = { uMaxSamples: this.pipelineConfig.focalShiftSamples ?? 24 };
+        if (
+          Number(this.effectParams.focalShift?.uUseDepth ?? 0) > 0.5 &&
+          this.effectParams.focalShift?.uFocusDistance === undefined
+        ) {
+          extra.uFocusDistance = this.renderManager?.camera?.cameraDistance ?? 16.5;
+        }
+        this._setEffectUniforms('focalShift', program, extra);
       } else {
         this._setEffectUniforms(effectId, program);
       }
@@ -1136,8 +1356,26 @@ export default class EffectManager {
       // Swap color-only ping-pong targets (never write back to sceneFBO, which owns sceneDepthTexture)
       if (!isLast) {
         currentSourceTex = targetTex;
+        prevSourceFbo = targetFbo;
         useFirstPingPong = !useFirstPingPong;
       }
+    }
+
+    // Apple TBDR: discard sceneFBO depth once post-FX finished reading it
+    // Use READ_FRAMEBUFFER so sceneFBO is never rebound as a draw target.
+    if (
+      this.sceneFBO &&
+      gl.DEPTH_ATTACHMENT !== undefined &&
+      typeof gl.invalidateFramebuffer === 'function'
+    ) {
+      const readTarget = gl.READ_FRAMEBUFFER || gl.FRAMEBUFFER;
+      gl.bindFramebuffer(readTarget, this.sceneFBO);
+      this._invalidateFbo(readTarget, [gl.DEPTH_ATTACHMENT]);
+      gl.bindFramebuffer(readTarget, null);
+    }
+
+    if (typeof gl.bindVertexArray === 'function') {
+      gl.bindVertexArray(null);
     }
 
     const tex1 = gl.TEXTURE1 || gl.TEXTURE0 + 1;
@@ -1150,6 +1388,82 @@ export default class EffectManager {
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc?.(gl.SRC_ALPHA ?? 770, gl.ONE_MINUS_SRC_ALPHA ?? 771);
+  }
+
+  /**
+   * Uploads combined uniforms for the fused `finalComposite` pass.
+   * @private
+   */
+  _uploadFusedTailUniforms(program, tailIds, autoToneMapAdded) {
+    const gl = this.gl;
+    const u = program.uniforms || {};
+    const hasTm = tailIds.includes('toneMap');
+    const hasCg = tailIds.includes('colorGrade');
+    const hasVig = tailIds.includes('vignette');
+    const hasGrain = tailIds.includes('filmGrain');
+
+    if (u.uApplyToneMap) gl.uniform1f(u.uApplyToneMap, hasTm ? 1.0 : 0.0);
+    if (hasTm) {
+      const def = this.registry.toneMap?.defaults || {};
+      const ov = this.effectParams.toneMap || {};
+      const mode =
+        autoToneMapAdded && !this.effectParams.toneMap
+          ? this.pipelineConfig.toneMapMode
+          : (ov.uMode ?? def.uMode ?? 0);
+      const exp =
+        autoToneMapAdded && !this.effectParams.toneMap
+          ? this.pipelineConfig.toneMapExposure
+          : (ov.uExposure ?? def.uExposure ?? 1.0);
+      const tint = ov.uTint ?? def.uTint ?? [1, 1, 1];
+      if (u.uTmMode) gl.uniform1i(u.uTmMode, Math.trunc(Number(mode) || 0));
+      if (u.uTmExposure) gl.uniform1f(u.uTmExposure, Number(exp) || 1.0);
+      if (u.uTmGamma) gl.uniform1f(u.uTmGamma, Number(ov.uGamma ?? def.uGamma ?? 1.0));
+      if (u.uTmContrast) gl.uniform1f(u.uTmContrast, Number(ov.uContrast ?? def.uContrast ?? 1.0));
+      if (u.uTmSaturation)
+        gl.uniform1f(u.uTmSaturation, Number(ov.uSaturation ?? def.uSaturation ?? 1.0));
+      if (u.uTmTint)
+        gl.uniform3f(u.uTmTint, Number(tint[0]) || 1, Number(tint[1]) || 1, Number(tint[2]) || 1);
+    }
+
+    if (u.uApplyColorGrade) gl.uniform1f(u.uApplyColorGrade, hasCg ? 1.0 : 0.0);
+    if (hasCg) {
+      const def = this.registry.colorGrade?.defaults || {};
+      const ov = this.effectParams.colorGrade || {};
+      const tint = ov.uTint ?? def.uTint ?? [1, 1, 1];
+      const fCol = ov.uFlashColor ?? def.uFlashColor ?? [1, 1, 1];
+      if (u.uCgTint)
+        gl.uniform3f(u.uCgTint, Number(tint[0]) || 1, Number(tint[1]) || 1, Number(tint[2]) || 1);
+      if (u.uCgExposure) gl.uniform1f(u.uCgExposure, Number(ov.uExposure ?? def.uExposure ?? 1.0));
+      if (u.uCgContrast) gl.uniform1f(u.uCgContrast, Number(ov.uContrast ?? def.uContrast ?? 1.0));
+      if (u.uCgSaturation)
+        gl.uniform1f(u.uCgSaturation, Number(ov.uSaturation ?? def.uSaturation ?? 1.0));
+      if (u.uCgFlash) gl.uniform1f(u.uCgFlash, Number(ov.uFlash ?? def.uFlash ?? 0.0));
+      if (u.uCgFlashColor)
+        gl.uniform3f(
+          u.uCgFlashColor,
+          Number(fCol[0]) || 1,
+          Number(fCol[1]) || 1,
+          Number(fCol[2]) || 1
+        );
+    }
+
+    if (u.uApplyVignette) gl.uniform1f(u.uApplyVignette, hasVig ? 1.0 : 0.0);
+    if (hasVig) {
+      const def = this.registry.vignette?.defaults || {};
+      const ov = this.effectParams.vignette || {};
+      if (u.uVigIntensity)
+        gl.uniform1f(u.uVigIntensity, Number(ov.uIntensity ?? def.uIntensity ?? 0.5));
+      if (u.uVigSoftness)
+        gl.uniform1f(u.uVigSoftness, Number(ov.uSoftness ?? def.uSoftness ?? 0.5));
+    }
+
+    if (u.uApplyFilmGrain) gl.uniform1f(u.uApplyFilmGrain, hasGrain ? 1.0 : 0.0);
+    if (hasGrain) {
+      const def = this.registry.filmGrain?.defaults || {};
+      const ov = this.effectParams.filmGrain || {};
+      if (u.uGrainIntensity)
+        gl.uniform1f(u.uGrainIntensity, Number(ov.uIntensity ?? def.uIntensity ?? 0.25));
+    }
   }
 
   /**
@@ -1210,6 +1524,9 @@ export default class EffectManager {
     const gl = this.gl;
     this._destroyFramebuffers();
     if (gl) {
+      if (this._quadVao && typeof gl.deleteVertexArray === 'function') {
+        gl.deleteVertexArray(this._quadVao);
+      }
       if (this.quadBuffer) gl.deleteBuffer(this.quadBuffer);
       for (const program of Object.values(this.programs || {})) {
         if (program) gl.deleteProgram(program);
@@ -1217,10 +1534,15 @@ export default class EffectManager {
       for (const program of Object.values(this._bloomPrograms || {})) {
         if (program) gl.deleteProgram(program);
       }
+      if (this._finalCompositeProgram) gl.deleteProgram(this._finalCompositeProgram);
     }
+    this._quadVao = null;
     this.quadBuffer = null;
     this.programs = {};
     this._bloomPrograms = { prefilter: null, downsample: null, upsample: null, composite: null };
+    this._bloomCompileAttempted = false;
+    this._finalCompositeProgram = null;
+    this._finalCompositeAttempted = false;
     this.activeEffects = [];
     this.effectParams = {};
   }

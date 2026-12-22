@@ -76,9 +76,15 @@ export default class ShadowManager {
     /**
      * Shadow configuration (tunable per-zone via `atmosphere.shadows` or `engine.setShadows()`).
      */
+    const profile = renderManager?.engine?.performanceProfile || null;
+    const isMobileTier = profile?.tier === 'mobile';
+    const isBalancedTier = profile?.tier === 'balanced';
     this.config = {
       enabled: true,
-      resolution: 2048,
+      resolution: profile?.shadowResolution ?? (isMobileTier || isBalancedTier ? 1024 : 2048),
+      depthFormat: profile?.shadowDepthFormat ?? (isMobileTier ? '16' : '24'),
+      updateInterval: profile?.shadowUpdateInterval ?? (isMobileTier ? 2 : 1),
+      pcfQuality: profile?.shadowQuality ?? (isMobileTier ? 0.0 : isBalancedTier ? 1.0 : 2.0),
       cascades: 1,
       cascadeSplitRatio: 0.35,
       texelSnap: true,
@@ -117,6 +123,44 @@ export default class ShadowManager {
 
     this._lastUploadedFrame = -1;
     this._currentSunDir = [0.45, -0.55, 0.72];
+    this._scratchCenter = [0, 0, 0];
+    this._scratchEye = [0, 0, 0];
+    this._scratchUp = [0, 0, 1];
+    this._scratchFocus = [0, 0, 0];
+    this._lastRenderedLightHash = '';
+  }
+
+  /**
+   * Applies a resolved device performance profile to shadow mapping.
+   * Rebuilds the depth FBO if resolution or depth format changes.
+   * @param {object} profile
+   */
+  applyPerformanceProfile(profile) {
+    if (!profile || typeof profile !== 'object') return;
+    const prevRes = this.config.resolution;
+    const prevFmt = this.config.depthFormat;
+    this.config.resolution = profile.shadowResolution ?? prevRes;
+    this.config.depthFormat = profile.shadowDepthFormat ?? prevFmt;
+    this.config.updateInterval = profile.shadowUpdateInterval ?? 1;
+    this.config.pcfQuality = profile.shadowQuality ?? 2.0;
+    if (
+      this.initialized &&
+      (prevRes !== this.config.resolution || prevFmt !== this.config.depthFormat)
+    ) {
+      this.init();
+    }
+  }
+
+  /**
+   * On mobile tiers (`updateInterval > 1`), skips re-rendering the shadow depth map on
+   * intermediate frames when the shadow map has already been rendered at least once.
+   * @param {number} [frameCount=0]
+   * @returns {boolean}
+   */
+  shouldSkipPass(frameCount = 0) {
+    const interval = Math.max(1, Math.trunc(this.config.updateInterval || 1));
+    if (interval <= 1 || !this.passRenderedThisFrame || !this.shadowTexture) return false;
+    return frameCount % interval !== 0;
   }
 
   /**
@@ -148,10 +192,13 @@ export default class ShadowManager {
 
       gl.bindTexture(gl.TEXTURE_2D, this.shadowTexture);
 
-      // WebGL2 core depth texture format (fallback numeric constants for lightweight mocks)
-      const internalFormat = gl.DEPTH_COMPONENT24 ?? 0x81a6;
+      // WebGL2 core depth texture format (16-bit on mobile tier to halve TBDR bandwidth)
+      const use16 = this.config.depthFormat === '16';
+      const internalFormat = use16
+        ? (gl.DEPTH_COMPONENT16 ?? 0x81a5)
+        : (gl.DEPTH_COMPONENT24 ?? 0x81a6);
       const format = gl.DEPTH_COMPONENT ?? 0x1902;
-      const type = gl.UNSIGNED_INT ?? 0x1405;
+      const type = use16 ? (gl.UNSIGNED_SHORT ?? 0x1403) : (gl.UNSIGNED_INT ?? 0x1405);
       const depthAttachment = gl.DEPTH_ATTACHMENT ?? 0x8d00;
 
       gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, reqRes, reqRes, 0, format, type, null);
@@ -454,13 +501,24 @@ export default class ShadowManager {
     const near = 0.5;
     const far = lightDist * 2.0 + 36.0;
 
-    const up = Math.abs(sunDir[2]) > 0.98 ? [0, 1, 0] : [0, 0, 1];
-    const initialCenter = [centerX, centerY, centerZ];
-    const initialEye = [
-      centerX + sunDir[0] * lightDist,
-      centerY + sunDir[1] * lightDist,
-      centerZ + sunDir[2] * lightDist,
-    ];
+    const up = this._scratchUp;
+    if (Math.abs(sunDir[2]) > 0.98) {
+      up[0] = 0;
+      up[1] = 1;
+      up[2] = 0;
+    } else {
+      up[0] = 0;
+      up[1] = 0;
+      up[2] = 1;
+    }
+    const initialCenter = this._scratchCenter;
+    initialCenter[0] = centerX;
+    initialCenter[1] = centerY;
+    initialCenter[2] = centerZ;
+    const initialEye = this._scratchEye;
+    initialEye[0] = centerX + sunDir[0] * lightDist;
+    initialEye[1] = centerY + sunDir[1] * lightDist;
+    initialEye[2] = centerZ + sunDir[2] * lightDist;
 
     const view = lookAt(initialEye, initialCenter, up);
     const proj = createOrthoMatrix(
@@ -495,8 +553,10 @@ export default class ShadowManager {
       for (let i = 0; i < 16; i++) this.lightSpaceMatrix[i] = combined[i];
     }
 
-    // Compute optional 2-cascade split-frustum matrices (tight near + wide far)
-    this.computeCascadeMatrices(sunDir, [centerX, centerY, centerZ], halfExtent);
+    // Only allocate/compute cascade matrices when multi-cascade shadows are enabled
+    if (this.config.cascades === 2) {
+      this.computeCascadeMatrices(sunDir, initialCenter, halfExtent);
+    }
 
     return this.lightSpaceMatrix;
   }
@@ -554,20 +614,41 @@ export default class ShadowManager {
    * @returns {Array<any>}
    */
   _getCameraFocusPoint(cam, fallbackX = 0, fallbackY = 0) {
-    if (!cam) return [fallbackX, fallbackY, 0];
+    const out = this._scratchFocus;
+    if (!cam) {
+      out[0] = fallbackX;
+      out[1] = fallbackY;
+      out[2] = 0;
+      return out;
+    }
     if (cam.lookAtTarget && typeof cam.lookAtTarget.x === 'number') {
-      return [cam.lookAtTarget.x, cam.lookAtTarget.y, cam.lookAtTarget.z || 0];
+      out[0] = cam.lookAtTarget.x;
+      out[1] = cam.lookAtTarget.y;
+      out[2] = cam.lookAtTarget.z || 0;
+      return out;
     }
     if (cam.cameraTarget && typeof cam.cameraTarget.x === 'number') {
-      return [cam.cameraTarget.x, cam.cameraTarget.y, cam.cameraTarget.z || 0];
+      out[0] = cam.cameraTarget.x;
+      out[1] = cam.cameraTarget.y;
+      out[2] = cam.cameraTarget.z || 0;
+      return out;
     }
     if (cam.center && typeof cam.center.x === 'number') {
-      return [cam.center.x, cam.center.y, cam.center.z || 0];
+      out[0] = cam.center.x;
+      out[1] = cam.center.y;
+      out[2] = cam.center.z || 0;
+      return out;
     }
     if (cam.cameraPosition && typeof cam.cameraPosition.x === 'number') {
-      return [cam.cameraPosition.x, cam.cameraPosition.y, 0];
+      out[0] = cam.cameraPosition.x;
+      out[1] = cam.cameraPosition.y;
+      out[2] = 0;
+      return out;
     }
-    return [fallbackX, fallbackY, 0];
+    out[0] = fallbackX;
+    out[1] = fallbackY;
+    out[2] = 0;
+    return out;
   }
 
   /**
@@ -692,6 +773,9 @@ export default class ShadowManager {
     }
     if (shaderProgram.uShadowSoftness) {
       gl.uniform1f(shaderProgram.uShadowSoftness, this.config.softness);
+    }
+    if (shaderProgram.uShadowQuality) {
+      gl.uniform1f(shaderProgram.uShadowQuality, this.config.pcfQuality ?? 2.0);
     }
     if (shaderProgram.uShadowTexelSize) {
       const inv = 1.0 / Math.max(1, this.config.resolution || 2048);

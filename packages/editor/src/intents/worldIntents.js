@@ -35,22 +35,32 @@ export function slugifyIntentId(raw, fallback = 'item') {
  * @param {number} height - Height.
  * @returns {Array<any>}
  */
-export function buildRoomCells(width, height) {
+export function buildRoomCells(width, height, tileKeys = null) {
   const w = Math.max(4, Math.min(64, Math.round(Number(width) || 12)));
   const h = Math.max(4, Math.min(64, Math.round(Number(height) || 12)));
+  const k = tileKeys && typeof tileKeys === 'object' ? tileKeys : {};
+  const floorKey = k.floor || 'FLOOR';
+  const nlw = k.nlw || 'NLW_CORNER';
+  const nrw = k.nrw || 'NRW_CORNER';
+  const slw = k.slw || 'SLW_CORNER';
+  const srw = k.srw || 'SRW_CORNER';
+  const nWall = k.nWall || k.wall || 'N_WALL';
+  const sWall = k.sWall || k.wall || 'S_WALL';
+  const lWall = k.lWall || k.wall || 'L_WALL';
+  const rWall = k.rWall || k.wall || 'R_WALL';
   const rows = [];
   for (let y = 0; y < h; y += 1) {
     const row = [];
     for (let x = 0; x < w; x += 1) {
-      if (y === 0 && x === 0) row.push('NLW_CORNER');
-      else if (y === 0 && x === w - 1) row.push('NRW_CORNER');
-      else if (y === h - 1 && x === 0) row.push('SLW_CORNER');
-      else if (y === h - 1 && x === w - 1) row.push('SRW_CORNER');
-      else if (y === 0) row.push('N_WALL');
-      else if (y === h - 1) row.push('S_WALL');
-      else if (x === 0) row.push('L_WALL');
-      else if (x === w - 1) row.push('R_WALL');
-      else row.push('FLOOR');
+      if (y === 0 && x === 0) row.push(nlw);
+      else if (y === 0 && x === w - 1) row.push(nrw);
+      else if (y === h - 1 && x === 0) row.push(slw);
+      else if (y === h - 1 && x === w - 1) row.push(srw);
+      else if (y === 0) row.push(nWall);
+      else if (y === h - 1) row.push(sWall);
+      else if (x === 0) row.push(lWall);
+      else if (x === w - 1) row.push(rWall);
+      else row.push(floorKey);
     }
     rows.push(row);
   }
@@ -102,12 +112,13 @@ export function buildNewRoomPlan(input = {}) {
   const returnPortalId = connectFromMap && sourceMapId ? `to_${slugifyNpcId(sourceMapId)}` : null;
   const outgoingPortalId = connectFromMap && sourceMapId ? `to_${slugifyNpcId(slug)}` : null;
 
+  const portalSpriteType = input.portalSpriteType || 'furniture/portal';
   const roomSprites = [];
   let sourcePortalSprite = null;
   if (connectFromMap && sourceMapId) {
     roomSprites.push({
       id: returnPortalId,
-      type: 'furniture/portal',
+      type: portalSpriteType,
       pos: [entryX, entryY, 0],
       zones: [sourceMapId],
       targetPortal: outgoingPortalId,
@@ -115,7 +126,7 @@ export function buildNewRoomPlan(input = {}) {
     });
     sourcePortalSprite = {
       id: outgoingPortalId,
-      type: 'furniture/portal',
+      type: portalSpriteType,
       pos: [sourceX, sourceY, sourceZ],
       zones: [slug],
       targetPortal: returnPortalId,
@@ -124,6 +135,8 @@ export function buildNewRoomPlan(input = {}) {
   }
 
   const mapObject = {
+    id: slug,
+    name: displayName || slug,
     bounds: [0, 0, width, height],
     tileset,
     mode,
@@ -139,7 +152,7 @@ export function buildNewRoomPlan(input = {}) {
     ],
   };
 
-  const cellsGrid = buildRoomCells(width, height);
+  const cellsGrid = buildRoomCells(width, height, input.tileKeys || null);
 
   return {
     valid: errors.length === 0,

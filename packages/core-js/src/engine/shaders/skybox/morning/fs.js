@@ -16,9 +16,11 @@ export default function fs() {
   
   varying vec4 vPosition;
   
-  // Hash function for clouds
+  // Fast arithmetic hash for clouds
   float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
   }
   
   // Value noise
@@ -75,20 +77,15 @@ export default function fs() {
     float sun = pow(max(0.0, sunDot), 512.0) * 2.0;
     color = mix(color, sunColor, min(1.0, sun));
     
-    // Fluffy morning clouds
+    // Apply clouds only in upper sky band (skips FBM below horizon)
     float time = uTime * 0.015;
-    vec2 cloudUV = dir.xz / (abs(dir.y) + 0.3) * 1.5 + vec2(time, 0.0);
-    float clouds = fbm(cloudUV * 2.0);
-    
-    // Shape clouds nicely
-    clouds = smoothstep(0.35, 0.65, clouds);
-    
-    // Clouds are bright white in morning light
-    vec3 cloudColor = mix(vec3(0.95, 0.95, 1.0), vec3(1.0, 0.98, 0.9), glow);
-    
-    // Apply clouds more in the upper sky
     float cloudMask = smoothstep(0.1, 0.6, y) * (1.0 - smoothstep(0.7, 1.0, y));
-    color = mix(color, cloudColor, clouds * cloudMask * 0.7);
+    if (cloudMask > 0.005) {
+      vec2 cloudUV = dir.xz / (abs(dir.y) + 0.3) * 1.5 + vec2(time, 0.0);
+      float clouds = smoothstep(0.35, 0.65, fbm(cloudUV * 2.0));
+      vec3 cloudColor = mix(vec3(0.95, 0.95, 1.0), vec3(1.0, 0.98, 0.9), glow);
+      color = mix(color, cloudColor, clouds * cloudMask * 0.7);
+    }
     
     // Soft atmospheric haze near horizon
     float haze = exp(-y * 4.0);

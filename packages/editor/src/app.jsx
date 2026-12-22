@@ -475,7 +475,7 @@ const App = () => {
           recentPaths: workspace.recentAssets,
           cartridgeBytes: exportPipeline.cartridgeBytes,
         }}
-        onSave={() => {
+        onSave={async () => {
           const active = workspace.tabs.find(t => t.id === workspace.activeTabId);
           const dirty = lifecycle.dirtyPathsRef.current;
           const target =
@@ -486,9 +486,11 @@ const App = () => {
             toast.info('No unsaved changes to save');
             return;
           }
-          document.dispatchEvent(
-            new CustomEvent('px:shell-save', { detail: { tabId: target.id } })
-          );
+          const detail = { tabId: target.id, promises: [] };
+          document.dispatchEvent(new CustomEvent('px:shell-save', { detail }));
+          if (detail.promises.length > 0) {
+            await Promise.allSettled(detail.promises);
+          }
         }}
         onSaveAll={lifecycle.handleSaveAll}
         autosaveEnabled={lifecycle.autosaveEnabled}
@@ -619,24 +621,24 @@ const App = () => {
           </div>
         )}
         {hasContent ? (
-          <Suspense fallback={<div className="editor-tool-loading">Loading tool…</div>}>
-            {workspace.tabs.map(tab => (
-              <div
-                key={tab.id}
-                className="editor-tabpanel"
-                hidden={tab.id !== workspace.activeTabId}
-                role="tabpanel"
-                id={`editor-panel-${encodeURIComponent(tab.id)}`}
-                aria-labelledby={`editor-tab-${encodeURIComponent(tab.id)}`}
-              >
-                <ShellInspectorScope active={tab.id === workspace.activeTabId}>
-                  <ErrorBoundary toolName={tab.label} onReset={() => workspace.closeTab(tab.id)}>
+          workspace.tabs.map(tab => (
+            <div
+              key={tab.id}
+              className="editor-tabpanel"
+              hidden={tab.id !== workspace.activeTabId}
+              role="tabpanel"
+              id={`editor-panel-${encodeURIComponent(tab.id)}`}
+              aria-labelledby={`editor-tab-${encodeURIComponent(tab.id)}`}
+            >
+              <ShellInspectorScope active={tab.id === workspace.activeTabId}>
+                <ErrorBoundary toolName={tab.label} onReset={() => workspace.closeTab(tab.id)}>
+                  <Suspense fallback={<div className="editor-tool-loading">Loading tool…</div>}>
                     {tab.element}
-                  </ErrorBoundary>
-                </ShellInspectorScope>
-              </div>
-            ))}
-          </Suspense>
+                  </Suspense>
+                </ErrorBoundary>
+              </ShellInspectorScope>
+            </div>
+          ))
         ) : (
           <WelcomeEmptyState
             creatorSession={creatorSession}

@@ -290,7 +290,9 @@ export default class FrustumCuller {
    */
   isAABBVisible(min, max) {
     if (!this.enabled) return true;
-    const aabb = new AABB(min, max);
+    const aabb = this._scratchAABB || (this._scratchAABB = new AABB(min, max));
+    aabb.min = min;
+    aabb.max = max;
     return this.frustum.testAABB(aabb) !== 'outside';
   }
 

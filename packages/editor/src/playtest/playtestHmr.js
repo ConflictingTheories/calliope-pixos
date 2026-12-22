@@ -134,9 +134,12 @@ export async function applyPlaytestHmrPatch(engine, runtimeZip, filePath = null,
               engine.renderManager.applyPostProcessing(parsed.postProcessing);
             }
           }
-        } else if (cleanPath.endsWith('/cells.json') && Array.isArray(parsed?.cells)) {
-          zone.cells = parsed.cells;
-          zone.rebuildMeshes?.();
+        } else if (cleanPath.endsWith('/cells.json')) {
+          const nextCells = Array.isArray(parsed) ? parsed : parsed?.cells;
+          if (Array.isArray(nextCells)) {
+            zone.cells = nextCells;
+            zone.rebuildMeshes?.();
+          }
         } else if (cleanPath.endsWith('/heights.json')) {
           const nextHeights = Array.isArray(parsed) ? parsed : parsed?.heights;
           if (Array.isArray(nextHeights)) {
@@ -144,7 +147,11 @@ export async function applyPlaytestHmrPatch(engine, runtimeZip, filePath = null,
             zone.rebuildMeshes?.();
           }
         } else if (cleanPath.endsWith('/attributes.json')) {
-          const nextAttrs = Array.isArray(parsed) ? parsed : parsed?.attributes;
+          const nextAttrs = Array.isArray(parsed)
+            ? parsed
+            : Array.isArray(parsed?.cells)
+              ? parsed.cells
+              : parsed?.attributes;
           if (Array.isArray(nextAttrs)) {
             zone.attributes = nextAttrs;
             zone.rebuildMeshes?.();

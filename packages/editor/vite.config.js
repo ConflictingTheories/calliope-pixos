@@ -124,6 +124,24 @@ export default defineConfig(() => {
             next();
           });
         },
+        closeBundle() {
+          const demosRoot = path.resolve(__dirname, '../demos');
+          const outDemos = path.resolve(__dirname, 'build/demos');
+          if (!fs.existsSync(demosRoot)) return;
+          const copyPxz = (srcDir, destDir) => {
+            for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+              const srcPath = path.join(srcDir, entry.name);
+              const destPath = path.join(destDir, entry.name);
+              if (entry.isDirectory()) {
+                copyPxz(srcPath, destPath);
+              } else if (entry.name.endsWith('.pxz')) {
+                fs.mkdirSync(destDir, { recursive: true });
+                fs.copyFileSync(srcPath, destPath);
+              }
+            }
+          };
+          copyPxz(demosRoot, outDemos);
+        },
       },
       VitePWA({
         registerType: 'autoUpdate',

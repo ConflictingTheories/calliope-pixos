@@ -226,9 +226,9 @@ export function createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }) {
         mgr.avatarDoc = {
           specVersion: '1.0.0',
           id: String(sheet?.id || activeId || 'player-avatar').replace(/[^a-zA-Z0-9._-]/g, '-'),
-          name: String(sheet?.name || manifest.title || 'Adventurer'),
-          persona: sheet?.title || 'PixoSpritz Traveler',
-          rigProfile: { id: 'rig_96x128_4dir', cellSize: [96, 128] },
+          name: String(sheet?.name || manifest.title || activeId || ''),
+          persona: sheet?.title || '',
+          rigProfile: manifest?.avatar?.rigProfile || { id: 'standard', cellSize: [96, 128] },
           ...(sheet?.portraitSrc
             ? { portrait: `assets/${String(sheet.portraitSrc).replace(/^textures\//, '')}` }
             : {}),
@@ -267,13 +267,16 @@ export function createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }) {
         }
         const pendingReads = [];
         for (const relPath of assetPaths) {
+          const clean = String(relPath || '').replace(/^\/+/, '');
+          const spriteFallback =
+            clean === 'assets/layers/body.png' && manifest?.avatar?.defaultBodyTexture
+              ? zip.file(manifest.avatar.defaultBodyTexture)
+              : null;
           const entry =
-            zip.file(relPath) ||
-            zip.file(`textures/${relPath}`) ||
-            zip.file(relPath.replace(/^assets\//, 'textures/')) ||
-            (relPath === 'assets/layers/body.png'
-              ? zip.file('textures/sprites/hero_base.png')
-              : null);
+            zip.file(clean) ||
+            zip.file(`textures/${clean}`) ||
+            zip.file(clean.replace(/^assets\//, 'textures/')) ||
+            spriteFallback;
           if (entry) {
             pendingReads.push(
               entry.async('uint8array').then(bytes => {

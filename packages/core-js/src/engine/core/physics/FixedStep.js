@@ -104,6 +104,10 @@ export default class FixedStepper {
     }
     this.stepsThisFrame = steps;
     this.alpha = this.accumulator / this.stepDt;
-    return { steps, alpha: this.alpha, tick: this.tick };
+    const out = this._stepResult || (this._stepResult = { steps: 0, alpha: 0, tick: 0 });
+    out.steps = steps;
+    out.alpha = this.alpha;
+    out.tick = this.tick;
+    return out;
   }
 }

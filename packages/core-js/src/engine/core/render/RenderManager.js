@@ -457,6 +457,8 @@ export default class RenderManager {
     this.resetVertexAttribArrays();
 
     gl.useProgram(this.shaderProgram);
+    this._activeProgram = this.shaderProgram;
+    this.shaderProgram?._invalidateUniformCache?.();
     const targetFBO = this.effectManager ? this.effectManager.getTargetFBO() : null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, targetFBO);
     gl.clearColor(0.04, 0.04, 0.07, 1.0);
@@ -477,6 +479,7 @@ export default class RenderManager {
    */
   endShadowPass = () => {
     this.shadowManager?.endShadowPass?.();
+    this._activeProgram = null;
   };
 
   /**
@@ -546,8 +549,8 @@ export default class RenderManager {
     /** @type {WebGL2RenderingContext} */
     const { gl } = this.engine;
     const fieldOfView = degToRad(this.camera.fov);
-    const viewW = Math.max(1, gl.canvas.clientWidth || gl.canvas.width || 1);
-    const viewH = Math.max(1, gl.canvas.clientHeight || gl.canvas.height || 1);
+    const viewW = Math.max(1, this._cachedClientWidth || gl.canvas.width || 1);
+    const viewH = Math.max(1, this._cachedClientHeight || gl.canvas.height || 1);
     const aspect = viewW / viewH;
     const zNear = this.camera.zNear ?? 0.1;
     const zFar = this.camera.zFar ?? 160.0;
@@ -800,9 +803,7 @@ export default class RenderManager {
     const gl = this.engine?.gl;
     if (!gl || !chunk) return false;
     const canUseVao =
-      typeof gl.createVertexArray === 'function' &&
-      typeof gl.bindVertexArray === 'function' &&
-      !chunk.animated;
+      typeof gl.createVertexArray === 'function' && typeof gl.bindVertexArray === 'function';
     const bindAttrs = () => {
       this.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
       this.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
@@ -910,11 +911,13 @@ export default class RenderManager {
    * @param {number} height - The new canvas height.
    * @returns {void}
    */
-  handleResize = (width, height) => {
+  handleResize = (width, height, clientWidth, clientHeight) => {
     /** @type {WebGL2RenderingContext} */
     const { gl } = this.engine;
     const safeW = Math.max(1, Math.floor(width || 1));
     const safeH = Math.max(1, Math.floor(height || 1));
+    this._cachedClientWidth = clientWidth || safeW;
+    this._cachedClientHeight = clientHeight || safeH;
 
     // Update viewport
     gl.viewport(0, 0, safeW, safeH);

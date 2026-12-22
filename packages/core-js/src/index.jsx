@@ -19,10 +19,14 @@ function Pixos({
   zipData,
   preValidatedArchive,
   manifest,
+  manifestData,
+  gameTitle,
   width = 1280,
   height = 720,
   controlsHint,
   showTouchControls,
+  touchConfig,
+  onTouchDirectionModeChange,
   fontUrl,
   onEngineReady,
   onErrorDismiss,
@@ -55,9 +59,13 @@ function Pixos({
         zipData={zipData ?? ''}
         preValidatedArchive={preValidatedArchive ?? null}
         manifest={manifest}
+        manifestData={manifestData}
+        gameTitle={gameTitle}
         fontUrl={fontUrl}
         controlsHint={controlsHint}
         showTouchControls={showTouchControls}
+        touchConfig={touchConfig}
+        onTouchDirectionModeChange={onTouchDirectionModeChange}
         onEngineReady={onEngineReady}
         onErrorDismiss={onErrorDismiss}
       />

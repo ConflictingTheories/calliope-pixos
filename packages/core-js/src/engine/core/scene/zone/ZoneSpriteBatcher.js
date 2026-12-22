@@ -106,27 +106,30 @@ export function drawZoneSpritesBatched(zone, rm, gl, isLayerVisible = () => true
     return { instancedBatches: 0, instancedSprites: 0, fallbackSprites };
   }
 
-  /** @type {Array<{ sp: object, instance: object }>} */
-  let run = [];
+  const runSprites = [];
+  const runInstances = [];
   let runTexture = null;
 
   const flush = () => {
-    if (run.length === 0) return;
-    if (run.length < 2) {
-      for (const entry of run) drawOne(entry.sp);
-      run = [];
+    const count = runSprites.length;
+    if (count === 0) return;
+    if (count < 2) {
+      drawOne(runSprites[0]);
+      runSprites.length = 0;
+      runInstances.length = 0;
       return;
     }
-    const batch = rm.createSpriteBatch(run.map(entry => entry.instance));
-    const drawn = batch && rm.drawSpriteBatch(batch, run[0].sp.texture) !== false;
+    const batch = rm.createSpriteBatch(runInstances.slice());
+    const drawn = batch && rm.drawSpriteBatch(batch, runSprites[0].texture) !== false;
     if (drawn) {
       rm.stats?.trackDrawCall?.(1);
       instancedBatches++;
-      instancedSprites += run.length;
+      instancedSprites += count;
     } else {
-      for (const entry of run) drawOne(entry.sp);
+      for (let k = 0; k < count; k++) drawOne(runSprites[k]);
     }
-    run = [];
+    runSprites.length = 0;
+    runInstances.length = 0;
   };
 
   for (let i = 0; i < sprites.length; i++) {
@@ -143,7 +146,7 @@ export function drawZoneSpritesBatched(zone, rm, gl, isLayerVisible = () => true
       continue;
     }
 
-    if (run.length > 0 && sp.texture !== runTexture) flush();
+    if (runSprites.length > 0 && sp.texture !== runTexture) flush();
 
     const prepared = sp.engine?.renderManager
       ? prepareSpriteDraw(sp)
@@ -158,7 +161,8 @@ export function drawZoneSpritesBatched(zone, rm, gl, isLayerVisible = () => true
     }
 
     runTexture = sp.texture;
-    run.push({ sp, instance: buildSpriteInstance(sp, prepared) });
+    runSprites.push(sp);
+    runInstances.push(buildSpriteInstance(sp, prepared));
   }
   flush();
 

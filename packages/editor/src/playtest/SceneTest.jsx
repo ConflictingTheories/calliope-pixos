@@ -231,6 +231,9 @@ export default function SceneTest({
   spawnOverrideRef.current = spawnOverride;
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  const zipRef = useRef(zip);
+  zipRef.current = zip;
+  const hasZip = Boolean(zip);
 
   const effectiveModeFromState = activeMode === '__map_default__' ? '' : activeMode || mode || '';
   const stageCanvasKey = `${runKey}:${scope}:${activeMapId || mapId || ''}:${activeMode}`;
@@ -505,7 +508,8 @@ export default function SceneTest({
         setEngineInstance(null);
         window.dispatchEvent(new CustomEvent('pixos:hud-reset'));
 
-        if (!zip) {
+        const currentZip = zipRef.current;
+        if (!currentZip) {
           throw new Error('Open a package before testing a scene or game.');
         }
 
@@ -547,17 +551,22 @@ export default function SceneTest({
         const player = new SpritzPlayer();
         playerRef.current = player;
 
-        let runtimeZip = createLiveZipAdapter(zip);
-        if (!runtimeZip && zip && typeof zip.file !== 'function') {
-          if (typeof zip.exportUint8Array === 'function') {
-            const bytes = await zip.exportUint8Array();
+        const currentZipForAdapter = zipRef.current;
+        let runtimeZip = createLiveZipAdapter(currentZipForAdapter);
+        if (
+          !runtimeZip &&
+          currentZipForAdapter &&
+          typeof currentZipForAdapter.file !== 'function'
+        ) {
+          if (typeof currentZipForAdapter.exportUint8Array === 'function') {
+            const bytes = await currentZipForAdapter.exportUint8Array();
             runtimeZip = await JSZip.loadAsync(bytes);
-          } else if (typeof zip.exportBlob === 'function') {
-            const blob = await zip.exportBlob();
+          } else if (typeof currentZipForAdapter.exportBlob === 'function') {
+            const blob = await currentZipForAdapter.exportBlob();
             runtimeZip = await JSZip.loadAsync(await blob.arrayBuffer());
           }
         }
-        if (!runtimeZip) runtimeZip = zip;
+        if (!runtimeZip) runtimeZip = currentZipForAdapter;
         if (cancelled) {
           teardownLocalEngine();
           return;
@@ -737,7 +746,7 @@ export default function SceneTest({
       setEngineInstance(null);
       window.dispatchEvent(new CustomEvent('pixos:hud-reset'));
     };
-  }, [activeMapId, activeMode, mapId, mode, scope, zip, runKey]);
+  }, [activeMapId, activeMode, mapId, mode, scope, hasZip, runKey]);
 
   // Live HMR patch for .pxs, .pxsl/.glsl, .pxc, maps/*.json, and data/*.json without tearing down WebGL
   const handleHotReload = useCallback(async (filePath = null, content = null) => {

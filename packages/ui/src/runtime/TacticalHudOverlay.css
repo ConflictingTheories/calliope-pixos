@@ -1003,47 +1003,114 @@
 .pixos-ui-panels {
   position: absolute;
   top: calc(var(--pixos-safe-pad, 14px) + 46px);
-  right: var(--pixos-safe-pad, 14px);
+  right: max(12px, env(safe-area-inset-right, 12px));
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: 260px;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: min(280px, 68vw);
+  pointer-events: none;
+  z-index: 24;
 }
 
 .pixos-ui-panel {
   position: relative;
   overflow: hidden;
-  background: var(--pixos-panel-surface);
-  border: var(--pixos-border-width) solid var(--pixos-panel-border);
-  border-radius: var(--pixos-radius);
-  padding: var(--pixos-panel-padding);
-  box-shadow: var(--pixos-shadow);
-  backdrop-filter: blur(var(--pixos-blur));
+  width: 100%;
+  background: var(--pixos-panel-surface, rgba(10, 14, 28, 0.86));
+  border: var(--pixos-border-width, 1px) solid var(--pixos-panel-border, rgba(255, 255, 255, 0.16));
+  border-left: 3px solid var(--pixos-accent, #4ecdc4);
+  border-radius: var(--pixos-radius, 10px);
+  padding: 8px 10px;
+  box-shadow: var(--pixos-shadow, 0 8px 24px rgba(0, 0, 0, 0.45));
+  backdrop-filter: blur(var(--pixos-blur, 8px));
+  pointer-events: auto;
+}
+
+.pixos-ui-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .pixos-ui-panel-title {
   font-family: var(--pixos-title-font);
-  font-size: var(--pixos-title-size);
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: var(--pixos-letter-spacing);
+  letter-spacing: var(--pixos-letter-spacing, 0.06em);
   text-transform: uppercase;
-  color: var(--pixos-accent);
-  margin-bottom: 5px;
+  color: var(--pixos-accent, #4ecdc4);
+  margin: 0;
+  line-height: 1.25;
+}
+
+.pixos-ui-panel-toggle {
+  pointer-events: auto;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.65);
+  color: var(--pixos-text, #f8fafc);
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pixos-ui-panel-toggle:hover {
+  border-color: var(--pixos-accent, #4ecdc4);
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.pixos-ui-panel-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--pixos-panel-border, rgba(255, 255, 255, 0.22));
+  background: var(--pixos-panel-surface, rgba(10, 14, 28, 0.8));
+  color: var(--pixos-text, #f8fafc);
+  font-family: var(--pixos-font, system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.pixos-ui-panel-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pixos-accent, #4ecdc4);
+  flex-shrink: 0;
 }
 
 .pixos-ui-panel-body {
-  font-size: 12px;
+  margin-top: 4px;
+  font-size: 11px;
   line-height: 1.4;
+  opacity: 0.92;
 }
 
 .pixos-ui-panel-lines {
   list-style: none;
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0.88;
 }
 
 .pixos-ui-menu {
@@ -1134,11 +1201,28 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  padding: 0 max(10px, env(safe-area-inset-right, 10px))
-    max(10px, env(safe-area-inset-bottom, 10px)) max(10px, env(safe-area-inset-left, 10px));
+  padding: 0 max(12px, env(safe-area-inset-right, 12px))
+    max(12px, env(safe-area-inset-bottom, 12px)) max(12px, env(safe-area-inset-left, 12px));
   pointer-events: none;
   z-index: 30;
   opacity: var(--pixos-touch-opacity, 0.92);
+}
+
+.pixos-touch-left-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pixos-touch-mode-pill {
+  pointer-events: auto;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.78;
 }
 
 .pixos-touch-dpad {
@@ -1178,10 +1262,86 @@
 .pixos-touch-actions {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: repeat(2, clamp(40px, 10vw, 52px));
-  grid-template-rows: repeat(2, clamp(40px, 10vw, 52px));
+  grid-template-columns: repeat(2, clamp(42px, 11vw, 52px));
+  grid-template-rows: repeat(2, clamp(42px, 11vw, 52px));
   gap: 8px;
   touch-action: none;
+}
+
+/* Ergonomic Mobile Gamepad Diamond Layout */
+.pixos-touch-actions--diamond {
+  position: relative;
+  display: block;
+  width: clamp(136px, 34vw, 158px);
+  height: clamp(136px, 34vw, 158px);
+}
+
+.pixos-touch-actions--diamond .pixos-touch-action-btn {
+  position: absolute;
+  width: clamp(46px, 12vw, 54px);
+  height: clamp(46px, 12vw, 54px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+
+.pixos-touch-actions--diamond .is-slot-a {
+  width: clamp(54px, 13.5vw, 62px);
+  height: clamp(54px, 13.5vw, 62px);
+  right: 0;
+  bottom: 24px;
+  font-size: clamp(16px, 4vw, 19px);
+}
+
+.pixos-touch-actions--diamond .is-slot-b {
+  left: 36px;
+  bottom: 0;
+}
+
+.pixos-touch-actions--diamond .is-slot-x {
+  left: 0;
+  top: 42px;
+}
+
+.pixos-touch-actions--diamond .is-slot-y {
+  left: 44px;
+  top: 0;
+}
+
+/* Action RPG Mobile Arc Layout (oversized primary A in corner) */
+.pixos-touch-actions--arc {
+  position: relative;
+  display: block;
+  width: clamp(148px, 36vw, 170px);
+  height: clamp(136px, 34vw, 154px);
+}
+
+.pixos-touch-actions--arc .pixos-touch-action-btn {
+  position: absolute;
+  width: clamp(44px, 11vw, 50px);
+  height: clamp(44px, 11vw, 50px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+}
+
+.pixos-touch-actions--arc .is-slot-a {
+  width: clamp(62px, 15.5vw, 72px);
+  height: clamp(62px, 15.5vw, 72px);
+  right: 0;
+  bottom: 0;
+  font-size: clamp(18px, 4.4vw, 22px);
+}
+
+.pixos-touch-actions--arc .is-slot-b {
+  left: 16px;
+  bottom: 4px;
+}
+
+.pixos-touch-actions--arc .is-slot-x {
+  left: 4px;
+  bottom: 58px;
+}
+
+.pixos-touch-actions--arc .is-slot-y {
+  right: 12px;
+  top: 2px;
 }
 
 .pixos-touch-btn {
@@ -1190,15 +1350,15 @@
   justify-content: center;
   border-radius: 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.25);
-  background: rgba(10, 14, 28, 0.72);
+  background: rgba(10, 14, 28, 0.82);
   color: var(--px-text-primary, #f8fafc);
   font-family: var(--pixos-font, system-ui, sans-serif);
   font-size: clamp(13px, 3.4vw, 16px);
   font-weight: 800;
-  backdrop-filter: blur(4px);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   cursor: pointer;
   padding: 0;
   transition:
@@ -1212,16 +1372,25 @@
 }
 
 .pixos-touch-action-btn.is-primary {
-  border-color: rgba(78, 205, 196, 0.8);
-  background: rgba(78, 205, 196, 0.28);
+  border-color: rgba(78, 205, 196, 0.9);
+  background: rgba(20, 184, 166, 0.34);
   color: var(--px-text-primary, #f0f0f5);
 }
 
 .pixos-touch-action-btn.is-secondary {
-  border-color: rgba(248, 113, 113, 0.75);
-  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.82);
+  background: rgba(239, 68, 68, 0.28);
 }
 
+.pixos-touch-action-btn.is-slot-x {
+  border-color: rgba(96, 165, 250, 0.8);
+  background: rgba(59, 130, 246, 0.25);
+}
+
+.pixos-touch-action-btn.is-slot-y {
+  border-color: rgba(250, 204, 21, 0.8);
+  background: rgba(234, 179, 8, 0.24);
+}
 
 .pixos-touch-cluster {
   display: flex;
@@ -1272,20 +1441,80 @@
   opacity: 0.82;
 }
 
-/* Interactive Touch Analog Thumbstick */
+/* Interactive 8-Way Analog Control Stick */
 .pixos-touch-stick {
   pointer-events: auto;
   position: relative;
-  width: clamp(92px, 22vw, 122px);
-  height: clamp(92px, 22vw, 122px);
+  width: clamp(106px, 26vw, 132px);
+  height: clamp(106px, 26vw, 132px);
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.28);
-  background: radial-gradient(circle, rgba(15, 23, 42, 0.55), rgba(10, 14, 28, 0.82));
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.48), rgba(10, 14, 28, 0.82));
   display: grid;
   place-items: center;
   touch-action: none;
   user-select: none;
   cursor: grab;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+}
+
+.pixos-touch-stick-ring {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.pixos-touch-stick-tick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.26);
+  transform-origin: center;
+  transition:
+    background-color 80ms ease,
+    transform 80ms ease;
+}
+
+.pixos-touch-stick-tick.is-e {
+  transform: translate(-50%, -50%) rotate(0deg) translateX(46px);
+}
+.pixos-touch-stick-tick.is-se {
+  transform: translate(-50%, -50%) rotate(45deg) translateX(46px);
+}
+.pixos-touch-stick-tick.is-s {
+  transform: translate(-50%, -50%) rotate(90deg) translateX(46px);
+}
+.pixos-touch-stick-tick.is-sw {
+  transform: translate(-50%, -50%) rotate(135deg) translateX(46px);
+}
+.pixos-touch-stick-tick.is-w {
+  transform: translate(-50%, -50%) rotate(180deg) translateX(46px);
+}
+.pixos-touch-stick-tick.is-nw {
+  transform: translate(-50%, -50%) rotate(225deg) translateX(46px);
+}
+.pixos-touch-stick-tick.is-n {
+  transform: translate(-50%, -50%) rotate(270deg) translateX(46px);
+}
+.pixos-touch-stick-tick.is-ne {
+  transform: translate(-50%, -50%) rotate(315deg) translateX(46px);
+}
+
+.pixos-touch-stick[data-sector='e'] .pixos-touch-stick-tick.is-e,
+.pixos-touch-stick[data-sector='se'] .pixos-touch-stick-tick.is-se,
+.pixos-touch-stick[data-sector='s'] .pixos-touch-stick-tick.is-s,
+.pixos-touch-stick[data-sector='sw'] .pixos-touch-stick-tick.is-sw,
+.pixos-touch-stick[data-sector='w'] .pixos-touch-stick-tick.is-w,
+.pixos-touch-stick[data-sector='nw'] .pixos-touch-stick-tick.is-nw,
+.pixos-touch-stick[data-sector='n'] .pixos-touch-stick-tick.is-n,
+.pixos-touch-stick[data-sector='ne'] .pixos-touch-stick-tick.is-ne {
+  background: var(--pixos-accent, #4ecdc4);
+  box-shadow: 0 0 8px var(--pixos-accent, #4ecdc4);
 }
 
 .pixos-touch-stick.is-active {
@@ -1298,7 +1527,11 @@
   height: 44%;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.5);
-  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.3), rgba(78, 205, 196, 0.55));
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.3),
+    rgba(78, 205, 196, 0.55)
+  );
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   pointer-events: none;
   transition: transform 30ms linear;
@@ -1346,15 +1579,186 @@
   letter-spacing: 0.08em;
 }
 
+.pixos-touch-center-dock {
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  transform: scale(var(--pixos-touch-scale, 1));
+  transform-origin: bottom center;
+}
+
+.pixos-touch-pinned-hotkeys {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.pixos-touch-hotkey-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  min-height: 28px;
+}
+
 .pixos-touch-system {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
   touch-action: none;
-  transform: scale(var(--pixos-touch-scale, 1));
-  transform-origin: bottom center;
+}
+
+.pixos-touch-keys-toggle {
+  border-color: rgba(78, 205, 196, 0.72);
+}
+
+.pixos-touch-hotkey-tray {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(12px, env(safe-area-inset-bottom, 12px)) + 58px);
+  transform: translateX(-50%);
+  width: min(92vw, 440px);
+  max-height: min(44vh, 240px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(10, 14, 28, 0.94);
+  border: 1.5px solid var(--pixos-accent, #4ecdc4);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  z-index: 42;
+}
+
+.pixos-touch-hotkey-tray-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pixos-accent, #4ecdc4);
+  margin-bottom: 8px;
+}
+
+.pixos-touch-hotkey-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+
+.pixos-touch-hotkey-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+}
+
+.pixos-touch-hotkey-chip {
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 7px 9px;
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 11px;
+  text-align: left;
+}
+
+.pixos-touch-hotkey-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.pixos-touch-hotkey-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Seamless WebGL Boot Loading Overlay (eliminates black screen flash) */
+.pixos-boot-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    circle at 50% 40%,
+    var(--px-bg-surface, #121a30) 0%,
+    var(--px-bg-base, #070a12) 72%
+  );
+  color: var(--px-text-primary, #f8fafc);
+  pointer-events: auto;
+  transition: opacity 220ms ease;
+}
+
+.pixos-boot-card {
+  width: min(86%, 340px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.pixos-boot-title {
+  font-size: clamp(16px, 3.6vw, 22px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--px-text-primary, #f8fafc);
+}
+
+.pixos-boot-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.pixos-boot-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--px-info-text, #38bdf8),
+    var(--px-brand-secondary, #4ecdc4),
+    var(--px-gold-bright, #fde047)
+  );
+  transition: width 220ms ease;
+}
+
+.pixos-boot-stage {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(226, 232, 240, 0.85);
 }
 
 .pixos-touch-system-btn {
@@ -1377,10 +1781,14 @@
     grid-template-columns: repeat(3, clamp(30px, 8.5vw, 40px));
     grid-template-rows: repeat(3, clamp(30px, 8.5vw, 40px));
   }
-  .pixos-touch-actions {
-    grid-template-columns: repeat(2, clamp(36px, 9.5vw, 44px));
-    grid-template-rows: repeat(2, clamp(36px, 9.5vw, 44px));
+  .pixos-touch-actions--grid {
+    grid-template-columns: repeat(2, clamp(38px, 10vw, 46px));
+    grid-template-rows: repeat(2, clamp(38px, 10vw, 46px));
     gap: 6px;
+  }
+  .pixos-touch-actions--diamond {
+    width: clamp(128px, 34vw, 148px);
+    height: clamp(128px, 34vw, 148px);
   }
   .pixos-hud-dialogue {
     bottom: 120px;
@@ -1513,4 +1921,68 @@
 [data-desktop-runtime='tauri'] .pixos-hud-overlay * {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+/* iOS Safari / mobile WebKit / coarse-pointer compositor optimization & overlap clearance */
+@media (pointer: coarse), (hover: none), (max-width: 900px) {
+  .pixos-hud-overlay {
+    --pixos-blur: 0px;
+  }
+
+  .pixos-hud-overlay * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .pixos-themed-panel,
+  .pixos-hud-dialogue,
+  .pixos-hud-action-menu {
+    background: rgba(10, 14, 28, 0.94);
+  }
+
+  .pixos-hud-prompt-input,
+  .pixos-hud-chat-input {
+    font-size: 16px;
+  }
+
+  .pixos-touch-dpad-btn,
+  .pixos-touch-action-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .pixos-hud-overlay[data-touch-controls='true'] .pixos-hud-controls-hint {
+    display: none !important;
+  }
+
+  .pixos-hud-overlay[data-touch-controls='true'] .pixos-hud-prompt {
+    bottom: max(188px, calc(176px + env(safe-area-inset-bottom, 0px)));
+  }
+
+  .pixos-hud-overlay[data-touch-controls='true'] .pixos-ui-counters,
+  .pixos-hud-overlay[data-touch-controls='true'] .pixos-hud-turn-ribbon,
+  .pixos-hud-overlay[data-touch-controls='true'] .pixos-hud-timers {
+    top: max(46px, calc(40px + env(safe-area-inset-top, 0px)));
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .pixos-touch-dpad-btn,
+  .pixos-touch-action-btn {
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .pixos-hud-touch-controls {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .pixos-hud-dialogue {
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    max-height: 46dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }

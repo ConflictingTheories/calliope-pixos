@@ -250,6 +250,7 @@ The following bindings are built into every PixoScript runtime and are available
 | `pixos.play_cutscene(name: string)`                                    | Plays a .pxc cutscene file, .vfx.json timeline, inline @-script, or registered cutscene. |
 | `pixos.set_backdrop(backdrop: string \| table)`                        | Sets the active cutscene stage backdrop image or gradient.                               |
 | `pixos.show_cutout(sprite: string, cutout: string, position?: string)` | Displays a character portrait cutout on the cutscene stage (left, right, center).        |
+| `pixos.is_cutscene_playing()`                                          | Returns true while a SpritzCut (.pxc) cutscene is actively playing.                      |
 | `pixos.skip_cutscene()`                                                | Skips the currently playing cutscene.                                                    |
 
 ### Dialogue, Floating Bubbles & Text Input

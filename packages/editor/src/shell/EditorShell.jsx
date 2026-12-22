@@ -248,11 +248,23 @@ function EditorShellInner({
     };
   }, []);
 
+  const prevToolOwnsInspectorRef = useRef(toolOwnsInspector);
+  const savedInspectorOpenBeforeOwnRef = useRef(null);
   useEffect(() => {
-    // A tool that owns its inspector must never be shadowed by the shell inspector.
-    if (!toolOwnsInspector) return;
-    setInspectorOpen(false);
-  }, [toolOwnsInspector]);
+    const wasOwned = prevToolOwnsInspectorRef.current;
+    prevToolOwnsInspectorRef.current = toolOwnsInspector;
+    if (!wasOwned && toolOwnsInspector) {
+      savedInspectorOpenBeforeOwnRef.current = inspectorOpen;
+      setInspectorOpen(false);
+    } else if (wasOwned && !toolOwnsInspector) {
+      if (savedInspectorOpenBeforeOwnRef.current !== null && !isNarrow) {
+        setInspectorOpen(savedInspectorOpenBeforeOwnRef.current);
+      }
+      savedInspectorOpenBeforeOwnRef.current = null;
+    } else if (toolOwnsInspector && inspectorOpen) {
+      setInspectorOpen(false);
+    }
+  }, [toolOwnsInspector, isNarrow, inspectorOpen]);
 
   const prevHasToolInspectorRef = useRef(false);
   useEffect(() => {
@@ -1042,34 +1054,40 @@ function EditorShellInner({
             toast={toast}
           />
         )}
-        {inspectorOpen && !isNarrow && (
-          <ResizablePanel
-            id="shell-inspector"
-            initialWidth={320}
-            minWidth={240}
-            maxWidth={540}
-            handleSide="left"
+        {!isNarrow && !toolOwnsInspector && (
+          <div
+            className="editor-shell__inspector-host"
+            hidden={!inspectorOpen}
+            style={inspectorOpen ? undefined : { display: 'none' }}
           >
-            <EditorShellInspector
-              isNarrow={false}
-              isResizable
-              hasToolInspector={hasToolInspector}
-              toolInspectorTitle={toolInspectorTitle}
-              onSlotMount={setInspectorSlotEl}
-              selectedAsset={selectedAsset}
-              selectedThumb={selectedThumb}
-              selectedAssetIssues={selectedAssetIssues}
-              onSwitchToAssets={() => handleAssetsVisibility(true)}
-              onClose={() => handleInspectorVisibility(false)}
-              onPlay={onPlay ? handlePlay : undefined}
-              onOpenAsset={onAssetSelect}
-              onOpenAsText={onOpenAsText}
-              onReadAssetText={onReadAssetText}
-              onAssetDelete={onAssetDelete}
-              onAssetLink={onAssetLink}
-              toast={toast}
-            />
-          </ResizablePanel>
+            <ResizablePanel
+              id="shell-inspector"
+              initialWidth={320}
+              minWidth={240}
+              maxWidth={540}
+              handleSide="left"
+            >
+              <EditorShellInspector
+                isNarrow={false}
+                isResizable
+                hasToolInspector={hasToolInspector}
+                toolInspectorTitle={toolInspectorTitle}
+                onSlotMount={setInspectorSlotEl}
+                selectedAsset={selectedAsset}
+                selectedThumb={selectedThumb}
+                selectedAssetIssues={selectedAssetIssues}
+                onSwitchToAssets={() => handleAssetsVisibility(true)}
+                onClose={() => handleInspectorVisibility(false)}
+                onPlay={onPlay ? handlePlay : undefined}
+                onOpenAsset={onAssetSelect}
+                onOpenAsText={onOpenAsText}
+                onReadAssetText={onReadAssetText}
+                onAssetDelete={onAssetDelete}
+                onAssetLink={onAssetLink}
+                toast={toast}
+              />
+            </ResizablePanel>
+          </div>
         )}
       </div>
 

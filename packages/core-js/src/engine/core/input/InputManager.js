@@ -72,6 +72,8 @@ export default class InputManager {
     this.actionPressed = {}; // True on the frame the action was first pressed
     /** @type {Object.<string, boolean>} Virtual HUD overlay button/keypad states */
     this.virtualActions = {};
+    /** @type {Object.<string, {x: number, y: number}>} Virtual HUD analog stick axes */
+    this.virtualAxes = {};
     /** @type {Set<string>} Keys held during flushTransientInput that must be released before re-triggering */
     this._suppressedKeys = new Set();
     /** @type {Set<string>} Codes held during flushTransientInput that must be released before re-triggering */
@@ -253,13 +255,51 @@ export default class InputManager {
   }
 
   /**
-   * Sets a virtual HUD keypad or overlay button state (e.g. 'move_up', 'interact', 'menu').
+   * Sets a virtual HUD keypad or overlay button state (e.g. 'move_up', 'interact', 'menu', or 'key:h').
    * @param {string} action
    * @param {boolean} active
    */
   setVirtualAction(action, active) {
     if (!action) return;
-    this.virtualActions[action] = Boolean(active);
+    const pressed = Boolean(active);
+    this.virtualActions[action] = pressed;
+    if (typeof action === 'string' && action.startsWith('key:')) {
+      this.setVirtualKey(action.slice(4), pressed);
+    }
+  }
+
+  /**
+   * Injects a virtual keyboard key state so mobile hotkeys can trigger script keybinds
+   * (`pixos.input_pressed` / `pixos.input_down`) directly.
+   * @param {string} key
+   * @param {boolean} active
+   */
+  setVirtualKey(key, active) {
+    if (!key) return;
+    this.keyboard?.setVirtualKey?.(key, Boolean(active));
+  }
+
+  /**
+   * Sets a virtual HUD analog stick axis vector (e.g. 'move', nx, ny in [-1..1]).
+   * @param {string} name
+   * @param {number} x
+   * @param {number} y
+   */
+  setVirtualAxis(name, x, y) {
+    if (!name) return;
+    this.virtualAxes[name] = {
+      x: Math.max(-1, Math.min(1, Number(x) || 0)),
+      y: Math.max(-1, Math.min(1, Number(y) || 0)),
+    };
+  }
+
+  /**
+   * Returns the current virtual HUD analog stick axis vector for `name`.
+   * @param {string} name
+   * @returns {{ x: number, y: number }}
+   */
+  getVirtualAxis(name) {
+    return this.virtualAxes[name] || { x: 0, y: 0 };
   }
 
   /**
@@ -267,6 +307,8 @@ export default class InputManager {
    */
   clearVirtualActions() {
     this.virtualActions = {};
+    this.virtualAxes = {};
+    this.keyboard?.clearVirtualKeys?.();
   }
 
   /**
@@ -278,6 +320,8 @@ export default class InputManager {
     this.actionStates = {};
     this.actionPressed = {};
     this.virtualActions = {};
+    this.virtualAxes = {};
+    this.keyboard?.clearVirtualKeys?.();
     this._actionBuffers?.clear?.();
     if (!this._suppressedKeys) this._suppressedKeys = new Set();
     if (!this._suppressedCodes) this._suppressedCodes = new Set();
@@ -918,6 +962,7 @@ export default class InputManager {
     this.actionPressed = {};
     this.lastActionTime = {};
     this.virtualActions = {};
+    this.virtualAxes = {};
     this._suppressedKeys?.clear?.();
     this._suppressedCodes?.clear?.();
     this._actionBuffers?.clear?.();

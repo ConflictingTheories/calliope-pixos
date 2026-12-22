@@ -60,6 +60,8 @@ export default function TacticalHudOverlay({
   onPreviewAction = null,
   showTouchControls = false,
   touchConfig = null,
+  manifest = null,
+  onTouchDirectionModeChange = null,
   engine = null,
   containerRef = null,
 }) {
@@ -70,7 +72,6 @@ export default function TacticalHudOverlay({
   }, [getEngine]);
   const isPreview = Boolean(previewState);
   const [touchOverride, setTouchOverride] = useState(null);
-  const [activeVirtualKeys, setActiveVirtualKeys] = useState({});
   const [hudState, setHudState] = useState(DEFAULT_HUD_STATE);
   const [runtimeTheme, setRuntimeTheme] = useState(null);
   const [menuIndex, setMenuIndex] = useState(0);
@@ -85,6 +86,8 @@ export default function TacticalHudOverlay({
   const [chatPlaceholder, setChatPlaceholder] = useState('Type a message, greeting, or command...');
   const [chatMessages, setChatMessages] = useState([]);
   const [declMenuIndex, setDeclMenuIndex] = useState(0);
+  const [activeSubtitle, setActiveSubtitle] = useState(false);
+  const [activeMenuManagerMenu, setActiveMenuManagerMenu] = useState(false);
   const [declarativeUi, setDeclarativeUi] = useState({
     meters: [],
     counters: [],
@@ -270,15 +273,44 @@ export default function TacticalHudOverlay({
     const onDeclarativeUi = e => {
       if (e.detail) setDeclarativeUi(e.detail);
     };
+    let subtitleClearTimer = null;
+    const onSubtitle = e => {
+      if (subtitleClearTimer) {
+        clearTimeout(subtitleClearTimer);
+        subtitleClearTimer = null;
+      }
+      const text = e?.detail?.text;
+      if (!text || !String(text).trim()) {
+        setActiveSubtitle(false);
+        return;
+      }
+      setActiveSubtitle(true);
+      const dur = Number(e?.detail?.duration) || 0;
+      if (dur > 0) {
+        subtitleClearTimer = setTimeout(() => {
+          setActiveSubtitle(false);
+          subtitleClearTimer = null;
+        }, dur + 200);
+      }
+    };
     const eng = getEngine();
     const bus = eng?.events && eng.mirrorEventsToWindow === false ? eng.events : window;
     bus.addEventListener('pixos:tactical-hud', onHud);
     bus.addEventListener('pixos:hud-reset', onReset);
     bus.addEventListener('pixos:ui-update', onDeclarativeUi);
+    bus.addEventListener('pixos:subtitle', onSubtitle);
+    if (bus !== window && typeof window !== 'undefined') {
+      window.addEventListener('pixos:subtitle', onSubtitle);
+    }
     return () => {
+      if (subtitleClearTimer) clearTimeout(subtitleClearTimer);
       bus.removeEventListener('pixos:tactical-hud', onHud);
       bus.removeEventListener('pixos:hud-reset', onReset);
       bus.removeEventListener('pixos:ui-update', onDeclarativeUi);
+      bus.removeEventListener('pixos:subtitle', onSubtitle);
+      if (bus !== window && typeof window !== 'undefined') {
+        window.removeEventListener('pixos:subtitle', onSubtitle);
+      }
     };
   }, [isPreview, getEngine]);
 
@@ -858,8 +890,49 @@ export default function TacticalHudOverlay({
       cursorGlyph
     );
 
+  const touchControlsEnabled = Boolean(touchOverride ?? showTouchControls);
+  const effectiveTouchConfig =
+    touchConfig || hudLayout?.touchControls || engine?.spritz?.manifest?.controls?.touch || null;
+  const hideDuringSubtitles = effectiveTouchConfig?.hideDuringSubtitles !== false;
+  const hideDuringMenus = effectiveTouchConfig?.hideDuringMenus !== false;
+
+  // Lightweight check for canvas MenuManager overlays while touch controls are active
+  useEffect(() => {
+    if (!touchControlsEnabled || isPreview) {
+      setActiveMenuManagerMenu(false);
+      return undefined;
+    }
+    const syncMenuActive = () => {
+      const eng = getEngine();
+      const active = Boolean(eng?.menuManager?.getActive?.());
+      setActiveMenuManagerMenu(prev => (prev === active ? prev : active));
+    };
+    syncMenuActive();
+    const id = setInterval(syncMenuActive, 180);
+    return () => clearInterval(id);
+  }, [touchControlsEnabled, isPreview, getEngine]);
+
+  const isModalOverlayOpen = Boolean(
+    (renderDialogue && (activeMessage || activeChoice)) ||
+    activePrompt ||
+    chatOpen ||
+    battleResults ||
+    (hideDuringMenus &&
+      (menuItems.length > 0 ||
+        (Array.isArray(declarativeUi?.menus) && declarativeUi.menus.length > 0) ||
+        activeMenuManagerMenu)) ||
+    (hideDuringSubtitles && activeSubtitle)
+  );
+
   return (
-    <div className="pixos-hud-overlay" aria-live="polite" style={combinedStyle} {...combinedAttrs}>
+    <div
+      className="pixos-hud-overlay"
+      aria-live="polite"
+      data-touch-controls={touchControlsEnabled ? 'true' : undefined}
+      data-modal-open={isModalOverlayOpen ? 'true' : undefined}
+      style={combinedStyle}
+      {...combinedAttrs}
+    >
       {resolvedLayout.timer.enabled !== false && timerState && (
         <div
           className={`pixos-hud-timer ${timerState.seconds <= 60 ? 'is-urgent' : ''}`}
@@ -1022,6 +1095,7 @@ export default function TacticalHudOverlay({
         battleResults={battleResults}
         dismissBattleResults={dismissBattleResults}
         renderCursor={renderCursor}
+        isTouchMode={touchControlsEnabled}
       />
 
       <HudDeclarativeLayer
@@ -1031,18 +1105,14 @@ export default function TacticalHudOverlay({
         setDeclMenuIndex={setDeclMenuIndex}
         getEngine={getEngine}
         renderCursor={renderCursor}
+        isTouchMode={touchControlsEnabled}
       />
 
-      {(touchOverride ?? showTouchControls) && (
+      {touchControlsEnabled && !isModalOverlayOpen && (
         <HudTouchControls
-          touchConfig={
-            touchConfig ||
-            hudLayout?.touchControls ||
-            engine?.spritz?.manifest?.controls?.touch ||
-            null
-          }
-          activeVirtualKeys={activeVirtualKeys}
-          setActiveVirtualKeys={setActiveVirtualKeys}
+          touchConfig={effectiveTouchConfig}
+          manifest={manifest || engine?.spritz?.manifest || null}
+          onDirectionModeChange={onTouchDirectionModeChange}
           getEngine={getEngine}
           renderDialogue={renderDialogue}
           activeChoice={activeChoice}
@@ -1061,7 +1131,7 @@ export default function TacticalHudOverlay({
       {resolvedLayout.controlsHint.enabled !== false &&
         resolvedLayout.controlsHint.visible !== false &&
         resolvedControlsHint &&
-        !(touchOverride ?? showTouchControls) &&
+        !touchControlsEnabled &&
         !activeMessage &&
         !activeChoice && <div className="pixos-hud-controls-hint">{resolvedControlsHint}</div>}
     </div>

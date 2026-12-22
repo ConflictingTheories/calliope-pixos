@@ -113,8 +113,21 @@ export const frustum = (left, right, bottom, top, near, far) => {
  * @returns {Mat4Like} Destination matrix `m1`.
  */
 export const translate = (m1, m2, v) => {
-  const [x, y, z] = v;
-  const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23] = m2;
+  const x = v[0];
+  const y = v[1];
+  const z = v[2];
+  const a00 = m2[0],
+    a01 = m2[1],
+    a02 = m2[2],
+    a03 = m2[3];
+  const a10 = m2[4],
+    a11 = m2[5],
+    a12 = m2[6],
+    a13 = m2[7];
+  const a20 = m2[8],
+    a21 = m2[9],
+    a22 = m2[10],
+    a23 = m2[11];
   if (m1 !== m2) {
     m1[0] = a00;
     m1[1] = a01;
@@ -145,7 +158,9 @@ export const translate = (m1, m2, v) => {
  * @returns {Mat4Like} Destination matrix `m1`.
  */
 export const rotate = (m1, m2, rad, axis) => {
-  let [x, y, z] = axis;
+  let x = axis[0];
+  let y = axis[1];
+  let z = axis[2];
   let len = Math.hypot(x, y, z);
 
   if (len < EPSILON) {
@@ -161,7 +176,18 @@ export const rotate = (m1, m2, rad, axis) => {
   const c = Math.cos(rad);
   const t = 1 - c;
 
-  const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23] = m2;
+  const a00 = m2[0],
+    a01 = m2[1],
+    a02 = m2[2],
+    a03 = m2[3];
+  const a10 = m2[4],
+    a11 = m2[5],
+    a12 = m2[6],
+    a13 = m2[7];
+  const a20 = m2[8],
+    a21 = m2[9],
+    a22 = m2[10],
+    a23 = m2[11];
 
   const b00 = x * x * t + c;
   const b01 = y * x * t + z * s;

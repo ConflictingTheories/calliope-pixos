@@ -238,7 +238,7 @@ describe('Effect Registry & Consolidated EffectManager', () => {
     effectManager.applyEffect('bloom', { uIntensity: 0.9 });
     gl._uniformCalls.length = 0;
 
-    effectManager._setEffectUniforms('bloom', effectManager.programs.bloom);
+    effectManager._setEffectUniforms('bloom', effectManager.getEffectProgram('bloom'));
 
     const byName = Object.fromEntries(gl._uniformCalls.map(([, name, ...vals]) => [name, vals]));
     expect(byName.uThreshold).toEqual([effects.bloom.defaults.uThreshold]);

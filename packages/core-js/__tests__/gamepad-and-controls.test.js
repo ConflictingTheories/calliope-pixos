@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import Gamepad from '../src/engine/core/input/Gamepad.js';
 import InputManager from '../src/engine/core/input/InputManager.js';
+import PixoScriptLibrary from '../src/engine/scripting/PixoScriptLibrary.js';
 
 function makeFakePad({ buttons = [], axes = [0, 0, 0, 0], id = 'Xbox Wireless Controller' } = {}) {
   const btns = Array.from({ length: 16 }, (_, i) => ({
@@ -172,5 +173,58 @@ describe('Gamepad & Controls Configuration System', () => {
     im.resetControlOverrides('test-cart');
     expect(im.gamepad.movementMode).toBe('dpad');
     expect(im.getControlConfig().gamepad.interact).toBe('b');
+  });
+
+  it('bridges virtual touch pad actions and axes into PixoScript input_down/input_pressed', () => {
+    const im = new InputManager({});
+    im.init();
+    const engine = {
+      inputManager: im,
+      spritz: { world: { isPaused: false } },
+      isGameplayLocked: () => false,
+    };
+    const fakePixoscript = {
+      Table: class FakeTable {
+        constructor(obj = {}) {
+          Object.assign(this, obj);
+        }
+      },
+      utils: { ensureArray: x => x },
+    };
+    const lib = new PixoScriptLibrary(fakePixoscript).getLibrary(engine, {});
+
+    // Analog axis storage
+    im.setVirtualAxis('move', 0.75, -0.5);
+    expect(im.getVirtualAxis('move')).toEqual({ x: 0.75, y: -0.5 });
+
+    // Hold D-Pad right + A (interact) + L (cam_left) + Y (run) + X (attack) + SELECT (select_btn)
+    im.setVirtualAction('move_right', true);
+    im.setVirtualAction('interact', true);
+    im.setVirtualAction('cam_left', true);
+    im.setVirtualAction('run', true);
+    im.setVirtualAction('attack', true);
+    im.setVirtualAction('select_btn', true);
+    im.update();
+
+    expect(lib.input_down('right')).toBe(true);
+    expect(lib.input_down('d')).toBe(true);
+    expect(lib.input_pressed('space')).toBe(true);
+    expect(lib.input_pressed('e')).toBe(true);
+    expect(lib.input_down('q')).toBe(true);
+    expect(lib.input_down('shift')).toBe(true);
+    expect(lib.input_pressed('j')).toBe(true);
+    expect(lib.input_pressed('c')).toBe(true);
+
+    // Pause blocks virtual inputs in Lua
+    engine.spritz.world.isPaused = true;
+    expect(lib.input_down('right')).toBe(false);
+    expect(lib.input_pressed('space')).toBe(false);
+
+    // Release clears axis and action state
+    engine.spritz.world.isPaused = false;
+    im.clearVirtualActions();
+    im.update();
+    expect(im.getVirtualAxis('move')).toEqual({ x: 0, y: 0 });
+    expect(lib.input_down('right')).toBe(false);
   });
 });

@@ -186,7 +186,17 @@ export function removeObject(zone, id) {
  * @param {Zone} zone - Zone.
  */
 export function removeAllSprites(zone) {
-  for (const s of [...zone.spriteList]) zone.removeSprite(s.id);
+  const sprites = zone.spriteList;
+  if (!sprites || sprites.length === 0) return;
+  for (let i = 0; i < sprites.length; i++) {
+    const s = sprites[i];
+    if (!s) continue;
+    if (s.id && zone.spriteDict) delete zone.spriteDict[s.id];
+    if (s.id && zone.world?.spriteDict) delete zone.world.spriteDict[s.id];
+    zone.engine?.physicsManager?.removeBody?.(s);
+    s.dispose?.();
+  }
+  sprites.length = 0;
 }
 
 /**
@@ -194,7 +204,16 @@ export function removeAllSprites(zone) {
  * @param {Zone} zone - Zone.
  */
 export function removeAllObjects(zone) {
-  for (const o of [...zone.objectList]) zone.removeObject?.(o.id);
+  const objects = zone.objectList;
+  if (!objects || objects.length === 0) return;
+  for (let i = 0; i < objects.length; i++) {
+    const o = objects[i];
+    if (!o) continue;
+    if (o.id && zone.objectDict) delete zone.objectDict[o.id];
+    if (o.id && zone.world?.objectDict) delete zone.world.objectDict[o.id];
+    o.dispose?.();
+  }
+  objects.length = 0;
 }
 
 /**

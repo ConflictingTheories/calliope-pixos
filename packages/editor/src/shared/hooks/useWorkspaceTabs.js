@@ -43,6 +43,11 @@ export function useWorkspaceTabs({
 
   useEffect(() => {
     activeTabIdRef.current = activeTabId;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('pixos:tab-activated', { detail: { tabId: activeTabId } })
+      );
+    }
   }, [activeTabId]);
 
   useEffect(() => {

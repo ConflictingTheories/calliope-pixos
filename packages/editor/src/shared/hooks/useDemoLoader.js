@@ -228,9 +228,18 @@ export function useDemoLoader({ handleLoadPackageFile, toast, onPackLoaded }) {
       }
       const resolved = check.url;
       try {
-        const response = await fetch(resolved);
+        let response = await fetch(resolved);
+        let ct = (response.headers.get('content-type') || '').toLowerCase();
+        if ((!response.ok || ct.includes('text/html')) && resolved.startsWith('../demos/')) {
+          const fallbackUrl = `./demos/${resolved.slice('../demos/'.length)}`;
+          const fallbackRes = await fetch(fallbackUrl);
+          const fallbackCt = (fallbackRes.headers.get('content-type') || '').toLowerCase();
+          if (fallbackRes.ok && !fallbackCt.includes('text/html')) {
+            response = fallbackRes;
+            ct = fallbackCt;
+          }
+        }
         if (!response.ok) throw new Error(`Cartridge request failed (${response.status})`);
-        const ct = (response.headers.get('content-type') || '').toLowerCase();
         if (ct.includes('text/html')) {
           throw new Error(`Cartridge URL "${resolved}" returned HTML instead of a .pxz archive.`);
         }

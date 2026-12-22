@@ -30,7 +30,7 @@ export default class CharacterSheet {
     this._onChange = onChange;
 
     this.id = spec.id || `char_${Date.now()}`;
-    this.name = spec.name || 'Hero';
+    this.name = spec.name || spec.id || '';
     this.title = spec.title || '';
     this.description = spec.description || '';
     this.classId = spec.classId || '';

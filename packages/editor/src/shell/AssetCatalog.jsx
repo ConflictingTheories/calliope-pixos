@@ -152,46 +152,50 @@ export function AssetCatalog({
     setFolderExpanded(prev => ({ ...prev, [fullKey]: !currentOpen }));
   };
 
-  const itemHasIssue = item => {
-    if (!issuesByPath) return false;
-    if (issuesByPath.has(item.path)) return true;
-    return (item.managedItems || []).some(m => issuesByPath.has(m.path));
-  };
-
-  const itemIsModified = item =>
-    item.sync === 'warn' || (item.managedItems || []).some(m => m.sync === 'warn');
-
-  const itemIsRecent = item =>
-    recentSet.has(item.path) || (item.managedItems || []).some(m => recentSet.has(m.path));
-
-  let modifiedTotal = 0;
-  let issuesTotal = 0;
-  let recentTotal = 0;
-  for (const cat of categories) {
-    for (const item of cat.items || []) {
-      if (itemIsModified(item)) modifiedTotal += 1;
-      if (itemHasIssue(item)) issuesTotal += 1;
-      if (itemIsRecent(item)) recentTotal += 1;
+  const { modifiedTotal, issuesTotal, recentTotal, visibleCategories } = useMemo(() => {
+    let modCount = 0;
+    let issCount = 0;
+    let recCount = 0;
+    const isMod = item =>
+      item.sync === 'warn' || (item.managedItems || []).some(m => m.sync === 'warn');
+    const isIss = item => {
+      if (!issuesByPath) return false;
+      if (issuesByPath.has(item.path)) return true;
+      return (item.managedItems || []).some(m => issuesByPath.has(m.path));
+    };
+    const isRec = item =>
+      recentSet.has(item.path) || (item.managedItems || []).some(m => recentSet.has(m.path));
+    for (const cat of categories) {
+      for (const item of cat.items || []) {
+        if (isMod(item)) modCount += 1;
+        if (isIss(item)) issCount += 1;
+        if (isRec(item)) recCount += 1;
+      }
     }
-  }
-
-  const visibleCategories = categories
-    .map(category => ({
-      ...category,
-      items: (category.items || []).filter(item => {
-        if (filterMode === 'modified' && !itemIsModified(item)) return false;
-        if (filterMode === 'issues' && !itemHasIssue(item)) return false;
-        if (filterMode === 'recent' && !itemIsRecent(item)) return false;
-        return matchesSearch(
-          normalizedSearch,
-          item.displayName || item.name,
-          item.name,
-          item.path,
-          ...(item.managedItems || []).map(m => `${m.name} ${m.path}`)
-        );
-      }),
-    }))
-    .filter(category => category.items.length > 0);
+    const vis = categories
+      .map(category => ({
+        ...category,
+        items: (category.items || []).filter(item => {
+          if (filterMode === 'modified' && !isMod(item)) return false;
+          if (filterMode === 'issues' && !isIss(item)) return false;
+          if (filterMode === 'recent' && !isRec(item)) return false;
+          return matchesSearch(
+            normalizedSearch,
+            item.displayName || item.name,
+            item.name,
+            item.path,
+            ...(item.managedItems || []).map(m => `${m.name} ${m.path}`)
+          );
+        }),
+      }))
+      .filter(category => category.items.length > 0);
+    return {
+      modifiedTotal: modCount,
+      issuesTotal: issCount,
+      recentTotal: recCount,
+      visibleCategories: vis,
+    };
+  }, [categories, issuesByPath, recentSet, filterMode, normalizedSearch]);
 
   const allVisibleItems = useMemo(
     () => visibleCategories.flatMap(category => category.items || []),

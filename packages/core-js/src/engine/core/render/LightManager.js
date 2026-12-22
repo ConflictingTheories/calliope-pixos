@@ -175,9 +175,8 @@ export default class LightManager {
    * Updates point lighting for all lights.
    */
   tick = () => {
-    let keys = Object.keys(this.lights);
-    for (let i = 0; i < keys.length; i++) {
-      this.lights[keys[i]].tick();
+    for (const id in this.lights) {
+      this.lights[id]?.tick?.();
     }
   };
 

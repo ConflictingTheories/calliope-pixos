@@ -9,7 +9,12 @@
  * pixel-art sprites cast crisp silhouette shadows.
  * @returns {string}
  */
-export default function fs() {
+export default function fs({ opaque = false } = {}) {
+  if (opaque) {
+    return `
+      void main(void) {}
+    `;
+  }
   return `
     #ifdef GL_FRAGMENT_PRECISION_HIGH
       precision highp float;

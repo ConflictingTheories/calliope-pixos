@@ -455,6 +455,7 @@ export const focalShift = {
     uUseDepth: 0.0,
     uFocusDistance: 18.0,
     uFocusDepthRange: 6.0,
+    uMaxSamples: 24.0,
   },
   fs: `
     precision mediump float;
@@ -475,12 +476,41 @@ export const focalShift = {
     uniform float uUseDepth;        // 1.0 = depth-buffer DoF when depth texture is available
     uniform float uFocusDistance;   // World-space focus distance for depth DoF
     uniform float uFocusDepthRange; // Sharp depth range around uFocusDistance
+    uniform float uMaxSamples;      // Adaptive sample count (8 mobile / 16 balanced / 24 high)
 
     float linearizeDepth(float depth) {
         float nearP = uCameraNear > 0.001 ? uCameraNear : 0.5;
         float farP = uCameraFar > nearP + 0.1 ? uCameraFar : 160.0;
         float z = depth * 2.0 - 1.0;
         return (2.0 * nearP * farP) / (farP + nearP - z * (farP - nearP));
+    }
+
+    // Precomputed 24-tap Golden-Angle Vogel-Disc offsets (eliminates sqrt/cos/sin per pixel)
+    vec2 vogelOffset(int i) {
+        if (i == 0) return vec2(0.144338, 0.000000);
+        if (i == 1) return vec2(-0.184344, 0.168865);
+        if (i == 2) return vec2(0.028191, -0.321459);
+        if (i == 3) return vec2(0.246469, 0.291696);
+        if (i == 4) return vec2(-0.427254, -0.070671);
+        if (i == 5) return vec2(0.369381, -0.304569);
+        if (i == 6) return vec2(-0.088463, 0.511997);
+        if (i == 7) return vec2(-0.325782, -0.454275);
+        if (i == 8) return vec2(0.587778, 0.092817);
+        if (i == 9) return vec2(-0.491015, 0.393550);
+        if (i == 10) return vec2(0.118054, -0.651203);
+        if (i == 11) return vec2(0.388346, 0.571880);
+        if (i == 12) return vec2(-0.713561, -0.112841);
+        if (i == 13) return vec2(0.606224, -0.440445);
+        if (i == 14) return vec2(-0.141918, 0.764716);
+        if (i == 15) return vec2(-0.443741, -0.671099);
+        if (i == 16) return vec2(0.819484, 0.130198);
+        if (i == 17) return vec2(-0.697994, 0.491119);
+        if (i == 18) return vec2(0.163110, -0.861731);
+        if (i == 19) return vec2(0.493982, 0.753827);
+        if (i == 20) return vec2(-0.912533, -0.144943);
+        if (i == 21) return vec2(0.778842, -0.537039);
+        if (i == 22) return vec2(-0.181841, 0.946706);
+        return vec2(-0.539660, -0.829972);
     }
 
     void main() {
@@ -511,17 +541,20 @@ export const focalShift = {
             return;
         }
 
-        // 24-tap Golden-Angle Vogel-Disc bokeh kernel scaled to viewport resolution
         float resScale = max(1.0, safeRes.y / 540.0);
         float radiusPx = min(coc * max(0.0, uBlurAmount) * 7.5 * resScale, 36.0 * resScale);
+        if (radiusPx < 0.25) {
+            gl_FragColor = base;
+            return;
+        }
+        vec2 radiusUV = radiusPx / safeRes;
+        int maxTaps = int(clamp(uMaxSamples, 4.0, 24.0));
         vec3 accum = base.rgb;
         float weightSum = 1.0;
 
         for (int i = 0; i < 24; i++) {
-            float fi = float(i);
-            float r = sqrt((fi + 0.5) / 24.0);
-            float theta = fi * 2.39996323;
-            vec2 offset = vec2(cos(theta), sin(theta)) * (r * radiusPx) / safeRes;
+            if (i >= maxTaps) break;
+            vec2 offset = vogelOffset(i) * radiusUV;
             vec3 tap = texture2D(uTexture, clamp(vUV + offset, 0.0, 1.0)).rgb;
             float lum = dot(tap, vec3(0.2126, 0.7152, 0.0722));
             float hi = smoothstep(0.55, 1.35, lum);
@@ -539,7 +572,7 @@ export const focalShift = {
 
 /**
  * Radial / Zoom Speed-Lines Blur Effect
- * Dramatic anime / Disgaea-style impact zoom blur radiating from a focus point
+ * Dramatic radial impact zoom blur radiating from a focus point
  */
 export const radialBlur = {
   vs: commonVS,
@@ -892,13 +925,19 @@ export const ssao = {
         float sa = sin(angle);
         mat2 rot = mat2(ca, -sa, sa, ca);
 
+        vec2 ssaoKernel = vec2(0.0);
         float occlusion = 0.0;
         for (int i = 0; i < 8; i++) {
-            float fi = float(i);
-            float a = fi * 0.78539816;
-            float ring = (mod(fi, 2.0) < 0.5) ? 0.55 : 1.0;
-            vec2 dir = rot * vec2(cos(a), sin(a));
-            vec2 sampleUV = clamp(vUV + dir * texel * radiusPx * ring * 2.0, 0.0, 1.0);
+            if (i == 0) ssaoKernel = vec2(0.55, 0.0);
+            else if (i == 1) ssaoKernel = vec2(0.70710678, 0.70710678);
+            else if (i == 2) ssaoKernel = vec2(0.0, 0.55);
+            else if (i == 3) ssaoKernel = vec2(-0.70710678, 0.70710678);
+            else if (i == 4) ssaoKernel = vec2(-0.55, 0.0);
+            else if (i == 5) ssaoKernel = vec2(-0.70710678, -0.70710678);
+            else if (i == 6) ssaoKernel = vec2(0.0, -0.55);
+            else ssaoKernel = vec2(0.70710678, -0.70710678);
+            vec2 dir = rot * ssaoKernel;
+            vec2 sampleUV = clamp(vUV + dir * texel * radiusPx * 2.0, 0.0, 1.0);
             float sampleDepth = linearizeDepth(texture2D(uDepthTexture, sampleUV).r);
             float delta = centerDepth - sampleDepth;
             float rangeCheck = smoothstep(maxDist, 0.0, abs(delta));
@@ -947,11 +986,11 @@ export const kawaseDownsample = {
     void main() {
         vec2 hp = uTexelSize * (0.5 + uOffset);
         vec3 sum = texture2D(uTexture, vUV).rgb * 4.0;
-        sum += texture2D(uTexture, clamp(vUV - hp, 0.0, 1.0)).rgb;
-        sum += texture2D(uTexture, clamp(vUV + hp, 0.0, 1.0)).rgb;
-        sum += texture2D(uTexture, clamp(vUV + vec2(hp.x, -hp.y), 0.0, 1.0)).rgb;
-        sum += texture2D(uTexture, clamp(vUV - vec2(hp.x, -hp.y), 0.0, 1.0)).rgb;
-        gl_FragColor = vec4(sum / 8.0, 1.0);
+        sum += texture2D(uTexture, vUV - hp).rgb;
+        sum += texture2D(uTexture, vUV + hp).rgb;
+        sum += texture2D(uTexture, vUV + vec2(hp.x, -hp.y)).rgb;
+        sum += texture2D(uTexture, vUV - vec2(hp.x, -hp.y)).rgb;
+        gl_FragColor = vec4(sum * 0.125, 1.0);
     }
   `,
 };
@@ -968,15 +1007,15 @@ export const kawaseUpsample = {
     void main() {
         vec2 hp = uTexelSize * (0.5 + uOffset);
         vec3 sum = vec3(0.0);
-        sum += texture2D(uTexture, clamp(vUV + vec2(-hp.x * 2.0, 0.0), 0.0, 1.0)).rgb;
-        sum += texture2D(uTexture, clamp(vUV + vec2(-hp.x,  hp.y), 0.0, 1.0)).rgb * 2.0;
-        sum += texture2D(uTexture, clamp(vUV + vec2( 0.0,   hp.y * 2.0), 0.0, 1.0)).rgb;
-        sum += texture2D(uTexture, clamp(vUV + vec2( hp.x,  hp.y), 0.0, 1.0)).rgb * 2.0;
-        sum += texture2D(uTexture, clamp(vUV + vec2( hp.x * 2.0, 0.0), 0.0, 1.0)).rgb;
-        sum += texture2D(uTexture, clamp(vUV + vec2( hp.x, -hp.y), 0.0, 1.0)).rgb * 2.0;
-        sum += texture2D(uTexture, clamp(vUV + vec2( 0.0,  -hp.y * 2.0), 0.0, 1.0)).rgb;
-        sum += texture2D(uTexture, clamp(vUV + vec2(-hp.x, -hp.y), 0.0, 1.0)).rgb * 2.0;
-        gl_FragColor = vec4(sum / 12.0, 1.0);
+        sum += texture2D(uTexture, vUV + vec2(-hp.x * 2.0, 0.0)).rgb;
+        sum += texture2D(uTexture, vUV + vec2(-hp.x,  hp.y)).rgb * 2.0;
+        sum += texture2D(uTexture, vUV + vec2( 0.0,   hp.y * 2.0)).rgb;
+        sum += texture2D(uTexture, vUV + vec2( hp.x,  hp.y)).rgb * 2.0;
+        sum += texture2D(uTexture, vUV + vec2( hp.x * 2.0, 0.0)).rgb;
+        sum += texture2D(uTexture, vUV + vec2( hp.x, -hp.y)).rgb * 2.0;
+        sum += texture2D(uTexture, vUV + vec2( 0.0,  -hp.y * 2.0)).rgb;
+        sum += texture2D(uTexture, vUV + vec2(-hp.x, -hp.y)).rgb * 2.0;
+        gl_FragColor = vec4(sum * 0.08333333, 1.0);
     }
   `,
 };
@@ -1042,6 +1081,127 @@ export const waterReflection = {
         vec3 refl = texture2D(uTexture, reflectUV).rgb * uWaterTint;
         float fresnel = clamp(uReflectivity * smoothstep(0.0, 0.08, depthBelow), 0.0, 0.9);
         gl_FragColor = vec4(mix(base.rgb, refl, fresnel), base.a);
+    }
+  `,
+};
+
+/**
+ * Fused Final Composite Shader (internal fast-path)
+ * Combines toneMap + colorGrade + vignette + filmGrain in a single full-resolution pass.
+ */
+export const finalComposite = {
+  vs: commonVS,
+  fs: `
+    precision mediump float;
+    varying vec2 vUV;
+    uniform sampler2D uTexture;
+    uniform float uTime;
+
+    // Tone map
+    uniform float uApplyToneMap;
+    uniform int uTmMode;
+    uniform float uTmExposure;
+    uniform float uTmGamma;
+    uniform float uTmContrast;
+    uniform float uTmSaturation;
+    uniform vec3 uTmTint;
+
+    // Color grade
+    uniform float uApplyColorGrade;
+    uniform vec3 uCgTint;
+    uniform float uCgExposure;
+    uniform float uCgContrast;
+    uniform float uCgSaturation;
+    uniform float uCgFlash;
+    uniform vec3 uCgFlashColor;
+
+    // Vignette
+    uniform float uApplyVignette;
+    uniform float uVigIntensity;
+    uniform float uVigSoftness;
+
+    // Film grain
+    uniform float uApplyFilmGrain;
+    uniform float uGrainIntensity;
+
+    vec3 acesFilmic(vec3 x) {
+        return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    }
+
+    vec3 agxDefaultContrastApprox(vec3 x) {
+        vec3 x2 = x * x;
+        vec3 x4 = x2 * x2;
+        return + 15.5     * x4 * x2
+               - 40.14    * x4 * x
+               + 31.96    * x4
+               - 6.868    * x2 * x
+               + 0.4298   * x2
+               + 0.1191   * x
+               - 0.00232;
+    }
+
+    vec3 agxToneMap(vec3 val) {
+        const mat3 agxMat = mat3(
+            0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+            0.0784335999999992, 0.878468636469772, 0.0784336,
+            0.0792237451477643, 0.0791661274605434, 0.879142973793104
+        );
+        const mat3 agxMatInv = mat3(
+            1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+            -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+            -0.0990297440797205, -0.0989611768448433, 1.15107367264116
+        );
+        vec3 v = agxMat * max(val, vec3(1e-6));
+        v = clamp(log2(v), -12.47393, 4.026069);
+        v = (v + 12.47393) / 16.5;
+        v = agxMatInv * agxDefaultContrastApprox(v);
+        return clamp(v, 0.0, 1.0);
+    }
+
+    void main() {
+        vec4 base = texture2D(uTexture, vUV);
+        vec3 color = base.rgb;
+
+        if (uApplyToneMap > 0.5) {
+            color = max(vec3(0.0), color) * max(0.01, uTmExposure);
+            if (uTmMode == 1) {
+                color = agxToneMap(color);
+            } else if (uTmMode == 2) {
+                color = color / (vec3(1.0) + color);
+            } else {
+                color = acesFilmic(color * 0.82);
+            }
+            color *= uTmTint;
+            color = (color - 0.5) * uTmContrast + 0.5;
+            float tmLum = dot(color, vec3(0.2126, 0.7152, 0.0722));
+            color = clamp(mix(vec3(tmLum), color, uTmSaturation), 0.0, 1.0);
+            float safeGamma = max(0.2, uTmGamma);
+            if (abs(safeGamma - 1.0) > 0.001) {
+                color = pow(color, vec3(1.0 / safeGamma));
+            }
+        }
+
+        if (uApplyColorGrade > 0.5) {
+            color = color * uCgTint * uCgExposure;
+            color = (color - 0.5) * uCgContrast + 0.5;
+            float cgLum = dot(color, vec3(0.2126, 0.7152, 0.0722));
+            color = mix(vec3(cgLum), color, uCgSaturation);
+            color = clamp(mix(color, uCgFlashColor, clamp(uCgFlash, 0.0, 1.0)), 0.0, 1.0);
+        }
+
+        if (uApplyVignette > 0.5) {
+            float dist = length(vUV - 0.5) * 1.41421356;
+            float vig = smoothstep(1.0, 1.0 - max(0.001, uVigSoftness), dist);
+            color *= mix(1.0 - uVigIntensity, 1.0, vig);
+        }
+
+        if (uApplyFilmGrain > 0.5) {
+            vec2 p = vUV * 127.1 + fract(uTime * 1.73) * 31.7;
+            float noise = fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) * 2.0 - 1.0;
+            color = clamp(color + noise * uGrainIntensity * 0.1, 0.0, 1.0);
+        }
+
+        gl_FragColor = vec4(color, base.a);
     }
   `,
 };

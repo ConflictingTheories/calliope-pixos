@@ -629,13 +629,16 @@ export default class Sprite extends Loadable {
    * @returns
    */
   getPickingId() {
-    const id = [
-      ((this.objId >> 0) & 0xff) / 0xff,
-      ((this.objId >> 8) & 0xff) / 0xff,
-      ((this.objId >> 16) & 0xff) / 0xff,
-      255,
-    ];
-    return id;
+    if (!this._pickingIdCache || this._pickingIdObjId !== this.objId) {
+      this._pickingIdObjId = this.objId;
+      this._pickingIdCache = [
+        ((this.objId >> 0) & 0xff) / 0xff,
+        ((this.objId >> 8) & 0xff) / 0xff,
+        ((this.objId >> 16) & 0xff) / 0xff,
+        255,
+      ];
+    }
+    return this._pickingIdCache;
   }
 
   /**

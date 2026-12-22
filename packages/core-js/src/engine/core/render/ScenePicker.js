@@ -21,7 +21,7 @@ export default class ScenePicker {
     this._nextZoneObjId = 1;
     this._zoneObjIdWrapped = false;
     /** @type {boolean} Prefer CPU ray-casting on hover/click to avoid GPU readPixels stalls */
-    this.preferCpuRayPicking = false;
+    this.preferCpuRayPicking = true;
     /** @type {WebGLBuffer|null} */
     this._pbo = null;
     /** @type {WebGLSync|null} */
@@ -123,22 +123,60 @@ export default class ScenePicker {
    * @private
    */
   _rayAABB(origin, dir, minX, minY, minZ, maxX, maxY, maxZ) {
-    const mins = [minX, minY, minZ];
-    const maxs = [maxX, maxY, maxZ];
     let tMin = -Infinity;
     let tMax = Infinity;
-    for (let i = 0; i < 3; i++) {
-      if (Math.abs(dir[i]) < 1e-9) {
-        if (origin[i] < mins[i] || origin[i] > maxs[i]) return null;
-      } else {
-        let t1 = (mins[i] - origin[i]) / dir[i];
-        let t2 = (maxs[i] - origin[i]) / dir[i];
-        if (t1 > t2) [t1, t2] = [t2, t1];
-        if (t1 > tMin) tMin = t1;
-        if (t2 < tMax) tMax = t2;
-        if (tMin > tMax) return null;
+    const ox = origin[0];
+    const oy = origin[1];
+    const oz = origin[2];
+    const dx = dir[0];
+    const dy = dir[1];
+    const dz = dir[2];
+
+    if (Math.abs(dx) < 1e-9) {
+      if (ox < minX || ox > maxX) return null;
+    } else {
+      let t1 = (minX - ox) / dx;
+      let t2 = (maxX - ox) / dx;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
       }
+      if (t1 > tMin) tMin = t1;
+      if (t2 < tMax) tMax = t2;
+      if (tMin > tMax) return null;
     }
+
+    if (Math.abs(dy) < 1e-9) {
+      if (oy < minY || oy > maxY) return null;
+    } else {
+      let t1 = (minY - oy) / dy;
+      let t2 = (maxY - oy) / dy;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      if (t1 > tMin) tMin = t1;
+      if (t2 < tMax) tMax = t2;
+      if (tMin > tMax) return null;
+    }
+
+    if (Math.abs(dz) < 1e-9) {
+      if (oz < minZ || oz > maxZ) return null;
+    } else {
+      let t1 = (minZ - oz) / dz;
+      let t2 = (maxZ - oz) / dz;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      if (t1 > tMin) tMin = t1;
+      if (t2 < tMax) tMax = t2;
+      if (tMin > tMax) return null;
+    }
+
     if (tMax < 0) return null;
     return tMin >= 0 ? tMin : 0;
   }
@@ -415,69 +453,67 @@ export default class ScenePicker {
 
     const decodedKind = this.decodeObjId(id);
 
-    type.split('|').forEach(t => {
-      switch (t) {
-        case 'sprite':
-          engine.spritz.world.spriteList = engine.spritz.world.spriteList.map(sprite => {
-            if (decodedKind === 'sprite' && sprite.objId === id) {
-              const handled = engine.modeManager.handleSelect(sprite.zone, sprite, null, 'sprite');
-              sprite.isSelected = !handled;
-              if (engine.spritz.world.spriteDict[sprite.id]) {
-                engine.spritz.world.spriteDict[sprite.id].isSelected = !handled;
-                if (
-                  !handled &&
-                  typeof engine.spritz.world.spriteDict[sprite.id].onSelect === 'function'
-                ) {
-                  engine.spritz.world.spriteDict[sprite.id].onSelect(sprite.zone, sprite);
-                }
-              }
-            } else {
-              sprite.isSelected = false;
-            }
-            return sprite;
-          });
-          break;
-        case 'object':
-          engine.spritz.world.objectList = engine.spritz.world.objectList.map(obj => {
-            if (decodedKind === 'object' && obj.objId === id) {
-              const handled = engine.modeManager.handleSelect(obj.zone, obj, null, 'object');
-              obj.isSelected = !handled;
-              if (engine.spritz.world.objectDict[obj.id]) {
-                engine.spritz.world.objectDict[obj.id].isSelected = !handled;
-                if (
-                  !handled &&
-                  typeof engine.spritz.world.objectDict[obj.id].onSelect === 'function'
-                ) {
-                  engine.spritz.world.objectDict[obj.id].onSelect(obj.zone, obj);
-                }
-              }
-            } else {
-              obj.isSelected = false;
-            }
-            return obj;
-          });
-          break;
-        case 'tile': {
-          if (decodedKind !== 'tile') break;
-          for (const s of engine.spritz.world.spriteList || []) s.isSelected = false;
-          for (const o of engine.spritz.world.objectList || []) o.isSelected = false;
-          const cell = data[0];
-          const row = data[1];
-          const zoneObjId = data[2] & 0x3f;
-
-          engine.spritz.world.zoneList.forEach(zone => {
-            if (zone.objId === zoneObjId) {
-              if (!engine.modeManager.handleSelect(zone, row, cell, 'tile')) {
-                if (typeof zone.onSelect === 'function') {
-                  zone.onSelect(row, cell);
-                }
+    const parts = type.split('|');
+    const world = engine.spritz.world;
+    for (let p = 0; p < parts.length; p++) {
+      const t = parts[p];
+      if (t === 'sprite') {
+        const list = world.spriteList;
+        for (let i = 0; i < list.length; i++) {
+          const sprite = list[i];
+          if (decodedKind === 'sprite' && sprite.objId === id) {
+            const handled = engine.modeManager.handleSelect(sprite.zone, sprite, null, 'sprite');
+            sprite.isSelected = !handled;
+            const entry = world.spriteDict[sprite.id];
+            if (entry) {
+              entry.isSelected = !handled;
+              if (!handled && typeof entry.onSelect === 'function') {
+                entry.onSelect(sprite.zone, sprite);
               }
             }
-          });
-          break;
+          } else {
+            sprite.isSelected = false;
+          }
+        }
+      } else if (t === 'object') {
+        const list = world.objectList;
+        for (let i = 0; i < list.length; i++) {
+          const obj = list[i];
+          if (decodedKind === 'object' && obj.objId === id) {
+            const handled = engine.modeManager.handleSelect(obj.zone, obj, null, 'object');
+            obj.isSelected = !handled;
+            const entry = world.objectDict[obj.id];
+            if (entry) {
+              entry.isSelected = !handled;
+              if (!handled && typeof entry.onSelect === 'function') {
+                entry.onSelect(obj.zone, obj);
+              }
+            }
+          } else {
+            obj.isSelected = false;
+          }
+        }
+      } else if (t === 'tile' && decodedKind === 'tile') {
+        const sl = world.spriteList || [];
+        for (let i = 0; i < sl.length; i++) sl[i].isSelected = false;
+        const ol = world.objectList || [];
+        for (let i = 0; i < ol.length; i++) ol[i].isSelected = false;
+        const cell = data[0];
+        const row = data[1];
+        const zoneObjId = data[2] & 0x3f;
+        const zones = world.zoneList || [];
+        for (let i = 0; i < zones.length; i++) {
+          const zone = zones[i];
+          if (zone.objId === zoneObjId) {
+            if (!engine.modeManager.handleSelect(zone, row, cell, 'tile')) {
+              if (typeof zone.onSelect === 'function') {
+                zone.onSelect(row, cell);
+              }
+            }
+          }
         }
       }
-    });
+    }
 
     return id;
   }

@@ -53,7 +53,8 @@ export default {
     }
 
     // Register this dialogue as an active HUD element so it gets re-rendered each frame
-    this.engine.hud.registerElement(`dialogue-${this.sprite.id}-${Date.now()}`, this);
+    this._hudElementId = `dialogue-${this.sprite.id}-${Date.now()}`;
+    this.engine.hud?.registerElement?.(this._hudElementId, this);
   },
 
   /**
@@ -134,6 +135,10 @@ export default {
 
     // Callback on Completion
     if (this.completed) {
+      if (this._hudElementId) {
+        this.engine.hud?.unregisterElement?.(this._hudElementId);
+        this._hudElementId = null;
+      }
       this.engine.hud?.clearTextboxCache?.();
       if (this.sprite.speech?.clearHud) {
         this.sprite.speech.clearHud();

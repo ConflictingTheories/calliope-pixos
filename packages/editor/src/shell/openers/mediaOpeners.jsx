@@ -88,6 +88,14 @@ export async function openAudioPreviewEntry({
   const extension = entry.name.split('.').pop().toLowerCase();
   const mime = `audio/${extension}`;
   const tabId = getEntryFullPath(entry);
+  const prevUrl = previewUrlsRef.current.get(tabId);
+  if (prevUrl && prevUrl.startsWith('blob:')) {
+    try {
+      URL.revokeObjectURL(prevUrl);
+    } catch {
+      /* ignore */
+    }
+  }
   const url = createPreviewUrl(audioBytes, mime);
   previewUrlsRef.current.set(tabId, url);
   openTab(

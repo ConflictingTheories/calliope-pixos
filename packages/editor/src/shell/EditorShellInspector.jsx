@@ -54,9 +54,16 @@ function EditorShellInspectorImpl({
   const [snippetEpoch, setSnippetEpoch] = useState(0);
   const snippetCacheRef = useRef(new Map());
 
+  const prevHasToolInspectorRef = useRef(hasToolInspector);
   useEffect(() => {
-    setMode(hasToolInspector ? 'tool' : 'asset');
-  }, [hasToolInspector, toolInspectorTitle]);
+    const prev = prevHasToolInspectorRef.current;
+    prevHasToolInspectorRef.current = hasToolInspector;
+    if (!prev && hasToolInspector) {
+      setMode('tool');
+    } else if (prev && !hasToolInspector) {
+      setMode('asset');
+    }
+  }, [hasToolInspector]);
 
   useEffect(() => {
     setThumbFailed(false);

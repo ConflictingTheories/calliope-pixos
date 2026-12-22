@@ -10,13 +10,15 @@ import { FRAME_UBO_GLSL } from '../core/render/frameUbo.js';
  * @param {{ glsl300?: boolean }} [options]
  * @returns {string}
  */
-export default function fs({ glsl300 = false } = {}) {
-  const source100 = `
+export default function fs({ glsl300 = false, opaque = false } = {}) {
+  const opaqueDefine = opaque ? '#define PIXOS_OPAQUE 1\n' : '';
+  const source100 = `${opaqueDefine}
   precision mediump int;
+  precision mediump float;
   #ifdef GL_FRAGMENT_PRECISION_HIGH
-    precision highp float;
+    #define PIXOS_HIGHP highp
   #else
-    precision mediump float;
+    #define PIXOS_HIGHP mediump
   #endif
 
   struct PointLight {
@@ -36,11 +38,9 @@ export default function fs({ glsl300 = false } = {}) {
     return dot(color, bitShifts);
   }
 
-  varying vec4 vWorldVertex;
   varying vec3 vWorldNormal;
   varying vec3 vTransformedNormal;
-  varying vec4 vPosition;
-  varying vec2 vTextureCoord;
+  varying PIXOS_HIGHP vec2 vTextureCoord;
   varying float vVertexAO;
   varying float vVertexEmissive;
 
@@ -83,7 +83,7 @@ export default function fs({ glsl300 = false } = {}) {
   uniform sampler2D uTileOverlayMap;
   uniform vec2 uZoneSize;
   uniform vec2 uZoneBounds;
-  uniform float uTime;
+  uniform PIXOS_HIGHP float uTime;
   uniform float uHdrOutput;
   uniform float uShowGrid;
   uniform float uHeightHeatmap;
@@ -109,15 +109,16 @@ export default function fs({ glsl300 = false } = {}) {
   uniform float uReceiveShadow;
   uniform sampler2D uShadowMap;
   uniform mat4 uLightSpaceMatrix;
-  uniform float uShadowBias;
+  uniform PIXOS_HIGHP float uShadowBias;
   uniform float uShadowNormalBias;
   uniform float uShadowBillboardOffset;
   uniform float uShadowStrength;
   uniform float uShadowAmbientOcclusion;
   uniform float uShadowSoftness;
-  uniform vec2 uShadowTexelSize;
+  uniform float uShadowQuality;
+  uniform PIXOS_HIGHP vec2 uShadowTexelSize;
 
-  varying vec3 vFragPos;
+  varying PIXOS_HIGHP vec3 vFragPos;
   varying vec3 vViewDir;
   varying float vCameraDist;
 
@@ -151,9 +152,7 @@ export default function fs({ glsl300 = false } = {}) {
     return plen > 0.001 ? perturbed / plen : baseN;
   }
 
-  float getAttenuation(PointLight light) {
-    vec3 to_light = light.position - vFragPos;
-    float d = length(to_light);
+  float getAttenuationFromDist(PointLight light, float d) {
     float kc = max(1.0, light.attenuation.x);
     float kl = max(0.0, light.attenuation.y);
     float kq = max(0.0, light.attenuation.z);
@@ -165,13 +164,13 @@ export default function fs({ glsl300 = false } = {}) {
 
     // Offset sample point along surface normal for 3D/tiles to eliminate acne,
     // or slightly toward sun for billboards so sprites never self-shadow themselves
-    vec3 samplePos = uIsBillboard > 0.5
+    PIXOS_HIGHP vec3 samplePos = uIsBillboard > 0.5
       ? vFragPos + sunDir * uShadowBillboardOffset
       : vFragPos + normal * uShadowNormalBias;
 
-    vec4 lightClip = uLightSpaceMatrix * vec4(samplePos, 1.0);
+    PIXOS_HIGHP vec4 lightClip = uLightSpaceMatrix * vec4(samplePos, 1.0);
     if (abs(lightClip.w) < 0.0001) return 1.0;
-    vec3 projCoords = (lightClip.xyz / lightClip.w) * 0.5 + 0.5;
+    PIXOS_HIGHP vec3 projCoords = (lightClip.xyz / lightClip.w) * 0.5 + 0.5;
 
     if (projCoords.x < 0.0 || projCoords.x > 1.0 ||
         projCoords.y < 0.0 || projCoords.y > 1.0 ||
@@ -180,26 +179,36 @@ export default function fs({ glsl300 = false } = {}) {
     }
 
     float ndotl = max(dot(normal, sunDir), 0.0);
-    float bias = uIsBillboard > 0.5
+    PIXOS_HIGHP float bias = uIsBillboard > 0.5
       ? uShadowBias
       : max(uShadowBias * (1.0 - ndotl) * 2.5, uShadowBias * 0.5);
 
-    float currentDepth = projCoords.z - bias;
+    PIXOS_HIGHP float currentDepth = projCoords.z - bias;
     float occluded = 0.0;
 
-    if (uShadowSoftness <= 0.01) {
-      float pcfDepth = texture2D(uShadowMap, projCoords.xy).r;
+    if (uShadowSoftness <= 0.01 || uShadowQuality < 0.5) {
+      // Mobile fast-path: single tap
+      PIXOS_HIGHP float pcfDepth = texture2D(uShadowMap, projCoords.xy).r;
       occluded = currentDepth > pcfDepth ? 1.0 : 0.0;
+    } else if (uShadowQuality < 1.5) {
+      // Balanced fast-path: 4-tap rotated grid PCF
+      PIXOS_HIGHP vec2 s = uShadowTexelSize * uShadowSoftness;
+      occluded += currentDepth > texture2D(uShadowMap, projCoords.xy + vec2(-0.5, -0.5) * s).r ? 1.0 : 0.0;
+      occluded += currentDepth > texture2D(uShadowMap, projCoords.xy + vec2( 0.5, -0.5) * s).r ? 1.0 : 0.0;
+      occluded += currentDepth > texture2D(uShadowMap, projCoords.xy + vec2(-0.5,  0.5) * s).r ? 1.0 : 0.0;
+      occluded += currentDepth > texture2D(uShadowMap, projCoords.xy + vec2( 0.5,  0.5) * s).r ? 1.0 : 0.0;
+      occluded *= 0.25;
     } else {
-      vec2 texelStep = uShadowTexelSize * uShadowSoftness;
+      // High quality: 9-tap 3x3 PCF
+      PIXOS_HIGHP vec2 texelStep = uShadowTexelSize * uShadowSoftness;
       for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
-          vec2 offset = vec2(float(x), float(y)) * texelStep;
-          float pcfDepth = texture2D(uShadowMap, projCoords.xy + offset).r;
+          PIXOS_HIGHP vec2 offset = vec2(float(x), float(y)) * texelStep;
+          PIXOS_HIGHP float pcfDepth = texture2D(uShadowMap, projCoords.xy + offset).r;
           occluded += currentDepth > pcfDepth ? 1.0 : 0.0;
         }
       }
-      occluded /= 9.0;
+      occluded *= 0.11111111;
     }
 
     // Smoothly fade near shadow frustum edges to avoid hard cutoff lines on large zones
@@ -214,25 +223,25 @@ export default function fs({ glsl300 = false } = {}) {
     return 1.0 - occluded * clamp(uShadowStrength, 0.0, 1.0);
   }
 
-  // Atmospheric scattering for local point/spot lights (evaluated in HDR before tone mapping)
+  // Atmospheric scattering helper (kept for API/shader inspection compatibility;
+  // getReflectedLightColor folds active scatter into its single merged light loop at runtime)
   vec3 computeVolumetricScatter(vec3 to_camera) {
     vec3 scatteredTotal = vec3(0.0);
     vec3 viewRay = -to_camera;
     for (int i = 0; i < 32; i++) {
       if (i >= uLightCount) break;
-      if (uLights[i].enabled <= 0.5) continue;
-      if (uLights[i].lightType > 0.5 && uLights[i].lightType < 1.5) continue;
-      if (uLights[i].lightType > 2.5) continue;
-      vec3 toLight = uLights[i].position - vFragPos;
+      PointLight light = uLights[i];
+      if (light.enabled <= 0.5) continue;
+      if (light.lightType > 0.5 && light.lightType < 1.5) continue;
+      if (light.lightType > 2.5) continue;
+      vec3 toLight = light.position - vFragPos;
       float dist = length(toLight);
       vec3 lightDir = dist > 0.001 ? toLight / dist : vec3(0.0, 0.0, 1.0);
-      float density = max(0.0, uLights[i].density);
-      // Smooth inverse-quadratic + exponential decay so distant surfaces never get flat haze
+      float density = max(0.0, light.density);
       float radialFalloff = exp(-density * dist) / (1.0 + 0.35 * dist * dist);
-      // Gentle forward-scatter phase along view direction
       float phase = 0.65 + 0.35 * max(0.0, dot(viewRay, lightDir));
-      vec3 scatterCoeff = clamp(uLights[i].scatteringCoefficients, vec3(0.0), vec3(0.5));
-      scatteredTotal += uLights[i].color * scatterCoeff * radialFalloff * phase;
+      vec3 scatterCoeff = clamp(light.scatteringCoefficients, vec3(0.0), vec3(0.5));
+      scatteredTotal += light.color * scatterCoeff * radialFalloff * phase;
     }
     return scatteredTotal * 0.28;
   }
@@ -259,16 +268,17 @@ export default function fs({ glsl300 = false } = {}) {
     float Gl = NdotL / (NdotL * (1.0 - k) + k);
     float G = Gv * Gl;
 
-    float fresPow = pow(clamp(1.0 - HdotV, 0.0, 1.0), 5.0);
-    vec3 F = F0 + (vec3(1.0) - F0) * fresPow;
+    float f1 = clamp(1.0 - HdotV, 0.0, 1.0);
+    float f2 = f1 * f1;
+    vec3 F = F0 + (vec3(1.0) - F0) * (f2 * f2 * f1);
     return (D * G * F) / max(4.0 * NdotV * NdotL, 0.001);
   }
 
-  vec3 getReflectedLightColor(vec3 color, out float outShadowFactor) {
+  vec3 getReflectedLightColor(vec3 color, vec3 normal, vec3 to_camera, out float outShadowFactor) {
     vec3 reflectedLightColor = vec3(0.0);
     vec3 directSpecTotal = vec3(0.0);
-    vec3 to_camera = getSafeViewDir();
-    vec3 normal = getSafeNormal();
+    vec3 scatteredTotal = vec3(0.0);
+    vec3 viewRay = -to_camera;
 
     float wetness = clamp(uWetness, 0.0, 1.0);
     // Porous wet surfaces darken slightly while becoming smoother and more reflective
@@ -300,42 +310,54 @@ export default function fs({ glsl300 = false } = {}) {
     float specPow = uSpecularExponent > 1.0 ? uSpecularExponent : 24.0;
     vec3 specTint = length(uSpecular) > 0.001 ? uSpecular : vec3(0.18);
 
-    // Scene lights (point=0, directional=1, spot=2, ambient=3; early exit at active count)
+    // Single merged loop for scene lighting + atmospheric scatter (fetches each UBO light ONCE!)
     for (int i = 0; i < 32; i++) {
       if (i >= uLightCount) break;
-      if (uLights[i].enabled <= 0.5) continue;
+      PointLight light = uLights[i];
+      if (light.enabled <= 0.5) continue;
 
-      float lType = uLights[i].lightType;
+      float lType = light.lightType;
       if (lType > 2.5) {
         // Ambient fill light
-        reflectedLightColor += uLights[i].color * max(0.0, uLights[i].density) * 0.5;
+        reflectedLightColor += light.color * max(0.0, light.density) * 0.5;
         continue;
       }
 
       if (lType > 0.5 && lType < 1.5) {
         // Directional light (direction points away from source, so light vector is -direction)
-        vec3 dirRaw = length(uLights[i].direction) > 0.001 ? -uLights[i].direction : vec3(0.0, 0.0, 1.0);
+        vec3 dirRaw = length(light.direction) > 0.001 ? -light.direction : vec3(0.0, 0.0, 1.0);
         vec3 to_light = normalize(dirRaw);
         float ndotl = dot(normal, to_light);
         float cos_angle = uIsBillboard > 0.5 ? 0.5 + 0.5 * max(0.0, ndotl) : max(0.0, ndotl);
-        float lDens = max(0.0, uLights[i].density);
-        reflectedLightColor += uLights[i].color * (cos_angle * lDens * diffuseEnergy);
+        float lDens = max(0.0, light.density);
+        reflectedLightColor += light.color * (cos_angle * lDens * diffuseEnergy);
         if (pbrMode && ndotl > 0.0) {
-          directSpecTotal += evalGgxSpecular(normal, to_camera, to_light, F0, roughness) * uLights[i].color * (ndotl * lDens);
+          directSpecTotal += evalGgxSpecular(normal, to_camera, to_light, F0, roughness) * light.color * (ndotl * lDens);
         }
         continue;
       }
 
-      vec3 lightVec = uLights[i].position - vFragPos;
-      float lightDist = length(lightVec);
+      vec3 lightVec = light.position - vFragPos;
+      float distSq = dot(lightVec, lightVec);
+      float lightDist = sqrt(max(distSq, 1e-8));
       vec3 to_light = lightDist > 0.001 ? lightVec / lightDist : vec3(0.0, 0.0, 1.0);
+
+      // Guard volumetric scatter so exp() is skipped when scatteringCoefficients == 0
+      vec3 rawScatter = light.scatteringCoefficients;
+      if (rawScatter.x + rawScatter.y + rawScatter.z > 0.0001) {
+        float density = max(0.0, light.density);
+        float radialFalloff = exp(-density * lightDist) / (1.0 + 0.35 * distSq);
+        float phase = 0.65 + 0.35 * max(0.0, dot(viewRay, to_light));
+        vec3 scatterCoeff = clamp(rawScatter, vec3(0.0), vec3(0.5));
+        scatteredTotal += light.color * scatterCoeff * radialFalloff * phase;
+      }
 
       float spotFactor = 1.0;
       if (lType > 1.5 && lType < 2.5) {
-        vec3 spotDir = length(uLights[i].direction) > 0.001
-          ? normalize(uLights[i].direction)
+        vec3 spotDir = length(light.direction) > 0.001
+          ? normalize(light.direction)
           : vec3(0.0, 0.0, -1.0);
-        float outerCos = uLights[i].coneCos > 0.0 ? uLights[i].coneCos : 0.7071;
+        float outerCos = light.coneCos > 0.0 ? light.coneCos : 0.7071;
         float innerCos = min(0.999, outerCos + 0.08);
         spotFactor = smoothstep(outerCos, innerCos, dot(-to_light, spotDir));
         if (spotFactor <= 0.001) continue;
@@ -346,12 +368,12 @@ export default function fs({ glsl300 = false } = {}) {
         ? 0.5 + 0.5 * max(0.0, ndotl)
         : max(0.0, ndotl);
 
-      float attenuation = getAttenuation(uLights[i]);
-      vec3 diffuse_color = uLights[i].color * (cos_angle * diffuseEnergy);
+      float attenuation = getAttenuationFromDist(light, lightDist);
+      vec3 diffuse_color = light.color * (cos_angle * diffuseEnergy);
       vec3 specular_color = vec3(0.0);
       if (ndotl > 0.0 && uIsBillboard < 0.5) {
         if (pbrMode) {
-          directSpecTotal += evalGgxSpecular(normal, to_camera, to_light, F0, roughness) * uLights[i].color * (ndotl * attenuation * spotFactor);
+          directSpecTotal += evalGgxSpecular(normal, to_camera, to_light, F0, roughness) * light.color * (ndotl * attenuation * spotFactor);
         } else {
           // Gate Blinn-Phong specular strictly to front-facing surfaces (guard pow/normalize against NaN on Metal/ANGLE)
           vec3 halfRaw = to_light + to_camera;
@@ -360,7 +382,7 @@ export default function fs({ glsl300 = false } = {}) {
             vec3 halfVec = halfRaw / halfLen;
             float specAngle = max(0.0, dot(normal, halfVec));
             if (specAngle > 0.001) {
-              specular_color = uLights[i].color * specTint * pow(specAngle, specPow) * smoothstep(0.0, 0.2, ndotl);
+              specular_color = light.color * specTint * pow(specAngle, specPow) * smoothstep(0.0, 0.2, ndotl);
             }
           }
         }
@@ -385,7 +407,9 @@ export default function fs({ glsl300 = false } = {}) {
       float reflSky = clamp(reflDir.z * 0.5 + 0.5, 0.0, 1.0);
       vec3 envColor = mix(groundCol, skyCol * 1.15 + sunCol * (sunStrength * 0.2), reflSky);
       float ndotv = clamp(dot(normal, to_camera), 0.0, 1.0);
-      vec3 fresnelEnv = F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(1.0 - ndotv, 5.0);
+      float nv1 = 1.0 - ndotv;
+      float nv2 = nv1 * nv1;
+      vec3 fresnelEnv = F0 + (max(vec3(1.0 - roughness), F0) - F0) * (nv2 * nv2 * nv1);
       envSpec = envColor * fresnelEnv * (1.0 - roughness * 0.72) * vVertexAO * (0.4 + 0.6 * shadowFactor);
     }
 
@@ -393,8 +417,7 @@ export default function fs({ glsl300 = false } = {}) {
     vec3 emissiveTex = uUseEmissiveMap > 0.5 ? texture2D(uEmissiveMap, vTextureCoord).rgb * max(0.0, uEmissiveStrength) : vec3(0.0);
     vec3 emissiveGlow = albedo * max(0.0, vVertexEmissive) * 1.15 + emissiveTex + max(vec3(0.0), uEmissiveColor);
 
-    // Atmospheric point-light scatter in HDR space before tone mapping
-    vec3 scatter = computeVolumetricScatter(to_camera);
+    vec3 scatter = scatteredTotal * 0.28;
 
     // Soft filmic rolloff prevents harsh channel clipping on sunlit marble & glowing lanterns
     vec3 hdr = max(vec3(0.0), albedo * (ambient + reflectedLightColor) + directSpecTotal + envSpec + emissiveGlow + scatter);
@@ -407,11 +430,13 @@ export default function fs({ glsl300 = false } = {}) {
 
   // Diffuse Colour Calculation (supports alpha-cutout textures on 3D foliage/props)
   vec3 calculateDiffuse(out float outAlpha) {
-    vec4 texelColors = texture2D(uDiffuseMap, vTextureCoord);
     vec3 color = uDiffuse;
     outAlpha = 1.0;
     if (useDiffuse == 1.0) {
-      if (texelColors.a < 0.15) discard;
+      vec4 texelColors = texture2D(uDiffuseMap, vTextureCoord);
+      #ifndef PIXOS_OPAQUE
+        if (texelColors.a < 0.15) discard;
+      #endif
       color = texelColors.rgb * uDiffuse;
       outAlpha = texelColors.a;
     }
@@ -420,7 +445,9 @@ export default function fs({ glsl300 = false } = {}) {
 
   // Sampler Texture Colour Calculation
   vec3 calculateSampler(vec4 texelColors) {
-    if (texelColors.a < 0.1) discard;
+    #ifndef PIXOS_OPAQUE
+      if (texelColors.a < 0.1) discard;
+    #endif
     return texelColors.rgb;
   }
 
@@ -452,10 +479,9 @@ export default function fs({ glsl300 = false } = {}) {
     return color4;
   }
 
-  vec4 applyTileOverlay(vec4 baseColor) {
+  vec4 applyTileOverlay(vec4 baseColor, vec3 normal) {
     if (uUseTileOverlay < 0.5 || uZoneSize.x < 1.0 || uZoneSize.y < 1.0) return baseColor;
     // Mask overlay strictly to upward-facing tile tops so borders never bleed down cliff walls
-    vec3 normal = getSafeNormal();
     float topMask = smoothstep(0.55, 0.85, normal.z);
     if (topMask < 0.01) return baseColor;
 
@@ -513,32 +539,36 @@ export default function fs({ glsl300 = false } = {}) {
       return;
     }
 
-    if (uSilhouettePass > 0.5) {
-      if (useSampler == 1.0) {
-        vec4 texelColors = texture2D(uSampler, vTextureCoord);
-        if (texelColors.a < 0.15) discard;
+    #ifndef PIXOS_OPAQUE
+      if (uSilhouettePass > 0.5) {
+        if (useSampler == 1.0) {
+          vec4 texelColors = texture2D(uSampler, vTextureCoord);
+          if (texelColors.a < 0.15) discard;
+        }
+        // 4x4 Bayer screen-space dither for crisp 2.5HD occluded silhouettes
+        vec2 p = floor(mod(gl_FragCoord.xy, 4.0));
+        float bayer = 0.0;
+        if (p.y < 0.5) {
+          bayer = p.x < 0.5 ? 0.0 : (p.x < 1.5 ? 8.0 : (p.x < 2.5 ? 2.0 : 10.0));
+        } else if (p.y < 1.5) {
+          bayer = p.x < 0.5 ? 12.0 : (p.x < 1.5 ? 4.0 : (p.x < 2.5 ? 14.0 : 6.0));
+        } else if (p.y < 2.5) {
+          bayer = p.x < 0.5 ? 3.0 : (p.x < 1.5 ? 11.0 : (p.x < 2.5 ? 1.0 : 9.0));
+        } else {
+          bayer = p.x < 0.5 ? 15.0 : (p.x < 1.5 ? 7.0 : (p.x < 2.5 ? 13.0 : 5.0));
+        }
+        if (uSilhouetteColor.a <= (bayer + 0.5) / 16.0) discard;
+        gl_FragColor = vec4(uSilhouetteColor.rgb, 1.0);
+        return;
       }
-      // 4x4 Bayer screen-space dither for crisp 2.5HD occluded silhouettes
-      vec2 p = floor(mod(gl_FragCoord.xy, 4.0));
-      float bayer = 0.0;
-      if (p.y < 0.5) {
-        bayer = p.x < 0.5 ? 0.0 : (p.x < 1.5 ? 8.0 : (p.x < 2.5 ? 2.0 : 10.0));
-      } else if (p.y < 1.5) {
-        bayer = p.x < 0.5 ? 12.0 : (p.x < 1.5 ? 4.0 : (p.x < 2.5 ? 14.0 : 6.0));
-      } else if (p.y < 2.5) {
-        bayer = p.x < 0.5 ? 3.0 : (p.x < 1.5 ? 11.0 : (p.x < 2.5 ? 1.0 : 9.0));
-      } else {
-        bayer = p.x < 0.5 ? 15.0 : (p.x < 1.5 ? 7.0 : (p.x < 2.5 ? 13.0 : 5.0));
-      }
-      if (uSilhouetteColor.a <= (bayer + 0.5) / 16.0) discard;
-      gl_FragColor = vec4(uSilhouetteColor.rgb, 1.0);
-      return;
-    }
+    #endif
 
     if (uUnlit > 0.5) {
       if (useSampler == 1.0) {
         vec4 texelColors = texture2D(uSampler, vTextureCoord);
-        if (texelColors.a < 0.02) discard;
+        #ifndef PIXOS_OPAQUE
+          if (texelColors.a < 0.02) discard;
+        #endif
         finalColor = fogEffect(texelColors * uColorMultiplier);
       } else {
         finalColor = fogEffect(vec4(uDiffuse, 1.0) * uColorMultiplier);
@@ -547,36 +577,40 @@ export default function fs({ glsl300 = false } = {}) {
       return;
     }
 
+    // Compute normal & viewDir ONCE per fragment (saves 3-4 redundant normal-map fetches!)
+    vec3 fragNormal = getSafeNormal();
+    vec3 fragViewDir = getSafeViewDir();
+
     if (useSampler == 1.0) {
       vec4 texelColors = texture2D(uSampler, vTextureCoord);
       vec3 color = calculateSampler(texelColors);
       float shadowFactor = 1.0;
-      vec4 litColor = vec4(getReflectedLightColor(color, shadowFactor), texelColors.a);
+      vec4 litColor = vec4(getReflectedLightColor(color, fragNormal, fragViewDir, shadowFactor), texelColors.a);
       if (uRimLightStrength > 0.01) {
-        float rim = clamp(1.0 - abs(dot(getSafeNormal(), getSafeViewDir())), 0.0, 1.0);
+        float rim = clamp(1.0 - abs(dot(fragNormal, fragViewDir)), 0.0, 1.0);
         litColor.rgb += uRimLightColor * (rim * rim * rim) * uRimLightStrength * (0.35 + 0.65 * shadowFactor);
       }
       finalColor = fogEffect(volumetricCalculation(litColor));
-      finalColor = applyTileOverlay(finalColor);
+      finalColor = applyTileOverlay(finalColor, fragNormal);
     } else {
       float diffAlpha = 1.0;
       vec3 color = calculateDiffuse(diffAlpha);
       float shadowFactor = 1.0;
-      vec4 litColor = vec4(getReflectedLightColor(color, shadowFactor), diffAlpha);
+      vec4 litColor = vec4(getReflectedLightColor(color, fragNormal, fragViewDir, shadowFactor), diffAlpha);
       if (uRimLightStrength > 0.01) {
-        float rim = clamp(1.0 - abs(dot(getSafeNormal(), getSafeViewDir())), 0.0, 1.0);
+        float rim = clamp(1.0 - abs(dot(fragNormal, fragViewDir)), 0.0, 1.0);
         litColor.rgb += uRimLightColor * (rim * rim * rim) * uRimLightStrength * (0.35 + 0.65 * shadowFactor);
       }
       finalColor = fogEffect(volumetricCalculation(litColor));
     }
 
-    if (uHeightHeatmap > 0.5 && abs(getSafeNormal().z) > 0.5) {
+    if (uHeightHeatmap > 0.5 && abs(fragNormal.z) > 0.5) {
       float hNorm = clamp((vFragPos.z + 2.0) / 8.0, 0.0, 1.0);
       vec3 heatCol = mix(vec3(0.18, 0.52, 0.92), vec3(0.96, 0.42, 0.2), hNorm);
       finalColor.rgb = mix(finalColor.rgb, heatCol, 0.28);
     }
 
-    if (uShowGrid > 0.5 && abs(getSafeNormal().z) > 0.5) {
+    if (uShowGrid > 0.5 && abs(fragNormal.z) > 0.5) {
       vec2 grid = fract(vFragPos.xy);
       if (grid.x < 0.02 || grid.x > 0.98 || grid.y < 0.02 || grid.y > 0.98) {
         finalColor.rgb = mix(finalColor.rgb, vec3(0.16, 0.18, 0.24), 0.42);
@@ -636,18 +670,24 @@ export default function fs({ glsl300 = false } = {}) {
   }
   out vec4 fragColor;`;
 
-  return (
-    '#version 300 es\n' +
-    source100
-      .replace(/\bvarying\s+/g, 'in ')
-      .replace(/uniform int uLightCount;\s*uniform PointLight uLights\[32\];/, uboBlock)
-      .replace(
-        /^\s*uniform\s+(?:float|vec3)\s+(?:uSunDirection|uSunColor|uSunIntensity|uSkyAmbient|uGroundAmbient|uCameraNear|uCameraFar|uFogEnabled|uFogColor|uFogNear|uFogFar|uFogHeightFalloff|uTime|uHdrOutput|uBounceStrength);\s*$/gm,
-        ''
-      )
-      .replace(/\buLightCount\b/g, 'uLightMeta.x')
-      .replace(/\buLights\[i\]/g, 'getLight(i)')
-      .replace(/\btexture2D\s*\(/g, 'texture(')
-      .replace(/\bgl_FragColor\b/g, 'fragColor')
-  );
+  const base300 = source100
+    .replace(/^#define PIXOS_OPAQUE 1\n/, '')
+    .replace(/\bvarying\s+/g, 'in ')
+    .replace('uniform mat4 uLightSpaceMatrix;', 'uniform PIXOS_HIGHP mat4 uLightSpaceMatrix;')
+    .replace('uniform float uShadowNormalBias;', 'uniform PIXOS_HIGHP float uShadowNormalBias;')
+    .replace('varying float vCameraDist;', 'varying PIXOS_HIGHP float vCameraDist;')
+    .replace(/uniform int uLightCount;\s*uniform PointLight uLights\[32\];/, uboBlock)
+    .replace(
+      /^\s*uniform\s+(?:PIXOS_HIGHP\s+)?(?:float|vec3)\s+(?:uSunDirection|uSunColor|uSunIntensity|uSkyAmbient|uGroundAmbient|uCameraNear|uCameraFar|uFogEnabled|uFogColor|uFogNear|uFogFar|uFogHeightFalloff|uTime|uHdrOutput|uBounceStrength);\s*$/gm,
+      ''
+    )
+    .replace(/\buLightCount\b/g, 'uLightMeta.x')
+    .replace(/\buLights\[i\]/g, 'getLight(i)')
+    .replace(/\btexture2D\s*\(/g, 'texture(')
+    .replace(/\bgl_FragColor\b/g, 'fragColor');
+
+  const final300 = opaque
+    ? `#version 300 es\n#define PIXOS_OPAQUE 1\n${base300}`
+    : `#version 300 es\n${base300}`;
+  return opaque ? final300.replace(/#ifndef PIXOS_OPAQUE[\s\S]*?#endif/g, '') : final300;
 }

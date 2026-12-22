@@ -335,10 +335,12 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
     };
 
     window.addEventListener('pixos:playtest-active', syncPause);
+    window.addEventListener('pixos:tab-activated', syncPause);
     document.addEventListener('visibilitychange', syncPause);
     syncPause();
     return () => {
       window.removeEventListener('pixos:playtest-active', syncPause);
+      window.removeEventListener('pixos:tab-activated', syncPause);
       document.removeEventListener('visibilitychange', syncPause);
       if (rafId) cancelAnimationFrame(rafId);
     };

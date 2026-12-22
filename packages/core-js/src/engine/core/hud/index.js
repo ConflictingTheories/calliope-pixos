@@ -5,7 +5,9 @@
 
 import InventoryUI from './InventoryUI.js';
 import DamagePopupManager from './DamagePopupManager.js';
-import { debug } from '@Engine/utils/debugLogger.js';
+import { ensureContrastColor } from '../../utils/color.js';
+import { debug } from '../../utils/debugLogger.js';
+import { projectWorldToScreen as projectWorldToScreenShared } from '../render/CameraProjection.js';
 
 export const minecraftia =
   typeof FontFace !== 'undefined'
@@ -87,21 +89,75 @@ export default class Hud {
 
   /**
    * Renders the active data-driven menu managed by `engine.menuManager` (if open).
+   * Resolves preset themes (including light parchment presets) and enforces WCAG
+   * contrast so unpaired theme overrides never produce dark-on-dark or light-on-light text.
    */
   renderActiveMenu = () => {
     const active = this.engine?.menuManager?.getActive?.();
     const ctx = this.ctx;
     if (!active || !ctx) return;
-    const theme = this.engine?.spritz?.manifest?.theme || this.engine?.manifest?.theme || {};
+    const rawTheme = this.engine?.spritz?.manifest?.theme || this.engine?.manifest?.theme || {};
+    const PRESET_FALLBACKS = {
+      'illuminated-parchment': {
+        panelBg: 'rgba(243, 233, 208, 0.96)',
+        panelBorder: '#8b6939',
+        accentColor: '#9e2a2b',
+        textColor: '#2b1e12',
+        mutedTextColor: '#6b533b',
+        selectionBg: 'rgba(158, 42, 43, 0.14)',
+      },
+      'storybook-walnut': {
+        panelBg: 'rgba(42, 28, 18, 0.94)',
+        panelBorder: '#d97706',
+        accentColor: '#fbbf24',
+        textColor: '#fef3c7',
+        mutedTextColor: '#d6bc99',
+        selectionBg: 'rgba(245, 158, 11, 0.22)',
+      },
+      'royal-velvet': {
+        panelBg: 'rgba(28, 14, 46, 0.94)',
+        panelBorder: '#a855f7',
+        accentColor: '#e9d5ff',
+        textColor: '#f8fafc',
+        mutedTextColor: '#c4b5fd',
+        selectionBg: 'rgba(168, 85, 247, 0.25)',
+      },
+      'obsidian-forge': {
+        panelBg: 'rgba(18, 16, 20, 0.94)',
+        panelBorder: '#f97316',
+        accentColor: '#fdba74',
+        textColor: '#f8fafc',
+        mutedTextColor: '#cbd5e1',
+        selectionBg: 'rgba(249, 115, 22, 0.24)',
+      },
+      'holo-terminal': {
+        panelBg: 'rgba(6, 20, 30, 0.94)',
+        panelBorder: '#06b6d4',
+        accentColor: '#67e8f9',
+        textColor: '#ecfeff',
+        mutedTextColor: '#94a3b8',
+        selectionBg: 'rgba(6, 182, 212, 0.22)',
+      },
+    };
+    const presetTheme = (rawTheme.preset && PRESET_FALLBACKS[rawTheme.preset]) || {};
+    const theme = { ...presetTheme, ...rawTheme };
     const panelBg = theme.panelBg || 'rgba(12, 16, 28, 0.92)';
     const panelBorder = theme.panelBorder || theme.accentColor || theme.accent || '#4ecdc4';
-    const accent = theme.accentColor || theme.accent || '#4ecdc4';
-    const textColor = theme.textColor || theme.text || '#ffffff';
-    const textMuted = theme.mutedTextColor || theme.textMuted || '#c0c4d4';
+    const accent = ensureContrastColor(
+      theme.accentColor || theme.accent || '#4ecdc4',
+      panelBg,
+      3.5
+    );
+    const textColor = ensureContrastColor(theme.textColor || theme.text || '#f8fafc', panelBg, 4.5);
+    const textMuted = ensureContrastColor(
+      theme.mutedTextColor || theme.textMuted || '#cbd5e1',
+      panelBg,
+      3.0
+    );
     const fontFamily = theme.fontFamily || 'Inter, system-ui, sans-serif';
     const titleFont = theme.titleFontFamily || theme.titleFont || fontFamily;
     const cursorSymbol = theme.cursorSymbol || '▸';
-    const selectionBg = theme.selectionBg || 'rgba(78, 205, 196, 0.2)';
+    const selectionBg = theme.selectionBg || 'rgba(78, 205, 196, 0.22)';
 
     const items = Array.isArray(active.items) ? active.items : [];
     const cw = ctx.canvas?.width || 640;
@@ -149,7 +205,7 @@ export default class Hud {
   };
 
   /**
-   * Draws a button
+   * Draws a button with guaranteed WCAG contrast and null-safe defaults.
    * @param {string} text
    * @param {number} x
    * @param {number} y
@@ -159,40 +215,42 @@ export default class Hud {
    */
   drawButton = (text, x, y, w, h, colours) => {
     const { ctx } = this;
+    if (!ctx) return;
+    const bg = colours?.background || '#1e293b';
+    const fg = ensureContrastColor(colours?.text || '#f8fafc', bg, 4.5);
 
-    // Apply HUD style with crisp system/monospace fallback
+    ctx.save();
     this.applyStyle({
       font: "bold 18px 'minecraftia', 'JetBrains Mono', ui-monospace, system-ui, sans-serif",
       textAlign: 'center',
       textBaseline: 'middle',
-      fillStyle: colours?.background || '#333',
+      fillStyle: bg,
       globalAlpha: 1.0,
     });
 
-    // Draw the button background
-    ctx.fillStyle = colours.background;
+    ctx.fillStyle = bg;
     ctx.beginPath();
     ctx.rect(x, y, w, h);
     ctx.fill();
 
-    // Light gradient effect on top of the button
-    let grad = ctx.createLinearGradient(x, y, x, y + h / 2);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.8)');
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0.3)');
+    // Subtle sheen that preserves button text contrast
+    const grad = ctx.createLinearGradient(x, y, x, y + h / 2);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0.16)');
     ctx.fillStyle = grad;
-    ctx.globalAlpha = 0.7;
+    ctx.globalAlpha = 0.65;
     ctx.fillRect(x, y, w, h / 2);
 
-    // Draw the button text
     ctx.globalAlpha = 1.0;
-    ctx.fillStyle = colours?.text || '#ffffff';
+    ctx.fillStyle = fg;
     ctx.fillText(text, x + w / 2, y + h / 2);
 
-    // Add hover effect
     ctx.beginPath();
-    ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = fg;
+    ctx.globalAlpha = 0.55;
     ctx.rect(x, y, w, h);
     ctx.stroke();
+    ctx.restore();
   };
 
   /**
@@ -293,31 +351,18 @@ export default class Hud {
    */
   projectWorldToScreen = (worldX, worldY, worldZ) => {
     const gl = this.engine?.gl;
-    const rm = this.engine?.renderManager;
-    const camera = rm?.camera;
-    if (!gl?.canvas || !rm || !camera) return null;
-    const modelMat = rm.uModelMat;
-    const viewMat = camera.uViewMat;
-    const projMat = rm.uProjMat;
-    if (!modelMat || !viewMat || !projMat) return null;
-
-    const x = modelMat[0] * worldX + modelMat[4] * worldY + modelMat[8] * worldZ + modelMat[12];
-    const y = modelMat[1] * worldX + modelMat[5] * worldY + modelMat[9] * worldZ + modelMat[13];
-    const z = modelMat[2] * worldX + modelMat[6] * worldY + modelMat[10] * worldZ + modelMat[14];
-    const w = modelMat[3] * worldX + modelMat[7] * worldY + modelMat[11] * worldZ + modelMat[15];
-    const vx = viewMat[0] * x + viewMat[4] * y + viewMat[8] * z + viewMat[12] * w;
-    const vy = viewMat[1] * x + viewMat[5] * y + viewMat[9] * z + viewMat[13] * w;
-    const vz = viewMat[2] * x + viewMat[6] * y + viewMat[10] * z + viewMat[14] * w;
-    const vw = viewMat[3] * x + viewMat[7] * y + viewMat[11] * z + viewMat[15] * w;
-    const px = projMat[0] * vx + projMat[4] * vy + projMat[8] * vz + projMat[12] * vw;
-    const py = projMat[1] * vx + projMat[5] * vy + projMat[9] * vz + projMat[13] * vw;
-    const pw = projMat[3] * vx + projMat[7] * vy + projMat[11] * vz + projMat[15] * vw;
-    if (Math.abs(pw) < 0.0001) return null;
-    return {
-      x: ((px / pw) * 0.5 + 0.5) * gl.canvas.width,
-      y: (1.0 - ((py / pw) * 0.5 + 0.5)) * gl.canvas.height,
-      behind: pw < 0,
-    };
+    if (!gl?.canvas) return null;
+    const res = projectWorldToScreenShared(
+      this.engine?.renderManager,
+      worldX,
+      worldY,
+      worldZ,
+      gl.canvas.width,
+      gl.canvas.height,
+      { useModelMat: true }
+    );
+    if (!res) return null;
+    return { x: res.x, y: res.y, behind: res.behind };
   };
 
   /**

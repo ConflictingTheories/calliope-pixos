@@ -170,7 +170,7 @@ export class Coord {
    * @returns {number} Distance between coordinates.
    */
   distance(vec) {
-    return this.sub(vec).length();
+    return Math.hypot(this.x - vec.x, this.y - vec.y);
   }
 
   /**
@@ -296,7 +296,7 @@ export class Vector {
    * @returns {number} Distance between vectors.
    */
   distance(vec) {
-    return this.sub(vec).length();
+    return Math.hypot(this.x - vec.x, this.y - vec.y, this.z - vec.z);
   }
 
   /**
@@ -402,7 +402,7 @@ export class Vector4 {
    * @returns {number} Distance between vectors.
    */
   distance(vec) {
-    return this.sub(vec).length();
+    return Math.hypot(this.x - vec.x, this.y - vec.y, this.z - vec.z, this.w - vec.w);
   }
 
   /**

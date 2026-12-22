@@ -208,7 +208,11 @@ export default class BehaviorManager {
       obj.id = `obj_${Math.random().toString(36).substr(2, 9)}`;
     }
 
-    // Attach declarative behaviors
+    // Attach declarative behaviors and cache hook presence flags (avoids per-frame Object.keys/Promise storm)
+    obj._hasOnUpdate = Boolean(obj.scripts?.onUpdate);
+    obj._hasOnEnter = Boolean(obj.scripts?.onEnter);
+    obj._hasOnExit = Boolean(obj.scripts?.onExit);
+    obj._hasOnInteract = Boolean(obj.scripts?.onInteract);
     for (const [name, config] of Object.entries(definition.behaviors || {})) {
       const behavior = this.getBehavior(name);
       if (!behavior) {
@@ -216,6 +220,10 @@ export default class BehaviorManager {
         continue;
       }
       obj.behaviors[name] = { ...behavior.defaults, ...config };
+      if (typeof behavior.onUpdate === 'function') obj._hasOnUpdate = true;
+      if (typeof behavior.onEnter === 'function') obj._hasOnEnter = true;
+      if (typeof behavior.onExit === 'function') obj._hasOnExit = true;
+      if (typeof behavior.onInteract === 'function') obj._hasOnInteract = true;
     }
 
     return obj;
@@ -229,24 +237,36 @@ export default class BehaviorManager {
    * @param {string} context - Context.
    * @returns {Promise<Array<any>>}
    */
-  async triggerHook(obj, hookName, context) {
+  triggerHook(obj, hookName, context) {
+    // Fast-path: return null synchronously when neither behaviors nor scripts define this hook
+    const behaviors = obj?.behaviors;
+    const scriptFile = obj?.scripts?.[hookName];
+    if (!scriptFile && !behaviors) return Promise.resolve([]);
+    if (hookName === 'onUpdate' && obj?._hasOnUpdate === false && !scriptFile) {
+      return Promise.resolve([]);
+    }
+    return this._runHookAsync(obj, hookName, context, behaviors, scriptFile);
+  }
+
+  async _runHookAsync(obj, hookName, context, behaviors, scriptFile) {
     const results = [];
 
     // Declarative behaviors
-    for (const [name, config] of Object.entries(obj.behaviors || {})) {
-      const behavior = this.getBehavior(name);
-      if (behavior && typeof behavior[hookName] === 'function') {
-        try {
-          const result = await behavior[hookName].call(behavior, obj, config, context);
-          results.push({ type: 'behavior', name, result });
-        } catch (e) {
-          console.error(`Behavior "${name}" hook "${hookName}" failed:`, e);
+    if (behaviors) {
+      for (const name in behaviors) {
+        const behavior = this.getBehavior(name);
+        if (behavior && typeof behavior[hookName] === 'function') {
+          try {
+            const result = await behavior[hookName].call(behavior, obj, behaviors[name], context);
+            results.push({ type: 'behavior', name, result });
+          } catch (e) {
+            console.error(`Behavior "${name}" hook "${hookName}" failed:`, e);
+          }
         }
       }
     }
 
     // Script hooks
-    const scriptFile = obj.scripts?.[hookName];
     if (scriptFile) {
       try {
         const result = await context.runScript(scriptFile, { obj, hook: hookName });

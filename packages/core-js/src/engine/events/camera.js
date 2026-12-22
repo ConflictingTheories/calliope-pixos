@@ -18,8 +18,8 @@ const lerpNum = (a, b, t) => a + (b - a) * t;
  * @typedef {object} CameraEventOptions
  * @property {number} [duration] - The duration of the camera action in seconds.
  * @property {number} [endTime] - The explicit end time of the camera action.
- * @property {import('../../utils/math/vector.js').Vector} [from] - Starting vector for 'pan' action.
- * @property {import('../../utils/math/vector.js').Vector} [to] - Ending vector for 'pan' action.
+ * @property {import('../utils/math/vector.js').Vector} [from] - Starting vector for 'pan' action.
+ * @property {import('../utils/math/vector.js').Vector} [to] - Ending vector for 'pan' action.
  * @property {number} [yawDelta] - Delta yaw for rotation.
  * @property {number} [pitchDelta] - Delta pitch for rotation.
  * @property {number} [zoomDelta] - Delta for zoom action.

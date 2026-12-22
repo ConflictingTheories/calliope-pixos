@@ -255,6 +255,12 @@ export const PIXOS_API = {
     description: 'Skips the currently playing cutscene.',
     category: 'Cutscene',
   },
+  'pixos.is_cutscene_playing': {
+    signature: 'is_cutscene_playing()',
+    description: 'Returns true while a SpritzCut (.pxc) cutscene is actively playing.',
+    returns: 'boolean',
+    category: 'Cutscene',
+  },
 
   // Dialogue, Floating Speech Bubbles & Chat/Text Input
   'pixos.sprite_dialogue': {

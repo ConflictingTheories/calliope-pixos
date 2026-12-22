@@ -25,7 +25,7 @@ export const BUILTIN_VFX_DEFINITIONS = [
     base: 'fire',
     label: 'Crimson Flame',
     category: 'elements',
-    description: 'Blood-red pyre with golden motes for dark knights and ember bosses.',
+    description: 'Deep crimson pyre with warm motes for fire effects and dramatic casts.',
     overrides: {
       palette: ['#fef2f2', '#fca5a5', '#dc2626', '#7f1d1d'],
       count: 34,
@@ -85,7 +85,7 @@ export const BUILTIN_VFX_DEFINITIONS = [
     base: 'holy_beam',
     label: 'Golden Holy',
     category: 'magic',
-    description: 'Warm white-gold pillar tuned for restorative gods and paladin limits.',
+    description: 'Warm white-gold pillar tuned for restorative and radiant beams.',
     overrides: {
       palette: ['#fffef5', '#fde047', '#f59e0b', '#92400e'],
       width: 24,

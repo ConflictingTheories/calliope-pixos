@@ -238,7 +238,17 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
           ? Math.max(100, Math.round((totalLen / speed) * 1000))
           : Math.max(400, Math.round(totalLen * 220));
     const steps = Math.max(2, Math.round(durationMs / 32));
+    const walkAnim = spr.animations?.[args.anim || 'walk'] || spr.animations?.walk || null;
+    const walkFrameCount = Math.max(
+      2,
+      Array.isArray(walkAnim?.frames) ? walkAnim.frames.length : 4
+    );
+    const frameIntervalMs =
+      walkAnim?.frameTime ||
+      (walkAnim?.speed && walkAnim.speed > 0 ? Math.round(1000 / walkAnim.speed) : 125);
+    const walkStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
     spr.playAnimation?.(args.anim || 'walk');
+    spr._lastMoveTime = walkStartMs;
     let prevX = waypoints[0].x;
     let prevY = waypoints[0].y;
     for (let s = 1; s <= steps; s++) {
@@ -254,6 +264,12 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
         const hz = pt.z ?? zone?.getHeight?.(pt.x, pt.y, spr.pos.z);
         if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
       }
+      const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      spr._lastMoveTime = nowMs;
+      const targetFrame = Math.floor((nowMs - walkStartMs) / frameIntervalMs) % walkFrameCount;
+      if (targetFrame !== spr.animFrame && typeof spr.setFrame === 'function') {
+        spr.setFrame(targetFrame);
+      }
       await player.wait(Math.round(durationMs / steps));
     }
     const endPt = waypoints[waypoints.length - 1];
@@ -263,6 +279,7 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
       const hz = endPt.z ?? zone?.getHeight?.(endPt.x, endPt.y, spr.pos.z);
       if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
     }
+    spr._lastMoveTime = 0;
     spr.playAnimation?.('idle');
   } else if ((cmd === 'walk' || cmd === 'move') && params.length >= 2) {
     const tx = Number(params[0]);
@@ -285,7 +302,17 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
     const initialFace = resolveLookAtFacing(startX, startY) || facingFromDelta(dx, dy);
     if (initialFace) spr.setFacing?.(initialFace);
     if (cmd === 'walk' || typeof spr.arcMoveTo !== 'function') {
+      const walkAnim = spr.animations?.[args.anim || 'walk'] || spr.animations?.walk || null;
+      const walkFrameCount = Math.max(
+        2,
+        Array.isArray(walkAnim?.frames) ? walkAnim.frames.length : 4
+      );
+      const frameIntervalMs =
+        walkAnim?.frameTime ||
+        (walkAnim?.speed && walkAnim.speed > 0 ? Math.round(1000 / walkAnim.speed) : 125);
+      const walkStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
       spr.playAnimation?.(args.anim || 'walk');
+      spr._lastMoveTime = walkStartMs;
       const steps = Math.max(1, Math.round(durationMs / 32));
       for (let s = 1; s <= steps; s++) {
         if (player.skipRequested || !player.playbackMachine.matches('playing')) break;
@@ -300,6 +327,12 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
           const hz = zone?.getHeight?.(nx, ny, spr.pos.z);
           if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
         }
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        spr._lastMoveTime = nowMs;
+        const targetFrame = Math.floor((nowMs - walkStartMs) / frameIntervalMs) % walkFrameCount;
+        if (targetFrame !== spr.animFrame && typeof spr.setFrame === 'function') {
+          spr.setFrame(targetFrame);
+        }
         await player.wait(Math.round(durationMs / steps));
       }
       if (spr.pos) {
@@ -308,6 +341,7 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
         const hz = zone?.getHeight?.(tx, ty, spr.pos.z);
         if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
       }
+      spr._lastMoveTime = 0;
       spr.playAnimation?.('idle');
     } else {
       spr.arcMoveTo({ x: tx, y: ty }, { durationMs });

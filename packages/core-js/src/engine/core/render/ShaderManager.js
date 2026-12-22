@@ -337,6 +337,7 @@ export default class ShaderManager {
       'uShadowAmbientOcclusion'
     );
     shaderProgram.uShadowSoftness = gl.getUniformLocation(shaderProgram, 'uShadowSoftness');
+    shaderProgram.uShadowQuality = gl.getUniformLocation(shaderProgram, 'uShadowQuality');
     shaderProgram.uShadowTexelSize = gl.getUniformLocation(shaderProgram, 'uShadowTexelSize');
 
     // Light uniforms (skipped when WebGL2 LightsBlock UBO is active to save 288 driver lookups)
@@ -391,6 +392,21 @@ export default class ShaderManager {
       far: 85.0,
     };
 
+    const _uCache = Object.create(null);
+    const set1f = (loc, key, val) => {
+      if (!loc) return;
+      if (_uCache[key] !== val) {
+        _uCache[key] = val;
+        gl.uniform1f(loc, val);
+      }
+    };
+    shaderProgram._invalidateUniformCache = () => {
+      for (const k in _uCache) delete _uCache[k];
+    };
+
+    const _identityMat4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    const _identityMat3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+
     shaderProgram.setMatrixUniforms = function ({
       id = null,
       scale = null,
@@ -409,17 +425,26 @@ export default class ShaderManager {
       wetness = null,
       swayWeight = 0.0,
       emissiveColor = null,
+      isIdentityModel = false,
     }) {
-      // Ensure this program is active before setting uniforms
-      gl.useProgram(shaderProgram);
-
-      // Per-draw transform & material uniforms (zero heap allocations)
-      gl.uniformMatrix4fv(this.mMatrixUniform, false, self.uModelMat);
-      if (!self.normalMatrix) {
-        self.normalMatrix = create3();
+      // Skip redundant gl.useProgram when this program is already bound
+      if (self._activeProgram !== shaderProgram) {
+        gl.useProgram(shaderProgram);
+        self._activeProgram = shaderProgram;
       }
-      normalFromMat4(self.normalMatrix, self.uModelMat);
-      gl.uniformMatrix3fv(this.nMatrixUniform, false, self.normalMatrix);
+
+      // Per-draw transform & material uniforms (zero heap allocations; identity fast path skips normalFromMat4)
+      if (isIdentityModel) {
+        gl.uniformMatrix4fv(this.mMatrixUniform, false, _identityMat4);
+        gl.uniformMatrix3fv(this.nMatrixUniform, false, _identityMat3);
+      } else {
+        gl.uniformMatrix4fv(this.mMatrixUniform, false, self.uModelMat);
+        if (!self.normalMatrix) {
+          self.normalMatrix = create3();
+        }
+        normalFromMat4(self.normalMatrix, self.uModelMat);
+        gl.uniformMatrix3fv(this.nMatrixUniform, false, self.normalMatrix);
+      }
 
       if (scale) {
         if (Array.isArray(scale) || ArrayBuffer.isView(scale)) {
@@ -438,43 +463,45 @@ export default class ShaderManager {
       }
 
       gl.uniform4fv(this.id, id || DEFAULT_ID);
-      gl.uniform1f(this.isSelected, isSelected ? 1.0 : 0.0);
+      set1f(this.isSelected, 'isSelected', isSelected ? 1.0 : 0.0);
       gl.uniform4fv(this.colorMultiplier, colorMultiplier || DEFAULT_COLOR_MULT);
 
-      gl.uniform1f(this.useSampler, sampler);
+      set1f(this.useSampler, 'useSampler', sampler);
       if (sampler >= 0.5) {
         if (this.uSpecular) gl.uniform3fv(this.uSpecular, DEFAULT_SPECULAR);
-        if (this.uSpecularExponent) gl.uniform1f(this.uSpecularExponent, 24.0);
+        set1f(this.uSpecularExponent, 'uSpecularExponent', 24.0);
       }
 
       const atm = self.atmosphere || {};
-      if (this.uSilhouettePass) gl.uniform1f(this.uSilhouettePass, 0.0);
-      if (this.uRimLightStrength) {
-        gl.uniform1f(this.uRimLightStrength, rimLightStrength ?? atm.rimLightStrength ?? 0.24);
-      }
+      set1f(this.uSilhouettePass, 'uSilhouettePass', 0.0);
+      set1f(
+        this.uRimLightStrength,
+        'uRimLightStrength',
+        rimLightStrength ?? atm.rimLightStrength ?? 0.24
+      );
       if (this.uRimLightColor) {
         gl.uniform3fv(this.uRimLightColor, rimLightColor || atm.rimLightColor || DEFAULT_RIM_COL);
       }
-      if (this.uIsBillboard) gl.uniform1f(this.uIsBillboard, isBillboard ? 1.0 : 0.0);
-      if (this.uReceiveShadow) gl.uniform1f(this.uReceiveShadow, receiveShadow ? 1.0 : 0.0);
-      if (this.uUnlit) gl.uniform1f(this.uUnlit, unlit ? 1.0 : 0.0);
-      if (this.uUseTileOverlay) gl.uniform1f(this.uUseTileOverlay, 0.0);
-      if (this.uUseNormalMap) gl.uniform1f(this.uUseNormalMap, 0.0);
-      if (this.uNormalStrength) gl.uniform1f(this.uNormalStrength, 1.0);
-      if (this.uUseEmissiveMap) gl.uniform1f(this.uUseEmissiveMap, 0.0);
-      if (this.uEmissiveStrength) gl.uniform1f(this.uEmissiveStrength, 1.0);
+      set1f(this.uIsBillboard, 'uIsBillboard', isBillboard ? 1.0 : 0.0);
+      set1f(this.uReceiveShadow, 'uReceiveShadow', receiveShadow ? 1.0 : 0.0);
+      set1f(this.uUnlit, 'uUnlit', unlit ? 1.0 : 0.0);
+      set1f(this.uUseTileOverlay, 'uUseTileOverlay', 0.0);
+      set1f(this.uUseNormalMap, 'uUseNormalMap', 0.0);
+      set1f(this.uNormalStrength, 'uNormalStrength', 1.0);
+      set1f(this.uUseEmissiveMap, 'uUseEmissiveMap', 0.0);
+      set1f(this.uEmissiveStrength, 'uEmissiveStrength', 1.0);
       if (this.uEmissiveColor) {
         gl.uniform3fv(
           this.uEmissiveColor,
           Array.isArray(emissiveColor) ? emissiveColor : DEFAULT_EMISSIVE_COLOR
         );
       }
-      if (this.uDepthBias) gl.uniform1f(this.uDepthBias, Number(depthBias) || 0.0);
-      if (this.uUsePbr) gl.uniform1f(this.uUsePbr, usePbr ? 1.0 : 0.0);
-      if (this.uMetallic) gl.uniform1f(this.uMetallic, Number(metallic) || 0.0);
-      if (this.uRoughness) gl.uniform1f(this.uRoughness, Number(roughness ?? 0.55));
-      if (this.uWetness) gl.uniform1f(this.uWetness, Number(wetness ?? atm.wetness ?? 0.0));
-      if (this.uSwayWeight) gl.uniform1f(this.uSwayWeight, Number(swayWeight) || 0.0);
+      set1f(this.uDepthBias, 'uDepthBias', Number(depthBias) || 0.0);
+      set1f(this.uUsePbr, 'uUsePbr', usePbr ? 1.0 : 0.0);
+      set1f(this.uMetallic, 'uMetallic', Number(metallic) || 0.0);
+      set1f(this.uRoughness, 'uRoughness', Number(roughness ?? 0.55));
+      set1f(this.uWetness, 'uWetness', Number(wetness ?? atm.wetness ?? 0.0));
+      set1f(this.uSwayWeight, 'uSwayWeight', Number(swayWeight) || 0.0);
 
       // Upload frame-constant camera, atmosphere, fog, wind, light & shadow uniforms once per frame
       const frame = self.engine?.frameCount ?? -1;

@@ -259,15 +259,15 @@ export function DioramaSandboxTab({
       centerY: cameraState.centerY,
       centerZ: 0.75,
       distance: cameraState.distance,
-      pitch: cameraState.pitch,
-      yaw: cameraState.yaw,
+      angleX: ((cameraState.pitch ?? 38) * Math.PI) / 180,
+      angleY: ((cameraState.yaw ?? 35) * Math.PI) / 180,
       fov: 38,
     };
-    const aspect = Math.max(0.25, drawW / Math.max(1, drawH));
     const { projectionMatrix, viewMatrix, cameraPos } = buildViewportCameraMatrices(
       camera,
-      aspect,
-      '3D'
+      '3D',
+      drawW,
+      drawH
     );
 
     const atmo = ATMOSPHERE_PRESETS[presetKey] || ATMOSPHERE_PRESETS.twilight;

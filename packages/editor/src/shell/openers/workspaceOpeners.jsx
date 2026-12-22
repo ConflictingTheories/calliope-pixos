@@ -299,10 +299,7 @@ export function openOverviewTabEntry({
       onOpenSettings={() => modals.setProjectSettingsOpen(true)}
       onOpenHudStudio={() => handleRailToolSelectRef.current?.('hud-editor')}
       onTestScene={mapId => {
-        playtest.setActiveSceneMapId(mapId);
-        playtest.setActiveSceneModeId(null);
-        playtest.setSceneTestScope('scene');
-        playtest.setSceneTestOpen(true);
+        void playtest.startSceneTest({ mapId, modeId: null, scope: 'scene' });
       }}
       onExport={() => void exportPipeline.openCartridgeExport()}
       onAddAsset={() => modals.setNewFileDialogOpen(true)}

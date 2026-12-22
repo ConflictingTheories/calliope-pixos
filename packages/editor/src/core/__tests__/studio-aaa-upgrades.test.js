@@ -283,7 +283,10 @@ describe('Studio Editor AAA Improvements', () => {
       };
       const repository = { write: vi.fn() };
       const registry = {
-        resolveKind: p => (p.endsWith('.json') ? 'map' : null),
+        resolveKind: opts => {
+          const p = typeof opts === 'string' ? opts : opts?.path || '';
+          return p.endsWith('.json') ? 'map' : null;
+        },
         validateDocument: () => [],
       };
       const coord = new SaveCoordinator({ store, repository, registry });

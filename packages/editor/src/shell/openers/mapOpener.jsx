@@ -20,6 +20,8 @@ export async function openMapEditorEntry({
   writeFile,
   refreshPackageView,
   manifestData,
+  manifestDataRef,
+  activeMapPathRef,
   modals,
   playtest,
   flushDirtySavesRef,
@@ -230,7 +232,7 @@ export async function openMapEditorEntry({
       textureAtlas={textureAtlas}
       zip={zip}
       entryName={entry.name}
-      manifest={manifestData}
+      manifest={manifestDataRef?.current || manifestData}
       onOpenAsset={assetPath => {
         const targetEntry = findEntryByPath(assetPath);
         if (targetEntry && openFileRef.current) {
@@ -391,7 +393,9 @@ export async function openMapEditorEntry({
               )
             );
           }
-          setActiveMapData(obj);
+          if (!activeMapPathRef?.current || activeMapPathRef.current === mapTabId) {
+            setActiveMapData(obj);
+          }
           refreshPackageView();
           reportSaveOk(fullPath, `Saved map: ${entry.name}`);
         } catch (err) {

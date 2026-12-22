@@ -318,6 +318,11 @@ export async function showDialogue(player, event) {
   }
 
   player.isTyping = false;
+  player.cutinImage = null;
+  player.currentText = '';
+  player.displayedText = '';
+  player.engine?.hud?.setCutouts?.([]);
+  player.engine?.hud?.clearTextboxCache?.();
 
   if (player.callbacks.onDialogueHide) {
     player.callbacks.onDialogueHide();
@@ -335,6 +340,9 @@ export async function typeText(player, text) {
   let skipLine = false;
 
   const onInterrupt = e => {
+    if (player.engine?.uiFocus?.isBlocked?.('gameplay') || player.engine?.isGameplayLocked?.()) {
+      return;
+    }
     if (e.type === 'keydown') {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;

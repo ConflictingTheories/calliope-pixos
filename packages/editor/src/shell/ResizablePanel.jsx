@@ -106,16 +106,18 @@ export function ResizablePanel({
     };
   }, [isDragging]);
 
-  // Persist on unmount as a safety net
+  // Track latest width in a ref so unmount cleanup never saves stale initial width
+  const widthRef = useRef(width);
+  widthRef.current = width;
   useEffect(() => {
     return () => {
       try {
-        window.localStorage.setItem(storageKey, String(width));
+        window.localStorage.setItem(storageKey, String(widthRef.current));
       } catch {
         // ignore
       }
     };
-  }, []);
+  }, [storageKey]);
 
   const persistWidth = useCallback(
     nextWidth => {

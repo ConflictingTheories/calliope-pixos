@@ -152,9 +152,17 @@ export default function SkyboxEditor({
   useEffect(() => {
     let cancelled = false;
     setCurrentSkybox('');
-    setTimeScale(1);
-    setTintEnabled(false);
-    setTintHex('#ffffff');
+    setDirty(false);
+    const defaultState = {
+      sourceMode: 'preset',
+      shader: 'cosmic',
+      customShaderPath: '',
+      selectedTexture: '',
+      timeScale: 1,
+      tintEnabled: false,
+      tintHex: '#ffffff',
+    };
+    history.reset(defaultState);
     if (!mapId || !readMapSkybox) return undefined;
     readMapSkybox(mapId)
       .then(result => {
@@ -167,26 +175,29 @@ export default function SkyboxEditor({
             : 1;
         const tint = typeof result === 'object' && Array.isArray(result?.tint) ? result.tint : null;
         setCurrentSkybox(tex ? `texture: ${tex}` : value);
+        const nextState = { ...defaultState, timeScale: scale };
         if (tex) {
-          setSourceMode('texture');
-          setSelectedTexture(tex);
+          nextState.sourceMode = 'texture';
+          nextState.selectedTexture = tex;
         } else if (/\.pxsl$/i.test(value)) {
-          setSourceMode('shader');
-          setCustomShaderPath(value);
+          nextState.sourceMode = 'shader';
+          nextState.customShaderPath = value;
         } else {
-          setSourceMode('preset');
-          if (PREVIEW_BG[value]) setShader(value);
+          nextState.sourceMode = 'preset';
+          if (PREVIEW_BG[value]) nextState.shader = value;
         }
-        setTimeScale(scale);
         if (tint) {
-          setTintEnabled(true);
-          setTintHex(normRgbToHex(tint));
+          nextState.tintEnabled = true;
+          nextState.tintHex = normRgbToHex(tint);
         }
+        history.reset(nextState);
+        setDirty(false);
       })
       .catch(() => {
         if (!cancelled) {
           setCurrentSkybox('');
-          setTimeScale(1);
+          history.reset(defaultState);
+          setDirty(false);
         }
       });
     return () => {

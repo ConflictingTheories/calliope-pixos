@@ -30,7 +30,7 @@ export default function vs({ glsl300 = false } = {}) {
   uniform float uWindStrength;
   uniform vec2 uWindDirection;`;
   return `${header}
-  precision mediump float;
+  precision highp float;
 
   ${attr} vec3 aVertexPosition;
   ${attr} vec3 aVertexNormal;
@@ -52,10 +52,8 @@ export default function vs({ glsl300 = false } = {}) {
   ${vary} vec3 vViewDir;
   ${vary} float vCameraDist;
 
-  ${vary} vec4 vWorldVertex;
   ${vary} vec3 vWorldNormal;
   ${vary} vec3 vTransformedNormal;
-  ${vary} vec4 vPosition;
   ${vary} vec2 vTextureCoord;
   ${vary} float vVertexAO;
   ${vary} float vVertexEmissive;
@@ -83,17 +81,16 @@ export default function vs({ glsl300 = false } = {}) {
           )
         : mat3(1.0);
 
-    vPosition = uModelMatrix * instanceModel * vec4(scaledPosition, 1.0);
+    vec4 worldPos = uModelMatrix * instanceModel * vec4(scaledPosition, 1.0);
     // GPU Secondary Motion: foliage, banners, grass, and cloth wind sway anchored at base (z == 0)
     if (uSwayWeight > 0.001 && uWindStrength > 0.001) {
       float heightFactor = clamp(scaledPosition.z, 0.0, 2.5);
-      float phase = uWindTime * 2.4 + vPosition.x * 0.75 + vPosition.y * 0.55;
+      float phase = uWindTime * 2.4 + worldPos.x * 0.75 + worldPos.y * 0.55;
       float gust = sin(phase) * 0.7 + sin(phase * 2.13 + 1.1) * 0.3;
       float swayAmp = gust * uWindStrength * uSwayWeight * heightFactor * 0.14;
       vec2 windDir = length(uWindDirection) > 0.001 ? normalize(uWindDirection) : vec2(1.0, 0.35);
-      vPosition.xy += windDir * swayAmp;
+      worldPos.xy += windDir * swayAmp;
     }
-    vWorldVertex = vPosition;
     // Unit-quad instance UVs: aInstanceUV = [uAtLeft, uAtRight, vAtBottom, vAtTop].
     // aVertexPosition is the raw (unscaled) quad corner in the XZ plane.
     vTextureCoord =
@@ -109,7 +106,7 @@ export default function vs({ glsl300 = false } = {}) {
     vVertexEmissive = aVertexEmissive;
 
     // Pass fragment position to fragment shader
-    vFragPos = vec3(vPosition);
+    vFragPos = vec3(worldPos);
 
     // Calculate view direction and world-space camera distance
     vec3 toCam = uCameraPosition - vFragPos;
@@ -117,7 +114,7 @@ export default function vs({ glsl300 = false } = {}) {
     vCameraDist = camDist;
     vViewDir = camDist > 0.0001 ? toCam / camDist : vec3(0.0, -1.0, 0.5);
 
-    vec4 clipPos = uProjectionMatrix * uViewMatrix * vPosition;
+    vec4 clipPos = uProjectionMatrix * uViewMatrix * worldPos;
     if (abs(uDepthBias) > 0.000001) {
       clipPos.z -= uDepthBias * clipPos.w;
     }

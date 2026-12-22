@@ -54,71 +54,83 @@ export function MapTransformGizmo({
   const canRotate = entityKind === 'objects';
   const canScale = entityKind === 'objects';
 
-  // Continuously project the selected entity's 3D world center & axes into screen space
+  // Continuously project the selected entity's 3D world center & axes into screen space.
+  // Cache SVG size via ResizeObserver & fingerprint camera/pos to eliminate idle 60Hz layout reflows.
   useEffect(() => {
     if (!entity || !pos) {
       setProj(null);
       return undefined;
     }
     let rafId = 0;
+    let cachedW = 0;
+    let cachedH = 0;
+    let lastFingerprint = '';
+    const svgEl = svgRef.current;
+
+    const updateSize = () => {
+      if (!svgEl) return;
+      const rect = svgEl.getBoundingClientRect();
+      cachedW = rect.width;
+      cachedH = rect.height;
+    };
+    updateSize();
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== 'undefined' && svgEl) {
+      resizeObserver = new ResizeObserver(entries => {
+        const cr = entries[0]?.contentRect;
+        if (cr) {
+          cachedW = cr.width;
+          cachedH = cr.height;
+        } else {
+          updateSize();
+        }
+      });
+      resizeObserver.observe(svgEl);
+    }
+
     const tick = () => {
       const cam = cameraStateRef?.current;
-      const svg = svgRef.current;
-      if (cam?.viewMatrix && cam?.projectionMatrix && svg) {
-        const rect = svg.getBoundingClientRect();
-        const w = rect.width;
-        const h = rect.height;
-        const cx = (pos[0] ?? 0) + 0.5;
-        const cy = (pos[1] ?? 0) + 0.5;
-        const cz = (pos[2] ?? 0) + 0.45;
-        const origin = projectWorldToScreen(
-          [cx, cy, cz],
-          cam.viewMatrix,
-          cam.projectionMatrix,
-          w,
-          h
-        );
-        const axisLen = 1.15;
-        const xEnd = projectWorldToScreen(
-          [cx + axisLen, cy, cz],
-          cam.viewMatrix,
-          cam.projectionMatrix,
-          w,
-          h
-        );
-        const yEnd = projectWorldToScreen(
-          [cx, cy + axisLen, cz],
-          cam.viewMatrix,
-          cam.projectionMatrix,
-          w,
-          h
-        );
-        const zEnd = projectWorldToScreen(
-          [cx, cy, cz + axisLen],
-          cam.viewMatrix,
-          cam.projectionMatrix,
-          w,
-          h
-        );
-        if (origin && xEnd && yEnd && zEnd) {
-          setProj(prev => {
-            if (
-              prev &&
-              Math.abs(prev.origin.x - origin.x) < 0.4 &&
-              Math.abs(prev.origin.y - origin.y) < 0.4 &&
-              Math.abs(prev.xEnd.x - xEnd.x) < 0.4 &&
-              Math.abs(prev.zEnd.y - zEnd.y) < 0.4
-            ) {
-              return prev;
-            }
-            return { origin, xEnd, yEnd, zEnd };
-          });
+      const vm = cam?.viewMatrix;
+      const pm = cam?.projectionMatrix;
+      if (vm && pm && cachedW > 0 && cachedH > 0) {
+        const px = pos[0] ?? 0;
+        const py = pos[1] ?? 0;
+        const pz = pos[2] ?? 0;
+        const fp = `${vm[0]}|${vm[4]}|${vm[8]}|${vm[12]}|${vm[13]}|${vm[14]}|${pm[0]}|${pm[5]}|${px}|${py}|${pz}|${cachedW}|${cachedH}`;
+        if (fp !== lastFingerprint) {
+          lastFingerprint = fp;
+          const cx = px + 0.5;
+          const cy = py + 0.5;
+          const cz = pz + 0.45;
+          const origin = projectWorldToScreen([cx, cy, cz], vm, pm, cachedW, cachedH);
+          const axisLen = 1.15;
+          const xEnd = projectWorldToScreen([cx + axisLen, cy, cz], vm, pm, cachedW, cachedH);
+          const yEnd = projectWorldToScreen([cx, cy + axisLen, cz], vm, pm, cachedW, cachedH);
+          const zEnd = projectWorldToScreen([cx, cy, cz + axisLen], vm, pm, cachedW, cachedH);
+          if (origin && xEnd && yEnd && zEnd) {
+            setProj(prev => {
+              if (
+                prev &&
+                Math.abs(prev.origin.x - origin.x) < 0.4 &&
+                Math.abs(prev.origin.y - origin.y) < 0.4 &&
+                Math.abs(prev.xEnd.x - xEnd.x) < 0.4 &&
+                Math.abs(prev.zEnd.y - zEnd.y) < 0.4
+              ) {
+                return prev;
+              }
+              return { origin, xEnd, yEnd, zEnd };
+            });
+          }
         }
       }
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [entity, pos, cameraStateRef]);
 
   const startDrag = useCallback(

@@ -128,13 +128,6 @@ function formatKeyLabel(val) {
   return s.length === 1 ? s.toUpperCase() : s;
 }
 
-function formatPadLabel(val) {
-  const first = Array.isArray(val) ? val[0] : val;
-  if (!first) return '—';
-  const found = GAMEPAD_CHOICES.find(c => c.id === first);
-  return found ? found.label : String(first).toUpperCase();
-}
-
 function readInitialConfig(engine, manifest, gameKey) {
   const engineCfg = engine?.inputManager?.getControlConfig?.();
   if (engineCfg) return engineCfg;

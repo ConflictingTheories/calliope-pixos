@@ -86,27 +86,34 @@ export default class InventoryUI {
     const canvas = ctx.canvas;
     const width = canvas.width;
     const height = canvas.height;
+    const theme = this.engine?.spritz?.manifest?.theme || {};
+    const bg = theme.panelBg || 'rgba(10, 14, 28, 0.88)';
+    const border = theme.panelBorder || theme.accentColor || '#cbd5e1';
+    const text = theme.textColor || '#f8fafc';
 
-    // Calculate inventory panel position (centered)
+    // Calculate inventory panel position (centered) with space inside box for the header
     const panelWidth = (this.slotSize + this.slotSpacing) * this.columns - this.slotSpacing;
     const panelHeight = (this.slotSize + this.slotSpacing) * this.rows - this.slotSpacing;
+    const headerH = 28;
     const panelX = (width - panelWidth) / 2;
-    const panelY = (height - panelHeight) / 2;
+    const panelY = (height - panelHeight) / 2 + 8;
 
-    // Draw background
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-    ctx.fillRect(panelX - 10, panelY - 10, panelWidth + 20, panelHeight + 20);
+    ctx.save();
+    // Draw background including header bar
+    ctx.fillStyle = bg;
+    ctx.fillRect(panelX - 14, panelY - headerH - 10, panelWidth + 28, panelHeight + headerH + 24);
 
     // Draw border
-    ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = border;
     ctx.lineWidth = 2;
-    ctx.strokeRect(panelX - 10, panelY - 10, panelWidth + 20, panelHeight + 20);
+    ctx.strokeRect(panelX - 14, panelY - headerH - 10, panelWidth + 28, panelHeight + headerH + 24);
 
-    // Draw title
-    ctx.fillStyle = '#fff';
-    ctx.font = '20px monospace';
+    // Draw title inside panel backdrop
+    ctx.fillStyle = text;
+    ctx.font = 'bold 16px system-ui, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('Inventory', width / 2, panelY - 20);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Inventory', width / 2, panelY - headerH / 2 - 4);
 
     // Draw slots
     for (let row = 0; row < this.rows; row++) {
@@ -123,9 +130,10 @@ export default class InventoryUI {
     if (this.selectedSlot !== null) {
       const item = inventory.getItemAt(this.selectedSlot);
       if (item) {
-        this.drawItemInfo(ctx, item, panelX + panelWidth + 20, panelY);
+        this.drawItemInfo(ctx, item, panelX + panelWidth + 24, panelY);
       }
     }
+    ctx.restore();
   }
 
   /**

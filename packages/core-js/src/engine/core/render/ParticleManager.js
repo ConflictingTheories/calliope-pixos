@@ -646,7 +646,61 @@ export default class ParticleManager {
     // Only alpha-blended particles require back-to-front sorting; additive is order-independent.
     if (normalBatch.length > 1) this._sortBackToFront(normalBatch);
 
-    // Reset vertex attrib arrays
+    // Use cached VAO when available to skip 8-attrib disable/rebind loop every frame
+    const canUseVao =
+      typeof gl.createVertexArray === 'function' && typeof gl.bindVertexArray === 'function';
+    if (canUseVao) {
+      if (!this._instancedVao) {
+        this._instancedVao = gl.createVertexArray();
+        gl.bindVertexArray(this._instancedVao);
+        gl.enableVertexAttribArray(shader.aVertexPosition);
+        rm.bindBuffer(this.vertexPosBuf, shader.aVertexPosition);
+        gl.enableVertexAttribArray(shader.aTextureCoord);
+        rm.bindBuffer(this.vertexTexBuf, shader.aTextureCoord);
+        if (shader.aInstancePosition >= 0) {
+          gl.enableVertexAttribArray(shader.aInstancePosition);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.instancePositionBuf);
+          gl.vertexAttribPointer(shader.aInstancePosition, 3, gl.FLOAT, false, 0, 0);
+          gl.vertexAttribDivisor(shader.aInstancePosition, 1);
+        }
+        if (shader.aInstanceColor >= 0) {
+          gl.enableVertexAttribArray(shader.aInstanceColor);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceColorBuf);
+          gl.vertexAttribPointer(shader.aInstanceColor, 4, gl.FLOAT, false, 0, 0);
+          gl.vertexAttribDivisor(shader.aInstanceColor, 1);
+        }
+        if (shader.aInstanceSize >= 0) {
+          gl.enableVertexAttribArray(shader.aInstanceSize);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceSizeBuf);
+          gl.vertexAttribPointer(shader.aInstanceSize, 1, gl.FLOAT, false, 0, 0);
+          gl.vertexAttribDivisor(shader.aInstanceSize, 1);
+        }
+        gl.bindVertexArray(null);
+      }
+      gl.useProgram(shader);
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      gl.bindVertexArray(this._instancedVao);
+
+      const drawBatchVao = (batch, srcBlend, dstBlend) => {
+        const instanceCount = this.updateInstanceBuffers(batch);
+        if (instanceCount === 0) return;
+        gl.blendFunc(srcBlend, dstBlend);
+        if (shader.setMatrixUniforms) shader.setMatrixUniforms({ instanced: true });
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, instanceCount);
+      };
+      if (normalBatch.length) drawBatchVao(normalBatch, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      if (additiveBatch.length) drawBatchVao(additiveBatch, gl.SRC_ALPHA, gl.ONE);
+
+      gl.bindVertexArray(null);
+      gl.depthMask(true);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+      gl.useProgram(null);
+      return;
+    }
+
+    // Reset vertex attrib arrays (WebGL1 / mock fallback)
     for (let i = 0; i < 8; i++) {
       gl.disableVertexAttribArray(i);
     }

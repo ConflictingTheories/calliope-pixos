@@ -39,29 +39,60 @@ export function useRepositoryDocument({ documentPath, core, kind, bytes, text, c
 
   const handleSave = useMemo(
     () => async newContent => {
-      const data =
+      const isJsonDoc =
+        kind === 'json' ||
+        (typeof documentPath === 'string' && documentPath.toLowerCase().endsWith('.json'));
+      const serialized =
         typeof newContent === 'string' ? newContent : JSON.stringify(newContent, null, 2);
+      const toStoreModel = raw => {
+        if (raw === null || raw === undefined) return raw;
+        if (isJsonDoc) {
+          if (typeof raw !== 'string') return raw;
+          try {
+            return JSON.parse(raw);
+          } catch {
+            return raw;
+          }
+        }
+        if (kind === 'script') {
+          if (typeof raw === 'object' && typeof raw.source === 'string') return raw;
+          return { source: String(raw), language: 'pixoscript' };
+        }
+        return raw;
+      };
+      const storeData = toStoreModel(newContent);
       const prev = await repository.read(documentPath).catch(() => null);
+      const prevStoreData = toStoreModel(prev);
       if (!store.getDocument(documentPath)) {
-        store.openDocument(documentPath, kind, prev);
+        store.openDocument(documentPath, kind, prevStoreData);
       }
-      await repository.write(documentPath, data);
-      store.touchDocument(documentPath, data);
+      await repository.write(documentPath, serialized);
+      store.touchDocument(documentPath, storeData);
       store.markSaved(documentPath);
+      store.setExternalDirty?.(documentPath, false);
       document.dispatchEvent(
         new CustomEvent('px:tool-dirty', { detail: { path: documentPath, dirty: false } })
       );
       document.dispatchEvent(
-        new CustomEvent('px:package-file-saved', { detail: { path: documentPath, data } })
+        new CustomEvent('px:package-file-saved', {
+          detail: { path: documentPath, data: serialized },
+        })
       );
       bus.execute({
         name: `tool.save.${kind}`,
         documents: [documentPath],
-        do: () => ({ prev, next: data }),
+        markDirty: false,
+        do: () => ({ prev, prevStoreData, next: serialized, nextStoreData: storeData }),
         undo: (_ctx, result) => {
-          repository
-            .write(documentPath, result.prev ?? '')
-            .then(() => store.touchDocument(documentPath, result.prev ?? ''));
+          const restored = result.prev ?? '';
+          repository.write(documentPath, restored).then(() => {
+            store.touchDocument(documentPath, result.prevStoreData ?? toStoreModel(restored));
+            document.dispatchEvent(
+              new CustomEvent('px:package-file-saved', {
+                detail: { path: documentPath, data: restored },
+              })
+            );
+          });
         },
       });
     },

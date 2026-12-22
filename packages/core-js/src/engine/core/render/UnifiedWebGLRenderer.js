@@ -388,7 +388,10 @@ export class UnifiedWebGLRenderer {
    * @param {WebGLContextAttributes} [contextAttrs]
    * @returns {boolean}
    */
-  init(canvas, contextAttrs = { antialias: false, depth: true, preserveDrawingBuffer: false }) {
+  init(
+    canvas,
+    contextAttrs = { alpha: false, antialias: false, depth: true, preserveDrawingBuffer: false }
+  ) {
     if (!canvas) return false;
     const gl = canvas.getContext('webgl2', contextAttrs);
     if (!gl) return false;

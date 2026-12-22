@@ -157,23 +157,9 @@ export function ExportDialog({
           });
         });
       } else if (zip && typeof zip.exportUint8Array === 'function') {
-        setProgress({ percent: 25, label: 'Reading package entries…' });
+        setProgress({ percent: 45, label: 'Compressing package…' });
         const rawBytes = await zip.exportUint8Array();
-        const loaded = await JSZip.loadAsync(rawBytes);
-        const fresh = new JSZip();
-        const paths = Object.keys(loaded.files)
-          .filter(p => !loaded.files[p].dir)
-          .sort();
-        for (const p of paths) {
-          const entryBytes = await loaded.files[p].async('uint8array');
-          fresh.file(p, entryBytes, {
-            date: DETERMINISTIC_DATE,
-            compression: 'DEFLATE',
-            createFolders: false,
-          });
-        }
-        setProgress({ percent: 60, label: 'Compressing package…' });
-        blob = await fresh.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+        blob = new Blob([rawBytes], { type: 'application/zip' });
       } else if (zip && typeof zip.exportBlob === 'function') {
         setProgress({ percent: 45, label: 'Compressing package…' });
         blob = await zip.exportBlob();

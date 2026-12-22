@@ -254,6 +254,15 @@ export function createPxslPreview(canvas, source, uniformOverridesRef = null) {
       gl.clearColor(0.035, 0.045, 0.08, 1);
     },
     render(ctx) {
+      if (
+        (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
+        (typeof document !== 'undefined' && document.hidden) ||
+        (canvas &&
+          (canvas.offsetParent === null ||
+            (typeof canvas.closest === 'function' && canvas.closest('[hidden]'))))
+      ) {
+        return;
+      }
       const gl = ctx.gl;
       gl.useProgram(program);
       gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);

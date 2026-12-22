@@ -258,9 +258,11 @@ export class CommandBus {
     }
     const c = this.ctx();
     const result = command.do(c);
-    for (const docPath of command.documents || []) {
-      const doc = this.store.getDocument(docPath);
-      if (doc) this.store.touchDocument(docPath, doc.data);
+    if (command.markDirty !== false) {
+      for (const docPath of command.documents || []) {
+        const doc = this.store.getDocument(docPath);
+        if (doc) this.store.touchDocument(docPath, doc.data);
+      }
     }
     this.undoStack.push({ command, doResult: result, timestamp: Date.now() });
     if (this.undoStack.length > this.maxDepth) this.undoStack.shift();

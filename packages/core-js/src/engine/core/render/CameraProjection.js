@@ -139,3 +139,62 @@ export function buildLookAtViewMatrix(pos, target, up, outMat) {
   ];
   return set(viewMatrix, outMat);
 }
+
+/**
+ * Canonical 3D world-to-screen projector shared by GLEngine, Hud, and DamagePopupManager.
+ * @param {object} renderManager
+ * @param {number} wx
+ * @param {number} wy
+ * @param {number} wz
+ * @param {number} viewportW
+ * @param {number} viewportH
+ * @param {{ useModelMat?: boolean }} [options]
+ * @returns {{ x: number, y: number, visible: boolean, behind: boolean }|null}
+ */
+export function projectWorldToScreen(
+  renderManager,
+  wx,
+  wy,
+  wz,
+  viewportW,
+  viewportH,
+  options = {}
+) {
+  const cam = renderManager?.camera;
+  const v = cam?.uViewMat;
+  const p = renderManager?.uProjMat;
+  if (!renderManager || !v || !p) return null;
+
+  let x = wx;
+  let y = wy;
+  let z = wz;
+  let w = 1;
+  if (options.useModelMat && renderManager.uModelMat) {
+    const m = renderManager.uModelMat;
+    x = m[0] * wx + m[4] * wy + m[8] * wz + m[12];
+    y = m[1] * wx + m[5] * wy + m[9] * wz + m[13];
+    z = m[2] * wx + m[6] * wy + m[10] * wz + m[14];
+    w = m[3] * wx + m[7] * wy + m[11] * wz + m[15];
+  }
+
+  const vx = v[0] * x + v[4] * y + v[8] * z + v[12] * w;
+  const vy = v[1] * x + v[5] * y + v[9] * z + v[13] * w;
+  const vz = v[2] * x + v[6] * y + v[10] * z + v[14] * w;
+  const vw = v[3] * x + v[7] * y + v[11] * z + v[15] * w;
+
+  const cx = p[0] * vx + p[4] * vy + p[8] * vz + p[12] * vw;
+  const cy = p[1] * vx + p[5] * vy + p[9] * vz + p[13] * vw;
+  const cw = p[3] * vx + p[7] * vy + p[11] * vz + p[15] * vw;
+
+  if (!Number.isFinite(cw) || Math.abs(cw) < 0.0001) {
+    return { x: viewportW * 0.5, y: viewportH * 0.5, visible: false, behind: true };
+  }
+  const ndcX = cx / cw;
+  const ndcY = cy / cw;
+  return {
+    x: (ndcX * 0.5 + 0.5) * viewportW,
+    y: (0.5 - ndcY * 0.5) * viewportH,
+    visible: cw > 0 && ndcX >= -1.4 && ndcX <= 1.4 && ndcY >= -1.4 && ndcY <= 1.4,
+    behind: cw < 0,
+  };
+}

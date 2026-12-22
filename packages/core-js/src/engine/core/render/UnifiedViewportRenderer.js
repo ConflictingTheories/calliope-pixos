@@ -468,21 +468,24 @@ export function getCanonicalProgramInfo(state, gl, program) {
     return state.programInfo;
   }
   const uLights = [];
-  for (let i = 0; i < MAX_VIEWPORT_LIGHTS; i++) {
-    uLights.push({
-      enabled: gl.getUniformLocation(program, `uLights[${i}].enabled`),
-      color: gl.getUniformLocation(program, `uLights[${i}].color`),
-      position: gl.getUniformLocation(program, `uLights[${i}].position`),
-      attenuation: gl.getUniformLocation(program, `uLights[${i}].attenuation`),
-      direction: gl.getUniformLocation(program, `uLights[${i}].direction`),
-      scatteringCoefficients: gl.getUniformLocation(
-        program,
-        `uLights[${i}].scatteringCoefficients`
-      ),
-      density: gl.getUniformLocation(program, `uLights[${i}].density`),
-      lightType: gl.getUniformLocation(program, `uLights[${i}].lightType`),
-      coneCos: gl.getUniformLocation(program, `uLights[${i}].coneCos`),
-    });
+  // Skip 288 uniform location lookups when GLSL 300 LightsBlock UBO is active
+  if (!state.lightUbo) {
+    for (let i = 0; i < MAX_VIEWPORT_LIGHTS; i++) {
+      uLights.push({
+        enabled: gl.getUniformLocation(program, `uLights[${i}].enabled`),
+        color: gl.getUniformLocation(program, `uLights[${i}].color`),
+        position: gl.getUniformLocation(program, `uLights[${i}].position`),
+        attenuation: gl.getUniformLocation(program, `uLights[${i}].attenuation`),
+        direction: gl.getUniformLocation(program, `uLights[${i}].direction`),
+        scatteringCoefficients: gl.getUniformLocation(
+          program,
+          `uLights[${i}].scatteringCoefficients`
+        ),
+        density: gl.getUniformLocation(program, `uLights[${i}].density`),
+        lightType: gl.getUniformLocation(program, `uLights[${i}].lightType`),
+        coneCos: gl.getUniformLocation(program, `uLights[${i}].coneCos`),
+      });
+    }
   }
 
   const info = {

@@ -75,7 +75,6 @@ function UnifiedMapEditor({
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
   const toast = useToast();
-
   // Map document state
   const [map, setMap] = useState(null);
   const [cells, setCells] = useState([]);
@@ -187,17 +186,17 @@ function UnifiedMapEditor({
 
   /** Pushes history. @param {*} newCells - New cells. @param {*} newHeights - New heights. @param {*} newAttributes - New attributes. @param {Object} [extras] - Extras. @param {Object} [options] - Options. */
   function pushHistory(newCells, newHeights, newAttributes, extras = {}, options = {}) {
-    const snapshot = {
-      cells: structuredClone(newCells),
-      heights: structuredClone(newHeights),
-      attributes: structuredClone(newAttributes),
-      sprites: structuredClone(extras.sprites ?? sprites),
-      objects: structuredClone(extras.objects ?? objects),
-      animatedTiles: structuredClone(extras.animatedTiles ?? animatedTiles),
-      triggers: structuredClone(extras.triggers ?? triggers),
-      lights: structuredClone(extras.lights ?? lights),
+    const snap = {
+      cells: newCells === cells ? cells : structuredClone(newCells),
+      heights: newHeights === heights ? heights : structuredClone(newHeights),
+      attributes: newAttributes === attributes ? attributes : structuredClone(newAttributes),
+      sprites: extras.sprites ? structuredClone(extras.sprites) : sprites,
+      objects: extras.objects ? structuredClone(extras.objects) : objects,
+      animatedTiles: extras.animatedTiles ? structuredClone(extras.animatedTiles) : animatedTiles,
+      triggers: extras.triggers ? structuredClone(extras.triggers) : triggers,
+      lights: extras.lights ? structuredClone(extras.lights) : lights,
     };
-    mapHistory.push(snapshot, options);
+    mapHistory.push(snap, options);
     setDirty(true);
   }
 
@@ -931,10 +930,14 @@ function UnifiedMapEditor({
             />
           </div>
 
-          {hasActiveInspector && (setShellInspectorOpen || rightPanelOpen) && (
+          {(setShellInspectorOpen || rightPanelOpen) && (
             <ShellInspectorPortal title="Map Inspector">
               <aside className="map-editor__inspector" aria-label="Map Contextual Inspector">
-                <MapEntityInspector />
+                {hasActiveInspector ? (
+                  <MapEntityInspector />
+                ) : (
+                  <div className="ps-empty-hint">Select a cell, sprite, or object to inspect.</div>
+                )}
               </aside>
             </ShellInspectorPortal>
           )}

@@ -32,9 +32,10 @@ export function useIntentActions({
     intentTxRef.current = createIntentTransactionManager();
   }
 
+  const zipRoot = zip?.root || null;
   useEffect(() => {
     intentTxRef.current?.clear();
-  }, [zip]);
+  }, [zipRoot]);
 
   const availableNpcSprites = useMemo(() => {
     const set = new Set();

@@ -4,7 +4,7 @@
  * Caches the Console app shell, immutable Vite chunks, fonts, and played .pxz/.pxa cartridges
  * while keeping /api/* requests strictly network-only so auth and cloud sync stay fresh.
  */
-const CACHE_NAME = 'pixospritz-console-v1';
+const CACHE_NAME = 'pixospritz-console-v2';
 
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
@@ -58,21 +58,34 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Static assets & cartridges: stale-while-revalidate for fast offline replay
+  // Network-first for cartridges, manifests, and non-hashed scripts/styles so updates arrive immediately.
+  // Stale-while-revalidate only for immutable Vite hashed assets under /assets/.
   if (isCacheableAsset(url)) {
+    const isImmutableChunk = url.pathname.includes('/assets/');
+    if (isImmutableChunk) {
+      event.respondWith(
+        caches.open(CACHE_NAME).then(cache =>
+          cache.match(request).then(cached => {
+            const networkFetch = fetch(request)
+              .then(response => {
+                if (response.ok) cache.put(request, response.clone());
+                return response;
+              })
+              .catch(() => cached);
+            return cached || networkFetch;
+          })
+        )
+      );
+      return;
+    }
     event.respondWith(
       caches.open(CACHE_NAME).then(cache =>
-        cache.match(request).then(cached => {
-          const networkFetch = fetch(request)
-            .then(response => {
-              if (response.ok) {
-                cache.put(request, response.clone());
-              }
-              return response;
-            })
-            .catch(() => cached);
-          return cached || networkFetch;
-        })
+        fetch(request)
+          .then(response => {
+            if (response.ok) cache.put(request, response.clone());
+            return response;
+          })
+          .catch(() => cache.match(request))
       )
     );
   }

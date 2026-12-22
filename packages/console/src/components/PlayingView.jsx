@@ -126,6 +126,70 @@ export default function PlayingView({
   onEngineReady,
 }) {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [qualityTier, setQualityTier] = useState(() => {
+    try {
+      return localStorage.getItem('pixos:qualityTier') || 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
+  const [touchDirectionMode, setTouchDirectionMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pixos:touchDirectionMode');
+      if (saved === 'stick' || saved === 'dpad8' || saved === 'dpad4') return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+  });
+  const manifestTouchConfig =
+    activeManifest?.controls?.touch || activeManifest?.hud?.touchControls || null;
+  const effectiveTouchDirectionMode =
+    touchDirectionMode || manifestTouchConfig?.directionMode || 'stick';
+  const handleTouchDirectionModeChange = useCallback(nextMode => {
+    if (nextMode !== 'stick' && nextMode !== 'dpad8' && nextMode !== 'dpad4') return;
+    setTouchDirectionMode(nextMode);
+    try {
+      localStorage.setItem('pixos:touchDirectionMode', nextMode);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+  const handleCycleTouchDirectionMode = useCallback(() => {
+    const order = ['stick', 'dpad8', 'dpad4'];
+    const idx = order.indexOf(effectiveTouchDirectionMode);
+    handleTouchDirectionModeChange(order[(idx + 1) % order.length]);
+  }, [effectiveTouchDirectionMode, handleTouchDirectionModeChange]);
+  const mergedTouchConfig = useMemo(
+    () => ({
+      buttonLayout: 'diamond',
+      allowModeSwitch: true,
+      ...(manifestTouchConfig && typeof manifestTouchConfig === 'object'
+        ? manifestTouchConfig
+        : {}),
+      directionMode: effectiveTouchDirectionMode,
+    }),
+    [manifestTouchConfig, effectiveTouchDirectionMode]
+  );
+  const canFullscreen =
+    typeof document === 'undefined' ||
+    Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const handleCycleQuality = () => {
+    const order = ['auto', 'mobile', 'balanced', 'high'];
+    const next = order[(order.indexOf(qualityTier) + 1) % order.length];
+    setQualityTier(next);
+    const eng = localEngineRef.current;
+    if (eng && typeof eng.setQualityTier === 'function') {
+      eng.setQualityTier(next, true);
+    } else {
+      try {
+        if (next === 'auto') localStorage.removeItem('pixos:qualityTier');
+        else localStorage.setItem('pixos:qualityTier', next);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  };
   const [showTrophies, setShowTrophies] = useState(false);
   const [showMediaBar, setShowMediaBar] = useState(false);
   const [showClipShare, setShowClipShare] = useState(false);
@@ -356,6 +420,9 @@ export default function PlayingView({
   const showStartMenu = hasStartMenu && !startMenuDismissed;
   const hasConsoleOverlay =
     showMoreMenu || showTrophies || showSaveDrawer || showControls || showClipShare;
+  const hasBlockingConsoleOverlay = Boolean(
+    showStartMenu || showMediaBar || showSaveDrawer || showControls || showTrophies || showClipShare
+  );
   const unlockedCount = trophies.filter(t => unlockedTrophies.includes(t.id)).length;
 
   const handleEngineReadyWrapped = useCallback(
@@ -498,7 +565,7 @@ export default function PlayingView({
             <Button
               variant="secondary"
               size="small"
-              className="launcher-button secondary compact"
+              className="launcher-button secondary compact console-clip-btn"
               onClick={() => {
                 setShowMoreMenu(false);
                 setShowClipShare(true);
@@ -507,14 +574,16 @@ export default function PlayingView({
             >
               Clip &amp; Share
             </Button>
-            <Button
-              variant="secondary"
-              size="small"
-              className="launcher-button secondary compact"
-              onClick={onToggleFullscreen}
-            >
-              {isFullscreen ? 'Exit Full' : 'Fullscreen'}
-            </Button>
+            {canFullscreen && (
+              <Button
+                variant="secondary"
+                size="small"
+                className="launcher-button secondary compact console-fullscreen-btn"
+                onClick={onToggleFullscreen}
+              >
+                {isFullscreen ? 'Exit Full' : 'Fullscreen'}
+              </Button>
+            )}
             <div className="console-more-wrap" ref={moreWrapRef}>
               <Button
                 variant="secondary"
@@ -597,6 +666,27 @@ export default function PlayingView({
                       : touchPadMode === true
                         ? 'Touch Pad: On (Switch Off)'
                         : 'Touch Pad: Off (Switch Auto)'}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="console-more-item"
+                    onClick={handleCycleTouchDirectionMode}
+                  >
+                    Pad Style:{' '}
+                    {effectiveTouchDirectionMode === 'stick'
+                      ? '8-Way Stick'
+                      : effectiveTouchDirectionMode === 'dpad8'
+                        ? '8-Way D-Pad'
+                        : '4-Way D-Pad'}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="console-more-item"
+                    onClick={handleCycleQuality}
+                  >
+                    Quality: {qualityTier.charAt(0).toUpperCase() + qualityTier.slice(1)}
                   </button>
                   <button
                     type="button"
@@ -782,9 +872,13 @@ export default function PlayingView({
             width={viewport.width}
             height={viewport.height}
             manifest={manifestUrl ? resolvePackageAssetUrl(manifestUrl) : null}
+            manifestData={activeManifest || null}
+            gameTitle={gameTitle || activeManifest?.title || ''}
             zipData={gameFile}
             preValidatedArchive={preValidatedArchive}
-            showTouchControls={touchPadMode}
+            showTouchControls={hasBlockingConsoleOverlay ? false : touchPadMode}
+            touchConfig={mergedTouchConfig}
+            onTouchDirectionModeChange={handleTouchDirectionModeChange}
             onEngineReady={handleEngineReadyWrapped}
             onErrorDismiss={onReturnToLauncher}
           />
@@ -794,7 +888,13 @@ export default function PlayingView({
             manifest={activeManifest}
             unlockedCount={unlockedCount}
             disabled={showTrophies || showControls || showSaveDrawer}
-            onStart={() => setStartMenuDismissed(true)}
+            onStart={() => {
+              setStartMenuDismissed(true);
+              const engine = localEngineRef.current;
+              const world = engine?.spritz?.world || engine?.world;
+              if (world) world.isPaused = false;
+              engine?.menuManager?.hide?.();
+            }}
             onRunAction={handleMenuAction}
             onOpenControls={() => {
               setShowTrophies(false);
@@ -814,12 +914,14 @@ export default function PlayingView({
             }}
           />
         )}
-        <MediaTransportBar
-          engineRef={localEngineRef}
-          gameTitle={gameTitle || activeManifest?.title}
-          visible={showMediaBar}
-          onClose={() => setShowMediaBar(false)}
-        />
+        {!showStartMenu && (
+          <MediaTransportBar
+            engineRef={localEngineRef}
+            gameTitle={gameTitle || activeManifest?.title}
+            visible={showMediaBar}
+            onClose={() => setShowMediaBar(false)}
+          />
+        )}
         {trophyToast && (
           <div className="trophy-toast" role="status" aria-live="polite">
             <span className="trophy-toast__icon" aria-hidden="true">

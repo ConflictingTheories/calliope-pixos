@@ -36,6 +36,8 @@ import WorldMerger from './scene/WorldMerger.js';
 import EngineContext from './EngineContext.js';
 import { createScopedEventTarget } from './utils/eventTarget.js';
 import { createMachine } from './stateMachine.js';
+import { detectPerformanceProfile, setSavedQualityTier } from './render/performanceProfile.js';
+import { projectWorldToScreen as projectWorldToScreenShared } from './render/CameraProjection.js';
 import {
   attachFlagDebugInfo,
   attachWebglDebugInfo,
@@ -84,6 +86,9 @@ export default class GLEngine {
     this.width = width;
     /** @type {number} */
     this.height = height;
+
+    /** @type {ReturnType<typeof detectPerformanceProfile>} Resolved device/tier tuning profile */
+    this.performanceProfile = detectPerformanceProfile();
 
     /** @type {object} */
     this.utils = Utils;
@@ -543,32 +548,11 @@ export default class GLEngine {
    * @returns {{ x: number, y: number, visible: boolean }|null}
    */
   projectWorldToScreen(wx, wy, wz, viewportW, viewportH) {
-    const rm = this.renderManager;
-    const cam = rm?.camera;
-    if (!rm || !cam || !cam.uViewMat || !rm.uProjMat) return null;
     const w = viewportW || this.hudCanvas?.width || this.width || 320;
     const h = viewportH || this.hudCanvas?.height || this.height || 180;
-    const v = cam.uViewMat;
-    const p = rm.uProjMat;
-    const vx = v[0] * wx + v[4] * wy + v[8] * wz + v[12];
-    const vy = v[1] * wx + v[5] * wy + v[9] * wz + v[13];
-    const vz = v[2] * wx + v[6] * wy + v[10] * wz + v[14];
-    const vw = v[3] * wx + v[7] * wy + v[11] * wz + v[15];
-
-    const cx = p[0] * vx + p[4] * vy + p[8] * vz + p[12] * vw;
-    const cy = p[1] * vx + p[5] * vy + p[9] * vz + p[13] * vw;
-    const cw = p[3] * vx + p[7] * vy + p[11] * vz + p[15] * vw;
-
-    if (!Number.isFinite(cw) || cw <= 0.0001) {
-      return { x: w * 0.5, y: h * 0.5, visible: false };
-    }
-    const ndcX = cx / cw;
-    const ndcY = cy / cw;
-    return {
-      x: (ndcX * 0.5 + 0.5) * w,
-      y: (0.5 - ndcY * 0.5) * h,
-      visible: ndcX >= -1.4 && ndcX <= 1.4 && ndcY >= -1.4 && ndcY <= 1.4,
-    };
+    const res = projectWorldToScreenShared(this.renderManager, wx, wy, wz, w, h);
+    if (!res) return null;
+    return { x: res.x, y: res.y, visible: res.visible };
   }
 
   /**
@@ -714,12 +698,12 @@ export default class GLEngine {
     try {
       /** @type {CanvasRenderingContext2D|null} */
       const ctx = this.hudCanvas.getContext('2d');
-      const isTauriWebView =
-        typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
+      const profile = this.performanceProfile || detectPerformanceProfile();
+      this.performanceProfile = profile;
       /** @type {WebGL2RenderingContext|null} */
       const gl = this.canvas.getContext('webgl2', {
         alpha: false,
-        antialias: !isTauriWebView,
+        antialias: profile.canvasAntialias,
         depth: true,
         powerPreference: 'high-performance',
         preserveDrawingBuffer: false,
@@ -785,12 +769,23 @@ export default class GLEngine {
         this.renderManager = this.context.registerService('renderer', new RenderManager(this));
       }
 
+      this.onBootProgress?.({
+        stage: 'renderer',
+        label: 'Initializing WebGL2 renderer…',
+        percent: 25,
+      });
       this.renderManager.init();
 
       // Input devices (gamepad, keyboard, mouse, touch) are accessed via `this.inputManager`.
 
       // Initialize Spritz game (SpritzPlayer owns manifest validation and allowlist-enforced network connect)
+      this.onBootProgress?.({
+        stage: 'world',
+        label: 'Loading cartridge & world assets…',
+        percent: 55,
+      });
       await spritz.init(this);
+      this.onBootProgress?.({ stage: 'scene', label: 'Starting scene…', percent: 90 });
 
       // Create and configure debug overlays. These overlays display
       // performance information such as FPS and draw counts (toggled by F3)
@@ -855,9 +850,11 @@ export default class GLEngine {
     }
     // Draw active mode label (if any)
     if (this.debug && this.hud.drawModeLabel) this.hud.drawModeLabel();
-    // Single clear per frame: the old second clearScreen() below
-    // cleared the still-bound 1x1 picker FBO, not the screen.
-    this.renderManager.clearScreen();
+    // Skip redundant default-backbuffer clear when EffectManager will render to an offscreen FBO
+    const fxActive = Boolean(this.renderManager?.effectManager?.activeEffects?.length > 0);
+    if (!fxActive) {
+      this.renderManager.clearScreen();
+    }
 
     // performance.now() — monotonic and cheaper than new Date().
     const timestamp = performance.now();
@@ -941,7 +938,9 @@ export default class GLEngine {
     const gl = this.renderManager.engine.gl;
 
     // Directional shadow depth pass (runs before main scene FBO & skybox)
-    if (this.renderManager.beginShadowPass?.()) {
+    // On mobile tier, shadowUpdateInterval > 1 allows reusing static shadow maps across frames.
+    const shadowSkip = Boolean(this.renderManager.shadowManager?.shouldSkipPass?.(this.frameCount));
+    if (!shadowSkip && this.renderManager.beginShadowPass?.()) {
       try {
         this.spritz.render(this);
       } finally {
@@ -952,11 +951,18 @@ export default class GLEngine {
     // Begin Post-Processing Pass
     this.renderManager.beginScene();
 
-    // Draw skybox first, with depth writes disabled
-    gl.depthMask(false);
-    this.renderManager.renderSkybox();
-    gl.depthMask(true);
-    // Now draw world tiles/objects, then sprites
+    // Render skybox after opaque terrain/objects (Early-Z rejects 60-95% of skybox pixels
+    // on Apple TBDR GPUs!). Fallback to pre-world skybox if no active zone is loaded.
+    const hasActiveZone = Boolean(this.spritz?.world?.currentZone);
+    if (hasActiveZone) {
+      this.renderManager._deferSkyboxToZone = true;
+    } else {
+      this.renderManager._deferSkyboxToZone = false;
+      gl.depthMask(false);
+      this.renderManager.renderSkybox();
+      gl.depthMask(true);
+    }
+    // Now draw world tiles/objects, then skybox (via deferred hook), decals, sprites
     this.renderManager.activateShaderProgram();
 
     if (!isHitStopped) {
@@ -967,6 +973,12 @@ export default class GLEngine {
     }
 
     this.spritz.render(this); // Render scene (might be overridden by mode)
+    if (this.renderManager._deferSkyboxToZone) {
+      // Safety fallback if a custom mode bypassed ZoneRenderer
+      this.renderManager._deferSkyboxToZone = false;
+      this.renderManager.renderSkybox();
+      this.renderManager.activateShaderProgram();
+    }
 
     // Render particles inside sceneFBO so Bloom & post-FX apply to skill VFX
     if (this.renderManager && this.renderManager.renderParticles) {
@@ -1304,9 +1316,33 @@ export default class GLEngine {
   }
 
   /**
+   * Changes the runtime quality tier (`'auto' | 'mobile' | 'balanced' | 'high'`),
+   * updates DPR/FBO/shadow/shader tuning immediately, and optionally persists it.
+   * @param {'auto'|'mobile'|'balanced'|'high'} tier
+   * @param {boolean} [persist=true]
+   * @returns {object}
+   */
+  setQualityTier(tier = 'auto', persist = true) {
+    if (persist) {
+      setSavedQualityTier(tier);
+    }
+    const profile = detectPerformanceProfile({ overrideTier: tier });
+    this.performanceProfile = profile;
+    this.renderManager?.effectManager?.applyPerformanceProfile?.(profile);
+    this.renderManager?.shadowManager?.applyPerformanceProfile?.(profile);
+    this.handleResize();
+    this._callbackManager?.emit?.('quality:changed', { tier, profile });
+    if (typeof window !== 'undefined' && this.mirrorEventsToWindow) {
+      window.dispatchEvent(new CustomEvent('pixos:quality-changed', { detail: { tier, profile } }));
+    }
+    return profile;
+  }
+
+  /**
    * Handles canvas resize events. Updates internal dimensions and notifies
    * relevant subsystems (HUD, RenderManager, Gamepad) of the size change.
-   * This should be called when the canvas container is resized.
+   * Caps WebGL backing-store DPR according to `performanceProfile.maxDpr`
+   * (1.5x on iPhone 12 / mobile instead of 3x — cuts shaded pixels by 4x).
    */
   handleResize() {
     if (!this.gl || !this.ctx) return;
@@ -1315,28 +1351,39 @@ export default class GLEngine {
     const displayHeight = this.canvas?.clientHeight || 0;
     if (displayWidth <= 0 || displayHeight <= 0) return;
 
-    // Check if the canvas needs resizing
-    if (this.canvas.width !== displayWidth || this.canvas.height !== displayHeight) {
-      // Update canvas internal dimensions to match display size
-      this.canvas.width = displayWidth;
-      this.canvas.height = displayHeight;
+    const maxDpr = this.performanceProfile?.maxDpr ?? 2.0;
+    const dpr = Math.min(Math.max(1, globalThis.devicePixelRatio || 1), maxDpr);
+    const backingWidth = Math.max(1, Math.round(displayWidth * dpr));
+    const backingHeight = Math.max(1, Math.round(displayHeight * dpr));
 
-      // Update HUD canvas
+    // Check if the canvas backing store needs resizing
+    if (
+      this.canvas.width !== backingWidth ||
+      this.canvas.height !== backingHeight ||
+      this._lastClientWidth !== displayWidth ||
+      this._lastClientHeight !== displayHeight
+    ) {
+      this._lastClientWidth = displayWidth;
+      this._lastClientHeight = displayHeight;
+      this.canvas.width = backingWidth;
+      this.canvas.height = backingHeight;
+
+      // Update HUD canvas (keep at logical display res or capped DPR for crisp 2D overlays)
       if (this.hudCanvas) {
         this.hudCanvas.width = displayWidth;
         this.hudCanvas.height = displayHeight;
       }
 
-      // Update engine width/height
-      this.width = displayWidth;
-      this.height = displayHeight;
+      // Update engine logical dimensions
+      this.width = backingWidth;
+      this.height = backingHeight;
 
       // Update WebGL viewport
-      this.gl.viewport(0, 0, displayWidth, displayHeight);
+      this.gl.viewport(0, 0, backingWidth, backingHeight);
 
       // Update render manager if available
       if (this.renderManager && this.renderManager.handleResize) {
-        this.renderManager.handleResize(displayWidth, displayHeight);
+        this.renderManager.handleResize(backingWidth, backingHeight, displayWidth, displayHeight);
       }
 
       // Update HUD

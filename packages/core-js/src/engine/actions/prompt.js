@@ -51,19 +51,19 @@ export default {
     // Draw Active Menus to Screen
     Object.keys(this.menuDict)
       .filter(key => this.activeMenus.includes(key))
-      .map(id => {
-        let section = this.menuDict[id];
-        let colors = section.colours;
-        if (section.active) {
-          colors['background'] = '#555';
-        }
+      .forEach(id => {
+        const section = this.menuDict[id];
+        if (!section) return;
+        const colors = section.active
+          ? { ...(section.colours || {}), background: '#555' }
+          : section.colours;
         this.engine.hud.drawButton(
           section.text,
           section.x,
           section.y,
           section.w,
           section.h,
-          section.colours
+          colors
         );
       });
 

@@ -296,7 +296,7 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       const zone = engine.spritz?.world?.currentZone;
       if (!zone || typeof zone.applyAtmosphere !== 'function') return false;
       const overrides = toPlainVal(overridesTbl) || {};
-      zone.applyAtmosphere({ preset: String(preset || 'astral'), ...overrides });
+      zone.applyAtmosphere({ preset: String(preset || 'clear'), ...overrides });
       return true;
     },
     register_vfx_definition: defTbl => {

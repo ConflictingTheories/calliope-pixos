@@ -294,6 +294,21 @@ export function drawPixelSparkle(frame, cx, cy, armLen, colorAbgr, lightAbgr = 0
  * @param {{ bloomIntensity?: number }} [options] - Options object.
  * @returns {Uint32Array}
  */
+function addLightContribution(out, tIdx, lr, lg, lb, la, factor) {
+  const dst = out[tIdx];
+  const dr = dst & 0xff;
+  const dg = (dst >>> 8) & 0xff;
+  const db = (dst >>> 16) & 0xff;
+  const da = (dst >>> 24) & 0xff;
+  const s = (la / 255) * factor;
+  out[tIdx] = packRgba(
+    Math.min(255, dr + ((lr * s) | 0)),
+    Math.min(255, dg + ((lg * s) | 0)),
+    Math.min(255, db + ((lb * s) | 0)),
+    Math.min(255, da + ((la * factor) | 0))
+  );
+}
+
 export function compositePixelFrame(frame, outUint32 = null, { bloomIntensity = 0.45 } = {}) {
   const len = frame.w * frame.h;
   const out = outUint32 || new Uint32Array(len);
@@ -302,7 +317,7 @@ export function compositePixelFrame(frame, outUint32 = null, { bloomIntensity = 
   // Copy base color
   out.set(color);
 
-  // Add crisp 1-pixel Manhattan glow from light buffer
+  // Add crisp 1-pixel Manhattan glow from light buffer (zero per-pixel closures!)
   if (bloomIntensity > 0) {
     const kCenter = Math.min(1, bloomIntensity * 1.4);
     const kNeighbor = bloomIntensity * 0.45;
@@ -318,26 +333,11 @@ export function compositePixelFrame(frame, outUint32 = null, { bloomIntensity = 
         const lg = (l >>> 8) & 0xff;
         const lb = (l >>> 16) & 0xff;
 
-        const addTo = (tIdx, factor) => {
-          const dst = out[tIdx];
-          const dr = dst & 0xff;
-          const dg = (dst >>> 8) & 0xff;
-          const db = (dst >>> 16) & 0xff;
-          const da = (dst >>> 24) & 0xff;
-          const s = (la / 255) * factor;
-          out[tIdx] = packRgba(
-            Math.min(255, dr + ((lr * s) | 0)),
-            Math.min(255, dg + ((lg * s) | 0)),
-            Math.min(255, db + ((lb * s) | 0)),
-            Math.min(255, da + ((la * factor) | 0))
-          );
-        };
-
-        addTo(idx, kCenter);
-        if (x > 0) addTo(idx - 1, kNeighbor);
-        if (x + 1 < w) addTo(idx + 1, kNeighbor);
-        if (y > 0) addTo(idx - w, kNeighbor);
-        if (y + 1 < h) addTo(idx + w, kNeighbor);
+        addLightContribution(out, idx, lr, lg, lb, la, kCenter);
+        if (x > 0) addLightContribution(out, idx - 1, lr, lg, lb, la, kNeighbor);
+        if (x + 1 < w) addLightContribution(out, idx + 1, lr, lg, lb, la, kNeighbor);
+        if (y > 0) addLightContribution(out, idx - w, lr, lg, lb, la, kNeighbor);
+        if (y + 1 < h) addLightContribution(out, idx + w, lr, lg, lb, la, kNeighbor);
       }
     }
   }
@@ -346,12 +346,8 @@ export function compositePixelFrame(frame, outUint32 = null, { bloomIntensity = 
 
 /**
  * Blits a PixelFrame onto a 2D canvas context with crisp nearest-neighbor scaling.
- * @param {number} frame - Frame.
- * @param {CanvasRenderingContext2D} ctx - Ctx.
- * @param {number} [destX] - Dest x.
- * @param {number} [destY] - Dest y.
- * @param {*} [destW] - Dest w.
- * @param {*} [destH] - Dest h.
+ * Reuses cached offscreen `<canvas>` + `ImageData` on `frame` to prevent allocating
+ * 60 detached GPU IOSurfaces/sec on iOS Safari / WebKit!
  */
 export function blitPixelFrameToCanvas(
   frame,
@@ -364,14 +360,27 @@ export function blitPixelFrameToCanvas(
   if (!ctx || typeof document === 'undefined') return;
   const dw = destW ?? ctx.canvas?.width ?? frame.w;
   const dh = destH ?? ctx.canvas?.height ?? frame.h;
-  const off = document.createElement('canvas');
-  off.width = frame.w;
-  off.height = frame.h;
-  const octx = off.getContext('2d');
-  if (!octx) return;
-  const img = octx.createImageData?.(frame.w, frame.h);
-  if (!img || !img.data || img.data.byteLength < frame.w * frame.h * 4) return;
-  const u32 = new Uint32Array(img.data.buffer, img.data.byteOffset, frame.w * frame.h);
+
+  let off = frame._offCanvas;
+  let octx = frame._offCtx;
+  let img = frame._imgData;
+  let u32 = frame._u32;
+
+  if (!off || off.width !== frame.w || off.height !== frame.h || !octx || !img || !u32) {
+    off = document.createElement('canvas');
+    off.width = frame.w;
+    off.height = frame.h;
+    octx = off.getContext('2d');
+    if (!octx) return;
+    img = octx.createImageData?.(frame.w, frame.h);
+    if (!img || !img.data || img.data.byteLength < frame.w * frame.h * 4) return;
+    u32 = new Uint32Array(img.data.buffer, img.data.byteOffset, frame.w * frame.h);
+    frame._offCanvas = off;
+    frame._offCtx = octx;
+    frame._imgData = img;
+    frame._u32 = u32;
+  }
+
   compositePixelFrame(frame, u32);
   octx.putImageData?.(img, 0, 0);
 

@@ -136,7 +136,9 @@ describe('Menu / Pause / Start Menu gameplay input locking', () => {
       },
       utils: { ensureArray: v => (Array.isArray(v) ? v : []) },
     };
-    const lib = new PixoScriptLibrary(pixoscriptMock).getLibrary(engine, { zone: world.currentZone });
+    const lib = new PixoScriptLibrary(pixoscriptMock).getLibrary(engine, {
+      zone: world.currentZone,
+    });
 
     // 1. Start Menu lock active (as pushed by Console PlayingView)
     engine.uiFocus.push('console:start-menu', { blocksGameplay: true, blocksPicker: true });
@@ -186,15 +188,15 @@ describe('Menu / Pause / Start Menu gameplay input locking', () => {
     expect(engine.menuManager.getActive().selection).toBe(0);
 
     // ArrowDown moves selection inside MenuManager even though gameplay is locked
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     expect(engine.menuManager.getActive().selection).toBe(1);
 
     // Enter activates selected item
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(onSave).toHaveBeenCalledTimes(1);
 
     // Escape closes the pause menu and unpauses the world
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(engine.menuManager.getActive()).toBeNull();
     expect(engine.isGameplayLocked()).toBe(false);
     expect(world.isPaused).toBe(false);
@@ -224,8 +226,12 @@ describe('SaveManager cross-demo isolation, custom-sprite & avatar-less saves', 
     a.flags.set('clues', 3);
     b.flags.set('bonfires', 1);
 
-    expect(await a.engine.saveManager.saveGame(1, 'Slot 1', { captureScreenshot: false })).toBe(true);
-    expect(await b.engine.saveManager.saveGame(1, 'Slot 1', { captureScreenshot: false })).toBe(true);
+    expect(await a.engine.saveManager.saveGame(1, 'Slot 1', { captureScreenshot: false })).toBe(
+      true
+    );
+    expect(await b.engine.saveManager.saveGame(1, 'Slot 1', { captureScreenshot: false })).toBe(
+      true
+    );
 
     // Mutate state & move sprite, then load Slot 1 in Demo A
     a.zone.spriteList[0].pos = new Vector(20, 20, 0);
@@ -246,7 +252,9 @@ describe('SaveManager cross-demo isolation, custom-sprite & avatar-less saves', 
     vn.flags.set('scene_index', 4);
     vn.flags.set('trust_ren', 2);
 
-    expect(await vn.engine.saveManager.saveGame(1, 'Chapter 2', { captureScreenshot: false })).toBe(true);
+    expect(await vn.engine.saveManager.saveGame(1, 'Chapter 2', { captureScreenshot: false })).toBe(
+      true
+    );
 
     vn.flags.set('scene_index', 0);
     vn.flags.delete('trust_ren');

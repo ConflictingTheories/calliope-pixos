@@ -43,9 +43,11 @@ export default class Touch {
     this._onStart = this.onTouchStart.bind(this);
     this._onMove = this.onTouchMove.bind(this);
     this._onEnd = this.onTouchEnd.bind(this);
+    this._onCancel = this.onTouchCancel.bind(this);
     canvas.addEventListener('touchstart', this._onStart, { passive: false });
     canvas.addEventListener('touchmove', this._onMove, { passive: false });
     canvas.addEventListener('touchend', this._onEnd, { passive: false });
+    canvas.addEventListener('touchcancel', this._onCancel, { passive: false });
     this._listenersBound = canvas;
   }
 
@@ -57,10 +59,12 @@ export default class Touch {
       this._listenersBound.removeEventListener('touchstart', this._onStart);
       this._listenersBound.removeEventListener('touchmove', this._onMove);
       this._listenersBound.removeEventListener('touchend', this._onEnd);
+      this._listenersBound.removeEventListener('touchcancel', this._onCancel);
       this._listenersBound = null;
     }
     this.touches = [];
     this.gestures = {};
+    this.startTime = 0;
   }
 
   /**
@@ -88,25 +92,61 @@ export default class Touch {
     this._notifyHooks(e, 'move');
   }
 
+  onTouchCancel(e) {
+    this.touches = [];
+    this.startTime = 0;
+    this.gestures = {};
+    this._notifyHooks(e, 'cancel');
+  }
+
   /**
    * Handles the `touchend` event.
    * @param {TouchEvent} e - The touch event.
    */
   onTouchEnd(e) {
     e.preventDefault();
-    this.touches = Array.from(e.touches);
+    this.touches = Array.from(e.touches || []);
     if (this.touches.length === 0 && this.startTime > 0) {
       const duration = Date.now() - this.startTime;
-      const touch = e.changedTouches[0];
+      const touch = e.changedTouches?.[0];
+      if (!touch) {
+        this.startTime = 0;
+        this._notifyHooks(e, 'end');
+        return;
+      }
       const endPos = { x: touch.clientX, y: touch.clientY };
       const deltaX = endPos.x - this.startPos.x;
       const deltaY = endPos.y - this.startPos.y;
-      const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+      const distance = Math.hypot(deltaX, deltaY);
 
-      // Detect gestures
-      if (duration < 300 && distance < 10) {
+      // Detect gestures (18px tap slop tuned for 3x DPR iPhone screens)
+      if (duration < 300 && distance < 18) {
         this.gestures['tap'] = true;
         setTimeout(() => delete this.gestures['tap'], 100);
+        // Forward quick single-finger tap into Mouse tile/sprite picking on iOS Safari
+        const mouse = this.engine?.inputManager?.mouse;
+        const canvas = this.engine?.canvas || this._listenersBound;
+        if (mouse && canvas) {
+          const rect =
+            typeof mouse._getCanvasRect === 'function'
+              ? mouse._getCanvasRect(canvas)
+              : canvas.getBoundingClientRect?.();
+          if (rect) {
+            const scaleX = canvas.width / Math.max(1, rect.width);
+            const scaleY = canvas.height / Math.max(1, rect.height);
+            mouse.position.x = (touch.clientX - rect.left) * scaleX;
+            mouse.position.y = (touch.clientY - rect.top) * scaleY;
+          }
+          mouse.justClicked[0] = true;
+          mouse._updatePickedTile?.({
+            clientX: touch.clientX,
+            clientY: touch.clientY,
+            target: canvas,
+          });
+          if (mouse.hoveredTile) {
+            mouse.clickedTile = { ...mouse.hoveredTile };
+          }
+        }
       } else if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
         if (deltaX > 0) {
           this.gestures['swipe_right'] = true;

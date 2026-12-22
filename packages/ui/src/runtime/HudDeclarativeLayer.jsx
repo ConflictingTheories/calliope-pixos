@@ -1,7 +1,27 @@
+import { useState } from 'react';
 import PanelOrnaments from './PanelOrnaments.jsx';
+
+const KEYBOARD_HINT_RE = /\[(wasd|arrows?|q\/e|r\/f|z\/x|space|shift|ctrl|alt|esc|[0-9])\b/i;
+
+function isVerboseInstructionPanel(panel) {
+  if (!panel) return false;
+  if (panel.defaultCollapsed === true) return true;
+  const hay = [panel.title, panel.body, ...(Array.isArray(panel.lines) ? panel.lines : [])]
+    .filter(Boolean)
+    .join(' ');
+  return KEYBOARD_HINT_RE.test(hay);
+}
+
+function getShortPanelLabel(panel) {
+  const raw = String(panel?.title || panel?.id || 'HUD').trim();
+  const main = raw.split(/[·—–|]/)[0].trim() || raw;
+  return main.length > 18 ? `${main.slice(0, 17).trim()}…` : main;
+}
 
 /**
  * Renders script-driven declarative HUD widgets: meters, counters, panels, menus, and toasts.
+ * Panels can be collapsed into compact reopen pills and auto-collapse verbose keyboard guides
+ * on touch/mobile viewports until opened by the player.
  * @param {Record<string, any>} props
  * @returns {JSX.Element}
  */
@@ -12,7 +32,24 @@ export default function HudDeclarativeLayer({
   setDeclMenuIndex,
   getEngine,
   renderCursor,
+  isTouchMode = false,
 }) {
+  const [panelOverrides, setPanelOverrides] = useState({});
+
+  const isPanelCollapsed = panel => {
+    const key = String(panel?.id || panel?.title || 'panel');
+    if (Object.prototype.hasOwnProperty.call(panelOverrides, key)) {
+      return Boolean(panelOverrides[key]);
+    }
+    if (panel?.defaultCollapsed === true) return true;
+    return Boolean(isTouchMode && isVerboseInstructionPanel(panel));
+  };
+
+  const togglePanel = (panel, nextCollapsed) => {
+    const key = String(panel?.id || panel?.title || 'panel');
+    setPanelOverrides(prev => ({ ...prev, [key]: nextCollapsed }));
+  };
+
   return (
     <>
       {declarativeUi.meters?.length > 0 && (
@@ -65,24 +102,66 @@ export default function HudDeclarativeLayer({
 
       {declarativeUi.panels?.length > 0 && (
         <div className="pixos-ui-panels">
-          {declarativeUi.panels.map(p => (
-            <div
-              key={p.id}
-              className={`pixos-ui-panel pixos-themed-panel anchor-${p.anchor}`}
-              style={p.width ? { width: p.width } : undefined}
-            >
-              <PanelOrnaments ornament={cornerOrnament} />
-              {p.title && <div className="pixos-ui-panel-title">{p.title}</div>}
-              {p.body && <div className="pixos-ui-panel-body">{p.body}</div>}
-              {p.lines?.length > 0 && (
-                <ul className="pixos-ui-panel-lines">
-                  {p.lines.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+          {declarativeUi.panels.map(p => {
+            const label = p.title || 'HUD panel';
+            if (isPanelCollapsed(p)) {
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`pixos-ui-panel-pill pixos-themed-panel anchor-${p.anchor}`}
+                  aria-label={`Show ${label}`}
+                  aria-expanded="false"
+                  onPointerDown={e => e.stopPropagation()}
+                  onClick={e => {
+                    e.stopPropagation();
+                    togglePanel(p, false);
+                  }}
+                >
+                  <span className="pixos-ui-panel-pill-dot" aria-hidden="true" />
+                  <span>{getShortPanelLabel(p)}</span>
+                </button>
+              );
+            }
+            return (
+              <div
+                key={p.id}
+                className={`pixos-ui-panel pixos-themed-panel anchor-${p.anchor}`}
+                style={p.width ? { width: p.width } : undefined}
+              >
+                <PanelOrnaments ornament={cornerOrnament} />
+                <div className="pixos-ui-panel-header">
+                  {p.title ? (
+                    <div className="pixos-ui-panel-title">{p.title}</div>
+                  ) : (
+                    <span className="pixos-ui-panel-title" />
+                  )}
+                  <button
+                    type="button"
+                    className="pixos-ui-panel-toggle"
+                    aria-label={`Hide ${label}`}
+                    aria-expanded="true"
+                    title="Hide panel"
+                    onPointerDown={e => e.stopPropagation()}
+                    onClick={e => {
+                      e.stopPropagation();
+                      togglePanel(p, true);
+                    }}
+                  >
+                    −
+                  </button>
+                </div>
+                {p.body && <div className="pixos-ui-panel-body">{p.body}</div>}
+                {p.lines?.length > 0 && (
+                  <ul className="pixos-ui-panel-lines">
+                    {p.lines.map((line, i) => (
+                      <li key={i}>{line}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 

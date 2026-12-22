@@ -6,10 +6,15 @@
 import { Button, Field, Input } from '@pixospritz/ui';
 
 export const DEFAULT_TOUCH_CONFIG = Object.freeze({
-  directionMode: 'dpad4', // 'dpad4' | 'dpad8' | 'stick'
+  directionMode: 'stick', // 'dpad4' | 'dpad8' | 'stick'
+  buttonLayout: 'diamond', // 'diamond' | 'arc' | 'grid'
   rightStick: false,
   showShoulders: true,
   showSystem: true,
+  showHotkeys: true,
+  hotkeys: [],
+  hideDuringSubtitles: true,
+  hideDuringMenus: true,
   style: 'themed', // 'themed' | 'classic' | 'minimal' | 'neon'
   opacity: 0.92,
   scale: 1,
@@ -24,6 +29,61 @@ export const DEFAULT_TOUCH_CONFIG = Object.freeze({
     start: { label: 'START', action: 'menu' },
   },
 });
+
+const MOBILE_CONTROLLER_PRESETS = [
+  {
+    id: 'action-rpg',
+    label: 'Action RPG (8-Way Stick + Arc)',
+    patch: {
+      directionMode: 'stick',
+      buttonLayout: 'arc',
+      rightStick: false,
+      showShoulders: true,
+      showSystem: true,
+      hideDuringSubtitles: true,
+      hideDuringMenus: true,
+    },
+  },
+  {
+    id: 'adventure',
+    label: 'Adventure (8-Way Stick + Diamond)',
+    patch: {
+      directionMode: 'stick',
+      buttonLayout: 'diamond',
+      rightStick: false,
+      showShoulders: true,
+      showSystem: true,
+      hideDuringSubtitles: true,
+      hideDuringMenus: true,
+    },
+  },
+  {
+    id: 'tactical',
+    label: 'Tactical (8-Way D-Pad)',
+    patch: {
+      directionMode: 'dpad8',
+      buttonLayout: 'diamond',
+      rightStick: false,
+      showShoulders: true,
+      showSystem: true,
+      hideDuringSubtitles: true,
+      hideDuringMenus: true,
+    },
+  },
+  {
+    id: 'classic',
+    label: 'Classic Handheld (4-Way)',
+    patch: {
+      directionMode: 'dpad4',
+      buttonLayout: 'grid',
+      rightStick: false,
+      showShoulders: true,
+      showSystem: true,
+      hideDuringSubtitles: true,
+      hideDuringMenus: true,
+    },
+  },
+];
 
 const ACTION_CHOICES = [
   { id: 'interact', label: 'Interact / Confirm' },
@@ -89,9 +149,24 @@ export default function HudMobileControllerPanel({ value, onChange }) {
         </Button>
       </div>
 
+      <Field label="Mobile Presets" hint="Apply a tuned mobile-game control scheme in one click.">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {MOBILE_CONTROLLER_PRESETS.map(preset => (
+            <Button
+              key={preset.id}
+              size="small"
+              variant="secondary"
+              onClick={() => patch(preset.patch)}
+            >
+              {preset.label}
+            </Button>
+          ))}
+        </div>
+      </Field>
+
       <Field
         label="Directional Control"
-        hint="Choose 4-way D-Pad, 8-way diagonal D-Pad, or Left Analog Thumbstick."
+        hint="Choose 4-way D-Pad, 8-way diagonal D-Pad, or 8-Way Analog Control Stick."
       >
         <select
           className="ps-input"
@@ -99,9 +174,22 @@ export default function HudMobileControllerPanel({ value, onChange }) {
           value={cfg.directionMode}
           onChange={e => patch({ directionMode: e.target.value })}
         >
-          <option value="dpad4">4-Way D-Pad (Classic)</option>
+          <option value="stick">8-Way Analog Control Stick</option>
           <option value="dpad8">8-Way D-Pad (With Diagonals)</option>
-          <option value="stick">Left Analog Control Stick</option>
+          <option value="dpad4">4-Way D-Pad (Classic)</option>
+        </select>
+      </Field>
+
+      <Field label="Button Arrangement" hint="Ergonomic thumb-rest layouts for mobile play.">
+        <select
+          className="ps-input"
+          aria-label="Mobile action button layout"
+          value={cfg.buttonLayout || 'diamond'}
+          onChange={e => patch({ buttonLayout: e.target.value })}
+        >
+          <option value="diamond">Diamond (Mobile Gamepad)</option>
+          <option value="arc">Action Arc (Oversized Primary A)</option>
+          <option value="grid">2×2 Compact Grid</option>
         </select>
       </Field>
 
@@ -147,6 +235,30 @@ export default function HudMobileControllerPanel({ value, onChange }) {
           />
           Show SELECT / START Buttons
         </label>
+        <label className="ps-row-sm-text">
+          <input
+            type="checkbox"
+            checked={cfg.showHotkeys !== false}
+            onChange={e => patch({ showHotkeys: e.target.checked })}
+          />
+          Show Hotkey Tray for Extra / Overloaded Keymaps
+        </label>
+        <label className="ps-row-sm-text">
+          <input
+            type="checkbox"
+            checked={cfg.hideDuringSubtitles !== false}
+            onChange={e => patch({ hideDuringSubtitles: e.target.checked })}
+          />
+          Auto-hide touch controls during subtitles &amp; captions
+        </label>
+        <label className="ps-row-sm-text">
+          <input
+            type="checkbox"
+            checked={cfg.hideDuringMenus !== false}
+            onChange={e => patch({ hideDuringMenus: e.target.checked })}
+          />
+          Auto-hide touch controls during menus &amp; dialogues
+        </label>
       </div>
 
       <div className="ps-grid-2-md">
@@ -170,6 +282,99 @@ export default function HudMobileControllerPanel({ value, onChange }) {
             onChange={e => patch({ scale: parseFloat(e.target.value) })}
           />
         </Field>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <strong style={{ fontSize: 12, opacity: 0.85 }}>Extra Mobile Hotkeys</strong>
+          <Button
+            size="small"
+            variant="secondary"
+            onClick={() =>
+              patch({
+                hotkeys: [
+                  ...(Array.isArray(cfg.hotkeys) ? cfg.hotkeys : []),
+                  {
+                    id: `hk-${Date.now()}`,
+                    label: 'Hotkey',
+                    key: 'h',
+                    action: 'key:h',
+                    pin: false,
+                  },
+                ],
+              })
+            }
+          >
+            + Add Hotkey
+          </Button>
+        </div>
+        {(Array.isArray(cfg.hotkeys) ? cfg.hotkeys : []).length === 0 ? (
+          <span style={{ fontSize: 11, opacity: 0.65 }}>
+            No custom hotkeys yet. Console automatically exposes extra keys from manifest controls.
+          </span>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            {cfg.hotkeys.map((hk, idx) => (
+              <div
+                key={hk.id || idx}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 56px auto auto',
+                  gap: 6,
+                  alignItems: 'center',
+                }}
+              >
+                <Input
+                  type="text"
+                  aria-label={`Hotkey ${idx + 1} label`}
+                  value={hk.label || ''}
+                  onChange={e => {
+                    const next = [...cfg.hotkeys];
+                    next[idx] = { ...hk, label: e.target.value };
+                    patch({ hotkeys: next });
+                  }}
+                />
+                <Input
+                  type="text"
+                  aria-label={`Hotkey ${idx + 1} key`}
+                  value={hk.key || ''}
+                  onChange={e => {
+                    const nextKey = e.target.value.trim().toLowerCase();
+                    const next = [...cfg.hotkeys];
+                    next[idx] = {
+                      ...hk,
+                      key: nextKey,
+                      action: nextKey ? `key:${nextKey}` : hk.action,
+                    };
+                    patch({ hotkeys: next });
+                  }}
+                />
+                <label
+                  style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(hk.pin)}
+                    onChange={e => {
+                      const next = [...cfg.hotkeys];
+                      next[idx] = { ...hk, pin: e.target.checked };
+                      patch({ hotkeys: next });
+                    }}
+                  />
+                  Pin
+                </label>
+                <Button
+                  size="small"
+                  variant="ghost"
+                  aria-label={`Remove hotkey ${idx + 1}`}
+                  onClick={() => patch({ hotkeys: cfg.hotkeys.filter((_, i) => i !== idx) })}
+                >
+                  ×
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

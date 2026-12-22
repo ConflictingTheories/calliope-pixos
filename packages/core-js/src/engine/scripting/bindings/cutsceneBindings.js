@@ -8,6 +8,13 @@ import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
  */
 export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPackageText }) {
   return {
+    is_cutscene_playing: () => {
+      try {
+        return Boolean(engine?.cutsceneManager?.isRunning?.());
+      } catch {
+        return false;
+      }
+    },
     skip_cutscene: () => {
       try {
         engine?.cutsceneManager?.skip?.();

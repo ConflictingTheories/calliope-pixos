@@ -3,6 +3,8 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+import { projectWorldToScreen } from '../render/CameraProjection.js';
+
 /**
  * DamagePopupManager - Projects 3D world coordinates to 2D HUD canvas space
  * and renders bouncing damage numbers, heal/resource popups, combo banners,
@@ -58,12 +60,15 @@ export default class DamagePopupManager {
     }
 
     const z = wz !== undefined ? wz : zone?.getHeight ? zone.getHeight(wx, wy) + 1.0 : 1.0;
+    const defaultLabels = { miss: 'MISS!', crit: 'CRITICAL!' };
+    const text =
+      opts.text ?? (defaultLabels[type] && type !== 'crit' ? defaultLabels[type] : String(value));
     this.popups.push({
       x: wx,
       y: wy,
       z,
-      text: type === 'miss' ? 'MISS!' : type === 'nick' ? 'NICK!' : String(value),
-      label: opts.label || (type === 'crit' ? 'CRITICAL!' : ''),
+      text,
+      label: opts.label ?? (type === 'crit' ? defaultLabels.crit : ''),
       type,
       elapsed: 0,
       duration: opts.durationMs ?? 1250,
@@ -121,26 +126,16 @@ export default class DamagePopupManager {
    * @returns {number[]}
    */
   projectToScreen(wx, wy, wz, canvasWidth, canvasHeight) {
-    const rm = this.engine?.renderManager;
-    const cam = rm?.camera;
-    if (!rm || !cam || !cam.uViewMat || !rm.uProjMat) {
-      return [canvasWidth * 0.5, canvasHeight * 0.45];
-    }
-    const v = cam.uViewMat;
-    const p = rm.uProjMat;
-    const vx = v[0] * wx + v[4] * wy + v[8] * wz + v[12];
-    const vy = v[1] * wx + v[5] * wy + v[9] * wz + v[13];
-    const vz = v[2] * wx + v[6] * wy + v[10] * wz + v[14];
-    const vw = v[3] * wx + v[7] * wy + v[11] * wz + v[15];
-
-    const cx = p[0] * vx + p[4] * vy + p[8] * vz + p[12] * vw;
-    const cy = p[1] * vx + p[5] * vy + p[9] * vz + p[13] * vw;
-    const cw = p[3] * vx + p[7] * vy + p[11] * vz + p[15] * vw;
-
-    if (Math.abs(cw) < 0.0001) return [canvasWidth * 0.5, canvasHeight * 0.5];
-    const ndcX = cx / cw;
-    const ndcY = cy / cw;
-    return [(ndcX * 0.5 + 0.5) * canvasWidth, (0.5 - ndcY * 0.5) * canvasHeight];
+    const projected = projectWorldToScreen(
+      this.engine?.renderManager,
+      wx,
+      wy,
+      wz,
+      canvasWidth,
+      canvasHeight
+    );
+    if (!projected) return [canvasWidth * 0.5, canvasHeight * 0.45];
+    return [projected.x, projected.y];
   }
 
   /**

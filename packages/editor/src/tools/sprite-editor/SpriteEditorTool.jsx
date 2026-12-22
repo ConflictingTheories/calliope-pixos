@@ -43,12 +43,12 @@ export function SpriteEditorTool({ documentPath, core, bytes, text, initialProps
     text,
   });
 
-  const blobUrlsRef = useRef(new Set());
+  const blobUrlBySrcRef = useRef(new Map());
   useEffect(() => {
-    const urls = blobUrlsRef.current;
+    const urls = blobUrlBySrcRef.current;
     return () => {
       if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
-        for (const u of urls) {
+        for (const u of urls.values()) {
           try {
             URL.revokeObjectURL(u);
           } catch {
@@ -82,8 +82,16 @@ export function SpriteEditorTool({ documentPath, core, bytes, text, initialProps
           typeof URL.createObjectURL === 'function' &&
           typeof Blob !== 'undefined'
         ) {
+          const prev = blobUrlBySrcRef.current.get(match);
+          if (prev) {
+            try {
+              URL.revokeObjectURL(prev);
+            } catch {
+              /* ignore */
+            }
+          }
           const url = URL.createObjectURL(new Blob([imgBytes], { type: mime }));
-          blobUrlsRef.current.add(url);
+          blobUrlBySrcRef.current.set(match, url);
           return url;
         }
         return bytesToDataUri(imgBytes, mime);

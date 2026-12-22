@@ -34,6 +34,8 @@ export default class Keyboard {
     this.shift = false; // True if Shift key is currently pressed
     /** @type {GLEngine} */
     this.engine = engine;
+    /** @type {Set<string>} Currently held virtual keys injected by mobile HUD / touch controls */
+    this._virtualKeys = new Set();
     this._active = false;
     this._bound = false;
     this._handleKeyDown = this.onKeyDown.bind(this);
@@ -41,10 +43,143 @@ export default class Keyboard {
     this._handleBlur = this.resetKeys.bind(this);
   }
 
+  clearVirtualKeys() {
+    if (!this._virtualKeys || this._virtualKeys.size === 0) return;
+    const held = Array.from(this._virtualKeys);
+    this._virtualKeys.clear();
+    for (const rawKey of held) {
+      this._applyVirtualKeyRelease(rawKey);
+    }
+  }
+
+  _normalizeVirtualKey(rawKey) {
+    if (!rawKey || typeof rawKey !== 'string') return null;
+    const trimmed = rawKey.trim();
+    if (!trimmed) return null;
+    const lower = trimmed.toLowerCase();
+    const map = {
+      space: { charKey: ' ', codeKey: ' ', keyCode: 32 },
+      ' ': { charKey: ' ', codeKey: ' ', keyCode: 32 },
+      enter: { charKey: '\r', codeKey: 'Enter', keyCode: 13 },
+      return: { charKey: '\r', codeKey: 'Enter', keyCode: 13 },
+      esc: { charKey: '\u001b', codeKey: 'Escape', keyCode: 27 },
+      escape: { charKey: '\u001b', codeKey: 'Escape', keyCode: 27 },
+      tab: { charKey: '\t', codeKey: 'Tab', keyCode: 9 },
+      shift: { charKey: 'shift', codeKey: 'Shift', keyCode: 16 },
+      ctrl: { charKey: 'ctrl', codeKey: 'Control', keyCode: 17 },
+      control: { charKey: 'ctrl', codeKey: 'Control', keyCode: 17 },
+      alt: { charKey: 'alt', codeKey: 'Alt', keyCode: 18 },
+      up: { charKey: 'arrowup', codeKey: 'ArrowUp', keyCode: 38 },
+      arrowup: { charKey: 'arrowup', codeKey: 'ArrowUp', keyCode: 38 },
+      down: { charKey: 'arrowdown', codeKey: 'ArrowDown', keyCode: 40 },
+      arrowdown: { charKey: 'arrowdown', codeKey: 'ArrowDown', keyCode: 40 },
+      left: { charKey: 'arrowleft', codeKey: 'ArrowLeft', keyCode: 37 },
+      arrowleft: { charKey: 'arrowleft', codeKey: 'ArrowLeft', keyCode: 37 },
+      right: { charKey: 'arrowright', codeKey: 'ArrowRight', keyCode: 39 },
+      arrowright: { charKey: 'arrowright', codeKey: 'ArrowRight', keyCode: 39 },
+      backspace: { charKey: 'backspace', codeKey: 'Backspace', keyCode: 8 },
+      delete: { charKey: 'delete', codeKey: 'Delete', keyCode: 46 },
+    };
+    if (map[lower]) return map[lower];
+    const ch = lower.length === 1 ? lower : lower[0];
+    return {
+      charKey: ch,
+      codeKey: lower.length === 1 ? lower : trimmed,
+      keyCode: ch.toUpperCase().charCodeAt(0),
+    };
+  }
+
+  _applyVirtualKeyRelease(rawKey) {
+    const norm = this._normalizeVirtualKey(rawKey);
+    if (!norm) return;
+    const { charKey, codeKey, keyCode } = norm;
+    const idx = this.activeKeys.indexOf(charKey);
+    if (idx > -1) this.activeKeys.splice(idx, 1);
+    for (const c of [codeKey, codeKey.toLowerCase(), codeKey.toUpperCase()]) {
+      const ci = this.activeCodes.indexOf(c);
+      if (ci > -1) this.activeCodes.splice(ci, 1);
+    }
+    if (codeKey === 'Shift') this.shift = false;
+    try {
+      const evt = {
+        key: codeKey,
+        keyCode,
+        shiftKey: this.shift,
+        repeat: false,
+        preventDefault() {},
+      };
+      (this.hooks || []).forEach(h => h(evt, 'up'));
+    } catch {
+      // ignore hook errors
+    }
+  }
+
+  /**
+   * Injects a virtual keyboard key press or release (for mobile hotkeys & overloaded keymaps).
+   * @param {string} rawKey - Friendly key name ('h', '1', 'shift', 'space', etc.).
+   * @param {boolean} active - True for keydown/held, false for keyup.
+   */
+  setVirtualKey(rawKey, active) {
+    const norm = this._normalizeVirtualKey(rawKey);
+    if (!norm) return;
+    const token = norm.codeKey.toLowerCase();
+    const isPressed = Boolean(active);
+
+    if (!isPressed) {
+      if (!this._virtualKeys?.has(token)) return;
+      this._virtualKeys.delete(token);
+      this._applyVirtualKeyRelease(rawKey);
+      return;
+    }
+
+    const activeMenu = this.engine?.menuManager?.getActive?.();
+    if (activeMenu && this.engine.menuManager.handleKeyDown?.(norm.codeKey)) {
+      return;
+    }
+    if (this.engine?.isGameplayLocked?.()) {
+      return;
+    }
+
+    const alreadyHeld = this._virtualKeys?.has(token);
+    if (!this._virtualKeys) this._virtualKeys = new Set();
+    this._virtualKeys.add(token);
+
+    if (norm.codeKey === 'Shift') this.shift = true;
+    if (this.activeKeys.indexOf(norm.charKey) < 0) {
+      this.activeKeys.push(norm.charKey);
+    }
+    if (this.activeCodes.indexOf(norm.codeKey) < 0) {
+      this.activeCodes.push(norm.codeKey);
+    }
+    if (!alreadyHeld) {
+      if (!this.justPressedKeys) this.justPressedKeys = [];
+      if (!this.justPressedCodes) this.justPressedCodes = [];
+      if (this.justPressedKeys.indexOf(norm.charKey) < 0) {
+        this.justPressedKeys.push(norm.charKey);
+      }
+      if (this.justPressedCodes.indexOf(norm.codeKey) < 0) {
+        this.justPressedCodes.push(norm.codeKey);
+      }
+      try {
+        const evt = {
+          key: norm.codeKey,
+          keyCode: norm.keyCode,
+          shiftKey: this.shift,
+          repeat: false,
+          preventDefault() {},
+        };
+        (this.hooks || []).forEach(h => h(evt, 'down'));
+      } catch {
+        // ignore hook errors
+      }
+    }
+  }
+
   /**
    * Resets all currently held key states (e.g. on window blur or dispose).
    */
   resetKeys() {
+    this._virtualKeys?.clear?.();
     this.activeKeys = [];
     this.activeCodes = [];
     this.justPressedKeys = [];

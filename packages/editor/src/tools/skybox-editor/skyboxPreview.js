@@ -222,7 +222,10 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
     }
   };
 
-  if (typeof window !== 'undefined') window.addEventListener('pixos:playtest-active', syncPause);
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pixos:playtest-active', syncPause);
+    window.addEventListener('pixos:tab-activated', syncPause);
+  }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', syncPause);
   syncPause();
 
@@ -235,8 +238,10 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
     destroy() {
       destroyed = true;
       resizeObserver?.disconnect();
-      if (typeof window !== 'undefined')
+      if (typeof window !== 'undefined') {
         window.removeEventListener('pixos:playtest-active', syncPause);
+        window.removeEventListener('pixos:tab-activated', syncPause);
+      }
       if (typeof document !== 'undefined')
         document.removeEventListener('visibilitychange', syncPause);
       if (rafId) cancelAnimationFrame(rafId);
