@@ -22,6 +22,7 @@ Haven = Haven or {
   interactCool = 0,
   radialCool = 0,
   hurtCool = 0,
+  lastTime = nil,
   anim = 'idle',
   lastPrompt = nil,
   foes = {
@@ -83,6 +84,7 @@ pixos.register_mode('adventure', {
     end
     pixos.camera_hd2d_preset()
     Haven.camBoundOnMove = false
+    Haven.lastTime = nil
     local world = pixos.get_world()
     local curZone = (world and pixos.from(world, 'currentZoneId')) or 'lantern_square'
     if curZone == 'lantern_square' and pixos.camera_focus then

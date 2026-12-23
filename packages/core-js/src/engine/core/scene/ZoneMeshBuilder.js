@@ -169,8 +169,9 @@ function resolveEmissive(tileset, tileId, texId) {
 export function buildZoneChunks(zone) {
   const width = zone.size[0];
   const height = zone.size[1];
-  const rm = zone.engine.renderManager;
-  const gl = zone.engine.gl;
+  const rm = zone.engine?.renderManager;
+  const gl = zone.engine?.gl;
+  if (!rm || !gl) return [];
   const chunksX = Math.ceil(width / CHUNK_SIZE);
   const chunksY = Math.ceil(height / CHUNK_SIZE);
   const chunks = [];

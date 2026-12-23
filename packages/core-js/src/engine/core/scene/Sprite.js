@@ -210,25 +210,20 @@ export default class Sprite extends Loadable {
    */
   _initSharedBuffersAndLight() {
     this.texture.runWhenLoaded(this.onTilesetOrTextureLoaded);
-    this.vertexTexBuf = this.engine.renderManager.createBuffer(
-      this.getTexCoords(),
-      this.engine.gl.DYNAMIC_DRAW,
-      2
-    );
-    if (this.enableSpeech) {
+    const rm = this.engine?.renderManager;
+    const gl = this.engine?.gl;
+    if (!rm || !gl) return;
+    this.vertexTexBuf = rm.createBuffer(this.getTexCoords(), gl.DYNAMIC_DRAW, 2);
+    if (this.enableSpeech && this.engine?.resourceManager) {
       this.speech = this.engine.resourceManager.loadSpeech(this.id, this.engine.mipmap);
       this.speech.runWhenLoaded(this.onTilesetOrTextureLoaded);
-      this.speechTexBuf = this.engine.renderManager.createBuffer(
-        this.getSpeechBubbleTexture(),
-        this.engine.gl.DYNAMIC_DRAW,
-        2
-      );
+      this.speechTexBuf = rm.createBuffer(this.getSpeechBubbleTexture(), gl.DYNAMIC_DRAW, 2);
     }
-    if (this.isLit) {
+    if (this.isLit && rm.lightManager) {
       const [ax, ay, az] = this.getGroundAnchorWorldPos();
       const lightPos = [ax, ay, az + 0.5];
       debug('Sprite', { msg: 'Adding Light Loaded', id: this.id, pos: lightPos });
-      this.lightIndex = this.engine.renderManager.lightManager.addLight(
+      this.lightIndex = rm.lightManager.addLight(
         this.id,
         lightPos,
         this.lightColor,
@@ -343,15 +338,14 @@ export default class Sprite extends Loadable {
     ].flat(3);
 
     // sprite data
-    this.vertexPosBuf = this.engine.renderManager.createBuffer(poly, this.engine.gl.STATIC_DRAW, 3);
+    const rm = this.engine?.renderManager;
+    const gl = this.engine?.gl;
+    if (!rm || !gl) return;
+    this.vertexPosBuf = rm.createBuffer(poly, gl.STATIC_DRAW, 3);
 
     // speech bubble data - to account for proper height
     if (this.enableSpeech) {
-      this.speechVerBuf = this.engine.renderManager.createBuffer(
-        this.getSpeechBubbleVertices(),
-        this.engine.gl.STATIC_DRAW,
-        3
-      );
+      this.speechVerBuf = rm.createBuffer(this.getSpeechBubbleVertices(), gl.STATIC_DRAW, 3);
     }
 
     this.zone.tileset.runWhenLoaded(this.onTilesetOrTextureLoaded);

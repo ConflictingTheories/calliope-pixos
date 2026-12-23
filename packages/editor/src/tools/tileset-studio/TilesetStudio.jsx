@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Layers, Map as MapIcon, Sparkles } from 'lucide-react';
 import { Button, Tabs } from '@pixospritz/ui';
+import { keymap } from '../../shell/commands/keymap.js';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
@@ -55,6 +56,7 @@ export default function TilesetStudio({
   const [error, setError] = useState('');
   const [atlasImage, setAtlasImage] = useState(null);
   const savingSelfRef = useRef(false);
+  const rootRef = useRef(null);
 
   const bundleRef = useRef(null);
   if (
@@ -205,6 +207,51 @@ export default function TilesetStudio({
     redo: () => bundle.redo(),
   });
 
+  useEffect(() => {
+    const isActive = () => {
+      const el = rootRef.current;
+      if (!el) return false;
+      const panel = el.closest('[role="tabpanel"]');
+      if (panel && panel.hidden) return false;
+      return el.offsetParent !== null;
+    };
+    const offs = [
+      keymap.register('tileset.tab-1', 'alt+1', () => setActiveTab('atlas'), {
+        when: isActive,
+        priority: 10,
+      }),
+      keymap.register('tileset.tab-2', 'alt+2', () => setActiveTab('geometry'), {
+        when: isActive,
+        priority: 10,
+      }),
+      keymap.register('tileset.tab-3', 'alt+3', () => setActiveTab('tiles'), {
+        when: isActive,
+        priority: 10,
+      }),
+      keymap.register('tileset.tab-4', 'alt+4', () => setActiveTab('sandbox'), {
+        when: isActive,
+        priority: 10,
+      }),
+    ];
+    if (typeof onRegisterUndoHandler !== 'function') {
+      offs.push(
+        keymap.register('tileset.undo', 'ctrl+z', () => bundleRef.current?.undo(), {
+          when: isActive,
+          priority: 10,
+        }),
+        keymap.register('tileset.redo', 'ctrl+shift+z', () => bundleRef.current?.redo(), {
+          when: isActive,
+          priority: 10,
+        }),
+        keymap.register('tileset.redo-alt', 'ctrl+y', () => bundleRef.current?.redo(), {
+          when: isActive,
+          priority: 10,
+        })
+      );
+    }
+    return () => offs.forEach(off => off());
+  }, [onRegisterUndoHandler]);
+
   const diagnostics = bundle.getDiagnostics();
   const geoCount = Object.keys(bundle.resolvedGeometry).length;
   const tileCount = Object.keys(bundle.resolvedTiles).length;
@@ -281,7 +328,7 @@ export default function TilesetStudio({
   };
 
   return (
-    <main className="px-ts-studio" aria-label="Tileset Studio">
+    <main ref={rootRef} className="px-ts-studio" aria-label="Tileset Studio">
       <header className="px-ts-studio__header">
         <div className="px-ts-studio__title-group">
           <div className="px-ts-studio__title-row">

@@ -242,6 +242,7 @@ export const ssao = {
     uRadius: 2.8,
     uBias: 0.08,
     uMaxDistance: 4.5,
+    uSampleCount: 8,
   },
   fs: `
     precision mediump float;
@@ -256,12 +257,11 @@ export const ssao = {
     uniform float uRadius;
     uniform float uBias;
     uniform float uMaxDistance;
+    uniform float uSampleCount;
 
-    float linearizeDepth(float depth) {
-        float nearP = uCameraNear > 0.001 ? uCameraNear : 0.5;
-        float farP = uCameraFar > nearP + 0.1 ? uCameraFar : 160.0;
+    float linearizeDepth(float depth, float depthNum, float depthSum, float depthDiff) {
         float z = depth * 2.0 - 1.0;
-        return (2.0 * nearP * farP) / (farP + nearP - z * (farP - nearP));
+        return depthNum / (depthSum - z * depthDiff);
     }
 
     void main() {
@@ -276,10 +276,16 @@ export const ssao = {
             gl_FragColor = base;
             return;
         }
-        float centerDepth = linearizeDepth(centerRaw);
+        float nearP = uCameraNear > 0.001 ? uCameraNear : 0.5;
+        float farP = uCameraFar > nearP + 0.1 ? uCameraFar : 160.0;
+        float depthNum = 2.0 * nearP * farP;
+        float depthSum = farP + nearP;
+        float depthDiff = farP - nearP;
+        float centerDepth = linearizeDepth(centerRaw, depthNum, depthSum, depthDiff);
         vec2 texel = 1.0 / max(vec2(1.0), uResolution);
         float radiusPx = max(1.0, uRadius);
         float maxDist = max(0.25, uMaxDistance);
+        vec2 stepScale = texel * radiusPx * 2.0;
 
         // Interleaved per-pixel rotation to eliminate banding
         float angle = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
@@ -287,26 +293,60 @@ export const ssao = {
         float sa = sin(angle);
         mat2 rot = mat2(ca, -sa, sa, ca);
 
-        vec2 ssaoKernel = vec2(0.0);
         float occlusion = 0.0;
-        for (int i = 0; i < 8; i++) {
-            if (i == 0) ssaoKernel = vec2(0.55, 0.0);
-            else if (i == 1) ssaoKernel = vec2(0.70710678, 0.70710678);
-            else if (i == 2) ssaoKernel = vec2(0.0, 0.55);
-            else if (i == 3) ssaoKernel = vec2(-0.70710678, 0.70710678);
-            else if (i == 4) ssaoKernel = vec2(-0.55, 0.0);
-            else if (i == 5) ssaoKernel = vec2(-0.70710678, -0.70710678);
-            else if (i == 6) ssaoKernel = vec2(0.0, -0.55);
-            else ssaoKernel = vec2(0.70710678, -0.70710678);
-            vec2 dir = rot * ssaoKernel;
-            vec2 sampleUV = clamp(vUV + dir * texel * radiusPx * 2.0, 0.0, 1.0);
-            float sampleDepth = linearizeDepth(texture2D(uDepthTexture, sampleUV).r);
-            float delta = centerDepth - sampleDepth;
-            float rangeCheck = smoothstep(maxDist, 0.0, abs(delta));
-            occlusion += (delta > uBias ? 1.0 : 0.0) * rangeCheck;
+        float taps = 4.0;
+
+        vec2 dir;
+        float sampleDepth;
+        float delta;
+
+        dir = rot * vec2(0.55, 0.0);
+        sampleDepth = linearizeDepth(texture2D(uDepthTexture, clamp(vUV + dir * stepScale, 0.0, 1.0)).r, depthNum, depthSum, depthDiff);
+        delta = centerDepth - sampleDepth;
+        occlusion += (delta > uBias ? 1.0 : 0.0) * smoothstep(maxDist, 0.0, abs(delta));
+
+        dir = rot * vec2(-0.55, 0.0);
+        sampleDepth = linearizeDepth(texture2D(uDepthTexture, clamp(vUV + dir * stepScale, 0.0, 1.0)).r, depthNum, depthSum, depthDiff);
+        delta = centerDepth - sampleDepth;
+        occlusion += (delta > uBias ? 1.0 : 0.0) * smoothstep(maxDist, 0.0, abs(delta));
+
+        dir = rot * vec2(0.0, 0.55);
+        sampleDepth = linearizeDepth(texture2D(uDepthTexture, clamp(vUV + dir * stepScale, 0.0, 1.0)).r, depthNum, depthSum, depthDiff);
+        delta = centerDepth - sampleDepth;
+        occlusion += (delta > uBias ? 1.0 : 0.0) * smoothstep(maxDist, 0.0, abs(delta));
+
+        dir = rot * vec2(0.0, -0.55);
+        sampleDepth = linearizeDepth(texture2D(uDepthTexture, clamp(vUV + dir * stepScale, 0.0, 1.0)).r, depthNum, depthSum, depthDiff);
+        delta = centerDepth - sampleDepth;
+        occlusion += (delta > uBias ? 1.0 : 0.0) * smoothstep(maxDist, 0.0, abs(delta));
+
+        if (uSampleCount > 4.5) {
+            taps = 6.0;
+            dir = rot * vec2(0.70710678, 0.70710678);
+            sampleDepth = linearizeDepth(texture2D(uDepthTexture, clamp(vUV + dir * stepScale, 0.0, 1.0)).r, depthNum, depthSum, depthDiff);
+            delta = centerDepth - sampleDepth;
+            occlusion += (delta > uBias ? 1.0 : 0.0) * smoothstep(maxDist, 0.0, abs(delta));
+
+            dir = rot * vec2(-0.70710678, -0.70710678);
+            sampleDepth = linearizeDepth(texture2D(uDepthTexture, clamp(vUV + dir * stepScale, 0.0, 1.0)).r, depthNum, depthSum, depthDiff);
+            delta = centerDepth - sampleDepth;
+            occlusion += (delta > uBias ? 1.0 : 0.0) * smoothstep(maxDist, 0.0, abs(delta));
         }
 
-        occlusion = (occlusion / 8.0) * clamp(uIntensity, 0.0, 1.0);
+        if (uSampleCount > 6.5) {
+            taps = 8.0;
+            dir = rot * vec2(-0.70710678, 0.70710678);
+            sampleDepth = linearizeDepth(texture2D(uDepthTexture, clamp(vUV + dir * stepScale, 0.0, 1.0)).r, depthNum, depthSum, depthDiff);
+            delta = centerDepth - sampleDepth;
+            occlusion += (delta > uBias ? 1.0 : 0.0) * smoothstep(maxDist, 0.0, abs(delta));
+
+            dir = rot * vec2(0.70710678, -0.70710678);
+            sampleDepth = linearizeDepth(texture2D(uDepthTexture, clamp(vUV + dir * stepScale, 0.0, 1.0)).r, depthNum, depthSum, depthDiff);
+            delta = centerDepth - sampleDepth;
+            occlusion += (delta > uBias ? 1.0 : 0.0) * smoothstep(maxDist, 0.0, abs(delta));
+        }
+
+        occlusion = (occlusion / taps) * clamp(uIntensity, 0.0, 1.0);
         gl_FragColor = vec4(base.rgb * (1.0 - occlusion * 0.65), base.a);
     }
   `,

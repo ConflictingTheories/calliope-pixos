@@ -58,6 +58,7 @@ export default class Tileset extends Loadable {
     this.tileLights = {};
     this.tileEmitters = {};
     this.loaded = false;
+    this._warnedMissingGeometry = new Set();
     this.onLoadActions = new ActionQueue();
     this.onDefinitionLoadActions = new ActionQueue();
   }
@@ -86,10 +87,14 @@ export default class Tileset extends Loadable {
     this.definitionLoaded = true;
     this.onDefinitionLoadActions.run();
     // load texture
-    this.texture = this.engine.resourceManager.loadTexture(this.src);
-    this.texture.runWhenLoaded(this._onTextureLoaded);
+    if (this.engine?.resourceManager) {
+      this.texture = this.engine.resourceManager.loadTexture(this.src);
+      this.texture?.runWhenLoaded(this._onTextureLoaded);
+    } else {
+      this._onTextureLoaded();
+    }
     // set background colour
-    if (this.bgColor)
+    if (this.bgColor && this.engine?.gl)
       this.engine.gl.clearColor(
         this.bgColor[0] / 255,
         this.bgColor[1] / 255,
@@ -109,14 +114,16 @@ export default class Tileset extends Loadable {
     this.definitionLoaded = true;
     this.onDefinitionLoadActions.run();
     // load texture
-    this.texture = await this.engine.resourceManager.loadTextureFromZip(this.src, zip);
+    if (this.engine?.resourceManager) {
+      this.texture = await this.engine.resourceManager.loadTextureFromZip(this.src, zip);
+    }
     if (this.texture) {
       this.texture.runWhenLoaded(this._onTextureLoaded);
     } else {
       this._onTextureLoaded();
     }
     // set background colour
-    if (this.bgColor)
+    if (this.bgColor && this.engine?.gl)
       this.engine.gl.clearColor(
         this.bgColor[0] / 255,
         this.bgColor[1] / 255,
@@ -159,12 +166,15 @@ export default class Tileset extends Loadable {
 
     let verts = this.geometry?.[id]?.vertices;
     if (!verts) {
-      // If geometry is missing for a tile, log a warning and fallback to either
-      // geometry[0] or a flat XY floor quad to avoid blank spaces in the map.
-      debugWarn(
-        'Tileset',
-        `[Tileset.getTileVertices] Missing geometry for tile id ${id}. Attempting fallback.`
-      );
+      // If geometry is missing for a tile, log a warning once per missing ID and fallback
+      // to either geometry[0] or a flat XY floor quad to avoid blank spaces in the map.
+      if (!this._warnedMissingGeometry.has(id)) {
+        this._warnedMissingGeometry.add(id);
+        debugWarn(
+          'Tileset',
+          `[Tileset.getTileVertices] Missing geometry for tile id ${id}. Attempting fallback.`
+        );
+      }
       if (this.geometry?.[0]?.vertices) {
         verts = this.geometry[0].vertices;
       } else {

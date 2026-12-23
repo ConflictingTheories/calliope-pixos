@@ -254,8 +254,12 @@ export default function SpriteEditor({
     redo: () => redoRef.current?.(),
   });
 
+  const togglePlayRef = useRef(null);
+  const stepFrameRef = useRef(null);
+  const animOrderLenRef = useRef(animOrder.length);
+  animOrderLenRef.current = animOrder.length;
+
   useEffect(() => {
-    if (typeof onRegisterUndoHandler === 'function') return undefined;
     const isSpriteActive = () => {
       const el = rootRef.current;
       if (!el) return false;
@@ -264,19 +268,35 @@ export default function SpriteEditor({
       return el.offsetParent !== null;
     };
     const unsubs = [
-      keymap.register('sprite.undo', 'ctrl+z', () => undoRef.current?.(), {
+      keymap.register('sprite.play-toggle', 'space', () => togglePlayRef.current?.(), {
         when: isSpriteActive,
         priority: 10,
       }),
-      keymap.register('sprite.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+      keymap.register('sprite.prev-frame', 'arrowleft', () => stepFrameRef.current?.(-1), {
         when: isSpriteActive,
         priority: 10,
       }),
-      keymap.register('sprite.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
+      keymap.register('sprite.next-frame', 'arrowright', () => stepFrameRef.current?.(1), {
         when: isSpriteActive,
         priority: 10,
       }),
     ];
+    if (typeof onRegisterUndoHandler !== 'function') {
+      unsubs.push(
+        keymap.register('sprite.undo', 'ctrl+z', () => undoRef.current?.(), {
+          when: isSpriteActive,
+          priority: 10,
+        }),
+        keymap.register('sprite.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+          when: isSpriteActive,
+          priority: 10,
+        }),
+        keymap.register('sprite.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
+          when: isSpriteActive,
+          priority: 10,
+        })
+      );
+    }
     return () => unsubs.forEach(off => off());
   }, [onRegisterUndoHandler]);
 
@@ -383,6 +403,13 @@ export default function SpriteEditor({
     }
     playIndexRef.current = selectedFrame >= animOrder.length - 1 ? 0 : selectedFrame;
     setIsPlaying(true);
+  };
+  togglePlayRef.current = togglePlay;
+  stepFrameRef.current = delta => {
+    const count = animOrderLenRef.current;
+    if (count <= 0) return;
+    setIsPlaying(false);
+    setSelectedFrame(prev => (prev + delta + count) % count);
   };
 
   // ---- canvas interaction (pan / zoom / pick) -----------------------

@@ -249,13 +249,38 @@ export default class PixelVfxShadowRenderer {
 
     let groundZ = anchorZ;
     if (sprite.zone && typeof sprite.zone.getHeight === 'function') {
-      try {
-        const sampled = sprite.zone.getHeight(centerX, centerY, anchorZ);
-        if (typeof sampled === 'number' && Number.isFinite(sampled) && sampled <= anchorZ + 0.05) {
-          groundZ = sampled;
+      const objCount = sprite.zone.objects?.length ?? 0;
+      const cached = sprite._shadowGroundCache;
+      if (
+        cached &&
+        cached.zone === sprite.zone &&
+        cached.cx === centerX &&
+        cached.cy === centerY &&
+        cached.az === anchorZ &&
+        cached.objCount === objCount
+      ) {
+        groundZ = cached.groundZ;
+      } else {
+        try {
+          const sampled = sprite.zone.getHeight(centerX, centerY, anchorZ);
+          if (
+            typeof sampled === 'number' &&
+            Number.isFinite(sampled) &&
+            sampled <= anchorZ + 0.05
+          ) {
+            groundZ = sampled;
+          }
+        } catch {
+          groundZ = anchorZ;
         }
-      } catch {
-        groundZ = anchorZ;
+        sprite._shadowGroundCache = {
+          zone: sprite.zone,
+          cx: centerX,
+          cy: centerY,
+          az: anchorZ,
+          objCount,
+          groundZ,
+        };
       }
     }
     const heightAboveGround = Math.max(0, anchorZ - groundZ);

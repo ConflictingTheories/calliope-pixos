@@ -144,10 +144,18 @@ export const INSTANCED_SPRITE_QUAD = new Float32Array([
  * @param {Array<{ x?: number, y?: number, z?: number, scale?: number, rotate?: number, cx?: number, cz?: number, w?: number, h?: number, uLeft?: number, uRight?: number, vBottom?: number, vTop?: number }>} instances
  * @returns {{ transformData: Float32Array, uvData: Float32Array, instanceCount: number }}
  */
-export function buildSpriteInstanceData(instances = []) {
+export function buildSpriteInstanceData(instances = [], outBuffers = null) {
   const instanceCount = instances.length;
-  const transformData = new Float32Array(instanceCount * 16);
-  const uvData = new Float32Array(instanceCount * 4);
+  const requiredTransforms = instanceCount * 16;
+  const requiredUvs = instanceCount * 4;
+  const transformData =
+    outBuffers?.transformData && outBuffers.transformData.length >= requiredTransforms
+      ? outBuffers.transformData.subarray(0, requiredTransforms)
+      : new Float32Array(requiredTransforms);
+  const uvData =
+    outBuffers?.uvData && outBuffers.uvData.length >= requiredUvs
+      ? outBuffers.uvData.subarray(0, requiredUvs)
+      : new Float32Array(requiredUvs);
 
   for (let i = 0; i < instanceCount; i += 1) {
     const inst = instances[i] || {};
@@ -412,6 +420,45 @@ export class UnifiedWebGLRenderer {
   createSpriteBatch(instances) {
     if (!this.gl || !this.state.program) return null;
     return buildInstancedSpriteBuffer(this.gl, this.state.program, instances);
+  }
+
+  /**
+   * Updates an existing instanced sprite batch in-place, reusing typed arrays and
+   * GPU buffers via `gl.bufferSubData` whenever capacity allows (zero per-frame allocs).
+   * @param {object} batch
+   * @param {Array<object>} instances
+   * @returns {object|null}
+   */
+  updateSpriteBatch(batch, instances = []) {
+    if (!this.gl || !batch) return null;
+    const gl = this.gl;
+    const prevCap = Math.floor((batch.transformData?.length || 0) / 16);
+    const { transformData, uvData, instanceCount } = buildSpriteInstanceData(instances, {
+      transformData: batch.transformData,
+      uvData: batch.uvData,
+    });
+    const grew = instanceCount > prevCap;
+    if (grew) {
+      batch.transformData = transformData;
+      batch.uvData = uvData;
+    }
+    batch.instanceCount = instanceCount;
+    if (instanceCount > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, batch.buffer);
+      if (grew) {
+        gl.bufferData(gl.ARRAY_BUFFER, transformData, gl.DYNAMIC_DRAW);
+      } else {
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, transformData);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, batch.uvBuffer);
+      if (grew) {
+        gl.bufferData(gl.ARRAY_BUFFER, uvData, gl.DYNAMIC_DRAW);
+      } else {
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, uvData);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    }
+    return batch;
   }
 
   drawSpriteBatch(batch, uniforms = {}) {

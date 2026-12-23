@@ -264,13 +264,29 @@ export default function VFXSkillEditor({
   });
 
   useEffect(() => {
-    if (typeof onRegisterUndoHandler === 'function') return undefined;
     const isActive = () => Boolean(rootRef.current?.offsetParent);
     const offs = [
-      keymap.register('vfx.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
-      keymap.register('vfx.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
-      keymap.register('vfx.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('vfx.play-toggle', 'space', () => setIsPlaying(p => !p), {
+        when: isActive,
+        priority: 10,
+      }),
+      keymap.register(
+        'vfx.stop',
+        'escape',
+        () => {
+          setIsPlaying(false);
+          setPlayheadMs(0);
+        },
+        { when: isActive, priority: 10 }
+      ),
     ];
+    if (typeof onRegisterUndoHandler !== 'function') {
+      offs.push(
+        keymap.register('vfx.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
+        keymap.register('vfx.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+        keymap.register('vfx.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive })
+      );
+    }
     return () => offs.forEach(off => off());
   }, [onRegisterUndoHandler]);
 

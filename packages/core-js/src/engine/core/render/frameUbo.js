@@ -18,16 +18,16 @@ export const FRAME_UBO_FLOATS = 64; // 64 floats = 256 bytes (std140 aligned)
  * Shared GLSL ES 3.00 std140 `FrameBlock` declaration for vertex and fragment shaders.
  */
 export const FRAME_UBO_GLSL = `layout(std140) uniform FrameBlock {
-  mat4 uFrameViewMatrix;
-  mat4 uFrameProjMatrix;
-  vec4 uFrameCameraPosNear;
-  vec4 uFrameSunDirIntensity;
-  vec4 uFrameSunColCamFar;
-  vec4 uFrameSkyAmbientBounce;
-  vec4 uFrameGroundAmbientFogEn;
-  vec4 uFrameFogColorNear;
-  vec4 uFrameFogFarFalloffTime;
-  vec4 uFrameWindDirStrHdr;
+  highp mat4 uFrameViewMatrix;
+  highp mat4 uFrameProjMatrix;
+  highp vec4 uFrameCameraPosNear;
+  highp vec4 uFrameSunDirIntensity;
+  highp vec4 uFrameSunColCamFar;
+  highp vec4 uFrameSkyAmbientBounce;
+  highp vec4 uFrameGroundAmbientFogEn;
+  highp vec4 uFrameFogColorNear;
+  highp vec4 uFrameFogFarFalloffTime;
+  highp vec4 uFrameWindDirStrHdr;
 };`;
 
 /**

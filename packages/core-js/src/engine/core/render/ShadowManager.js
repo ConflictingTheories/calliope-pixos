@@ -593,11 +593,28 @@ export default class ShadowManager {
     }
     this._lastCascadeKey = cacheKey;
 
-    this.cascadeMatrices = extents.map(ext => {
+    if (!this._cascadeScratchEye) this._cascadeScratchEye = [0, 0, 0];
+    if (!this._cascadePool) this._cascadePool = [];
+    while (this._cascadePool.length < count) {
+      this._cascadePool.push({
+        view: create(),
+        proj: create(),
+        matrix: create(),
+        halfExtent: fullExtent,
+      });
+    }
+
+    const eye = this._cascadeScratchEye;
+    const out = new Array(count);
+    for (let i = 0; i < count; i++) {
+      const ext = extents[i];
+      const slot = this._cascadePool[i];
       const dist = ext * 2.0 + 24.0;
-      const eye = [c[0] + dir[0] * dist, c[1] + dir[1] * dist, c[2] + dir[2] * dist];
+      eye[0] = c[0] + dir[0] * dist;
+      eye[1] = c[1] + dir[1] * dist;
+      eye[2] = c[2] + dir[2] * dist;
       const view = lookAt(eye, c, up);
-      const proj = createOrthoMatrix(-ext, ext, -ext, ext, 0.5, dist * 2.0 + 36.0);
+      const proj = createOrthoMatrix(-ext, ext, -ext, ext, 0.5, dist * 2.0 + 36.0, slot.proj);
       let matrix = mul(proj, view);
       if (this.config.texelSnap !== false && halfRes > 0) {
         const sx = matrix[12] * halfRes;
@@ -606,8 +623,13 @@ export default class ShadowManager {
         proj[13] += (Math.round(sy) - sy) / halfRes;
         matrix = mul(proj, view);
       }
-      return { view, proj, matrix: new Float32Array(matrix), halfExtent: ext };
-    });
+      slot.view = view;
+      slot.proj = proj;
+      for (let j = 0; j < 16; j++) slot.matrix[j] = matrix[j];
+      slot.halfExtent = ext;
+      out[i] = slot;
+    }
+    this.cascadeMatrices = out;
     return this.cascadeMatrices;
   }
 

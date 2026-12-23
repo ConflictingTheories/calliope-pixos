@@ -550,18 +550,30 @@ export async function runPreflightValidation(zipOrFiles) {
         .replace(/--[^\n]*/g, '')
         .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
       let parenDepth = 0;
+      let bracketDepth = 0;
+      let braceDepth = 0;
       for (const ch of stripped) {
         if (ch === '(') parenDepth += 1;
         else if (ch === ')') parenDepth -= 1;
-        if (parenDepth < 0) break;
+        else if (ch === '[') bracketDepth += 1;
+        else if (ch === ']') bracketDepth -= 1;
+        else if (ch === '{') braceDepth += 1;
+        else if (ch === '}') braceDepth -= 1;
+        if (parenDepth < 0 || bracketDepth < 0 || braceDepth < 0) break;
       }
-      if (parenDepth !== 0) {
+      if (parenDepth !== 0 || bracketDepth !== 0 || braceDepth !== 0) {
+        const mismatch =
+          parenDepth !== 0
+            ? 'unbalanced parentheses'
+            : bracketDepth !== 0
+              ? 'unbalanced square brackets'
+              : 'unbalanced curly braces';
         issues.push({
           code: 'pixoscript-syntax-error',
           severity: 'error',
           filePath: p,
-          fixHint: `Fix unbalanced parentheses in ${p}`,
-          message: `PixoScript parse error in "${p}": unbalanced parentheses`,
+          fixHint: `Fix ${mismatch} in ${p}`,
+          message: `PixoScript parse error in "${p}": ${mismatch}`,
         });
       }
     }

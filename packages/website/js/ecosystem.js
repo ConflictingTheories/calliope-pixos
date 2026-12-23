@@ -52,7 +52,7 @@
       const raw = localStorage.getItem(SESSION_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.token && parsed.token !== 'local-demo-token') return parsed;
+        if (parsed?.user) return { user: parsed.user, token: null };
       }
       const previewRaw = localStorage.getItem(PREVIEW_SESSION_KEY);
       return previewRaw ? JSON.parse(previewRaw) : null;
@@ -62,7 +62,15 @@
   }
 
   /**
-   * Saves session.
+   * Returns true when authenticated against a live Edge API (via HttpOnly cookie or in-memory token).
+   * @returns {boolean}
+   */
+  function isLiveSession() {
+    return Boolean(state.apiAvailable && state.session?.user && !state.session?.isPreview);
+  }
+
+  /**
+   * Saves session (never persists raw Bearer JWTs to localStorage; relies on HttpOnly session cookies).
    * @param {Object} session - Session.
    * @param {{ isPreview?: boolean }} [options] - Options object.
    */
@@ -76,7 +84,7 @@
         localStorage.setItem(PREVIEW_SESSION_KEY, JSON.stringify({ ...session, isPreview: true }));
       } else {
         localStorage.removeItem(PREVIEW_SESSION_KEY);
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ user: session.user || null }));
       }
     } catch {
       // ignore storage quota errors
@@ -655,7 +663,7 @@
                 <span class="badge">${stat?.downloads ?? l.downloadCount ?? l.downloads ?? 0} downloads</span>
                 ${stat ? `<span class="badge">${stat.entitlements || 0} owners</span>` : ''}
                 ${
-                  state.apiAvailable && state.session?.token && !state.session?.isPreview
+                  isLiveSession()
                     ? `<button type="button" class="btn btn-ghost btn-xs" data-new-release="${esc(l.id)}">New Release</button>`
                     : ''
                 }
@@ -708,7 +716,7 @@
                     : ''
                 }
                 ${
-                  state.apiAvailable && state.session?.token && !state.session?.isPreview
+                  isLiveSession()
                     ? `<button type="button" class="btn btn-ghost btn-xs" data-refresh-token="${esc(item.id)}">Refresh Link</button>`
                     : ''
                 }
@@ -720,7 +728,7 @@
 
     const cardsEl = document.getElementById('creatorCloudCardsList');
     if (cardsEl) {
-      if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+      if (!isLiveSession()) {
         cardsEl.innerHTML =
           '<p class="section-lead" style="font-size:0.86rem;">Connect to a live PixoSpritz server to manage cloud-synced .pxa Memory Cards.</p>';
       } else if (!state.cloudCards.length) {
@@ -873,7 +881,7 @@
     });
 
     document.getElementById('creatorLogoutBtn')?.addEventListener('click', async () => {
-      if (state.apiAvailable && state.session?.token && !state.session?.isPreview) {
+      if (isLiveSession()) {
         await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
       }
       saveSession(null);
@@ -945,7 +953,7 @@
       const pxzFile = document.getElementById('publishPxzFile')?.files?.[0] || null;
 
       let created = null;
-      if (state.apiAvailable && state.session?.token) {
+      if (isLiveSession()) {
         try {
           if (pxzFile) {
             const form = new FormData();
@@ -955,9 +963,13 @@
               .filter(Boolean);
             form.set('metadata', JSON.stringify({ ...payload, tags }));
             form.set('archive', pxzFile, pxzFile.name);
+            const uploadHeaders = state.session?.token
+              ? { Authorization: `Bearer ${state.session.token}` }
+              : {};
             const uploadRes = await fetch(`${state.apiBase}/catalog`, {
               method: 'POST',
-              headers: { Authorization: `Bearer ${state.session.token}` },
+              credentials: 'same-origin',
+              headers: uploadHeaders,
               body: form,
             });
             const res = await uploadRes.json().catch(() => ({}));
@@ -1178,7 +1190,7 @@
         });
         if (!nextTitle || !String(nextTitle).trim()) return;
         const cleanTitle = String(nextTitle).trim();
-        if (state.apiAvailable && state.session?.token && !state.session?.isPreview) {
+        if (isLiveSession()) {
           try {
             const res = await apiFetch(`/creator/listings/${encodeURIComponent(id)}`, {
               method: 'PUT',
@@ -1210,7 +1222,7 @@
           confirmLabel: 'Delete',
         });
         if (!confirmed) return;
-        if (state.apiAvailable && state.session?.token && !state.session?.isPreview) {
+        if (isLiveSession()) {
           try {
             await apiFetch(`/creator/listings/${encodeURIComponent(id)}`, { method: 'DELETE' });
           } catch (err) {
@@ -1233,7 +1245,7 @@
 
     document.getElementById('creatorPurchasesList')?.addEventListener('click', async e => {
       const btn = e.target.closest('[data-refresh-token]');
-      if (!btn || !state.apiAvailable || !state.session?.token) return;
+      if (!btn || !isLiveSession()) return;
       const itemId = btn.getAttribute('data-refresh-token');
       btn.disabled = true;
       try {
@@ -1263,7 +1275,7 @@
 
     document.getElementById('creatorCloudCardsList')?.addEventListener('click', async e => {
       const delBtn = e.target.closest('[data-delete-cloud-card]');
-      if (!delBtn || !state.apiAvailable || !state.session?.token) return;
+      if (!delBtn || !isLiveSession()) return;
       const cardId = delBtn.getAttribute('data-delete-cloud-card');
       const confirmed = await showPortalDialog({
         title: 'Delete Cloud Memory Card',
@@ -1288,7 +1300,7 @@
       e.preventDefault();
       const statusEl = document.getElementById('passwordChangeStatus');
       if (statusEl) statusEl.textContent = '';
-      if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+      if (!isLiveSession()) {
         if (statusEl) statusEl.textContent = 'Live server connection required.';
         return;
       }
@@ -1316,7 +1328,7 @@
     });
 
     document.getElementById('creatorExportDataBtn')?.addEventListener('click', async () => {
-      if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+      if (!isLiveSession()) {
         await showPortalDialog({
           title: 'Live Server Required',
           message: 'Account data export requires a connected PixoSpritz server.',
@@ -1343,7 +1355,7 @@
     });
 
     document.getElementById('creatorDeleteAccountBtn')?.addEventListener('click', async () => {
-      if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+      if (!isLiveSession()) {
         await showPortalDialog({
           title: 'Live Server Required',
           message: 'Account deletion requires a connected PixoSpritz server.',
@@ -1377,7 +1389,7 @@
    * @returns {Promise<void>}
    */
   async function refreshDashboardFromApi() {
-    if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+    if (!isLiveSession()) {
       state.dashboardStats = null;
       state.analytics = null;
       state.entitlements = [];

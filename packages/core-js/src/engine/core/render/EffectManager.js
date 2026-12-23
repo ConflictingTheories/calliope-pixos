@@ -84,20 +84,21 @@ export default class EffectManager {
     const isBalancedTier = profile?.tier === 'balanced' || (!profile && isTauriWebView);
     /**
      * Configurable post-processing pipeline options.
-     * @type {{ hdr: boolean, msaaSamples: number, autoToneMap: boolean, toneMapMode: number, toneMapExposure: number, dualKawaseBloom: boolean, bloomMipLevels: number, lazyDepthTexture: boolean, focalShiftSamples: number, fuseFinalPass: boolean }}
+     * @type {{ hdr: boolean, msaaSamples: number, autoToneMap: boolean, toneMapMode: number, toneMapExposure: number, dualKawaseBloom: boolean, bloomMipLevels: number, lazyDepthTexture: boolean, focalShiftSamples: number, ssaoSamples: number, fuseFinalPass: boolean }}
      */
     this.pipelineConfig = {
-      hdr: isMobileTier ? false : true,
-      msaaSamples: isMobileTier || isBalancedTier ? 0 : 4,
+      hdr: profile?.hdr ?? (isMobileTier ? false : true),
+      msaaSamples: profile?.msaaSamples ?? (isMobileTier || isBalancedTier ? 0 : 4),
       autoToneMap: true,
       toneMapMode: 0, // 0 = ACES Filmic, 1 = AgX, 2 = Reinhard
       toneMapExposure: 1.0,
       dualKawaseBloom: true,
-      bloomMipLevels: isMobileTier ? 2 : isBalancedTier ? 3 : 4,
+      bloomMipLevels: profile?.bloomMipLevels ?? (isMobileTier ? 2 : isBalancedTier ? 3 : 4),
       lazyDepthTexture: Boolean(profile?.lazyDepthTexture),
       focalShiftSamples:
         profile?.focalShiftSamples ?? (isMobileTier ? 8 : isBalancedTier ? 16 : 24),
-      fuseFinalPass: Boolean(isMobileTier || isBalancedTier),
+      ssaoSamples: profile?.ssaoSamples ?? (isMobileTier ? 4 : isBalancedTier ? 6 : 8),
+      fuseFinalPass: profile?.fuseFinalPass ?? Boolean(profile || isTauriWebView),
     };
 
     // Runtime capability flags populated during _setupFramebuffers()
@@ -212,6 +213,12 @@ export default class EffectManager {
         Math.min(24, Math.trunc(Number(opts.focalShiftSamples)))
       );
     }
+    if (Number.isFinite(Number(opts.ssaoSamples))) {
+      this.pipelineConfig.ssaoSamples = Math.max(
+        4,
+        Math.min(8, Math.trunc(Number(opts.ssaoSamples)))
+      );
+    }
     if (typeof opts.fuseFinalPass === 'boolean') {
       this.pipelineConfig.fuseFinalPass = opts.fuseFinalPass;
     }
@@ -243,7 +250,8 @@ export default class EffectManager {
       bloomMipLevels: profile.bloomMipLevels,
       lazyDepthTexture: profile.lazyDepthTexture,
       focalShiftSamples: profile.focalShiftSamples,
-      fuseFinalPass: profile.tier === 'mobile' || profile.tier === 'balanced',
+      ssaoSamples: profile.ssaoSamples,
+      fuseFinalPass: profile.fuseFinalPass ?? true,
     });
   }
 

@@ -3,9 +3,18 @@
 -- Aether Nova AoE, Party Swap, Aether regeneration, and live Warden Vespera combat.
 return function(time, params)
   local world = pixos.get_world()
-  if world and pixos.from(world, 'isPaused') then return end
+  if world and pixos.from(world, 'isPaused') then
+    Haven.lastTime = nil
+    return
+  end
 
-  local dt = 16.67
+  local now = type(time) == 'number' and time or 0
+  local dt = 16.6667
+  if Haven.lastTime and now > Haven.lastTime then
+    dt = math.min(50, math.max(1, now - Haven.lastTime))
+  end
+  Haven.lastTime = now
+  local dtScale = dt / 16.6667
   if Haven.attackTimer > 0 then Haven.attackTimer = math.max(0, Haven.attackTimer - dt) end
   if Haven.comboTimer > 0 then
     Haven.comboTimer = math.max(0, Haven.comboTimer - dt)
@@ -117,6 +126,7 @@ return function(time, params)
 
   -- Lock gameplay & camera inputs while dialogue, choice, cutscene, or modal menu is active
   if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    Haven.lastTime = nil
     return
   end
 
@@ -169,7 +179,7 @@ return function(time, params)
   elseif pixos.is_action_held('move_right') then dx = 1 end
 
   local sprinting = pixos.is_action_held('sprint')
-  local speed = sprinting and Haven.runSpeed or Haven.walkSpeed
+  local speed = (sprinting and Haven.runSpeed or Haven.walkSpeed) * dtScale
   local moving = (dx ~= 0 or dy ~= 0)
 
   if moving then
@@ -227,8 +237,9 @@ return function(time, params)
   end
 
   if not Haven.grounded or Haven.z > floorZ then
-    Haven.z = Haven.z + Haven.vz
-    Haven.vz = Haven.vz - Haven.gravity
+    local prevVz = Haven.vz
+    Haven.vz = Haven.vz - Haven.gravity * dtScale
+    Haven.z = Haven.z + (prevVz + Haven.vz) * 0.5 * dtScale
     if Haven.z <= floorZ then
       Haven.z = floorZ
       Haven.vz = 0
@@ -309,8 +320,9 @@ return function(time, params)
           foe.windup = 520
           pixos.show_banner('Warden Vespera charges Obsidian Pulse! Dodge!', '#c084fc', 550)
         elseif dist > 1.6 and dist < 7.0 then
-          local sx = ((px - foe.x) / dist) * 0.034
-          local sy = ((py - foe.y) / dist) * 0.034
+          local chaseStep = 0.034 * dtScale
+          local sx = ((px - foe.x) / dist) * chaseStep
+          local sy = ((py - foe.y) / dist) * chaseStep
           if pixos.can_walk(foe.x + sx, foe.y, foe.id) then foe.x = foe.x + sx end
           if pixos.can_walk(foe.x, foe.y + sy, foe.id) then foe.y = foe.y + sy end
           pixos.set_sprite_pos(foe.id, foe.x, foe.y)

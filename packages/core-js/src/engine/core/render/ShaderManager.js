@@ -400,6 +400,39 @@ export default class ShaderManager {
         gl.uniform1f(loc, val);
       }
     };
+    const set3fv = (loc, key, v) => {
+      if (!loc || !v) return;
+      const x = v[0] ?? 0;
+      const y = v[1] ?? 0;
+      const z = v[2] ?? 0;
+      const k0 = key + '0';
+      const k1 = key + '1';
+      const k2 = key + '2';
+      if (_uCache[k0] !== x || _uCache[k1] !== y || _uCache[k2] !== z) {
+        _uCache[k0] = x;
+        _uCache[k1] = y;
+        _uCache[k2] = z;
+        gl.uniform3fv(loc, v);
+      }
+    };
+    const set4fv = (loc, key, v) => {
+      if (!loc || !v) return;
+      const x = v[0] ?? 0;
+      const y = v[1] ?? 0;
+      const z = v[2] ?? 0;
+      const w = v[3] ?? 0;
+      const k0 = key + '0';
+      const k1 = key + '1';
+      const k2 = key + '2';
+      const k3 = key + '3';
+      if (_uCache[k0] !== x || _uCache[k1] !== y || _uCache[k2] !== z || _uCache[k3] !== w) {
+        _uCache[k0] = x;
+        _uCache[k1] = y;
+        _uCache[k2] = z;
+        _uCache[k3] = w;
+        gl.uniform4fv(loc, v);
+      }
+    };
     shaderProgram._invalidateUniformCache = () => {
       for (const k in _uCache) delete _uCache[k];
     };
@@ -448,23 +481,23 @@ export default class ShaderManager {
 
       if (scale) {
         if (Array.isArray(scale) || ArrayBuffer.isView(scale)) {
-          gl.uniform3fv(this.scale, scale);
+          set3fv(this.scale, 'u_scale', scale);
         } else {
           _scaleScratch[0] = scale.x ?? 1;
           _scaleScratch[1] = scale.y ?? 1;
           _scaleScratch[2] = scale.z ?? 1;
-          gl.uniform3fv(this.scale, _scaleScratch);
+          set3fv(this.scale, 'u_scale', _scaleScratch);
         }
       } else {
         _scaleScratch[0] = self.scale.x;
         _scaleScratch[1] = self.scale.y;
         _scaleScratch[2] = self.scale.z;
-        gl.uniform3fv(this.scale, _scaleScratch);
+        set3fv(this.scale, 'u_scale', _scaleScratch);
       }
 
-      gl.uniform4fv(this.id, id || DEFAULT_ID);
+      set4fv(this.id, 'u_id', id || DEFAULT_ID);
       set1f(this.isSelected, 'isSelected', isSelected ? 1.0 : 0.0);
-      gl.uniform4fv(this.colorMultiplier, colorMultiplier || DEFAULT_COLOR_MULT);
+      set4fv(this.colorMultiplier, 'uColorMultiplier', colorMultiplier || DEFAULT_COLOR_MULT);
 
       set1f(this.useSampler, 'useSampler', sampler);
       if (sampler >= 0.5) {
@@ -480,7 +513,11 @@ export default class ShaderManager {
         rimLightStrength ?? atm.rimLightStrength ?? 0.24
       );
       if (this.uRimLightColor) {
-        gl.uniform3fv(this.uRimLightColor, rimLightColor || atm.rimLightColor || DEFAULT_RIM_COL);
+        set3fv(
+          this.uRimLightColor,
+          'uRimLightColor',
+          rimLightColor || atm.rimLightColor || DEFAULT_RIM_COL
+        );
       }
       set1f(this.uIsBillboard, 'uIsBillboard', isBillboard ? 1.0 : 0.0);
       set1f(this.uReceiveShadow, 'uReceiveShadow', receiveShadow ? 1.0 : 0.0);
@@ -491,9 +528,12 @@ export default class ShaderManager {
       set1f(this.uUseEmissiveMap, 'uUseEmissiveMap', 0.0);
       set1f(this.uEmissiveStrength, 'uEmissiveStrength', 1.0);
       if (this.uEmissiveColor) {
-        gl.uniform3fv(
+        set3fv(
           this.uEmissiveColor,
-          Array.isArray(emissiveColor) ? emissiveColor : DEFAULT_EMISSIVE_COLOR
+          'uEmissiveColor',
+          Array.isArray(emissiveColor) || ArrayBuffer.isView(emissiveColor)
+            ? emissiveColor
+            : DEFAULT_EMISSIVE_COLOR
         );
       }
       set1f(this.uDepthBias, 'uDepthBias', Number(depthBias) || 0.0);

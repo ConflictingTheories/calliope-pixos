@@ -71,6 +71,31 @@ export function getObjectContactBounds(o) {
     : typeof o?.scale === 'number'
       ? o.scale
       : (o?.scale?.z ?? 1);
+  const rotY = Array.isArray(o?.rotation)
+    ? Number(o.rotation[1]) || 0
+    : Number(o?.rotation?.y) || 0;
+  const contactMode =
+    o?.contactMode ||
+    (o?.walkableSurface ? 'walkable_top' : o?.blocking === false ? 'none' : 'solid');
+  const surfaceOffsetZ = typeof o?.surfaceOffsetZ === 'number' ? o.surfaceOffsetZ : null;
+  const cache = o && typeof o === 'object' ? o._contactBoundsCache : null;
+  if (
+    cache &&
+    cache.px === px &&
+    cache.py === py &&
+    cache.pz === pz &&
+    cache.ox === ox &&
+    cache.oy === oy &&
+    cache.sx === sx &&
+    cache.sy === sy &&
+    cache.sz === sz &&
+    cache.rotY === rotY &&
+    cache.contactMode === contactMode &&
+    cache.surfaceOffsetZ === surfaceOffsetZ
+  ) {
+    return cache.bounds;
+  }
+
   const fp = o?.contactFootprint;
   const ux = Array.isArray(o?.userScale) ? (o.userScale[0] ?? 1) : sx;
   const uy = Array.isArray(o?.userScale) ? (o.userScale[1] ?? 1) : sy;
@@ -84,9 +109,6 @@ export function getObjectContactBounds(o) {
     : Math.max(0.25, (sy * (o?.size?.y ?? 1)) / 2);
 
   // Swap horizontal footprint axes when rotated near ±90° around Y (world up)
-  const rotY = Array.isArray(o?.rotation)
-    ? Number(o.rotation[1]) || 0
-    : Number(o?.rotation?.y) || 0;
   const normRot = Math.abs(((rotY % 180) + 180) % 180);
   if (normRot >= 45 && normRot <= 135) {
     const tmp = halfX;
@@ -99,12 +121,9 @@ export function getObjectContactBounds(o) {
     ? Math.max(0.1, Number(fp[2]) * uz)
     : Math.max(0.1, sz * (o?.size?.z ?? 1));
 
-  const contactMode =
-    o?.contactMode ||
-    (o?.walkableSurface ? 'walkable_top' : o?.blocking === false ? 'none' : 'solid');
   const modelTopZ = pz + heightZ;
-  const topZ = typeof o?.surfaceOffsetZ === 'number' ? modelTopZ + o.surfaceOffsetZ : modelTopZ;
-  return {
+  const topZ = surfaceOffsetZ !== null ? modelTopZ + surfaceOffsetZ : modelTopZ;
+  const bounds = {
     minX: cx - halfX,
     maxX: cx + halfX,
     minY: cy - halfY,
@@ -115,6 +134,23 @@ export function getObjectContactBounds(o) {
     stepHeight: typeof o?.stepHeight === 'number' ? o.stepHeight : null,
     underpassWalkable: o?.underpassWalkable !== false,
   };
+  if (o && typeof o === 'object' && Object.isExtensible(o)) {
+    o._contactBoundsCache = {
+      px,
+      py,
+      pz,
+      ox,
+      oy,
+      sx,
+      sy,
+      sz,
+      rotY,
+      contactMode,
+      surfaceOffsetZ,
+      bounds,
+    };
+  }
+  return bounds;
 }
 
 /**

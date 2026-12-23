@@ -180,6 +180,7 @@ const WebGLView = ({
     let engine = null;
     let resizeObserver = null;
     let resizeRafId = null;
+    let readyRafId = null;
 
     const scheduleResize = () => {
       if (cancelled || !engine?.handleResize) return;
@@ -314,12 +315,13 @@ const WebGLView = ({
         );
         engine.render();
         const markReady = () => {
+          readyRafId = null;
           if (!cancelled) {
             setBootState({ ready: true, label: 'Ready', percent: 100 });
           }
         };
         if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(markReady);
+          readyRafId = requestAnimationFrame(markReady);
         } else {
           markReady();
         }
@@ -336,6 +338,9 @@ const WebGLView = ({
       cancelled = true;
       if (resizeRafId !== null && typeof cancelAnimationFrame === 'function') {
         cancelAnimationFrame(resizeRafId);
+      }
+      if (readyRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(readyRafId);
       }
       if (resizeObserver) {
         resizeObserver.disconnect();

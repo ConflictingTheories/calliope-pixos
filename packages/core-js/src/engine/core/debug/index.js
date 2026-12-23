@@ -40,15 +40,20 @@ export const updateDebugInformation = self => {
 export const updateWebglDebugInformation = self => {
   if (self.showWebglDebug && self.webglDebugDiv) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const delta = now - self.lastDebugTime;
-    const fps = delta > 0 ? (1000.0 / delta).toFixed(1) : '0';
+    self._debugFrameCount = (self._debugFrameCount || 0) + 1;
+    const elapsed = now - (self.lastDebugTime || 0);
+    if (self.lastDebugTime && elapsed < 250) {
+      return;
+    }
+    const fps = elapsed > 0 ? ((self._debugFrameCount * 1000.0) / elapsed).toFixed(1) : '0';
     self.lastDebugTime = now;
+    self._debugFrameCount = 0;
 
     const gl = self.gl;
-    let renderer = '';
-    let vendor = '';
-    let version = '';
-    if (gl) {
+    if (gl && (!self._cachedGlDebugInfo || self._cachedGlDebugInfo.gl !== gl)) {
+      let renderer = '';
+      let vendor = '';
+      let version = '';
       try {
         renderer = gl.getParameter(gl.RENDERER);
         vendor = gl.getParameter(gl.VENDOR);
@@ -56,7 +61,9 @@ export const updateWebglDebugInformation = self => {
       } catch (e) {
         // WebGL context may be lost or parameters unavailable
       }
+      self._cachedGlDebugInfo = { gl, renderer, vendor, version };
     }
+    const info = self._cachedGlDebugInfo || { renderer: '', vendor: '', version: '' };
 
     const debug = self.renderManager.debug || {};
     self.webglDebugDiv.innerHTML =
@@ -73,13 +80,13 @@ export const updateWebglDebugInformation = self => {
       (debug.objectsDrawn || 0) +
       '<br>' +
       'Renderer: ' +
-      renderer +
+      info.renderer +
       '<br>' +
       'Vendor: ' +
-      vendor +
+      info.vendor +
       '<br>' +
       'GL Version: ' +
-      version;
+      info.version;
   }
 };
 

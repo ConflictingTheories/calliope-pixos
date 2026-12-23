@@ -798,13 +798,17 @@ export default class ScenePicker {
       const hit = pickFromMouse();
       if (hit !== null || mouse?.clientPosition || mouse?.position) {
         id = hit?.id ?? 0;
-        data = new Uint8Array([id & 0xff, (id >> 8) & 0xff, (id >> 16) & 0xff, 255]);
+        data = this._pboReadBuf;
+        data[0] = id & 0xff;
+        data[1] = (id >> 8) & 0xff;
+        data[2] = (id >> 16) & 0xff;
+        data[3] = 255;
       }
     }
 
     if (!data) {
       const gl = engine.gl;
-      data = new Uint8Array(4);
+      data = this._pboReadBuf;
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
       id = data[0] + (data[1] << 8) + (data[2] << 16);
     }

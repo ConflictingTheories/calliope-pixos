@@ -29,6 +29,7 @@ import {
   updateEdgeProfile,
   verifyEdgeEmail,
 } from './lib/auth.js';
+import { completeEdgeOAuthCallback } from './lib/oauth.js';
 import {
   deleteCatalogItem,
   getCatalogItem,
@@ -205,11 +206,13 @@ async function handleEdgeRequest(request, env, corsHeaders) {
       if (!provider || !code) {
         return json({ error: 'Missing OAuth provider or authorization code.' }, 400);
       }
+      const redirectUri = `${url.origin}/api/auth/callback?provider=${encodeURIComponent(provider)}`;
+      const out = await completeEdgeOAuthCallback(provider, code, redirectUri, env);
+      if (out.error) return json({ error: out.error }, out.status || 501);
       return json(
-        {
-          error: `OAuth callback exchange for "${provider}" requires configured provider secrets.`,
-        },
-        501
+        { ok: true, user: out.user, token: out.token },
+        200,
+        buildSessionCookieHeaders(request, out.token)
       );
     }
     if (pathname === '/api/auth/me' && request.method === 'GET') {

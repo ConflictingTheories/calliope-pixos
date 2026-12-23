@@ -152,6 +152,30 @@ const STATIC_SHORTCUTS = [
     shortcut: 'shift+escape',
   },
   {
+    id: 'sprite.play-toggle',
+    group: 'sprite & vfx',
+    title: 'Sprite / VFX: Play or pause preview',
+    shortcut: 'space',
+  },
+  {
+    id: 'sprite.step-frame',
+    group: 'sprite & vfx',
+    title: 'Sprite: Previous / next frame',
+    shortcut: '← / →',
+  },
+  {
+    id: 'vfx.stop',
+    group: 'sprite & vfx',
+    title: 'VFX: Stop & rewind playhead',
+    shortcut: 'escape',
+  },
+  {
+    id: 'tileset.tabs',
+    group: 'tileset studio',
+    title: 'Tileset Studio: Switch workflow tab (Atlas … Sandbox)',
+    shortcut: 'alt+1 – alt+4',
+  },
+  {
     id: 'desktop.console',
     group: 'desktop app',
     title: 'Focus PixoSpritz Console window',

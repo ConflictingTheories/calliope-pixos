@@ -120,8 +120,16 @@ export function resizeEngine(engine) {
 
   const maxDpr = engine.performanceProfile?.maxDpr ?? 2.0;
   const dpr = Math.min(Math.max(1, globalThis.devicePixelRatio || 1), maxDpr);
-  const backingWidth = Math.max(1, Math.round(displayWidth * dpr));
-  const backingHeight = Math.max(1, Math.round(displayHeight * dpr));
+  const rawWidth = Math.max(1, Math.round(displayWidth * dpr));
+  const rawHeight = Math.max(1, Math.round(displayHeight * dpr));
+  const maxPixels = engine.performanceProfile?.maxPixels;
+  let backingWidth = rawWidth;
+  let backingHeight = rawHeight;
+  if (Number.isFinite(maxPixels) && maxPixels > 0 && rawWidth * rawHeight > maxPixels) {
+    const scale = Math.sqrt(maxPixels / (rawWidth * rawHeight));
+    backingWidth = Math.max(1, Math.floor(rawWidth * scale));
+    backingHeight = Math.max(1, Math.floor(rawHeight * scale));
+  }
 
   if (
     engine.canvas.width !== backingWidth ||

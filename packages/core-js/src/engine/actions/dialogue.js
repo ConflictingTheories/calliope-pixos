@@ -92,7 +92,7 @@ export default {
       this.displayText = this.sectionLines[this.currentSection];
 
       // Reset speech for new section
-      window.speechSynthesis.cancel();
+      if (typeof window !== 'undefined') window.speechSynthesis?.cancel?.();
       this.speechOutput = true;
 
       // Notify section change
@@ -216,7 +216,7 @@ export default {
     // If we have more dialogue in the queue
     if (typeof this.text !== 'string' && this.text.length > 0) {
       this.displayText = this.text.shift();
-      window.speechSynthesis.cancel();
+      if (typeof window !== 'undefined') window.speechSynthesis?.cancel?.();
       this.speechOutput = true;
 
       // Re-init sections if enabled
@@ -239,7 +239,7 @@ export default {
    */
   _handleSkip: function () {
     this.sprite.speak(false);
-    window.speechSynthesis.cancel();
+    if (typeof window !== 'undefined') window.speechSynthesis?.cancel?.();
     this.completed = true;
   },
 
@@ -251,7 +251,7 @@ export default {
     if (this.currentSection > 0) {
       this.currentSection--;
       this.displayText = this.sectionLines[this.currentSection];
-      window.speechSynthesis.cancel();
+      if (typeof window !== 'undefined') window.speechSynthesis?.cancel?.();
       this.speechOutput = true;
 
       if (this.options.onSection) {

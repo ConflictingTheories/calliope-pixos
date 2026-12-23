@@ -383,22 +383,24 @@ export async function loadZoneFromZip(
     // Lights
     try {
       zone.lights = zoneJson.lights ?? [];
-      const lm = zone.engine.renderManager.lightManager;
-      for (const l of zone.lights) {
-        const nl = normalizeZoneLight(l);
-        lm.addLight(
-          nl.id,
-          nl.pos,
-          nl.color,
-          nl.attenuation,
-          nl.direction,
-          nl.density,
-          nl.scatteringCoefficients,
-          nl.enabled,
-          nl.flicker,
-          nl.type,
-          nl.angle
-        );
+      const lm = zone.engine?.renderManager?.lightManager;
+      if (lm) {
+        for (const l of zone.lights) {
+          const nl = normalizeZoneLight(l);
+          lm.addLight(
+            nl.id,
+            nl.pos,
+            nl.color,
+            nl.attenuation,
+            nl.direction,
+            nl.density,
+            nl.scatteringCoefficients,
+            nl.enabled,
+            nl.flicker,
+            nl.type,
+            nl.angle
+          );
+        }
       }
     } catch (e) {
       debugError('Zone', 'lights', e);

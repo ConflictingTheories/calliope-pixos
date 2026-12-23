@@ -2,6 +2,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { detectPerformanceProfile } from '../src/engine/core/render/performanceProfile.js';
+import { FRAME_UBO_GLSL } from '../src/engine/core/render/frameUbo.js';
+import { resizeEngine } from '../src/engine/core/engineLifecycleOps.js';
+import { updateWebglDebugInformation } from '../src/engine/core/debug/index.js';
 import EffectManager from '../src/engine/core/render/EffectManager.js';
 import fs from '../src/engine/shaders/fs.js';
 import {
@@ -133,6 +136,7 @@ describe('Mobile Performance Profile & TBDR Optimizations', () => {
     });
     expect(iphone.tier).toBe('mobile');
     expect(iphone.maxDpr).toBe(1.5);
+    expect(iphone.maxPixels).toBe(921_600);
     expect(iphone.hdr).toBe(false);
     expect(iphone.msaaSamples).toBe(0);
     expect(iphone.bloomMipLevels).toBe(2);
@@ -141,6 +145,8 @@ describe('Mobile Performance Profile & TBDR Optimizations', () => {
     expect(iphone.shadowDepthFormat).toBe('16');
     expect(iphone.shadowUpdateInterval).toBe(2);
     expect(iphone.focalShiftSamples).toBe(8);
+    expect(iphone.ssaoSamples).toBe(4);
+    expect(iphone.fuseFinalPass).toBe(true);
 
     const tauri = detectPerformanceProfile({
       env: {
@@ -153,7 +159,11 @@ describe('Mobile Performance Profile & TBDR Optimizations', () => {
       },
     });
     expect(tauri.tier).toBe('balanced');
+    expect(tauri.maxDpr).toBe(1.5);
+    expect(tauri.maxPixels).toBe(1_440_000);
     expect(tauri.msaaSamples).toBe(0);
+    expect(tauri.ssaoSamples).toBe(4);
+    expect(tauri.fuseFinalPass).toBe(true);
 
     const desktop = detectPerformanceProfile({
       env: {
@@ -166,9 +176,145 @@ describe('Mobile Performance Profile & TBDR Optimizations', () => {
       },
     });
     expect(desktop.tier).toBe('high');
+    expect(desktop.maxDpr).toBe(1.5);
+    expect(desktop.maxPixels).toBe(1_536_000);
+    expect(desktop.canvasAntialias).toBe(false);
     expect(desktop.hdr).toBe(true);
-    expect(desktop.msaaSamples).toBe(4);
+    expect(desktop.msaaSamples).toBe(0);
+    expect(desktop.bloomMipLevels).toBe(3);
     expect(desktop.shadowResolution).toBe(2048);
+    expect(desktop.ssaoSamples).toBe(6);
+    expect(desktop.fuseFinalPass).toBe(true);
+  });
+
+  it('FRAME_UBO_GLSL uses explicit highp qualifiers and fs GLSL ES 3.00 preserves highp vCameraDist', () => {
+    const memberLines = FRAME_UBO_GLSL.split('\n').filter(
+      l => l.trim().startsWith('uFrame') || /\buFrame\w+;/.test(l)
+    );
+    expect(memberLines.length).toBe(10);
+    for (const line of memberLines) {
+      expect(line).toMatch(/^\s*highp\s+(mat4|vec4)\s+uFrame\w+;/);
+    }
+
+    const src300 = fs({ glsl300: true });
+    expect(src300).toContain('in PIXOS_HIGHP float vCameraDist;');
+    expect(src300).toContain('highp ivec4 uLightMeta;');
+    expect(src300).toContain('if (attenuation < 0.006) continue;');
+    expect(src300).toContain('if (expArg < 5.5)');
+  });
+
+  it('resizeEngine clamps backing-store dimensions to performanceProfile.maxPixels while preserving aspect ratio', () => {
+    const origDpr = globalThis.devicePixelRatio;
+    try {
+      globalThis.devicePixelRatio = 2;
+
+      const desktopProfile = detectPerformanceProfile({
+        env: { userAgent: 'Mozilla/5.0', innerWidth: 1512, isTauri: false },
+      });
+      const desktopEngine = {
+        gl: { viewport: vi.fn() },
+        ctx: {},
+        canvas: { clientWidth: 1512, clientHeight: 982, width: 0, height: 0 },
+        performanceProfile: desktopProfile,
+        renderManager: { handleResize: vi.fn() },
+      };
+      resizeEngine(desktopEngine);
+      expect(desktopEngine.canvas.width * desktopEngine.canvas.height).toBeLessThanOrEqual(
+        desktopProfile.maxPixels
+      );
+      expect(desktopEngine.canvas.width / desktopEngine.canvas.height).toBeCloseTo(1512 / 982, 2);
+
+      const ipadProfile = detectPerformanceProfile({
+        env: {
+          userAgent: 'iPad',
+          platform: 'MacIntel',
+          maxTouchPoints: 5,
+          innerWidth: 1024,
+        },
+      });
+      const ipadEngine = {
+        gl: { viewport: vi.fn() },
+        ctx: {},
+        canvas: { clientWidth: 1024, clientHeight: 1366, width: 0, height: 0 },
+        performanceProfile: ipadProfile,
+        renderManager: { handleResize: vi.fn() },
+      };
+      resizeEngine(ipadEngine);
+      expect(ipadEngine.canvas.width * ipadEngine.canvas.height).toBeLessThanOrEqual(
+        ipadProfile.maxPixels
+      );
+      expect(ipadEngine.canvas.width / ipadEngine.canvas.height).toBeCloseTo(1024 / 1366, 2);
+    } finally {
+      globalThis.devicePixelRatio = origDpr;
+    }
+  });
+
+  it('EffectManager orders ssao before bloom in HDR and fuses toneMap + vignette on high tier', () => {
+    const gl = createMockWebGL2();
+    const highProfile = detectPerformanceProfile({
+      env: { userAgent: 'Mozilla/5.0', innerWidth: 1440, isTauri: false },
+    });
+    const em = new EffectManager({
+      engine: { gl, performanceProfile: highProfile },
+    });
+    em.init();
+    em.applyEffect('bloom', { uThreshold: 0.95, uIntensity: 0.24 });
+    em.applyEffect('ssao', { uIntensity: 0.35 });
+    em.applyEffect('toneMap', { uMode: 0, uExposure: 1.0 });
+    em.applyEffect('vignette', { uIntensity: 0.25 });
+
+    em.beginScene();
+    gl.useProgram.mockClear();
+    em.endScene(1000);
+
+    const used = gl.useProgram.mock.calls.map(c => c[0]);
+    const idxSsao = used.indexOf(em.programs.ssao);
+    const idxBloom = used.indexOf(em._bloomPrograms.prefilter);
+    const idxFused = used.indexOf(em._finalCompositeProgram);
+    expect(idxSsao).toBeGreaterThan(-1);
+    expect(idxBloom).toBeGreaterThan(idxSsao);
+    expect(idxFused).toBeGreaterThan(idxBloom);
+    expect(used).not.toContain(em.programs.toneMap);
+    expect(used).not.toContain(em.programs.vignette);
+  });
+
+  it('updateWebglDebugInformation caches GL strings and throttles DOM updates', () => {
+    const gl = {
+      RENDERER: 1,
+      VENDOR: 2,
+      VERSION: 3,
+      getParameter: vi.fn(p => `val-${p}`),
+    };
+    const div = { innerHTML: '' };
+    const engine = {
+      showWebglDebug: true,
+      webglDebugDiv: div,
+      gl,
+      lastDebugTime: 0,
+      renderManager: { debug: { tilesDrawn: 10, spritesDrawn: 5, objectsDrawn: 2 } },
+    };
+
+    const perfSpy = vi.spyOn(performance, 'now');
+    perfSpy.mockReturnValue(1000);
+    updateWebglDebugInformation(engine);
+    expect(gl.getParameter).toHaveBeenCalledTimes(3);
+    const firstHtml = div.innerHTML;
+    expect(firstHtml).toContain('Renderer: val-1');
+
+    // Within 250ms throttle window: no DOM update and no GL queries
+    perfSpy.mockReturnValue(1050);
+    div.innerHTML = 'sentinel';
+    updateWebglDebugInformation(engine);
+    expect(div.innerHTML).toBe('sentinel');
+    expect(gl.getParameter).toHaveBeenCalledTimes(3);
+
+    // After 250ms: updates DOM using cached GL strings (still only 3 getParameter calls)
+    perfSpy.mockReturnValue(1300);
+    updateWebglDebugInformation(engine);
+    expect(div.innerHTML).toContain('Renderer: val-1');
+    expect(gl.getParameter).toHaveBeenCalledTimes(3);
+
+    perfSpy.mockRestore();
   });
 
   it('EffectManager uses lazy shader compilation, lazy depth texture on mobile, fused finalComposite, and invalidateFramebuffer on desktop', () => {

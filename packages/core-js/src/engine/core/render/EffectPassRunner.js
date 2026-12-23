@@ -5,7 +5,7 @@
 
 import { debugWarn } from '../../utils/debugLogger.js';
 
-export const HDR_LINEAR_EFFECTS = new Set(['lightShafts', 'bloom', 'focalShift']);
+export const HDR_LINEAR_EFFECTS = new Set(['ssao', 'lightShafts', 'bloom', 'focalShift']);
 export const FUSIBLE_TAIL_EFFECTS = new Set(['toneMap', 'colorGrade', 'vignette', 'filmGrain']);
 
 /**
@@ -239,7 +239,11 @@ export function executeEndScenePasses(em, timestamp) {
   let passes;
   if (hasToneMap) {
     const withoutToneMap = em.activeEffects.filter(id => id !== 'toneMap');
-    const hdrPasses = withoutToneMap.filter(id => HDR_LINEAR_EFFECTS.has(id));
+    const hdrRaw = withoutToneMap.filter(id => HDR_LINEAR_EFFECTS.has(id));
+    const hdrPasses = [
+      ...hdrRaw.filter(id => id === 'ssao'),
+      ...hdrRaw.filter(id => id !== 'ssao'),
+    ];
     const ldrPasses = withoutToneMap.filter(id => !HDR_LINEAR_EFFECTS.has(id));
     passes = [...hdrPasses, 'toneMap', ...ldrPasses];
   } else {
@@ -338,6 +342,10 @@ export function executeEndScenePasses(em, timestamp) {
       em._setEffectUniforms('toneMap', program, {
         uMode: em.pipelineConfig.toneMapMode,
         uExposure: em.pipelineConfig.toneMapExposure,
+      });
+    } else if (effectId === 'ssao') {
+      em._setEffectUniforms('ssao', program, {
+        uSampleCount: em.pipelineConfig.ssaoSamples ?? 8,
       });
     } else if (effectId === 'focalShift') {
       const extra = { uMaxSamples: em.pipelineConfig.focalShiftSamples ?? 24 };

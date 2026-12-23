@@ -194,6 +194,23 @@ describe('Cloudflare Edge + Durable Objects Ecosystem Upgrades', () => {
       )
     ).toBe(true);
 
+    // Non-host, non-director cannot broadcast director-only session cues
+    room.handleClientMessage(
+      'p2',
+      JSON.stringify({ type: 'session-cue', payload: { cue: 'camera-pan' } })
+    );
+    expect(
+      s2.sent.some(
+        m => m.type === 'error' && String(m.payload.message).includes('host or a director')
+      )
+    ).toBe(true);
+
+    // Oversized frames (> 4KB) are rejected safely
+    room.handleClientMessage('p2', 'x'.repeat(5000));
+    expect(
+      s2.sent.some(m => m.type === 'error' && String(m.payload.message).includes('maximum'))
+    ).toBe(true);
+
     // Host failover when p1 disconnects
     room.handleClientClose('p1');
     expect(room.hostId).toBe('p2');

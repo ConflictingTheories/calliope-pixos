@@ -3,14 +3,23 @@
  * Global low-latency WebSocket multiplayer room & Live Premiere session relay for PixoSpritz.
  *
  * One Durable Object instance per `zoneId` provides:
+ * - True Hibernatable WebSocket API (`state.acceptWebSocket` + `webSocketMessage`/`webSocketClose`)
+ *   with transparent fallback for non-hibernating/mock sockets in tests
+ * - Optional JWT authentication on upgrade (`Authorization: Bearer` or `?token=`) preventing
+ *   identity spoofing and gating director-only Live Premiere cues
  * - Authoritative 30Hz rate-limited avatar updates with speed-hack rejection (`avatar-update-rejected` + `ackSeq`)
- * - Compact `avatar-delta` broadcasts and host failover
- * - Live Director sessions (`session-commentary`, `session-cue`, `session-vote`)
- * - Hibernatable WebSocket support (zero idle cost when room is empty)
+ * - Per-client rate limiting & 4 KB frame caps on chat, speech bubbles, actions, and custom events
+ * - Compact `avatar-delta` broadcasts and automatic host failover
  */
 
+import { verifyJwt } from '../lib/crypto.js';
+
 const MAX_UPDATES_PER_SEC = 30;
+const MAX_ACTIONS_PER_SEC = 20;
+const MAX_CHAT_PER_WINDOW = 6;
+const CHAT_WINDOW_MS = 5000;
 const MAX_STEP_DISTANCE = 12;
+const MAX_FRAME_BYTES = 4096;
 
 export class ZoneRoomDO {
   /**
@@ -20,14 +29,27 @@ export class ZoneRoomDO {
   constructor(state, env) {
     this.state = state;
     this.env = env;
-    /** @type {Map<string, { ws: WebSocket, avatar: object, role: string, rateCount: number, rateWindowMs: number }>} */
+    /** @type {Map<string, { ws: WebSocket, avatar: object, role: string, userId: string|null, username: string|null, rateCount: number, rateWindowMs: number, actionCount: number, actionWindowMs: number, chatCount: number, chatWindowMs: number }>} */
     this.clients = new Map();
+    /** @type {Map<WebSocket, string>} */
+    this.socketToClientId = new Map();
     /** @type {string|null} */
     this.hostId = null;
     /** @type {number} */
     this.version = 0;
     /** @type {string} */
     this.zoneId = 'default';
+
+    // Rehydrate hibernated WebSockets if the DO woke from hibernation
+    if (typeof this.state?.getWebSockets === 'function') {
+      for (const ws of this.state.getWebSockets()) {
+        const meta =
+          typeof ws.deserializeAttachment === 'function' ? ws.deserializeAttachment() : null;
+        if (meta?.clientId) {
+          this._registerClientEntry(meta.clientId, ws, meta);
+        }
+      }
+    }
   }
 
   /**
@@ -48,10 +70,31 @@ export class ZoneRoomDO {
           { status: 501 }
         );
       }
+
+      // Verify optional/required JWT session token on upgrade
+      const authHeader = request.headers.get('authorization') || '';
+      const bearer = authHeader.toLowerCase().startsWith('bearer ')
+        ? authHeader.slice(7).trim()
+        : url.searchParams.get('token') || '';
+      let identity = { userId: null, username: null, role: 'player' };
+      if (bearer && this.env?.JWT_SECRET) {
+        const verified = await verifyJwt(bearer, this.env.JWT_SECRET).catch(() => null);
+        if (!verified) {
+          return Response.json({ error: 'Invalid or expired room token.' }, { status: 401 });
+        }
+        identity = {
+          userId: verified.sub || null,
+          username: verified.username || verified.email || null,
+          role: verified.role === 'director' || verified.role === 'admin' ? 'director' : 'player',
+        };
+      } else if (this.env?.REQUIRE_WS_AUTH === '1') {
+        return Response.json({ error: 'Authentication required to join zone.' }, { status: 401 });
+      }
+
       const pair = new WsPair();
       const [clientSock, serverSock] = Object.values(pair);
       const clientId = `c_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
-      this.attachSocket(clientId, serverSock);
+      this.attachSocket(clientId, serverSock, identity);
       return new Response(null, { status: 101, webSocket: clientSock });
     }
 
@@ -68,34 +111,111 @@ export class ZoneRoomDO {
   }
 
   /**
-   * Attaches a server WebSocket (supports both Workers WebSocketPair and test mocks).
+   * Cloudflare Hibernatable WebSocket message handler.
+   * @param {WebSocket} ws
+   * @param {string|ArrayBuffer} message
+   */
+  webSocketMessage(ws, message) {
+    const clientId = this.socketToClientId.get(ws);
+    if (!clientId) return;
+    const raw =
+      typeof message === 'string' ? message : new TextDecoder().decode(new Uint8Array(message));
+    this.handleClientMessage(clientId, raw);
+  }
+
+  /**
+   * Cloudflare Hibernatable WebSocket close handler.
+   * @param {WebSocket} ws
+   */
+  webSocketClose(ws) {
+    const clientId = this.socketToClientId.get(ws);
+    if (clientId) {
+      this.socketToClientId.delete(ws);
+      this.handleClientClose(clientId);
+    }
+  }
+
+  /**
+   * Cloudflare Hibernatable WebSocket error handler.
+   * @param {WebSocket} ws
+   */
+  webSocketError(ws) {
+    this.webSocketClose(ws);
+  }
+
+  /**
+   * Attaches a server WebSocket (uses Cloudflare Hibernation API when available,
+   * falling back cleanly to standard `ws.accept()` for unit tests/mocks).
    * @param {string} clientId
    * @param {any} ws
+   * @param {{ userId?: string|null, username?: string|null, role?: string }} [identity]
    */
-  attachSocket(clientId, ws) {
-    if (typeof ws.accept === 'function') {
+  attachSocket(clientId, ws, identity = {}) {
+    const useHibernation = typeof this.state?.acceptWebSocket === 'function';
+    if (useHibernation) {
+      this.state.acceptWebSocket(ws, [clientId]);
+    } else if (typeof ws.accept === 'function') {
       ws.accept();
     }
-    const entry = {
-      ws,
-      avatar: { id: `avatar-${clientId}`, x: 0, y: 0, z: 0, facing: 'S', animFrame: 0 },
-      role: 'player',
-      rateCount: 0,
-      rateWindowMs: Date.now(),
-    };
-    this.clients.set(clientId, entry);
-    if (!this.hostId) this.hostId = clientId;
 
-    this._send(ws, 'connected', { clientId, zoneId: this.zoneId, hostId: this.hostId });
+    const entry = this._registerClientEntry(clientId, ws, identity);
+    if (useHibernation && typeof ws.serializeAttachment === 'function') {
+      ws.serializeAttachment({
+        clientId,
+        zoneId: this.zoneId,
+        userId: entry.userId,
+        username: entry.username,
+        role: entry.role,
+      });
+    }
 
-    if (typeof ws.addEventListener === 'function') {
+    this._send(ws, 'connected', {
+      clientId,
+      zoneId: this.zoneId,
+      hostId: this.hostId,
+      role: entry.role,
+    });
+
+    if (!useHibernation && typeof ws.addEventListener === 'function') {
       ws.addEventListener('message', evt => {
         this.handleClientMessage(clientId, evt.data);
       });
       ws.addEventListener('close', () => {
+        this.socketToClientId.delete(ws);
         this.handleClientClose(clientId);
       });
     }
+  }
+
+  /**
+   * @private
+   */
+  _registerClientEntry(clientId, ws, meta = {}) {
+    const now = Date.now();
+    const entry = {
+      ws,
+      avatar: meta.avatar || {
+        id: `avatar-${clientId}`,
+        x: 0,
+        y: 0,
+        z: 0,
+        facing: 'S',
+        animFrame: 0,
+      },
+      role: meta.role || 'player',
+      userId: meta.userId || null,
+      username: meta.username || null,
+      rateCount: 0,
+      rateWindowMs: now,
+      actionCount: 0,
+      actionWindowMs: now,
+      chatCount: 0,
+      chatWindowMs: now,
+    };
+    this.clients.set(clientId, entry);
+    this.socketToClientId.set(ws, clientId);
+    if (!this.hostId) this.hostId = clientId;
+    return entry;
   }
 
   /**
@@ -107,6 +227,10 @@ export class ZoneRoomDO {
   handleClientMessage(clientId, raw, nowMs = Date.now()) {
     const client = this.clients.get(clientId);
     if (!client) return;
+    if (typeof raw === 'string' && raw.length > MAX_FRAME_BYTES) {
+      this._send(client.ws, 'error', { message: 'Frame exceeds maximum allowed size.' });
+      return;
+    }
     let msg;
     try {
       msg = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -119,7 +243,7 @@ export class ZoneRoomDO {
 
     switch (type) {
       case 'join-zone': {
-        if (payload.zoneId) this.zoneId = String(payload.zoneId);
+        if (payload.zoneId) this.zoneId = String(payload.zoneId).slice(0, 64);
         if (payload.avatar && typeof payload.avatar === 'object') {
           client.avatar = {
             ...client.avatar,
@@ -174,7 +298,9 @@ export class ZoneRoomDO {
           ny - client.avatar.y,
           nz - client.avatar.z
         );
-        if (stepDist > MAX_STEP_DISTANCE) {
+        const allowTeleport =
+          Boolean(payload.teleport) && (client.role === 'director' || clientId === this.hostId);
+        if (!allowTeleport && stepDist > MAX_STEP_DISTANCE) {
           this._send(client.ws, 'avatar-update-rejected', {
             reason: 'speed-exceeded',
             ackSeq: payload.seq,
@@ -221,11 +347,15 @@ export class ZoneRoomDO {
       }
 
       case 'chat-message': {
+        if (!this._consumeChatBudget(client, nowMs)) {
+          this._send(client.ws, 'error', { message: 'Chat rate limit exceeded.' });
+          return;
+        }
         const text = String(payload.text || '')
           .trim()
           .slice(0, 300);
         if (!text) break;
-        const sender = String(payload.sender || clientId)
+        const sender = String(client.username || payload.sender || clientId)
           .trim()
           .slice(0, 48);
         this._broadcast(
@@ -244,6 +374,10 @@ export class ZoneRoomDO {
       }
 
       case 'speech-bubble': {
+        if (!this._consumeChatBudget(client, nowMs)) {
+          this._send(client.ws, 'error', { message: 'Speech bubble rate limit exceeded.' });
+          return;
+        }
         const text = String(payload.text || '')
           .trim()
           .slice(0, 300);
@@ -263,10 +397,28 @@ export class ZoneRoomDO {
       }
 
       case 'session-commentary':
-      case 'session-cue':
+      case 'session-cue': {
+        if (client.role !== 'director' && clientId !== this.hostId) {
+          this._send(client.ws, 'error', {
+            message: 'Only the room host or a director can emit session cues.',
+          });
+          return;
+        }
+        if (!this._consumeActionBudget(client, nowMs)) {
+          this._send(client.ws, 'error', { message: 'Action rate limit exceeded.' });
+          return;
+        }
+        this._broadcast(type, { ...payload, clientId }, null);
+        break;
+      }
+
       case 'session-vote':
       case 'action':
       case 'custom-event': {
+        if (!this._consumeActionBudget(client, nowMs)) {
+          this._send(client.ws, 'error', { message: 'Action rate limit exceeded.' });
+          return;
+        }
         this._broadcast(type, { ...payload, clientId }, type === 'action' ? clientId : null);
         break;
       }
@@ -277,11 +429,37 @@ export class ZoneRoomDO {
   }
 
   /**
+   * @private
+   */
+  _consumeChatBudget(client, nowMs) {
+    if (nowMs - client.chatWindowMs >= CHAT_WINDOW_MS) {
+      client.chatWindowMs = nowMs;
+      client.chatCount = 0;
+    }
+    client.chatCount += 1;
+    return client.chatCount <= MAX_CHAT_PER_WINDOW;
+  }
+
+  /**
+   * @private
+   */
+  _consumeActionBudget(client, nowMs) {
+    if (nowMs - client.actionWindowMs >= 1000) {
+      client.actionWindowMs = nowMs;
+      client.actionCount = 0;
+    }
+    client.actionCount += 1;
+    return client.actionCount <= MAX_ACTIONS_PER_SEC;
+  }
+
+  /**
    * Handles client disconnect and promotes a new zone host if needed.
    * @param {string} clientId
    */
   handleClientClose(clientId) {
-    if (!this.clients.has(clientId)) return;
+    const existing = this.clients.get(clientId);
+    if (!existing) return;
+    this.socketToClientId.delete(existing.ws);
     this.clients.delete(clientId);
     if (this.hostId === clientId) {
       this.hostId = this.clients.size > 0 ? this.clients.keys().next().value : null;

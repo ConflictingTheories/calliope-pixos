@@ -14,6 +14,12 @@ import { rotate, translate } from '@Engine/utils/math/matrix4.js';
 import { debugWarn } from '../../utils/debugLogger.js';
 
 const _modelScaleScratch = new Vector(1, 1, 1);
+const DEFAULT_DIFFUSE = [0.7, 0.7, 0.7];
+const DEFAULT_SPECULAR = [0.15, 0.15, 0.18];
+const ZERO_EMISSIVE = [0, 0, 0];
+const COLOR_WHITE = [1, 1, 1, 1];
+const COLOR_SEL_A = [1, 0, 0, 1];
+const COLOR_SEL_B = [1, 1, 0, 1];
 
 /**
  * Draws a glTF 2.0 model with per-node animation TRS and PBR material uniforms.
@@ -182,6 +188,30 @@ export function drawModelTexturedObj(obj) {
 
   if (mesh?.vao) engine.gl.bindVertexArray(mesh.vao);
 
+  // Fast single-draw path for shadow/picker passes when a unified index buffer exists
+  if ((isShadowPass && shadowProg) || isPickerPass) {
+    if (mesh?.indexBuffer) {
+      engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
+      if (isShadowPass && shadowProg) {
+        shadowProg.setMatrixUniforms({ scale: obj.scale, sampler: 0.0 });
+      } else if (isPickerPass) {
+        rm.effectPrograms['picker'].setMatrixUniforms({
+          scale: obj.scale,
+          id: obj.getPickingId(),
+          sampler: 0.0,
+        });
+      }
+      engine.gl.drawElements(
+        engine.gl.TRIANGLES,
+        mesh.indexBuffer.numItems,
+        engine.gl.UNSIGNED_SHORT,
+        0
+      );
+      if (mesh?.vao) engine.gl.bindVertexArray(null);
+      return;
+    }
+  }
+
   if (
     mesh &&
     mesh.indicesPerMaterial &&
@@ -189,13 +219,26 @@ export function drawModelTexturedObj(obj) {
     mesh.materialsByIndex &&
     Object.keys(mesh.materialsByIndex).length > 0
   ) {
+    if (
+      !isPickerPass &&
+      !isShadowPass &&
+      rm.shaderProgram &&
+      rm._activeProgram !== rm.shaderProgram
+    ) {
+      engine.gl.useProgram(rm.shaderProgram);
+      rm._activeProgram = rm.shaderProgram;
+    }
+    const selColor = obj.isSelected
+      ? obj.engine.frameCount & 0x8
+        ? COLOR_SEL_A
+        : COLOR_SEL_B
+      : COLOR_WHITE;
     mesh.indicesPerMaterial.forEach((x, i) => {
       let hasNormal = false;
       let hasEmissive = false;
       if (!isPickerPass && !isShadowPass) {
-        if (rm.shaderProgram) engine.gl.useProgram(rm.shaderProgram);
         const mat = mesh.materialsByIndex[i] || {};
-        engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, mat.Kd || [0.7, 0.7, 0.7]);
+        engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, mat.Kd || DEFAULT_DIFFUSE);
 
         const hasTexture = mat.map_Kd && mat.glTexture;
         if (hasTexture) {
@@ -205,7 +248,7 @@ export function drawModelTexturedObj(obj) {
           engine.gl.uniform1f(rm.shaderProgram.useDiffuse, 0.0);
         }
 
-        engine.gl.uniform3fv(rm.shaderProgram.uSpecular, mat.Ks || [0.15, 0.15, 0.18]);
+        engine.gl.uniform3fv(rm.shaderProgram.uSpecular, mat.Ks || DEFAULT_SPECULAR);
         engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, mat.Ns || 16);
         hasNormal = Boolean(mat.normalTexture && rm.shaderProgram.uUseNormalMap);
         hasEmissive = Boolean(mat.emissiveTexture && rm.shaderProgram.uUseEmissiveMap);
@@ -243,12 +286,8 @@ export function drawModelTexturedObj(obj) {
           isSelected: obj.isSelected,
           receiveShadow: obj.receiveShadow !== false,
           swayWeight: obj.swayWeight || 0,
-          emissiveColor: mat.Ke || [0, 0, 0],
-          colorMultiplier: obj.isSelected
-            ? obj.engine.frameCount & 0x8
-              ? [1, 0, 0, 1]
-              : [1, 1, 0, 1]
-            : [1, 1, 1, 1],
+          emissiveColor: mat.Ke || ZERO_EMISSIVE,
+          colorMultiplier: selColor,
           scale: obj.scale,
           sampler: 0.0,
         });
@@ -278,9 +317,6 @@ export function drawModelTexturedObj(obj) {
       if (!isPickerPass && !isShadowPass) {
         if (hasNormal) engine.gl.uniform1f(rm.shaderProgram.uUseNormalMap, 0.0);
         if (hasEmissive) engine.gl.uniform1f(rm.shaderProgram.uUseEmissiveMap, 0.0);
-        if (rm.shaderProgram.uEmissiveColor) {
-          engine.gl.uniform3fv(rm.shaderProgram.uEmissiveColor, [0, 0, 0]);
-        }
       }
     });
   } else {
@@ -289,8 +325,8 @@ export function drawModelTexturedObj(obj) {
     }
 
     if (!isPickerPass && !isShadowPass) {
-      engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, [0.7, 0.7, 0.7]);
-      engine.gl.uniform3fv(rm.shaderProgram.uSpecular, [0.15, 0.15, 0.18]);
+      engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, DEFAULT_DIFFUSE);
+      engine.gl.uniform3fv(rm.shaderProgram.uSpecular, DEFAULT_SPECULAR);
       engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, 16);
     }
 
@@ -309,9 +345,9 @@ export function drawModelTexturedObj(obj) {
         swayWeight: obj.swayWeight || 0,
         colorMultiplier: obj.isSelected
           ? obj.engine.frameCount & 0x8
-            ? [1, 0, 0, 1]
-            : [1, 1, 0, 1]
-          : [1, 1, 1, 1],
+            ? COLOR_SEL_A
+            : COLOR_SEL_B
+          : COLOR_WHITE,
         scale: obj.scale,
         sampler: 0.0,
       });
@@ -371,8 +407,8 @@ export function drawModelUntexturedObj(obj) {
   }
 
   if (!isPickerPass) {
-    engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, [0.7, 0.7, 0.7]);
-    engine.gl.uniform3fv(rm.shaderProgram.uSpecular, [0.15, 0.15, 0.18]);
+    engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, DEFAULT_DIFFUSE);
+    engine.gl.uniform3fv(rm.shaderProgram.uSpecular, DEFAULT_SPECULAR);
     engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, 16);
   }
 
@@ -386,7 +422,7 @@ export function drawModelUntexturedObj(obj) {
     rm.shaderProgram.setMatrixUniforms({
       isSelected: false,
       receiveShadow: obj.receiveShadow !== false,
-      colorMultiplier: [1, 1, 1, 1],
+      colorMultiplier: COLOR_WHITE,
       scale: obj.scale,
       swayWeight: obj.swayWeight || 0,
       sampler: 1.0,

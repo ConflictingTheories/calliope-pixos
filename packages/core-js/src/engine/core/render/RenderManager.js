@@ -624,7 +624,9 @@ export default class RenderManager {
       }
     } else {
       try {
-        document.exitFullscreen();
+        if (typeof document !== 'undefined') {
+          document.exitFullscreen?.();
+        }
       } catch (e) {
         if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') {
           debugWarn('RenderManager', 'Failed to exit fullscreen:', e);

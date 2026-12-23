@@ -135,6 +135,10 @@ export default class SaveManager {
    * Loads save slot metadata from LocalStorage (scoped by active gameId).
    */
   loadMetadata() {
+    if (typeof localStorage === 'undefined') {
+      this.slots = [];
+      return;
+    }
     try {
       const gameId = this._getGameId();
       const scoped = localStorage.getItem(this._getMetadataStorageKey());
@@ -219,6 +223,7 @@ export default class SaveManager {
    * and falls back to thumbnail-free compact metadata on QuotaExceededError).
    */
   saveMetadata() {
+    if (typeof localStorage === 'undefined') return;
     const key = this._getMetadataStorageKey();
     const serialized = this.slots.map(s => {
       const item = s.serialize();

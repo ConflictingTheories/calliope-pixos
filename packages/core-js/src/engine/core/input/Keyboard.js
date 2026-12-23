@@ -194,7 +194,7 @@ export default class Keyboard {
    */
   init() {
     this._active = true;
-    if (this._bound) return;
+    if (this._bound || typeof window === 'undefined') return;
     window.addEventListener('keydown', this._handleKeyDown);
     window.addEventListener('keyup', this._handleKeyUp);
     window.addEventListener('blur', this._handleBlur);
@@ -205,7 +205,7 @@ export default class Keyboard {
    * Unregisters window keyboard listeners and clears key buffers (e.g. when closing SceneTest).
    */
   dispose() {
-    if (this._bound) {
+    if (this._bound && typeof window !== 'undefined') {
       window.removeEventListener('keydown', this._handleKeyDown);
       window.removeEventListener('keyup', this._handleKeyUp);
       window.removeEventListener('blur', this._handleBlur);

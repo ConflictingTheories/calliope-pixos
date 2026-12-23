@@ -574,11 +574,29 @@ export default class ObjHelper {
         }
       }
 
-      const promise = (
-        file
-          ? file.async('arraybuffer')
-          : Promise.reject(new Error(`File ${filename} not found in any expected paths`))
-      )
+      if (!file) {
+        const isDiffuseRef = meshes.some(
+          m => m.materialProps?.map_Kd && m.materialProps.map_Kd.split(/[/\\]/).pop() === filename
+        );
+        if (isDiffuseRef) {
+          debugWarn(
+            'ObjHelper',
+            `Diffuse texture ${filename} not found in archive; using placeholder.`
+          );
+          const placeholder = this.createPlaceholderTexture();
+          meshes.forEach(mesh => {
+            const mat = mesh.materialProps;
+            if (mat?.map_Kd && mat.map_Kd.split(/[/\\]/).pop() === filename) {
+              mesh.texture = placeholder;
+              mesh.hasTexture = false;
+            }
+          });
+        }
+        continue;
+      }
+
+      const promise = file
+        .async('arraybuffer')
         .then(buffer => new Blob([buffer]))
         .then(blob => this.loadTexture(blob))
         .then(texture => {

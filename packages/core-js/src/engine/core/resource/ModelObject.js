@@ -62,6 +62,11 @@ function resolveModelScale(norm, reqScale) {
  * ModelObject class.
  */
 export default class ModelObject extends Loadable {
+  static _posScratch = [0, 0, 0];
+  static _AXIS_X = [1, 0, 0];
+  static _AXIS_Y = [0, 1, 0];
+  static _AXIS_Z = [0, 0, 1];
+
   /**
    * 3D Model Objects
    * @param {GLEngine} engine
@@ -540,40 +545,51 @@ export default class ModelObject extends Loadable {
     }
 
     let { engine, mesh } = this;
-    // setup obj attributes (skip main-shader normal/texcoord toggles during shadow pass)
-    if (!isShadowPass) {
+    const useVaoFastPath = Boolean(mesh?.vao && !this.isGLTF);
+    // setup obj attributes (skip main-shader normal/texcoord toggles during shadow pass or when VAO encapsulates state)
+    if (!isShadowPass && !useVaoFastPath) {
       engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aVertexNormal);
       engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aTextureCoord);
     }
     // initialize buffers
     engine.renderManager.mvPushMatrix();
 
+    const _off = this.drawOffset;
+    const _pos = this.pos;
     // position object
+    ModelObject._posScratch[0] = _off ? _off.x : 0;
+    ModelObject._posScratch[1] = _off ? _off.y : 0;
+    ModelObject._posScratch[2] = _off ? _off.z : 0;
     translate(
       this.engine.renderManager.uModelMat,
       this.engine.renderManager.uModelMat,
-      this.drawOffset.toArray()
+      ModelObject._posScratch
     );
+    ModelObject._posScratch[0] = _pos ? _pos.x : 0;
+    ModelObject._posScratch[1] = _pos ? _pos.y : 0;
+    ModelObject._posScratch[2] = _pos ? _pos.z : 0;
     translate(
       this.engine.renderManager.uModelMat,
       this.engine.renderManager.uModelMat,
-      this.pos.toArray()
+      ModelObject._posScratch
     );
     rotate(
       this.engine.renderManager.uModelMat,
       this.engine.renderManager.uModelMat,
       degToRad(90),
-      [1, 0, 0]
+      ModelObject._AXIS_X
     );
     // rotate object (supports signed per-axis Euler degrees)
-    if (this.rotation && this.rotation.toArray) {
-      const [rx, ry, rz] = this.rotation.toArray();
+    if (this.rotation) {
+      const rx = this.rotation.x ?? (Array.isArray(this.rotation) ? this.rotation[0] : 0);
+      const ry = this.rotation.y ?? (Array.isArray(this.rotation) ? this.rotation[1] : 0);
+      const rz = this.rotation.z ?? (Array.isArray(this.rotation) ? this.rotation[2] : 0);
       if (rx) {
         rotate(
           this.engine.renderManager.uModelMat,
           this.engine.renderManager.uModelMat,
           degToRad(rx),
-          [1, 0, 0]
+          ModelObject._AXIS_X
         );
       }
       if (ry) {
@@ -581,7 +597,7 @@ export default class ModelObject extends Loadable {
           this.engine.renderManager.uModelMat,
           this.engine.renderManager.uModelMat,
           degToRad(ry),
-          [0, 1, 0]
+          ModelObject._AXIS_Y
         );
       }
       if (rz) {
@@ -589,7 +605,7 @@ export default class ModelObject extends Loadable {
           this.engine.renderManager.uModelMat,
           this.engine.renderManager.uModelMat,
           degToRad(rz),
-          [0, 0, 1]
+          ModelObject._AXIS_Z
         );
       }
     }
@@ -609,7 +625,7 @@ export default class ModelObject extends Loadable {
     }
     engine.renderManager.mvPopMatrix();
     // clear obj rendering attributes
-    if (!isShadowPass) {
+    if (!isShadowPass && !useVaoFastPath) {
       engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aTextureCoord);
       engine.gl.disableVertexAttribArray(engine.renderManager.shaderProgram.aVertexNormal);
     }

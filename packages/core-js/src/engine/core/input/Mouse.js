@@ -67,6 +67,8 @@ export default class Mouse {
       this._cachedRect = null;
     };
     this._cachedRect = null;
+    this._pendingPickEvent = null;
+    this._pickRafId = null;
     this._onContext = e => e.preventDefault();
   }
 
@@ -148,6 +150,11 @@ export default class Mouse {
       }
       this._resizeObserver = null;
     }
+    if (this._pickRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._pickRafId);
+      this._pickRafId = null;
+    }
+    this._pendingPickEvent = null;
     this._cachedRect = null;
     this._resetButtons();
     this.hoveredTile = null;
@@ -333,7 +340,19 @@ export default class Mouse {
         cam.orbitBy(-this.movement.x * 0.35, this.movement.y * 0.25);
       }
     } else {
-      this._updatePickedTile(e);
+      this._pendingPickEvent = e;
+      if (this._pickRafId === null && typeof requestAnimationFrame === 'function') {
+        this._pickRafId = requestAnimationFrame(() => {
+          this._pickRafId = null;
+          const ev = this._pendingPickEvent;
+          this._pendingPickEvent = null;
+          if (ev && !this._isUiLocked()) {
+            this._updatePickedTile(ev);
+          }
+        });
+      } else if (typeof requestAnimationFrame !== 'function') {
+        this._updatePickedTile(e);
+      }
     }
     this._notifyHooks(e, 'move');
   }

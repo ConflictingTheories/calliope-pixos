@@ -341,16 +341,22 @@ export default function fs({ glsl300 = false, opaque = false } = {}) {
       float distSq = dot(lightVec, lightVec);
       float lightDist = sqrt(max(distSq, 1e-8));
       vec3 to_light = lightDist > 0.001 ? lightVec / lightDist : vec3(0.0, 0.0, 1.0);
+      float attenuation = getAttenuationFromDist(light, lightDist);
 
-      // Guard volumetric scatter so exp() is skipped when scatteringCoefficients == 0
+      // Guard volumetric scatter so exp() is skipped when scatteringCoefficients == 0 or negligible
       vec3 rawScatter = light.scatteringCoefficients;
       if (rawScatter.x + rawScatter.y + rawScatter.z > 0.0001) {
         float density = max(0.0, light.density);
-        float radialFalloff = exp(-density * lightDist) / (1.0 + 0.35 * distSq);
-        float phase = 0.65 + 0.35 * max(0.0, dot(viewRay, to_light));
-        vec3 scatterCoeff = clamp(rawScatter, vec3(0.0), vec3(0.5));
-        scatteredTotal += light.color * scatterCoeff * radialFalloff * phase;
+        float expArg = density * lightDist;
+        if (expArg < 5.5) {
+          float radialFalloff = exp(-expArg) / (1.0 + 0.35 * distSq);
+          float phase = 0.65 + 0.35 * max(0.0, dot(viewRay, to_light));
+          vec3 scatterCoeff = clamp(rawScatter, vec3(0.0), vec3(0.5));
+          scatteredTotal += light.color * scatterCoeff * radialFalloff * phase;
+        }
       }
+
+      if (attenuation < 0.006) continue;
 
       float spotFactor = 1.0;
       if (lType > 1.5 && lType < 2.5) {
@@ -368,21 +374,22 @@ export default function fs({ glsl300 = false, opaque = false } = {}) {
         ? 0.5 + 0.5 * max(0.0, ndotl)
         : max(0.0, ndotl);
 
-      float attenuation = getAttenuationFromDist(light, lightDist);
       vec3 diffuse_color = light.color * (cos_angle * diffuseEnergy);
       vec3 specular_color = vec3(0.0);
       if (ndotl > 0.0 && uIsBillboard < 0.5) {
-        if (pbrMode) {
-          directSpecTotal += evalGgxSpecular(normal, to_camera, to_light, F0, roughness) * light.color * (ndotl * attenuation * spotFactor);
-        } else {
-          // Gate Blinn-Phong specular strictly to front-facing surfaces (guard pow/normalize against NaN on Metal/ANGLE)
-          vec3 halfRaw = to_light + to_camera;
-          float halfLen = length(halfRaw);
-          if (halfLen > 0.001) {
-            vec3 halfVec = halfRaw / halfLen;
-            float specAngle = max(0.0, dot(normal, halfVec));
-            if (specAngle > 0.001) {
-              specular_color = light.color * specTint * pow(specAngle, specPow) * smoothstep(0.0, 0.2, ndotl);
+        if (attenuation > 0.02) {
+          if (pbrMode) {
+            directSpecTotal += evalGgxSpecular(normal, to_camera, to_light, F0, roughness) * light.color * (ndotl * attenuation * spotFactor);
+          } else {
+            // Gate Blinn-Phong specular strictly to front-facing surfaces (guard pow/normalize against NaN on Metal/ANGLE)
+            vec3 halfRaw = to_light + to_camera;
+            float halfLen = length(halfRaw);
+            if (halfLen > 0.001) {
+              vec3 halfVec = halfRaw / halfLen;
+              float specAngle = max(0.0, dot(normal, halfVec));
+              if (specAngle > 0.001) {
+                specular_color = light.color * specTint * pow(specAngle, specPow) * smoothstep(0.0, 0.2, ndotl);
+              }
             }
           }
         }
@@ -632,12 +639,12 @@ export default function fs({ glsl300 = false, opaque = false } = {}) {
   }
 
   const uboBlock = `layout(std140) uniform LightsBlock {
-    ivec4 uLightMeta;
-    vec4 uLightPosType[32];
-    vec4 uLightColorEnabled[32];
-    vec4 uLightAttenDensity[32];
-    vec4 uLightDirCone[32];
-    vec4 uLightScatter[32];
+    highp ivec4 uLightMeta;
+    highp vec4 uLightPosType[32];
+    highp vec4 uLightColorEnabled[32];
+    highp vec4 uLightAttenDensity[32];
+    highp vec4 uLightDirCone[32];
+    highp vec4 uLightScatter[32];
   };
   ${FRAME_UBO_GLSL}
   #define uSunDirection uFrameSunDirIntensity.xyz
@@ -672,10 +679,10 @@ export default function fs({ glsl300 = false, opaque = false } = {}) {
 
   const base300 = source100
     .replace(/^#define PIXOS_OPAQUE 1\n/, '')
+    .replace('varying float vCameraDist;', 'varying PIXOS_HIGHP float vCameraDist;')
     .replace(/\bvarying\s+/g, 'in ')
     .replace('uniform mat4 uLightSpaceMatrix;', 'uniform PIXOS_HIGHP mat4 uLightSpaceMatrix;')
     .replace('uniform float uShadowNormalBias;', 'uniform PIXOS_HIGHP float uShadowNormalBias;')
-    .replace('varying float vCameraDist;', 'varying PIXOS_HIGHP float vCameraDist;')
     .replace(/uniform int uLightCount;\s*uniform PointLight uLights\[32\];/, uboBlock)
     .replace(
       /^\s*uniform\s+(?:PIXOS_HIGHP\s+)?(?:float|vec3)\s+(?:uSunDirection|uSunColor|uSunIntensity|uSkyAmbient|uGroundAmbient|uCameraNear|uCameraFar|uFogEnabled|uFogColor|uFogNear|uFogFar|uFogHeightFalloff|uTime|uHdrOutput|uBounceStrength);\s*$/gm,
