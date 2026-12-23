@@ -83,7 +83,7 @@ describe('Tile surface acoustics & 2.5D HD material runtime wiring', () => {
         tileSize: 16,
         textures: { LAVA: [0, 0] },
         tileMetadata: { LAVA: { emissiveMapSrc: 'tilesets/lava_e.png' } },
-        getTileVertices: () => [0, 0, 0, 1, 0, 0, 1, 1, 0],
+        getTileVertices: (_tileId, [wx, wy, z]) => [wx, wy, z, wx + 1, wy, z, wx + 1, wy + 1, z],
         getTileTexCoords: () => [0, 0, 1, 0, 1, 1],
       },
       engine: {
@@ -127,7 +127,7 @@ describe('Tile surface acoustics & 2.5D HD material runtime wiring', () => {
         textures: { GRASS: [0, 0], WATER_1: [1, 0], MARBLE_PLAZA: [2, 0] },
         wetness: { WATER_1: 0.9 },
         reflectiveness: { WATER_1: 0.9, MARBLE_PLAZA: 0.55 },
-        getTileVertices: () => [0, 0, 0, 1, 0, 0, 1, 1, 0],
+        getTileVertices: (_tileId, [wx, wy, z]) => [wx, wy, z, wx + 1, wy, z, wx + 1, wy + 1, z],
         getTileTexCoords: () => [0, 0, 1, 0, 1, 1],
       },
       engine: {
@@ -144,17 +144,25 @@ describe('Tile surface acoustics & 2.5D HD material runtime wiring', () => {
 
     const chunks = buildZoneChunks(mockZone);
     expect(chunks).toHaveLength(1);
-    const surf = Array.from(chunks[0].vSurface.data);
+    const surf = chunks[0].vSurface.data;
+    const pos = chunks[0].vPos.data;
     expect(chunks[0].vSurface.itemSize).toBe(2);
-    expect(chunks[0].vSurface.numItems).toBe(9);
-    // GRASS: [0, 0]
-    expect(surf[0]).toBeCloseTo(0.0, 5);
-    expect(surf[1]).toBeCloseTo(0.0, 5);
-    // WATER_1: [0.9, 0.9]
-    expect(surf[6]).toBeCloseTo(0.9, 5);
-    expect(surf[7]).toBeCloseTo(0.9, 5);
-    // MARBLE_PLAZA: [0, 0.55]
-    expect(surf[12]).toBeCloseTo(0.0, 5);
-    expect(surf[13]).toBeCloseTo(0.55, 5);
+    expect(chunks[0].vSurface.numItems).toBe(chunks[0].vPos.numItems);
+    // Find first top-face vertex (z === 0) belonging to each cell (x=0 GRASS, x=1 WATER_1, x=2 MARBLE_PLAZA)
+    const sampleCellSurface = cellX => {
+      for (let v = 0; v + 2 < chunks[0].vPos.numItems; v += 3) {
+        const cx = (pos[v * 3] + pos[(v + 1) * 3] + pos[(v + 2) * 3]) / 3;
+        const cz = (pos[v * 3 + 2] + pos[(v + 1) * 3 + 2] + pos[(v + 2) * 3 + 2]) / 3;
+        if (cx > cellX && cx < cellX + 1 && Math.abs(cz) < 0.01) {
+          return [surf[v * 2], surf[v * 2 + 1]];
+        }
+      }
+      return null;
+    };
+    expect(sampleCellSurface(0)).toEqual([0.0, 0.0]);
+    expect(sampleCellSurface(1)[0]).toBeCloseTo(0.9, 5);
+    expect(sampleCellSurface(1)[1]).toBeCloseTo(0.9, 5);
+    expect(sampleCellSurface(2)[0]).toBeCloseTo(0.0, 5);
+    expect(sampleCellSurface(2)[1]).toBeCloseTo(0.55, 5);
   });
 });

@@ -400,11 +400,21 @@ describe('Viewport & Console rendering parity', () => {
 
     // Global uWetness stays 0.0 for terrain so matte tiles stay dry even in storm preset
     expect(uniforms.get('uWetness')).toBe(0.0);
-    const surf = Array.from(state.scratch.surface.subarray(0, state.staticMesh.vertexCount * 2));
+    const surf = state.scratch.surface;
+    const pos = state.scratch.positions;
+    const sampleCellSurface = cellX => {
+      for (let v = 0; v + 2 < state.staticMesh.vertexCount; v += 3) {
+        const cx = (pos[v * 3] + pos[(v + 1) * 3] + pos[(v + 2) * 3]) / 3;
+        const cz = (pos[v * 3 + 2] + pos[(v + 1) * 3 + 2] + pos[(v + 2) * 3 + 2]) / 3;
+        if (cx > cellX && cx < cellX + 1 && Math.abs(cz) < 0.01) {
+          return [surf[v * 2], surf[v * 2 + 1]];
+        }
+      }
+      return null;
+    };
     // First tile GRASS: [0, 0]; second tile WATER_1: [0.9, 0.85]
-    expect(surf[0]).toBeCloseTo(0.0, 5);
-    expect(surf[1]).toBeCloseTo(0.0, 5);
-    expect(surf[6]).toBeCloseTo(0.9, 5);
-    expect(surf[7]).toBeCloseTo(0.85, 5);
+    expect(sampleCellSurface(0)).toEqual([0.0, 0.0]);
+    expect(sampleCellSurface(1)[0]).toBeCloseTo(0.9, 5);
+    expect(sampleCellSurface(1)[1]).toBeCloseTo(0.85, 5);
   });
 });

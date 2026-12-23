@@ -264,8 +264,6 @@ export default class PixoScriptLibrary {
               sprite === world?.avatar ||
               Boolean(sprite.bindCamera);
 
-            const walkOpts = prevZ !== null ? { z: prevZ } : null;
-
             // SNAP-TO-TILE MODE: discrete tile-to-tile grid stepping with smooth interpolation
             if (hasMovementCfg && moveMode === 'snap-to-tile' && isPlayerSprite) {
               const nowMs =
@@ -307,7 +305,7 @@ export default class PixoScriptLibrary {
               const canStep = (tx, ty) =>
                 !zone ||
                 typeof zone.isWalkable !== 'function' ||
-                Boolean(zone.isWalkable(tx, ty, undefined, spriteId, walkOpts));
+                Boolean(zone.isWalkable(tx, ty, undefined, spriteId));
 
               let [toX, toY] = clampToBounds(baseX + stepX, baseY + stepY);
               let walkable = (toX !== baseX || toY !== baseY) && canStep(toX, toY);
@@ -397,7 +395,7 @@ export default class PixoScriptLibrary {
             const checkFreeWalk = (tx, ty) =>
               !zone ||
               typeof zone.isWalkable !== 'function' ||
-              Boolean(zone.isWalkable(tx, ty, undefined, spriteId, walkOpts));
+              Boolean(zone.isWalkable(tx, ty, undefined, spriteId));
 
             let destX = prevX + dx;
             let destY = prevY + dy;

@@ -549,7 +549,19 @@ export function isWalkable(
 
   // Enforce terrain step-up / jump-clearance when Z is known
   if (refZ !== null && typeof zone._getGroundHeight === 'function') {
-    const isClimber = cellAttr?.elevationType === 'stairs' || cellAttr?.elevationType === 'ladder';
+    const cellIdx = localY * zone.size[0] + localX;
+    const cellArr = Array.isArray(zone.cells) ? zone.cells[cellIdx] : null;
+    let isStairTile = false;
+    if (Array.isArray(cellArr)) {
+      for (let l = 0; l < cellArr.length; l += 3) {
+        if (typeof cellArr[l] === 'string' && /stair|ramp|ladder/i.test(cellArr[l])) {
+          isStairTile = true;
+          break;
+        }
+      }
+    }
+    const isClimber =
+      isStairTile || cellAttr?.elevationType === 'stairs' || cellAttr?.elevationType === 'ladder';
     if (!isClimber) {
       const targetGroundZ = zone._getGroundHeight(x, y);
       const maxTerrainStep = typeof opts?.maxTerrainStep === 'number' ? opts.maxTerrainStep : 0.85;
