@@ -9,13 +9,13 @@
  */
 
 export { PXSLTranspiler } from './transpiler.js';
-export { ShaderManager } from './PxslShaderManager.js';
+export { default as ShaderManager } from '../../core/render/ShaderManager.js';
 export { PXSL_BUILTINS, PXSL_TYPE_ALIASES } from './specification.js';
 export { SHADER_LIBRARY } from './library.js';
 
 // Re-export everything as default
 import { PXSLTranspiler } from './transpiler.js';
-import { ShaderManager } from './PxslShaderManager.js';
+import ShaderManager from '../../core/render/ShaderManager.js';
 import { SHADER_LIBRARY } from './library.js';
 
 export default {

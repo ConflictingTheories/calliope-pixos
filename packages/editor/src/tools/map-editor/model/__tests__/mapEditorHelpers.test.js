@@ -49,10 +49,10 @@ describe('buildMapSaveDocument', () => {
 
 describe('normalizeLight', () => {
   it('fills defaults while preserving extras', () => {
-    const light = normalizeLight({ color: [10, 20], extra: 'keep' }, 2);
+    const light = normalizeLight({ color: [0.2, 0.4], extra: 'keep' }, 2);
     expect(light.id).toBe('light-3');
     expect(light.pos).toEqual([0, 0, 0]);
-    expect(light.color).toEqual([10, 20, 255]);
+    expect(light.color).toEqual([0.2, 0.4, 1]);
     expect(light.density).toBe(1);
     expect(light.enabled).toBe(true);
     expect(light.extra).toBe('keep');
@@ -60,13 +60,16 @@ describe('normalizeLight', () => {
 });
 
 describe('color conversion', () => {
-  it('round-trips rgb <-> hex', () => {
-    expect(rgbToHex([255, 128, 0])).toBe('#ff8000');
-    expect(hexToRgb('#ff8000')).toEqual([255, 128, 0]);
+  it('round-trips canonical 0-1 rgb <-> hex', () => {
+    expect(rgbToHex([1, 0.502, 0])).toBe('#ff8000');
+    const rgb = hexToRgb('#ff8000');
+    expect(rgb[0]).toBeCloseTo(1, 3);
+    expect(rgb[1]).toBeCloseTo(128 / 255, 3);
+    expect(rgb[2]).toBeCloseTo(0, 3);
   });
   it('clamps and tolerates bad input', () => {
-    expect(rgbToHex([300, -5, 12.6])).toBe('#ff000d');
-    expect(hexToRgb('nope')).toEqual([255, 255, 255]);
+    expect(rgbToHex([2, -0.5, 0.05])).toBe('#ff000d');
+    expect(hexToRgb('nope')).toEqual([1, 1, 1]);
   });
 });
 

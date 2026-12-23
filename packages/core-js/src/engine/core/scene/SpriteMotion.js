@@ -231,16 +231,6 @@ export function tickSpriteOuter(sprite, time) {
         }
       }
     }
-  } else if (!anim && sprite.currentAnimation === 'walk' && frames.length > 1) {
-    const dt = sprite.engine?.timer?.dtMs ?? sprite.engine?.timer?.deltaTime ?? 16.67;
-    sprite._animElapsed += dt;
-    if (sprite._animElapsed >= 140) {
-      sprite._animElapsed %= 140;
-      sprite.animFrame = (sprite.animFrame + 1) % frames.length;
-      if (sprite.vertexTexBuf && sprite.engine?.renderManager) {
-        sprite.engine.renderManager.updateBuffer(sprite.vertexTexBuf, sprite.getTexCoords());
-      }
-    }
   }
 
   // Update carried tower stack position with subtle sway

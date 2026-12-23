@@ -34,10 +34,8 @@ import {
   generateProceduralOverlaySheet,
 } from './proceduralGenerators.js';
 import { CHARACTER_SCHEMA_PRESETS } from 'pixospritz-specs';
-import {
-  parse3DModelAsset,
-  createGltfWebGLViewer,
-} from '../../../previews/model-preview/gltfWebGLRenderer.js';
+import { createGltfWebGLViewer } from '../../../previews/model-preview/gltfWebGLRenderer.js';
+import { parse3DModelAsset } from '../../../previews/model-preview/gltfAssetParser.js';
 import {
   bakeFromGltfViewer,
   buildBakedSpriteDefinition,

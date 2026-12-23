@@ -50,11 +50,6 @@ export function speakSprite(sprite, text, showBubble = false, dialogue = {}) {
       });
     } else if (sprite.speech?.show) {
       sprite.speech.show(cleanText, dialogue);
-    } else if (sprite.speech?.scrollText) {
-      sprite.speech.scrollText(cleanText, false, {
-        portrait: sprite.portrait ?? false,
-      });
-      sprite.speech.loadImage?.();
     }
   }
 }

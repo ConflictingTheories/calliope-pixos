@@ -1,4 +1,6 @@
 {
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/pocket-profile.schema.json",
   "title": "Pixospritz Pocket Profile (RG353V / ARM64 Handheld)",
   "description": "Strict hardware and runtime compatibility profile for Anbernic RG353V / PortMaster / ArkOS ARM64 core-c handheld cartridges.",
   "type": "object",

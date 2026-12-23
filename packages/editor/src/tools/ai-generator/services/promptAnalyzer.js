@@ -715,7 +715,7 @@ function buildGenerationPlan(analysis) {
         step: 4,
         type: 'script',
         description: 'Generate behavior scripts',
-        output: 'callbacks/',
+        output: 'triggers/',
         dependencies: [1],
       });
     }

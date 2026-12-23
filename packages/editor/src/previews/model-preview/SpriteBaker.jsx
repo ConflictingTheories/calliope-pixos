@@ -28,7 +28,8 @@ import {
 } from 'lucide-react';
 import { Button, Input } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
-import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
+import { createGltfWebGLViewer } from './gltfWebGLRenderer.js';
+import { parse3DModelAsset } from './gltfAssetParser.js';
 import {
   bakeFromGltfViewer,
   bakeModularLayerSet,

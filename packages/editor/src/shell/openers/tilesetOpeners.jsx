@@ -9,29 +9,6 @@ import { getZipEntries } from '../zipHelpers.js';
 import { resolveBundleInheritance } from '../../tools/tileset-studio/tilesetBundle.js';
 
 /**
- * Builds tileset siblings for path (preserved for backwards compatibility).
- * @param {string} filePath - File path.
- * @param {Function} findEntryByPath - Find entry by path.
- * @returns {Array<any>}
- */
-export function buildTilesetSiblingsForPath(filePath, findEntryByPath) {
-  const idx = filePath.lastIndexOf('/');
-  const prefix = idx >= 0 ? `${filePath.substring(0, idx)}/` : '';
-  const tilesetPath = `${prefix}tileset.json`;
-  const tilesPath = `${prefix}tiles.json`;
-  const geoPath = `${prefix}geometry.json`;
-  return [
-    {
-      id: 'tileset',
-      label: 'Tileset',
-      path: findEntryByPath(tilesetPath) ? tilesetPath : null,
-    },
-    { id: 'tiles', label: 'Tiles', path: findEntryByPath(tilesPath) ? tilesPath : null },
-    { id: 'geometry', label: 'Geometry 3D', path: findEntryByPath(geoPath) ? geoPath : null },
-  ];
-}
-
-/**
  * Loads the atlas data-URI for a tileset directory.
  * @param {object} options
  * @returns {Promise<string | null>}

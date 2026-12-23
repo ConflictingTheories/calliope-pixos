@@ -26,6 +26,7 @@ const REMOVED = new Set([
   'babel-loader',
   'babel-plugin-macros',
   'cross-env',
+  'printj',
   'redis',
   'jest',
   'ts-jest',

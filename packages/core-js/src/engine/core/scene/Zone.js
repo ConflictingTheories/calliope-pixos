@@ -38,8 +38,6 @@ import {
   applyAtmosphere,
   triggerVfxHook,
   spawnZoneEmitters,
-  drawRow,
-  drawCell,
   drawZone,
 } from './zone/ZoneRenderer.js';
 import {
@@ -391,8 +389,6 @@ export default class Zone extends Loadable {
    */
   rebuildMeshes = () => {
     this._disposeChunks(this.engine?.gl);
-    this.cellVertexPosBuf = null;
-    this.cellVertexTexBuf = null;
     if (this.tileOverlay) {
       this.tileOverlay.dirty = true;
     }
@@ -421,23 +417,9 @@ export default class Zone extends Loadable {
     this.engine?.physicsManager?.removeTriggerVolumesByPrefix?.(`zone:${this.id}:`);
     if (gl) {
       this._disposeChunks(gl);
-      if (Array.isArray(this.cellVertexPosBuf)) {
-        for (const row of this.cellVertexPosBuf) {
-          if (!Array.isArray(row)) continue;
-          for (const buf of row) if (buf) gl.deleteBuffer(buf);
-        }
-      }
-      if (Array.isArray(this.cellVertexTexBuf)) {
-        for (const row of this.cellVertexTexBuf) {
-          if (!Array.isArray(row)) continue;
-          for (const buf of row) if (buf) gl.deleteBuffer(buf);
-        }
-      }
       this.tileOverlay?.dispose?.(gl);
     }
     this.chunks = [];
-    this.cellVertexPosBuf = [];
-    this.cellVertexTexBuf = [];
     if (Array.isArray(this.spriteList)) {
       for (const s of this.spriteList) s?.dispose?.();
     }
@@ -470,13 +452,10 @@ export default class Zone extends Loadable {
       return;
     }
 
-    this.cellVertexPosBuf = null;
-    this.cellVertexTexBuf = null;
     this.cellPickingId = Array.from({ length: height }, () => new Array(width));
     this.walkability = new Uint16Array(width * height);
 
-    // Precompute lightweight walkability + picking IDs only; per-cell VBOs are built
-    // lazily on demand via ensureZoneCellBuffers() if legacy GPU picker fallback runs.
+    // Precompute lightweight walkability + picking IDs; terrain always renders via 16x16 chunks.
     let k = 0;
     for (let j = 0; j < height; j++) {
       for (let i = 0; i < width; i++, k++) {
@@ -639,11 +618,6 @@ export default class Zone extends Loadable {
   getHeight = (x, y, currentZ = null) => getHeight(this, x, y, currentZ);
 
   _getGroundHeight = (x, y) => getGroundHeight(this, x, y);
-
-  drawRow = (row, selectedSet, highlight, rm, shaderProgram, pickerProgram, gl) =>
-    drawRow(this, row, selectedSet, highlight, rm, shaderProgram, pickerProgram, gl);
-
-  drawCell = (row, cell) => drawCell(this, row, cell);
 
   draw = () => drawZone(this);
 

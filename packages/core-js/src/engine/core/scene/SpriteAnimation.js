@@ -139,7 +139,7 @@ export function resolveSpriteAnimationFrames(sprite) {
     }
   }
 
-  const v1 = resolveDirectionalSheet(sprite.frames) ||
+  const defaultSheet = resolveDirectionalSheet(sprite.frames) ||
     resolveDirectionalSheet(sprite.directions) || { frames: [[0, 0]], mirrorX: false };
-  return { frames: v1.frames, mirrorX: v1.mirrorX, anim: null };
+  return { frames: defaultSheet.frames, mirrorX: defaultSheet.mirrorX, anim: null };
 }

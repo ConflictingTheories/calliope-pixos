@@ -14,7 +14,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, EmptyState, ShellInspectorPortal } from '@pixospritz/ui';
-import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
+import { createGltfWebGLViewer } from './gltfWebGLRenderer.js';
+import { parse3DModelAsset } from './gltfAssetParser.js';
 import './model-preview.css';
 
 const EMPTY_TEXTURES = {};

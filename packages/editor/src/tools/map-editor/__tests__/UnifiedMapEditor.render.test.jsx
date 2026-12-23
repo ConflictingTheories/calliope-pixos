@@ -52,7 +52,7 @@ const content = {
     [0, 1],
   ],
   sprites: [{ id: 'avatar', type: 'characters/male', pos: [0, 0, 0], facing: 'Down' }],
-  lights: [{ id: 'l1', pos: [1, 1, 1], color: [255, 200, 100], density: 2 }],
+  lights: [{ id: 'l1', pos: [1, 1, 1], color: [1, 0.78, 0.39], density: 2 }],
 };
 
 function mount(overrides = {}) {

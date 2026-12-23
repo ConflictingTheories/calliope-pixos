@@ -60,7 +60,6 @@ describe('Gamepad & Controls Configuration System', () => {
     gp.poll();
 
     expect(gp.isButtonPressed('a')).toBe(true);
-    expect(gp.keyPressed('a')).toBe(true);
     expect(gp.isButtonPressed('l1')).toBe(true);
     expect(gp.isButtonPressed('lb')).toBe(true);
     expect(gp.isButtonPressed('select')).toBe(true);

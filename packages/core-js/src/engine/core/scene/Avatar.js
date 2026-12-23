@@ -189,16 +189,16 @@ export default class Avatar extends Sprite {
    * Executes directional movement in either `snap-to-tile` (grid-aligned) or
    * `free-roam` (smooth continuous sub-tile) mode with optional 8-way diagonals.
    * @param {string} key - The key pressed (or '' for vector movement).
-   * @param {object} touchmap - The touch map for mobile input.
+   * @param {object} [_unusedTouchmap={}] - Unused (kept for positional call signature).
    * @param {number} [forceFacing=null] - Optional forced facing direction (overrides key-based direction).
    * @param {{ ix?: number, iy?: number, movementConfig?: object }} [opts={}] - Optional vector/config override.
    * @returns {ActionLoader|null} The action loader or null.
    */
-  handleWalk = (key, touchmap = {}, forceFacing = null, opts = {}) => {
+  handleWalk = (key, _unusedTouchmap = {}, forceFacing = null, opts = {}) => {
     const cfg = opts.movementConfig || this.resolveMovementConfig(this);
     const isRunning = Boolean(
       this.engine.inputManager?.keyboard?.shift ||
-      this.engine.inputManager?.gamepad?.keyPressed('y') ||
+      this.engine.inputManager?.gamepad?.isButtonPressed('y') ||
       this.engine.inputManager?.isActionActive?.('run')
     );
     const baseStepMs = Math.max(120, Math.round(1000 / Math.max(0.5, cfg.speed * 0.5)));
@@ -229,11 +229,6 @@ export default class Avatar extends Sprite {
           break;
       }
     }
-
-    if (touchmap['x-dir'] === 1) dx = 1;
-    if (touchmap['x-dir'] === -1) dx = -1;
-    if (touchmap['y-dir'] === 1) dy = 1;
-    if (touchmap['y-dir'] === -1) dy = -1;
 
     if (!cfg.diagonals && dx !== 0 && dy !== 0) {
       // Collapse diagonal to dominant axis when 4-way movement is configured

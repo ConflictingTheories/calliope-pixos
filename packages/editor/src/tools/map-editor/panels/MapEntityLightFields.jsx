@@ -56,12 +56,12 @@ export function MapEntityLightFields({ item, idx, updateFn }) {
       </div>
       {(item.type || 'point') !== 'directional' && (item.type || 'point') !== 'ambient' && (
         <div className="map-editor__field">
-          <label className="map-editor__label">Range / Radius</label>
+          <label className="map-editor__label">Range</label>
           <InputNumber
             min={0.5}
             step={0.5}
-            value={item.range ?? item.radius ?? 8}
-            onChange={v => updateFn(idx, { range: v, radius: v })}
+            value={item.range ?? 8}
+            onChange={v => updateFn(idx, { range: v })}
             aria-label="Light range"
           />
         </div>

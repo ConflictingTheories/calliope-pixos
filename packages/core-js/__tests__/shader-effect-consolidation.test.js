@@ -4,7 +4,7 @@ import ShaderManager, {
   introspectGlProgram,
   linkGlProgram,
 } from '../src/engine/core/render/ShaderManager.js';
-import { ShaderManager as PxslShaderManager } from '../src/engine/shaders/pxsl/PxslShaderManager.js';
+import { ShaderManager as PxslShaderManager } from '../src/engine/shaders/pxsl/index.js';
 import EffectManager from '../src/engine/core/render/EffectManager.js';
 import effects, { EFFECT_NAMES, getEffectDefaults } from '../src/engine/shaders/effects/index.js';
 import TransitionManager, {

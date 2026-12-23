@@ -5,11 +5,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import MenuEditor, { normalizeMenusDocument } from '../MenuEditor.jsx';
 
 describe('normalizeMenusDocument', () => {
-  it('wraps a legacy single menu into the canonical shape', () => {
+  it('normalizes a menus object map into the canonical shape', () => {
     const doc = normalizeMenusDocument({
-      id: 'pause',
-      title: 'Paused',
-      items: [{ id: 'resume', label: 'Resume', action: 'resume' }],
+      menus: {
+        pause: {
+          title: 'Paused',
+          items: [{ id: 'resume', label: 'Resume', action: 'resume' }],
+        },
+      },
     });
     expect(doc.menus.pause.title).toBe('Paused');
     expect(doc.menus.pause.items[0]).toMatchObject({ id: 'resume', label: 'Resume' });
@@ -66,13 +69,17 @@ describe('MenuEditor', () => {
     expect(screen.getByText(/Selected: Settings/)).toBeInTheDocument();
   });
 
-  it('migrates and edits a legacy single-menu document', () => {
-    const legacy = JSON.stringify({
-      id: 'pause',
-      title: 'Paused',
-      items: [{ id: 'resume', label: 'Resume', action: 'resume' }],
+  it('edits canonical multi-menu metadata cleanly', () => {
+    const doc = JSON.stringify({
+      menus: {
+        pause: {
+          id: 'pause',
+          title: 'Paused',
+          items: [{ id: 'resume', label: 'Resume', action: 'resume' }],
+        },
+      },
     });
-    render(<MenuEditor content={legacy} onSave={vi.fn()} />);
+    render(<MenuEditor content={doc} onSave={vi.fn()} />);
     fireEvent.click(screen.getByRole('tab', { name: /Menu/ }));
     expect(screen.getByDisplayValue('pause')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Paused')).toBeInTheDocument();

@@ -108,7 +108,7 @@ export default class LightManager {
         light.baseColor = [...norm.color];
         light.color = [...norm.color];
       }
-      if (p.attenuation !== undefined || p.radius !== undefined || p.range !== undefined) {
+      if (p.attenuation !== undefined || p.range !== undefined) {
         light.attenuation = normalizeAttenuation(norm.attenuation);
       }
       if (p.direction) light.direction = p.direction;
@@ -273,25 +273,21 @@ export function lightTypeToCode(type = 'point') {
 }
 
 /**
- * Normalize a map/zone light record from either canonical `map.schema.json`
- * (0-1 RGB color, `range`, `intensity`, `attenuation`, `type`, `angle`) or legacy
- * 0-255 RGB / `radius` format into parameters accepted by `LightManager.addLight`.
- * @param {object} l
+ * Normalize a map/zone light record from canonical `map.schema.json`
+ * (0-1 RGB color, `range`, `intensity`, `attenuation`, `type`, `angle`)
+ * into parameters accepted by `LightManager.addLight`.
+ * @param {object} raw
  * @returns {object}
  */
 export function normalizeZoneLight(raw = {}) {
   const l = raw && typeof raw === 'object' ? raw : {};
   const rawColor = Array.isArray(l.color) && l.color.length >= 3 ? l.color : [1, 1, 1];
-  const color = rawColor.some(v => v > 1)
-    ? rawColor.slice(0, 3).map(v => Number(v) / 255)
-    : rawColor.slice(0, 3).map(v => Number(v));
+  const color = rawColor.slice(0, 3).map(v => {
+    const ch = Number(v);
+    return Number.isFinite(ch) ? Math.max(0, Math.min(1, ch)) : 1;
+  });
   let attenuation = l.attenuation;
-  const reach =
-    typeof l.radius === 'number' && l.radius > 0
-      ? l.radius
-      : typeof l.range === 'number' && l.range > 0
-        ? l.range
-        : null;
+  const reach = typeof l.range === 'number' && l.range > 0 ? l.range : null;
   if (!attenuation && reach !== null) {
     const r = Math.max(0.5, reach);
     attenuation = [1.0, 2.0 / r, 1.0 / (r * r)];

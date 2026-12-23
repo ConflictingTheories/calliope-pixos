@@ -92,7 +92,7 @@ export default class UiFocusManager {
   }
 
   /**
-   * True when any active lock (or live legacy modal flag on the engine/world)
+   * True when any active lock (or live modal flag on the engine/world)
    * should pause gameplay input, mode updates, and world interactions.
    * @returns {boolean}
    */

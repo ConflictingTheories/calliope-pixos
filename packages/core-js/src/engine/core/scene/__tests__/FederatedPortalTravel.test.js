@@ -3,7 +3,7 @@ import PortalManager from '../PortalManager.js';
 import AvatarManager from '../AvatarManager.js';
 
 describe('Federated pxz:// portal travel', () => {
-  it('resolves both canonical targetUri and legacy url alias with universe.json metadata', () => {
+  it('resolves canonical targetUri with universe.json metadata and ignores legacy url alias', () => {
     const pm = new PortalManager({});
     pm.loadUniverse({
       id: 'pixospritz-festival',
@@ -29,19 +29,14 @@ describe('Federated pxz:// portal travel', () => {
       transferRules: expect.objectContaining({ inventory: true, stats: true }),
     });
 
-    const alias = pm.resolveDestination({
+    const legacyAlias = pm.resolveDestination({
       id: 'arch-legacy',
       url: 'pxz://crossroads/hub',
     });
-    expect(alias).toMatchObject({
-      federated: true,
-      universeId: 'crossroads',
-      worldId: 'hub',
-    });
+    expect(legacyAlias).toBeNull();
 
     pm.registerPortals('village', [
       { id: 'arch-east', targetUri: 'pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace' },
-      { id: 'arch-legacy', url: 'pxz://crossroads/hub' },
     ]);
     expect(pm.validate()).toEqual([]);
   });

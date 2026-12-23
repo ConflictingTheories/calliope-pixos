@@ -1,9 +1,6 @@
 /**
  * @fileoverview Lua `string` standard library implementation for PixoScript.
  */
-import * as pkg from 'printj';
-const { sprintf } = pkg;
-
 const FORMAT_PATTERN = /%%|%([-+ #0]*)?(\d*)?(?:\.(\d*))?(.)/g;
 import { Table } from '../Table.js';
 import { LuaError } from '../LuaError.js';
@@ -172,6 +169,175 @@ function find(s: LuaType, pattern: LuaType, init: LuaType, plain: LuaType): (num
 }
 
 /**
+ * Pure TypeScript implementation of C printf-style formatting for Lua `string.format`.
+ */
+function formatSpecifier(
+  flags: string,
+  widthStr: string,
+  precStr: string | undefined,
+  modifier: string,
+  value: LuaType,
+  argIndex: number
+): string {
+  const leftAlign = flags.includes('-');
+  const plusSign = flags.includes('+');
+  const spaceSign = flags.includes(' ');
+  const altForm = flags.includes('#');
+  const zeroPadFlag = flags.includes('0') && !leftAlign;
+  const width = widthStr ? parseInt(widthStr, 10) : 0;
+  const hasPrec = precStr !== undefined;
+  const precision = hasPrec ? parseInt(precStr, 10) : undefined;
+
+  const applyWidth = (body: string, prefix = '', allowZeroPad = false): string => {
+    const totalLen = prefix.length + body.length;
+    if (totalLen >= width) return prefix + body;
+    const padLen = width - totalLen;
+    if (leftAlign) return prefix + body + ' '.repeat(padLen);
+    if (allowZeroPad) return prefix + '0'.repeat(padLen) + body;
+    return ' '.repeat(padLen) + prefix + body;
+  };
+
+  if (modifier === 'c') {
+    const n = coerceArgToNumber(value, 'format', argIndex);
+    const ch = String.fromCharCode(Math.trunc(n) & 0xff);
+    return applyWidth(ch, '', false);
+  }
+
+  if (modifier === 's') {
+    let str = tostring(value);
+    if (precision !== undefined) str = str.slice(0, precision);
+    return applyWidth(str, '', false);
+  }
+
+  if (modifier === 'q') {
+    const raw = coerceArgToString(value, 'format', argIndex);
+    const escaped = raw
+      .replace(/\\/g, '\\\\')
+      .replace(/"/g, '\\"')
+      .replace(/\n/g, '\\\n')
+      .replace(/\r/g, '\\r')
+      .replace(/\0/g, '\\000');
+    return `"${escaped}"`;
+  }
+
+  const num = coerceArgToNumber(value, 'format', argIndex);
+
+  if (!Number.isFinite(num)) {
+    const isUpper = modifier === 'E' || modifier === 'G' || modifier === 'A';
+    const token = Number.isNaN(num) ? (isUpper ? 'NAN' : 'nan') : isUpper ? 'INF' : 'inf';
+    const sign = Number.isNaN(num) ? '' : num < 0 ? '-' : plusSign ? '+' : spaceSign ? ' ' : '';
+    return applyWidth(token, sign, false);
+  }
+
+  if (modifier === 'd' || modifier === 'i') {
+    const intVal = Math.trunc(num);
+    const sign = intVal < 0 ? '-' : plusSign ? '+' : spaceSign ? ' ' : '';
+    let digits = Math.abs(intVal).toString(10);
+    if (hasPrec && precision === 0 && intVal === 0) {
+      digits = '';
+    } else if (precision !== undefined && digits.length < precision) {
+      digits = '0'.repeat(precision - digits.length) + digits;
+    }
+    return applyWidth(digits, sign, zeroPadFlag && !hasPrec);
+  }
+
+  if (modifier === 'u') {
+    const uVal = Math.trunc(num) >>> 0;
+    let digits = uVal.toString(10);
+    if (hasPrec && precision === 0 && uVal === 0) {
+      digits = '';
+    } else if (precision !== undefined && digits.length < precision) {
+      digits = '0'.repeat(precision - digits.length) + digits;
+    }
+    return applyWidth(digits, '', zeroPadFlag && !hasPrec);
+  }
+
+  if (modifier === 'o' || modifier === 'x' || modifier === 'X') {
+    const uVal = Math.trunc(num) >>> 0;
+    const base = modifier === 'o' ? 8 : 16;
+    let digits = uVal.toString(base);
+    if (modifier === 'X') digits = digits.toUpperCase();
+    if (hasPrec && precision === 0 && uVal === 0) {
+      digits = '';
+    } else if (precision !== undefined && digits.length < precision) {
+      digits = '0'.repeat(precision - digits.length) + digits;
+    }
+    let prefix = '';
+    if (altForm && uVal !== 0) {
+      if (modifier === 'o' && !digits.startsWith('0')) prefix = '0';
+      else if (modifier === 'x') prefix = '0x';
+      else if (modifier === 'X') prefix = '0X';
+    }
+    return applyWidth(digits, prefix, zeroPadFlag && !hasPrec);
+  }
+
+  const sign = num < 0 || Object.is(num, -0) ? '-' : plusSign ? '+' : spaceSign ? ' ' : '';
+  const absNum = Math.abs(num);
+
+  if (modifier === 'f') {
+    const p = precision ?? 6;
+    let body = absNum.toFixed(p);
+    if (altForm && p === 0 && !body.includes('.')) body += '.';
+    return applyWidth(body, sign, zeroPadFlag);
+  }
+
+  if (modifier === 'e' || modifier === 'E') {
+    const p = precision ?? 6;
+    let body = absNum.toExponential(p);
+    body = body.replace(/e([+-])(\d)$/, 'e$10$2');
+    if (altForm && p === 0 && !body.includes('.')) {
+      body = body.replace('e', '.e');
+    }
+    if (modifier === 'E') body = body.toUpperCase();
+    return applyWidth(body, sign, zeroPadFlag);
+  }
+
+  if (modifier === 'g' || modifier === 'G') {
+    const p = Math.max(1, precision ?? 6);
+    let exp = absNum === 0 ? 0 : Math.floor(Math.log10(absNum));
+    let body: string;
+    if (exp < -4 || exp >= p) {
+      body = absNum.toExponential(p - 1);
+      if (!altForm) {
+        body = body.replace(/(\.\d*?)0+(e)/, '$1$2').replace(/\.(e)/, '$1');
+      }
+      body = body.replace(/e([+-])(\d)$/, 'e$10$2');
+    } else {
+      const fracDigits = Math.max(0, p - (exp + 1));
+      body = absNum.toFixed(fracDigits);
+      if (!altForm && body.includes('.')) {
+        body = body.replace(/0+$/, '').replace(/\.$/, '');
+      }
+    }
+    if (altForm && !body.includes('.') && !body.includes('e')) body += '.';
+    if (modifier === 'G') body = body.toUpperCase();
+    return applyWidth(body, sign, zeroPadFlag);
+  }
+
+  // Hex float (%a / %A)
+  if (absNum === 0) {
+    const body = modifier === 'A' ? '0X0P+0' : '0x0p+0';
+    return applyWidth(body, sign, zeroPadFlag);
+  }
+  const exp2 = Math.floor(Math.log2(absNum));
+  const mant = absNum / Math.pow(2, exp2);
+  let hexMant = mant.toString(16);
+  if (precision !== undefined) {
+    const dotIdx = hexMant.indexOf('.');
+    const frac = dotIdx >= 0 ? hexMant.slice(dotIdx + 1) : '';
+    hexMant =
+      hexMant.slice(0, dotIdx >= 0 ? dotIdx : hexMant.length) +
+      '.' +
+      frac.padEnd(precision, '0').slice(0, precision);
+    if (precision === 0 && !altForm) hexMant = hexMant.slice(0, -1);
+  }
+  const expSign = exp2 >= 0 ? '+' : '-';
+  let hexBody = `0x${hexMant}p${expSign}${Math.abs(exp2)}`;
+  if (modifier === 'A') hexBody = hexBody.toUpperCase();
+  return applyWidth(hexBody, sign, zeroPadFlag);
+}
+
+/**
  * Returns a formatted version of its variable number of arguments following the
  * description given in its first argument (C `printf`-style format string).
  * @param {string} formatstring - Formatstring.
@@ -180,10 +346,10 @@ function find(s: LuaType, pattern: LuaType, init: LuaType, plain: LuaType): (num
  */
 function format(formatstring: string, ...args: LuaType[]): string {
   let i = -1;
-  return formatstring.replace(FORMAT_PATTERN, (format, flags, width, precision, modifier) => {
-    if (format === '%%') return '%';
+  return formatstring.replace(FORMAT_PATTERN, (spec, flags = '', width, precision, modifier) => {
+    if (spec === '%%') return '%';
     if (!modifier.match(/[AEGXacdefgioqsux]/)) {
-      throw new LuaError(`invalid option '%${format}' to 'format'`);
+      throw new LuaError(`invalid option '%${spec}' to 'format'`);
     }
     if (flags && flags.length > 5) {
       throw new LuaError(`invalid format (repeated flags)`);
@@ -200,20 +366,7 @@ function format(formatstring: string, ...args: LuaType[]): string {
     if (arg === undefined) {
       throw new LuaError(`bad argument #${i} to 'format' (no value)`);
     }
-    if (/A|a|E|e|f|G|g/.test(modifier)) {
-      return sprintf(format, coerceArgToNumber(arg, 'format', i));
-    }
-    if (/c|d|i|o|u|X|x/.test(modifier)) {
-      return sprintf(format, coerceArgToNumber(arg, 'format', i));
-    }
-
-    if (modifier === 'q') {
-      return `"${(arg as string).replace(/([\n"])/g, '\\$1')}"`;
-    }
-    if (modifier === 's') {
-      return sprintf(format, tostring(arg));
-    }
-    return sprintf(format, arg);
+    return formatSpecifier(flags, width, precision, modifier, arg, i);
   });
 }
 

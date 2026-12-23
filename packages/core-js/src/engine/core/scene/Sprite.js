@@ -694,7 +694,7 @@ export default class Sprite extends Loadable {
   }
 
   /**
-   * Sets the active animation name (supports both Sprite v2 and legacy v1 frame sheets).
+   * Sets the active animation name (Sprite Schema v2).
    * @param {string} name
    * @param {object} [opts]
    */

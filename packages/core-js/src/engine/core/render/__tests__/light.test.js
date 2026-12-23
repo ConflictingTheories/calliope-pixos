@@ -20,18 +20,21 @@ describe('light normalization & zone reactivation parity', () => {
     expect(out.flicker).toEqual({ speed: 0.2, amount: 0.15 });
   });
 
-  it('normalizes legacy 0-255 RGB colors and radius into engine units', () => {
+  it('uses canonical 0-1 RGB colors and range without legacy 0-255 or radius conversion', () => {
     const out = normalizeZoneLight({
-      id: 'legacy_lamp',
+      id: 'lamp',
       pos: [1, 2, 3],
-      color: [255, 127.5, 0],
-      radius: 4,
+      color: [1.0, 0.5, 0.0],
+      range: 4,
     });
 
     expect(out.color[0]).toBeCloseTo(1.0);
     expect(out.color[1]).toBeCloseTo(0.5);
     expect(out.color[2]).toBeCloseTo(0.0);
     expect(out.attenuation).toEqual([1.0, 0.5, 0.0625]);
+
+    const radiusIgnored = normalizeZoneLight({ id: 'old_radius', radius: 4 });
+    expect(radiusIgnored.attenuation).toBeUndefined();
   });
 
   it('preserves explicit attenuation vectors and normalizes scalar attenuation', () => {
@@ -40,7 +43,7 @@ describe('light normalization & zone reactivation parity', () => {
     const out = normalizeZoneLight({
       id: 'custom',
       attenuation: [1, 0.1, 0.02],
-      radius: 8,
+      range: 8,
     });
     expect(out.attenuation).toEqual([1, 0.1, 0.02]);
   });
@@ -53,8 +56,8 @@ describe('light normalization & zone reactivation parity', () => {
         {
           id: 'hearth',
           pos: [2, 3, 1],
-          color: [255, 204, 102],
-          radius: 5,
+          color: [1.0, 0.8, 0.4],
+          range: 5,
           intensity: 1.2,
           flicker: true,
         },
@@ -151,7 +154,7 @@ describe('light normalization & zone reactivation parity', () => {
     // Patch-object updateLight (used by PixoScript update_light)
     const updated = lm.updateLight('spot_1', {
       type: 'ambient',
-      color: [255, 127.5, 0],
+      color: [1.0, 0.5, 0.0],
       intensity: 0.6,
       angle: 60,
     });

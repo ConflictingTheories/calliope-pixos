@@ -553,7 +553,7 @@ game-package/
 │   └── sfx/
 │       ├── door.mp3
 │       └── coin.mp3
-├── callbacks/
+├── triggers/
 │   ├── door_opened.pxs
 │   ├── random_encounter.pxs
 │   ├── victory_screen.pxs

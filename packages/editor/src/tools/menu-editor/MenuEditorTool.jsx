@@ -6,7 +6,7 @@
 /**
  * PixoSpritz – Editor – MenuEditorTool
  * Package-backed menu editor. Documents are JSON files that contain a
- * `menus` object (or a legacy single menu). Save routes through the
+ * `menus` object. Save routes through the
  * repository so unsaved-state tracking and the shell Save button work
  * like every other tool.
  */

@@ -216,7 +216,7 @@ export default function PackExportDialog({
                           padding: '3px 7px',
                           borderRadius: 4,
                           cursor: 'pointer',
-                          border: `1px solid ${checked ? 'var(--color-accent, #3b82f6)' : 'var(--color-border, #2a3140)'}`,
+                          border: `1px solid ${checked ? 'var(--color-accent, #3b82f6)' : 'var(--color-border-subtle, #2a3140)'}`,
                           opacity: checked ? 1 : 0.6,
                         }}
                       >

@@ -222,7 +222,7 @@ export class EngineContext {
   }
 
   /**
-   * Legacy 2D canvas HUD controller.
+   * 2D canvas HUD overlay controller (textboxes, cutscenes, popups, debug overlays).
    * @returns {import('./hud/index.js').default|null}
    */
   get hud() {

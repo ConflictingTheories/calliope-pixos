@@ -62,16 +62,13 @@ describe('mapDocument', () => {
     expect(reassembled.meta.sprites).toHaveLength(1);
   });
 
-  it('accepts the legacy bare-array form', () => {
+  it('ignores bare 2D arrays and returns an empty map document', () => {
     const doc = parseMapDocument([
       [1, 2],
       [3, 4],
     ]);
-    expect(doc.cells).toEqual([
-      [1, 2],
-      [3, 4],
-    ]);
-    expect(doc.meta.width).toBe(2);
+    expect(doc.cells).toHaveLength(16);
+    expect(doc.meta.width).toBe(16);
   });
 
   it('normalizes ragged rows to rectangular grids', () => {
@@ -110,15 +107,15 @@ describe('mapDocument', () => {
     expect(doc.meta.heightsParseError).toBe('invalid heights.json');
   });
 
-  it('preserves [1,1,1] normalized white light color in normalizeLight and rgbToHex', () => {
-    expect(normalizeLight({ id: 'sun', color: [1, 1, 1] }).color).toEqual([255, 255, 255]);
-    expect(normalizeLight({ id: 'red', color: [1, 0, 0] }).color).toEqual([255, 0, 0]);
+  it('preserves canonical 0-1 RGB light color in normalizeLight and rgbToHex', () => {
+    expect(normalizeLight({ id: 'sun', color: [1, 1, 1] }).color).toEqual([1, 1, 1]);
+    expect(normalizeLight({ id: 'red', color: [1, 0, 0] }).color).toEqual([1, 0, 0]);
     expect(normalizeLight({ id: 'black', color: [0, 0, 0] }).color).toEqual([0, 0, 0]);
-    expect(normalizeLight({ id: 'warm', color: [255, 180, 90] }).color).toEqual([255, 180, 90]);
+    expect(normalizeLight({ id: 'warm', color: [1, 0.7, 0.35] }).color).toEqual([1, 0.7, 0.35]);
     expect(rgbToHex([1, 1, 1])).toBe('#ffffff');
     expect(rgbToHex([1, 0, 0])).toBe('#ff0000');
     expect(rgbToHex([0, 0, 0])).toBe('#000000');
-    expect(rgbToHex([255, 128, 0])).toBe('#ff8000');
+    expect(rgbToHex([1, 0.502, 0])).toBe('#ff8000');
   });
 
   it('preserves triggerVolumes through buildMapSaveDocument', () => {
@@ -188,7 +185,7 @@ describe('mapDocument', () => {
 
   it('normalizes and round-trips declarative ground decals[] through buildMapSaveDocument', () => {
     const normalized = normalizeDecal(
-      { shape: 'puddle', pos: [4, 5, 0], size: 2.5, color: [51, 102, 255], wetness: 0.9 },
+      { shape: 'puddle', pos: [4, 5, 0], size: 2.5, color: [0.2, 0.4, 1], wetness: 0.9 },
       0
     );
     expect(normalized.id).toBe('decal_1');

@@ -15,7 +15,7 @@ import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
  * - position: [x, y, z]
  * - color: [r, g, b] 0-1
  * - intensity: 0-2 (maps to density)
- * - radius: falloff distance (maps to attenuation)
+ * - range: falloff distance (maps to attenuation)
  * - enabled: on/off
  * @param {{ lights?: Array<any>, onAdd: Function, onUpdate: Function, onDelete: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
@@ -41,7 +41,6 @@ export default function LightEditor({
       pos: [0, 0, 2],
       color: [1, 1, 1],
       intensity: 1.0,
-      radius: 10,
       range: 10,
       direction: [0, 0, -1],
       angle: 45,
@@ -55,16 +54,17 @@ export default function LightEditor({
 
   const normalizeColor = c => {
     const arr = Array.isArray(c) ? c : [1, 1, 1];
-    const isByte = arr.some(v => typeof v === 'number' && v > 1);
-    const scale = isByte ? 1 / 255 : 1;
-    return [Number(arr[0] ?? 1) * scale, Number(arr[1] ?? 1) * scale, Number(arr[2] ?? 1) * scale];
+    const clamp01 = v => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+    };
+    return [clamp01(arr[0] ?? 1), clamp01(arr[1] ?? 1), clamp01(arr[2] ?? 1)];
   };
 
   const getIntensity = l =>
     typeof l?.intensity === 'number' ? l.intensity : typeof l?.density === 'number' ? l.density : 1;
 
-  const getRadius = l =>
-    typeof l?.radius === 'number' ? l.radius : typeof l?.range === 'number' ? l.range : 10;
+  const getRange = l => (typeof l?.range === 'number' ? l.range : 10);
 
   const getPos = l =>
     Array.isArray(l?.pos) ? l.pos : Array.isArray(l?.position) ? l.position : [0, 0, 0];
@@ -88,7 +88,6 @@ export default function LightEditor({
     if (!selected) return;
     const patch = { [field]: value };
     if (field === 'intensity') patch.density = value;
-    if (field === 'radius') patch.range = value;
     onUpdate(selected.id, patch);
   };
 
@@ -228,14 +227,14 @@ export default function LightEditor({
               />
             </Field>
 
-            <Field label={`Radius / Range: ${getRadius(selected).toFixed(1)}`}>
+            <Field label={`Range: ${getRange(selected).toFixed(1)}`}>
               <input
                 type="range"
                 min="1"
                 max="30"
                 step="0.5"
-                value={getRadius(selected)}
-                onChange={e => handleChange('radius', parseFloat(e.target.value))}
+                value={getRange(selected)}
+                onChange={e => handleChange('range', parseFloat(e.target.value))}
               />
             </Field>
 

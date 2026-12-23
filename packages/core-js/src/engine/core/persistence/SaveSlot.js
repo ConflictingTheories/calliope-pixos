@@ -8,7 +8,7 @@
  *
  * Saves are organized by:
  * - namespace: scope the save belongs to (e.g. "universe:main",
- *   "universe:main/world:overworld", or "default" for legacy flat saves)
+ *   "universe:main/world:overworld", or "default" for flat saves)
  * - branch: named timeline within a namespace (default "main")
  * - parentId: the save this one branched from (null for roots)
  *

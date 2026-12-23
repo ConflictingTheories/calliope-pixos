@@ -34,7 +34,7 @@
 }
 
 .template-search input:focus {
-  border-color: var(--brand-primary, var(--color-brand-secondary)) !important;
+  border-color: var(--color-brand-primary, var(--color-brand-secondary)) !important;
 }
 
 .template-filters {
@@ -61,12 +61,12 @@
 }
 
 .template-card:hover {
-  border-color: var(--brand-primary, var(--color-brand-secondary));
+  border-color: var(--color-brand-primary, var(--color-brand-secondary));
   transform: translateY(-2px);
 }
 
 .template-card-selected {
-  border-color: var(--brand-primary, var(--color-brand-secondary));
+  border-color: var(--color-brand-primary, var(--color-brand-secondary));
   background: var(--color-brand-secondary-muted, rgba(78, 205, 196, 0.08));
 }
 
@@ -169,7 +169,7 @@
   position: absolute;
   top: -10px;
   left: 12px;
-  background: var(--status-success);
+  background: var(--color-success);
   color: white;
   font-size: 10px;
   font-weight: 500;

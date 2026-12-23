@@ -660,15 +660,11 @@ export default class World {
       }
       const gp = this.engine?.inputManager?.gamepad;
       if (!gp) return;
-      let touchmap =
-        gp._lastPollTime === time
-          ? gp.touchmap || {}
-          : ((gp._lastPollTime = time), gp.checkInput());
-      if (gp.keyPressed('start')) {
-        touchmap['start'] = 0;
+      if (gp._lastPollTime !== time) {
+        gp._lastPollTime = time;
+        gp.poll();
       }
-      if (gp.keyPressed('select')) {
-        touchmap['select'] = 0;
+      if (gp.isButtonPressed('select')) {
         this.engine.toggleFullscreen();
       }
     }

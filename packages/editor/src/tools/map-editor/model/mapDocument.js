@@ -11,8 +11,7 @@
  * adapter handles the editor's three-file map layout:
  * map.json     metadata (tileset, sprites, objects, lights, …)
  * cells.json   2D tile grid
- * heights.json 2D height grid (optional)
- * as well as the legacy single-blob form ({cells, ...meta}).
+ * heights.json 2D height grid (optional).
  */
 
 /**
@@ -74,9 +73,7 @@ export function parseMapDocument(content) {
     }
   }
 
-  if (Array.isArray(data)) {
-    doc.cells = data;
-  } else if (data && typeof data === 'object') {
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
     if (Array.isArray(data.cells)) doc.cells = data.cells;
     if (Array.isArray(data.heights)) doc.heights = data.heights;
     if (Array.isArray(data.attributes)) doc.attributes = data.attributes;
@@ -366,10 +363,11 @@ export function normalizeDecal(decal, idx = 0) {
   const src = decal && typeof decal === 'object' ? decal : {};
   const pos = Array.isArray(src.pos) ? src.pos : [0, 0, 0];
   const rawColor = Array.isArray(src.color) ? src.color : [1, 1, 1];
-  const is255 = rawColor.some(c => typeof c === 'number' && c > 1);
-  const color = is255
-    ? [rawColor[0] / 255, rawColor[1] / 255, rawColor[2] / 255]
-    : [rawColor[0] ?? 1, rawColor[1] ?? 1, rawColor[2] ?? 1];
+  const clamp01 = v => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+  };
+  const color = [clamp01(rawColor[0] ?? 1), clamp01(rawColor[1] ?? 1), clamp01(rawColor[2] ?? 1)];
   const shape = DECAL_SHAPES.includes(src.shape) ? src.shape : 'circle';
   return {
     ...src,
@@ -388,8 +386,8 @@ export function normalizeDecal(decal, idx = 0) {
 
 /**
  * Normalize a light loaded from map JSON so the editor always has the
- * fields it edits. Matches the engine light model (see scene/zone.js):
- * id, pos, color [r,g,b] 0-255, density (intensity), enabled.
+ * fields it edits. Matches the canonical `map.schema.json` light model:
+ * id, pos, color [r,g,b] 0-1, density/intensity, range, enabled.
  * Unknown extra fields are preserved.
  * @param {PointLight} light - Light.
  * @param {number} [idx] - Idx.
@@ -403,14 +401,11 @@ export function normalizeLight(light, idx = 0) {
       ? source.position
       : [];
   const rawColor = Array.isArray(source.color) ? source.color : [];
-  // Engine maps may store RGB as normalized 0..1 floats or 0..255 ints.
-  const isNormalized =
-    rawColor.length >= 3 &&
-    rawColor.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
-    rawColor.some(c => c > 0);
-  const color = isNormalized
-    ? [Math.round(rawColor[0] * 255), Math.round(rawColor[1] * 255), Math.round(rawColor[2] * 255)]
-    : [rawColor[0] ?? 255, rawColor[1] ?? 255, rawColor[2] ?? 255];
+  const clamp01 = v => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+  };
+  const color = [clamp01(rawColor[0] ?? 1), clamp01(rawColor[1] ?? 1), clamp01(rawColor[2] ?? 1)];
   const density =
     typeof source.density === 'number'
       ? source.density
@@ -430,31 +425,31 @@ export function normalizeLight(light, idx = 0) {
 }
 
 /**
- * `[r,g,b]` (0-255 or 0-1) -> `#rrggbb` for `<input type="color">`.
+ * Canonical `[r,g,b]` (0-1) -> `#rrggbb` for `<input type="color">`.
  * @param {*} rgb - RGB.
  * @returns {string}
  */
 export function rgbToHex(rgb) {
   const arr = Array.isArray(rgb) ? rgb : [];
-  const isNorm =
-    arr.length >= 3 &&
-    arr.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
-    arr.some(c => c > 0);
-  const clamp = v => Math.max(0, Math.min(255, Math.round((Number(v) || 0) * (isNorm ? 255 : 1))));
-  const [r = 255, g = 255, b = 255] = arr;
-  return '#' + [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+  const toByte = v => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 255);
+  const [r = 1, g = 1, b = 1] = arr;
+  return '#' + [toByte(r), toByte(g), toByte(b)].map(v => v.toString(16).padStart(2, '0')).join('');
 }
 
 /**
- * `#rrggbb` -> `[r,g,b]` (0-255).
+ * `#rrggbb` -> canonical `[r,g,b]` (0-1).
  * @param {*} hex - Hex.
  * @returns {number[]}
  */
 export function hexToRgb(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-  if (!m) return [255, 255, 255];
+  if (!m) return [1, 1, 1];
   const n = parseInt(m[1], 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return [
+    Number((((n >> 16) & 255) / 255).toFixed(4)),
+    Number((((n >> 8) & 255) / 255).toFixed(4)),
+    Number(((n & 255) / 255).toFixed(4)),
+  ];
 }
 
 /**
@@ -625,8 +620,8 @@ export function extractCellTile(cell) {
 }
 
 /**
- * Merges legacy/template top-level `map.portals[]` entries into `map.sprites[]`
- * so template portals appear and edit in the Map Editor.
+ * Merges top-level `map.portals[]` entries into `map.sprites[]`
+ * so portals appear and edit in the Map Editor.
  * @param {*} parsedMap - Parsed map.
  * @returns {Array<any>}
  */
@@ -665,7 +660,7 @@ export function mergeMapPortalsIntoSprites(parsedMap) {
 
 /**
  * Parses raw `content` passed to UnifiedMapEditor into normalized editor state slices.
- * @param {string|Object|Array} content - Raw map JSON string, map object, or 2D cell array.
+ * @param {string|Object} content - Raw map JSON string or map object.
  */
 export function parseIncomingMapContent(content) {
   let parsedMap;
@@ -680,9 +675,6 @@ export function parseIncomingMapContent(content) {
     if (data?.cells) {
       parsedCells = data.cells;
       parsedMap = data;
-    } else if (Array.isArray(data)) {
-      parsedCells = data;
-      parsedMap = { bounds: [0, 0, data[0]?.length || 0, data.length || 0] };
     } else {
       parsedCells = [];
       parsedMap = { bounds: [0, 0, 0, 0] };
@@ -690,9 +682,6 @@ export function parseIncomingMapContent(content) {
   } else if (content?.cells) {
     parsedCells = content.cells;
     parsedMap = content;
-  } else if (Array.isArray(content)) {
-    parsedCells = content;
-    parsedMap = { bounds: [0, 0, content[0]?.length || 0, content.length || 0] };
   } else {
     parsedCells = [];
     parsedMap = { bounds: [0, 0, 0, 0] };

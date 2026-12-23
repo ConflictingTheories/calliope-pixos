@@ -50,7 +50,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--brand-primary);
+  color: var(--color-brand-primary);
   font-size: var(--text-xs);
 }
 
@@ -346,7 +346,7 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  background: var(--brand-primary);
+  background: var(--color-brand-primary);
   border: none;
   border-radius: var(--radius-sm);
   color: var(--text-inverse);
@@ -359,7 +359,7 @@
 }
 
 .console-run-btn:hover:not(:disabled) {
-  background: var(--brand-primary-hover);
+  background: var(--color-brand-primary-hover);
 }
 
 .console-run-btn:active:not(:disabled) {

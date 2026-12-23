@@ -157,7 +157,7 @@ describe('Single Renderer Unification (Phase 2)', () => {
     objects: [{ id: 'prop1', pos: [1, 0, 1], type: 'crate' }],
     animatedTiles: [{ pos: [0, 1, 0] }],
     emitters: [{ position: [1, 1, 1] }],
-    lights: [{ id: 'l1', pos: [1, 1, 2], color: [255, 200, 120], density: 1.5, type: 'point' }],
+    lights: [{ id: 'l1', pos: [1, 1, 2], color: [1, 0.78, 0.47], density: 1.5, type: 'point' }],
     triggerVolumes: [{ shape: 'aabb', min: [0, 0, 0], max: [2, 2, 2] }],
     lightsEnabled: true,
     heightHeatmap: true,
@@ -408,6 +408,25 @@ describe('Single Renderer Unification (Phase 2)', () => {
       hoveredEntity: { kind: 'sprite', index: 0 },
     });
     expect(gl._drawCalls.length).toBeGreaterThan(0);
+    disposeViewportState(state);
+  });
+
+  it('clamps out-of-range light colors to [0, 1] when lightsEnabled is true so scenes never blow out', () => {
+    const gl = createMockGL();
+    const state = createViewportState();
+    initViewportProgram(state, gl);
+    const proj = create();
+    const view = create();
+
+    renderViewportFrame(state, gl, proj, view, null, false, [4, -4, 6], {
+      ...baseScene,
+      lightsEnabled: true,
+      lights: [{ id: 'blown', pos: [1, 1, 2], color: [255, 180, -10], density: 1.0 }],
+    });
+
+    const uploaded = gl._uniformValues.get('uLights[0].color');
+    expect(uploaded).toEqual([1, 1, 0]);
+    expect(uploaded.every(c => c >= 0 && c <= 1)).toBe(true);
     disposeViewportState(state);
   });
 });

@@ -358,17 +358,12 @@ export default class AvatarManager {
   }
 
   /**
-   * Resolves a zone by ID against canonical `World.getZoneById` (with fallback for legacy mocks).
+   * Resolves a zone by ID against canonical `World.getZoneById`.
    * @param {string} mapId - Zone or map ID.
    * @returns {object|null}
    */
   _resolveZone(mapId) {
-    return (
-      this.world?.getZoneById?.(mapId) ||
-      this.world?.getZone?.(mapId) ||
-      this.world?.zoneDict?.[mapId] ||
-      null
-    );
+    return this.world?.getZoneById?.(mapId) || null;
   }
 
   /**

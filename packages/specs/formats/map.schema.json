@@ -217,10 +217,6 @@
         "additionalProperties": true
       }
     },
-    "contactZones": {
-      "type": "array",
-      "description": "Legacy alias for triggerVolumes"
-    },
     "lights": {
       "type": "array",
       "description": "Light sources in the map",
@@ -270,7 +266,6 @@
           "flicker": { "type": ["object", "boolean", "null"] },
           "intensity": { "type": "number", "minimum": 0, "default": 1 },
           "range": { "type": "number", "minimum": 0 },
-          "radius": { "type": "number", "minimum": 0, "description": "Alias for range" },
           "angle": {
             "type": "number",
             "description": "Spot light cone angle (radians canonical; runtime normalizes degree values > PI)"

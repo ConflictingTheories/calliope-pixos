@@ -1,50 +1,35 @@
 /**
  * PixoSpritz migration runner
  *
- * Pure, sequential migrations: each migration declares source/target format
- * versions and a pure `migrate` function. `migrateManifest` walks the chain
- * from the document's current `formatVersion` (defaulting to '0.0.0' when
- * absent) to the requested target (default: latest known).
+ * Clean-break baseline at Spritz format v1.2.0: pre-1.2.0 manifests are no
+ * longer auto-migrated and are rejected with an explicit error. New additive
+ * migrations (1.2.0 -> 1.3.0+) append to `MIGRATIONS`.
  *
- * Idempotence: running the runner on an already-migrated document is a
+ * Idempotence: running the runner on an already-current document is a
  * no-op — verified by deep-equality in the test suite.
  */
 
-import * as v0ToV1 from './v0-to-v1.js';
-import * as v1ToV1_1 from './v1-to-v1-1.js';
-import * as v1_1ToV1_2 from './v1-1-to-v1-2.js';
+/** Ordered migration chain. New migrations (1.2.0+) append here. */
+export const MIGRATIONS = [];
 
-/** Ordered migration chain. New migrations append here. */
-export const MIGRATIONS = [
-  { from: v0ToV1.from, to: v0ToV1.to, description: v0ToV1.description, migrate: v0ToV1.migrate },
-  {
-    from: v1ToV1_1.from,
-    to: v1ToV1_1.to,
-    description: v1ToV1_1.description,
-    migrate: v1ToV1_1.migrate,
-  },
-  {
-    from: v1_1ToV1_2.from,
-    to: v1_1ToV1_2.to,
-    description: v1_1ToV1_2.description,
-    migrate: v1_1ToV1_2.migrate,
-  },
-];
+/** Minimum format version supported by this clean-break release. */
+export const MIN_SUPPORTED_FORMAT_VERSION = '1.2.0';
 
 /** Highest format version this runner knows how to produce. */
-export const LATEST_FORMAT_VERSION = MIGRATIONS[MIGRATIONS.length - 1].to;
+export const LATEST_FORMAT_VERSION =
+  MIGRATIONS.length > 0 ? MIGRATIONS[MIGRATIONS.length - 1].to : MIN_SUPPORTED_FORMAT_VERSION;
 
 /**
  * @param {Record<string, any>} manifest - Manifest.
- * @returns {string}
+ * @returns {string|null}
  */
 function currentVersion(manifest) {
-  return manifest && typeof manifest.formatVersion === 'string' ? manifest.formatVersion : '0.0.0';
+  return manifest && typeof manifest.formatVersion === 'string' ? manifest.formatVersion : null;
 }
 
 /**
- * @param {number} a - A.
- * @param {number} b - B.
+ * @param {string} a - A.
+ * @param {string} b - B.
  * @returns {number}
  */
 function compareSemver(a, b) {
@@ -58,10 +43,11 @@ function compareSemver(a, b) {
 
 /**
  * Migrate a manifest document to the target format version.
+ * Rejects missing or pre-1.2.0 legacy format versions.
  * @param {object} manifest - manifest document (not mutated)
  * @param {object} [opts] - { targetVersion?: string }
  * @returns {{ manifest: object, applied: string[], from: string, to: string }}
- * @throws {Error} on unknown source version, missing chain link, or
+ * @throws {Error} on missing/legacy source version, missing chain link, or
  *   a target newer than LATEST_FORMAT_VERSION.
  */
 export function migrateManifest(manifest, opts = {}) {
@@ -74,7 +60,11 @@ export function migrateManifest(manifest, opts = {}) {
 
   let doc = JSON.parse(JSON.stringify(manifest));
   const from = currentVersion(doc);
-  const applied = [];
+  if (!from || !/^\d+\.\d+\.\d+$/.test(from)) {
+    throw new Error(
+      `Unsupported legacy format version ${from ?? '(missing)'}; minimum supported format version is ${MIN_SUPPORTED_FORMAT_VERSION}`
+    );
+  }
 
   const fromParts = from.split('.').map(Number);
   const latestParts = LATEST_FORMAT_VERSION.split('.').map(Number);
@@ -84,6 +74,13 @@ export function migrateManifest(manifest, opts = {}) {
     );
   }
 
+  if (compareSemver(from, MIN_SUPPORTED_FORMAT_VERSION) < 0) {
+    throw new Error(
+      `Unsupported legacy format version ${from}; minimum supported format version is ${MIN_SUPPORTED_FORMAT_VERSION}`
+    );
+  }
+
+  const applied = [];
   let cursor = from;
   while (compareSemver(cursor, target) < 0) {
     // Match exact version first, then fall back to matching same major.minor (patch-level compatibility).
@@ -117,4 +114,10 @@ export function listMigrations() {
   return MIGRATIONS.map(m => ({ from: m.from, to: m.to, description: m.description }));
 }
 
-export default { migrateManifest, listMigrations, MIGRATIONS, LATEST_FORMAT_VERSION };
+export default {
+  migrateManifest,
+  listMigrations,
+  MIGRATIONS,
+  MIN_SUPPORTED_FORMAT_VERSION,
+  LATEST_FORMAT_VERSION,
+};

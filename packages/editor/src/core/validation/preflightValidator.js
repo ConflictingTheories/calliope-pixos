@@ -376,7 +376,7 @@ export async function runPreflightValidation(zipOrFiles) {
       if (!text.includes('pixos.register_mode')) {
         issues.push({
           code: 'legacy-mode-contract',
-          severity: 'warning',
+          severity: 'error',
           filePath: path,
           message: `Mode "${modeId}" uses a legacy setup pattern; migrate to pixos.register_mode('${modeId}', { setup = ..., teardown = ... })`,
         });
@@ -392,7 +392,7 @@ export async function runPreflightValidation(zipOrFiles) {
       ) {
         issues.push({
           code: 'legacy-mode-contract',
-          severity: 'warning',
+          severity: 'error',
           filePath: path,
           message: `Mode "${modeId}" update.pxs defines a named update function without returning a frame callback (return function(time, params) ... end)`,
         });

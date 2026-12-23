@@ -167,7 +167,7 @@ export class Camera {
   };
 
   /**
-   * Synchronizes cameraTarget and cameraPosition so legacy and rig readers never diverge.
+   * Synchronizes cameraTarget and cameraPosition so all readers stay consistent.
    * @private
    */
   _setFocusPoint = (x, y, z) => {
@@ -489,7 +489,7 @@ export class Camera {
     this._stepFollow(dt);
 
     const angleLerp = 1 - Math.exp(-11.9 * dt);
-    // Smoothly tween legacy yaw/pitch targets when snapYaw / cyclePitchPreset are invoked
+    // Smoothly tween yaw/pitch targets when snapYaw / cyclePitchPreset are invoked
     if (typeof this._yawTargetDeg === 'number') {
       const curr = this.getYawDeg();
       const next = curr + (this._yawTargetDeg - curr) * angleLerp;

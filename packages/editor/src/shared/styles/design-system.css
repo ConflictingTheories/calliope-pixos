@@ -11,7 +11,7 @@
  * Rules:
  *  - No other `:root` token block may define competing values.
  *    `packages/tokens/tokens.css` is the canonical token source; this file
- *    maps legacy editor aliases onto `--px-*` tokens and holds base styles.
+ *    maps editor semantic aliases onto `--px-*` tokens and holds base styles.
  *  - No hardcoded colors in new code. If a value isn't a token here,
  *    it doesn't ship.
  *
@@ -42,11 +42,6 @@
   --color-brand-warm: var(--px-brand-warm); /* amber */
   --color-brand-warm-muted: var(--px-brand-warm-muted);
 
-  /* Legacy brand names (only active usages retained) */
-  --brand-primary: var(--color-brand-primary);
-  --brand-primary-hover: var(--color-brand-primary-hover);
-  --brand-primary-muted: var(--color-brand-primary-muted);
-
   /* ============================================================
    * BACKGROUNDS
    * ============================================================ */
@@ -62,11 +57,6 @@
   --bg-elevated: var(--color-bg-elevated);
   --bg-hover: var(--color-bg-hover);
 
-  /* Legacy background aliases */
-  --color-bg: var(--color-bg-base);
-  --color-bg-secondary: var(--color-bg-surface);
-  --color-bg-tertiary: var(--color-bg-elevated);
-
   /* ============================================================
    * TEXT
    * ============================================================ */
@@ -81,10 +71,6 @@
   --text-inverse: var(--color-text-inverse);
   --text-muted: var(--color-text-secondary);
 
-  /* Legacy text aliases */
-  --color-text: var(--color-text-primary);
-  --color-text-muted: var(--color-text-secondary);
-
   /* ============================================================
    * BORDERS
    * ============================================================ */
@@ -97,10 +83,6 @@
   --border-default: var(--color-border-default);
   --border-strong: var(--color-border-strong);
   --border-color: var(--color-border-default);
-
-  /* Legacy border aliases */
-  --color-border: var(--color-border-subtle);
-  --color-border-light: var(--color-border-default);
 
   /* ============================================================
    * SEMANTIC / SIGNAL COLORS
@@ -138,14 +120,6 @@
   --color-palette-violet-hover: var(--px-palette-violet-hover);
   --color-on-yellow: var(--px-on-yellow);
   --color-shadow-ink: var(--px-shadow-ink);
-
-  /* Legacy status names */
-  --status-success: var(--color-success);
-  --status-success-bg: var(--color-success-quiet);
-  --status-warning: var(--color-warning);
-  --status-warning-bg: var(--color-warning-quiet);
-  --status-error: var(--color-error);
-  --status-error-bg: var(--color-error-quiet);
 
   /* ============================================================
    * PRIMARY / SECONDARY ACTION ALIASES

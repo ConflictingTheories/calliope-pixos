@@ -114,7 +114,7 @@ export default {
       }
     }
     // gamepad
-    if (this.sprite.engine.inputManager.gamepad.keyPressed('a')) {
+    if (this.sprite.engine.inputManager.gamepad.isButtonPressed('a')) {
       this.completed = true;
     }
   },

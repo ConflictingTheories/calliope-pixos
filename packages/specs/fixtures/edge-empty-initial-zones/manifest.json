@@ -1,6 +1,6 @@
 {
-  "format": "pixozine",
-  "formatVersion": "1.0.0",
+  "format": "spritz",
+  "formatVersion": "1.2.0",
   "title": "Tiny Pixozine",
   "version": "1.0.0",
   "initialZones": [],

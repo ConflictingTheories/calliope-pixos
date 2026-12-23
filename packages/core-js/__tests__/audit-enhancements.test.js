@@ -7,12 +7,12 @@ import NetworkManager from '../src/engine/core/net/NetworkManager.js';
 import { validateManifest } from '../../specs/src/validator.js';
 
 describe('Codebase Audit Enhancements & Regressions', () => {
-  it('validates union type arrays (number | string) in pixozine manifests', () => {
+  it('validates union type arrays (number | string) in spritz manifests', () => {
     const manifest = {
       title: 'Test Game',
       version: '1.0.0',
-      format: 'pixozine',
-      formatVersion: '1.1.0',
+      format: 'spritz',
+      formatVersion: '1.2.0',
       initialZones: ['start'],
       theme: {
         borderRadius: 8,

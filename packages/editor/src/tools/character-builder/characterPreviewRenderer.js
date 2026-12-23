@@ -142,13 +142,13 @@ export function resolvePreviewSpriteFrame(
       }
     }
   } else {
-    const v1 = resolveDirectionalSheet(spriteDef?.frames, dir, mirrorFlag) ||
+    const defaultSheet = resolveDirectionalSheet(spriteDef?.frames, dir, mirrorFlag) ||
       resolveDirectionalSheet(spriteDef?.directions, dir, mirrorFlag) || {
         frames: [[0, 0]],
         mirrorX: false,
       };
-    frames = v1.frames;
-    mirrorX = v1.mirrorX;
+    frames = defaultSheet.frames;
+    mirrorX = defaultSheet.mirrorX;
   }
 
   const count = Math.max(1, frames.length);

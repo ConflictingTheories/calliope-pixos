@@ -59,19 +59,27 @@ function decodeRgbOrRgba(buf) {
   const depth = buf[24];
   const colorType = buf[25];
   const interlace = buf[28];
-  if (depth !== 8 || interlace !== 0 || (colorType !== 2 && colorType !== 6)) return null;
+  if (depth !== 8 || interlace !== 0 || (colorType !== 2 && colorType !== 3 && colorType !== 6)) {
+    return null;
+  }
 
   const idats = [];
+  let plteChunk = null;
+  let trnsChunk = null;
   let offset = 8;
   while (offset + 12 <= buf.length) {
     const length = buf.readUInt32BE(offset);
     const type = buf.toString('ascii', offset + 4, offset + 8);
-    if (type === 'IDAT') idats.push(buf.subarray(offset + 8, offset + 8 + length));
+    const chunkData = buf.subarray(offset + 8, offset + 8 + length);
+    if (type === 'IDAT') idats.push(chunkData);
+    else if (type === 'PLTE') plteChunk = chunkData;
+    else if (type === 'tRNS') trnsChunk = chunkData;
     offset += 12 + length;
   }
   if (idats.length === 0) return null;
+  if (colorType === 3 && !plteChunk) return null;
 
-  const bpp = colorType === 6 ? 4 : 3;
+  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : 1;
   const stride = width * bpp;
   const inflated = zlib.inflateSync(Buffer.concat(idats));
   if (inflated.length < height * (stride + 1)) return null;
@@ -95,14 +103,23 @@ function decodeRgbOrRgba(buf) {
     }
   }
 
-  if (bpp === 4) {
+  if (colorType === 6) {
     raw.copy(rgba);
-  } else {
+  } else if (colorType === 2) {
     for (let i = 0, j = 0; i < raw.length; i += 3, j += 4) {
       rgba[j] = raw[i];
       rgba[j + 1] = raw[i + 1];
       rgba[j + 2] = raw[i + 2];
       rgba[j + 3] = 255;
+    }
+  } else {
+    const palCount = Math.floor(plteChunk.length / 3);
+    for (let i = 0, j = 0; i < raw.length; i++, j += 4) {
+      const idx = Math.min(raw[i], palCount - 1);
+      rgba[j] = plteChunk[idx * 3];
+      rgba[j + 1] = plteChunk[idx * 3 + 1];
+      rgba[j + 2] = plteChunk[idx * 3 + 2];
+      rgba[j + 3] = trnsChunk && idx < trnsChunk.length ? trnsChunk[idx] : 255;
     }
   }
   return { width, height, rgba };
@@ -231,7 +248,14 @@ function quantizeRgbaToIndexed(width, height, rgba, maxColors = 256) {
   const targetOpaqueColors = hasTransparent ? maxColors - 1 : maxColors;
 
   function makeBox(items) {
-    let rMin = 255, rMax = 0, gMin = 255, gMax = 0, bMin = 255, bMax = 0, aMin = 255, aMax = 0;
+    let rMin = 255,
+      rMax = 0,
+      gMin = 255,
+      gMax = 0,
+      bMin = 255,
+      bMax = 0,
+      aMin = 255,
+      aMax = 0;
     let total = 0;
     for (const c of items) {
       if (c.r < rMin) rMin = c.r;
@@ -288,7 +312,11 @@ function quantizeRgbaToIndexed(width, height, rgba, maxColors = 256) {
   const palette = [];
   if (hasTransparent) palette.push([0, 0, 0, 0]);
   for (const box of boxes) {
-    let rSum = 0, gSum = 0, bSum = 0, aSum = 0, total = 0;
+    let rSum = 0,
+      gSum = 0,
+      bSum = 0,
+      aSum = 0,
+      total = 0;
     for (const c of box.items) {
       rSum += c.r * c.count;
       gSum += c.g * c.count;
@@ -348,15 +376,15 @@ function quantizeRgbaToIndexed(width, height, rgba, maxColors = 256) {
 
 /**
  * Optimizes a PNG buffer:
- * - Losslessly indexes <=256-color RGB/RGBA images.
- * - Quantizes large (>quantizeThresholdBytes) RGB/RGBA images to 256-color indexed PNG.
+ * - Losslessly indexes <=maxColors RGB/RGBA/indexed images.
+ * - Quantizes large (>quantizeThresholdBytes) images to maxColors-color indexed PNG.
  * - Returns the original buffer unchanged if optimization does not shrink it.
  * @param {Buffer} buf
- * @param {{ quantizeThresholdBytes?: number }} [options]
+ * @param {{ quantizeThresholdBytes?: number, maxColors?: number }} [options]
  * @returns {Buffer}
  */
 export function optimizePngBuffer(buf, options = {}) {
-  const { quantizeThresholdBytes = 64 * 1024 } = options;
+  const { quantizeThresholdBytes = 64 * 1024, maxColors = 256 } = options;
   const decoded = decodeRgbOrRgba(buf);
   if (!decoded) return buf;
 
@@ -364,7 +392,7 @@ export function optimizePngBuffer(buf, options = {}) {
   const pixelCount = width * height;
   const paletteMap = new Map();
   const palette = [];
-  let exceeds256 = false;
+  let exceedsMax = false;
 
   for (let i = 0; i < rgba.length; i += 4) {
     const a = rgba[i + 3];
@@ -373,8 +401,8 @@ export function optimizePngBuffer(buf, options = {}) {
     const b = a === 0 ? 0 : rgba[i + 2];
     const key = ((r << 24) | (g << 16) | (b << 8) | a) >>> 0;
     if (!paletteMap.has(key)) {
-      if (palette.length >= 256) {
-        exceeds256 = true;
+      if (palette.length >= maxColors) {
+        exceedsMax = true;
         break;
       }
       paletteMap.set(key, palette.length);
@@ -383,7 +411,7 @@ export function optimizePngBuffer(buf, options = {}) {
   }
 
   let candidate;
-  if (!exceeds256) {
+  if (!exceedsMax) {
     const indices = new Uint8Array(pixelCount);
     for (let p = 0; p < pixelCount; p++) {
       const off = p * 4;
@@ -396,7 +424,7 @@ export function optimizePngBuffer(buf, options = {}) {
     }
     candidate = encodeIndexedPng(width, height, indices, palette);
   } else if (buf.length >= quantizeThresholdBytes) {
-    candidate = quantizeRgbaToIndexed(width, height, rgba, 256);
+    candidate = quantizeRgbaToIndexed(width, height, rgba, maxColors);
   } else {
     return buf;
   }
@@ -407,7 +435,7 @@ export function optimizePngBuffer(buf, options = {}) {
 /**
  * Optimizes a `data:image/png;base64,...` data URI if possible.
  * @param {string} dataUri
- * @param {{ quantizeThresholdBytes?: number }} [options]
+ * @param {{ quantizeThresholdBytes?: number, maxColors?: number }} [options]
  * @returns {string}
  */
 export function optimizePngDataUri(dataUri, options = {}) {

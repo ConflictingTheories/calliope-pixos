@@ -5,6 +5,8 @@ import { SKYBOX_PRESETS } from '../../tools/map-editor/render/mapWebGLRenderer.j
 import { validateManifest } from 'pixospritz-specs';
 
 const BASE_MANIFEST = {
+  format: 'spritz',
+  formatVersion: '1.2.0',
   title: 'Parity Quest',
   version: '1.0.0',
   initialZones: ['town'],

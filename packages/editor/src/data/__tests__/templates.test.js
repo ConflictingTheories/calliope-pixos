@@ -23,6 +23,12 @@ describe('Editor Templates Validation', () => {
       const files = tmpl.files || {};
       expect(files['manifest.json']).toBeDefined();
 
+      const chunkSize = fs.statSync(path.join(templatesDir, `${tmpl.id}.json`)).size;
+      expect(
+        chunkSize,
+        `Template ${tmpl.id}.json (${Math.round(chunkSize / 1024)} KB) must stay <= 400 KB`
+      ).toBeLessThanOrEqual(400 * 1024);
+
       const manifestRes = validateManifest(files['manifest.json']);
       const manifestErrs = manifestRes.issues.filter(i => i.severity === 'error');
       expect(manifestErrs, `Template ${tmpl.id} manifest errors`).toEqual([]);

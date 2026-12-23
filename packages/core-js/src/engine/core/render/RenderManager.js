@@ -187,7 +187,7 @@ export default class RenderManager {
     this.cameraManager = new CameraManager(this);
     /** @type {import('./CameraManager.js').Camera} */
     this.camera = this.cameraManager.camera;
-    this.camera.setCamera(); // Initialize camera view matrix for legacy compatibility
+    this.camera.setCamera(); // Initialize camera view matrix
 
     // Initialize camera effects after camera is created
     this.cameraEffects = new CameraEffects(this.camera);

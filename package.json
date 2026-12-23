@@ -20,6 +20,7 @@
     "build:templates": "node scripts/build-templates.mjs",
     "build:packs": "node scripts/build-packs.mjs",
     "build:demo-avatar": "node scripts/build-demo-avatar.mjs",
+    "generate:pixoscript-api": "node scripts/generate-pixoscript-api.mjs",
     "build:arm": "echo \"Please see /packages/core-c/README.md and toolchain-arm.cmake\"",
     "build:core-c": "echo \"Please see /packages/core-c/build.sh and packages/core-c/README.md\"",
     "dev": "npm run dev:editor",

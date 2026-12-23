@@ -20,21 +20,22 @@ function fixture(path) {
 describe('SpritzPlayer.prepareManifest', () => {
   it('prepares a valid manifest (1.2.0, no migration needed)', () => {
     const prepared = SpritzPlayer.prepareManifest(fixture('valid-minimal/manifest.json'));
-    expect(prepared.manifest.format).toBe('pixozine');
+    expect(prepared.manifest.format).toBe('spritz');
     expect(prepared.manifest.formatVersion).toBe('1.2.0');
     expect(prepared.migration).toBe('no-op');
     expect(prepared.warnings).toEqual([]);
   });
 
-  it('migrates legacy manifests before validating', () => {
-    const prepared = SpritzPlayer.prepareManifest(fixture('legacy-pre-v1/manifest.json'));
-    expect(prepared.manifest.formatVersion).toBe('1.2.0');
-    expect(prepared.manifest.initialZones).toEqual(['zone-1']);
-    expect(prepared.migration).toContain('1.2.0');
-    // legacy console fields stripped by v1.1.0 -> v1.2.0 migration
-    expect(prepared.manifest.consoleVersion).toBeUndefined();
-    expect(prepared.manifest.supportedConsoleVersions).toBeUndefined();
-    expect(prepared.manifest.callbacks).toBeUndefined();
+  it('rejects pre-1.2.0 legacy manifests with PackageValidationError', () => {
+    let err = null;
+    try {
+      SpritzPlayer.prepareManifest(fixture('invalid-legacy-version/manifest.json'));
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(PackageValidationError);
+    expect(err.code).toBe('PACKAGE_VALIDATION_FAILED');
+    expect(err.issues[0].code).toBe('migration-failed');
   });
 
   it('throws PackageValidationError (typed) for invalid manifests', () => {
@@ -57,7 +58,7 @@ describe('SpritzPlayer.prepareManifest', () => {
   });
 
   it('does not mutate its input', () => {
-    const m = fixture('legacy-pre-v1/manifest.json');
+    const m = fixture('valid-minimal/manifest.json');
     const snapshot = JSON.stringify(m);
     SpritzPlayer.prepareManifest(m);
     expect(JSON.stringify(m)).toBe(snapshot);

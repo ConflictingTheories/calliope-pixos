@@ -143,7 +143,7 @@ export function pickInspectTarget(
         bestDist = dist;
         best = {
           kind: 'portal',
-          label: portal.name || portal.target || portal.toZone || portal.url || 'Portal',
+          label: portal.name || portal.target || portal.toZone || portal.targetUri || 'Portal',
           entityId: portal.id || portal.target || 'portal',
           zoneId,
           path: `maps/${zoneId}/map.json`,

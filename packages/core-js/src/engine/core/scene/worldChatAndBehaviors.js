@@ -225,7 +225,7 @@ export function processWorldBehaviorHooks(world) {
 
   try {
     const gamepad = world.engine?.inputManager?.gamepad;
-    if (gamepad && gamepad.keyPressed('interact')) {
+    if (gamepad && gamepad.isButtonPressed('interact')) {
       let nearest = null;
       let nearestDist = 999;
       for (const obj of zone.spriteList || []) {

@@ -5,7 +5,7 @@
 
 html,
 body,
-body > div:not(.ps-context-menu) {
+#root {
   margin: 0;
   padding: 0;
   width: 100%;

@@ -394,7 +394,8 @@ export function useMapEntities({
       {
         id: `light-${lights.length + 1}`,
         pos: [x, y, currentHeight],
-        color: [255, 255, 255],
+        color: [1, 1, 1],
+        range: 10,
         density: 1,
         enabled: true,
       },

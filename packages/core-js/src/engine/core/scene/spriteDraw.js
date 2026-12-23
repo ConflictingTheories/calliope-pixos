@@ -440,7 +440,7 @@ export function drawSpriteFrame(sprite) {
     gl.bindVertexArray(null);
   }
 
-  // Restore default upward normal so subsequent legacy draws never inherit sprite normal
+  // Restore default upward normal so subsequent draws never inherit sprite normal
   if (
     !isPickerPass &&
     !isShadowPass &&

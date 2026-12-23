@@ -51,19 +51,19 @@ static int manifest_valid(const char *json, char *errbuf, size_t errlen) {
 }
 
 static const char *VALID_MINIMAL =
-    "{\"format\":\"pixozine\",\"formatVersion\":\"1.0.0\","
+    "{\"format\":\"spritz\",\"formatVersion\":\"1.2.0\","
     "\"title\":\"Conformance Probe\",\"version\":\"1.0.0\","
     "\"initialZones\":[\"zone-1\"]}";
 
 static const char *VALID_FULL =
-    "{\"format\":\"pixozine\",\"formatVersion\":\"1.0.0\","
+    "{\"format\":\"spritz\",\"formatVersion\":\"1.2.0\","
     "\"title\":\"Full Probe\",\"description\":\"all optional fields\","
     "\"version\":\"2.3.4\",\"author\":\"ctest\",\"license\":\"SEE LICENSE IN LICENSE\","
     "\"initialZones\":[\"zone-1\",\"zone-2\"],"
     "\"maps\":[\"map-1\"],\"scripts\":[\"main.pxs\"]}";
 
 static const char *INVALID_NO_TITLE =
-    "{\"formatVersion\":\"1.0.0\",\"version\":\"1.0.0\",\"initialZones\":[\"z\"]}";
+    "{\"formatVersion\":\"1.2.0\",\"version\":\"1.0.0\",\"initialZones\":[\"z\"]}";
 
 static const char *INVALID_EMPTY_ZONES =
     "{\"title\":\"T\",\"version\":\"1.0.0\",\"initialZones\":[]}";
@@ -78,7 +78,7 @@ static void test_valid_manifests(void) {
     /* formatVersion is informational at load time: present but not load-blocking. */
     cJSON *root = cJSON_Parse(VALID_MINIMAL);
     cJSON *fv = cJSON_GetObjectItemCaseSensitive(root, "formatVersion");
-    CHECK(cJSON_IsString(fv) && strcmp(fv->valuestring, "1.0.0") == 0);
+    CHECK(cJSON_IsString(fv) && strcmp(fv->valuestring, "1.2.0") == 0);
     cJSON_Delete(root);
 }
 

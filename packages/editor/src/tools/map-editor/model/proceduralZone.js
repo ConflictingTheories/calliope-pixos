@@ -213,7 +213,7 @@ export function generateProceduralZone({
         lights.push({
           id: `torch_${idx + 1}`,
           pos: [r.cx, r.cy, r.elev + 1.5],
-          color: [255, 195, 110],
+          color: [1, 0.765, 0.431],
           density: 1.15,
           enabled: true,
         });
@@ -262,7 +262,7 @@ export function generateProceduralZone({
       lights.push({
         id: 'sun_beacon',
         pos: [mx, my, (heights[my]?.[mx] ?? 0) + 2],
-        color: [255, 240, 195],
+        color: [1, 0.941, 0.765],
         density: 1.25,
         enabled: true,
       });
@@ -310,7 +310,7 @@ export function generateProceduralZone({
           lights.push({
             id: `crystal_${i + 1}`,
             pos: [lx, ly, (heights[ly]?.[lx] ?? 0) + 1.4],
-            color: [95, 225, 255],
+            color: [0.373, 0.882, 1],
             density: 1.2,
             enabled: true,
           });
@@ -365,14 +365,14 @@ export function generateProceduralZone({
         {
           id: 'plaza_lantern_nw',
           pos: [midX - 2, midY - 2, 1.5],
-          color: [255, 220, 145],
+          color: [1, 0.863, 0.569],
           density: 1.1,
           enabled: true,
         },
         {
           id: 'plaza_lantern_se',
           pos: [midX + 2, midY + 2, 1.5],
-          color: [255, 220, 145],
+          color: [1, 0.863, 0.569],
           density: 1.1,
           enabled: true,
         }
@@ -413,7 +413,7 @@ export function generateProceduralZone({
       lights.push({
         id: 'arena_center_light',
         pos: [midX, midY, (heights[midY]?.[midX] ?? 0) + 2.2],
-        color: [255, 232, 165],
+        color: [1, 0.91, 0.647],
         density: 1.3,
         enabled: true,
       });

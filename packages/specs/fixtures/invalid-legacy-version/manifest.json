@@ -1,0 +1,7 @@
+{
+  "format": "spritz",
+  "formatVersion": "1.0.0",
+  "title": "Legacy Zine",
+  "version": "1.0.0",
+  "initialZones": ["zone-1"]
+}

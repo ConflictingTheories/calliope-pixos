@@ -202,7 +202,6 @@ export default class PortalManager {
     // Federated cross-package portal URI
     const uriStr =
       portal.targetUri ||
-      portal.url ||
       (typeof portal.targetMap === 'string' && portal.targetMap.startsWith('pxz://')
         ? portal.targetMap
         : null);
@@ -302,7 +301,7 @@ export default class PortalManager {
     const broken = [];
     for (const [mapId, portals] of Object.entries(this.portalsByMap)) {
       for (const portal of portals) {
-        const uri = portal.targetUri || portal.url;
+        const uri = portal.targetUri;
         if (uri) {
           if (!parsePortalUri(uri)) {
             broken.push({

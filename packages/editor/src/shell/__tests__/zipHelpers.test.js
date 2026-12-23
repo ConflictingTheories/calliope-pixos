@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { toLightEditor, toMapLight } from '../zipHelpers.js';
 
 describe('zipHelpers light schema bridge', () => {
-  it('reads legacy 0-255 colors and range into normalized editor light state', () => {
+  it('reads canonical 0-1 RGB colors and range into normalized editor light state', () => {
     const edited = toLightEditor({
       id: 'lantern',
-      color: [255, 127.5, 0],
+      color: [1.0, 0.5, 0],
       density: 1.3,
       range: 12,
       flicker: true,
@@ -16,8 +16,8 @@ describe('zipHelpers light schema bridge', () => {
     expect(edited.color[1]).toBeCloseTo(0.5);
     expect(edited.color[2]).toBeCloseTo(0);
     expect(edited.intensity).toBe(1.3);
-    expect(edited.radius).toBe(12);
     expect(edited.range).toBe(12);
+    expect(edited.radius).toBeUndefined();
     expect(edited.flicker).toEqual({ speed: 0.14, amount: 0.12 });
   });
 
@@ -28,7 +28,7 @@ describe('zipHelpers light schema bridge', () => {
       pos: [3, 4, 5],
       color: [0.9, 0.6, 0.3],
       intensity: 1.5,
-      radius: 14,
+      range: 14,
       direction: [0, 0.5, -1],
       angle: 35,
       castShadow: true,
@@ -42,7 +42,7 @@ describe('zipHelpers light schema bridge', () => {
     expect(saved.intensity).toBe(1.5);
     expect(saved.density).toBe(1.5);
     expect(saved.range).toBe(14);
-    expect(saved.radius).toBe(14);
+    expect(saved.radius).toBeUndefined();
     expect(saved.direction).toEqual([0, 0.5, -1]);
     expect(saved.angle).toBe(35);
     expect(saved.castShadow).toBe(true);

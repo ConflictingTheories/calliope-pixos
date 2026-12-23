@@ -110,7 +110,6 @@ export default class Gamepad {
     this.leftStick = { x: 0, y: 0 };
     this.rightStick = { x: 0, y: 0 };
     this.connectedPads = [];
-    this.touchmap = {};
     this._lastPollTime = -1;
     this._listeners = new Map();
     this._nextListenerId = 1;
@@ -269,18 +268,6 @@ export default class Gamepad {
       }
     }
 
-    const mv = this.getMovementVector();
-    this.touchmap = {
-      'x-dir': mv.x > 0.25 ? 1 : mv.x < -0.25 ? -1 : 0,
-      'y-dir': mv.y > 0.25 ? 1 : mv.y < -0.25 ? -1 : 0,
-      a: this.activeButtons.has('a') ? 1 : 0,
-      b: this.activeButtons.has('b') ? 1 : 0,
-      x: this.activeButtons.has('x') ? 1 : 0,
-      y: this.activeButtons.has('y') ? 1 : 0,
-      start: this.activeButtons.has('start') ? 1 : 0,
-      select: this.activeButtons.has('select') ? 1 : 0,
-    };
-
     if (this.justPressedButtons.size > 0 && this._listeners.size > 0) {
       for (const listener of this._listeners.values()) {
         try {
@@ -290,15 +277,6 @@ export default class Gamepad {
         }
       }
     }
-  }
-
-  /**
-   * Legacy World.checkInput compatibility: polls gamepads and returns `touchmap`.
-   * @returns {Record<string, number>}
-   */
-  checkInput() {
-    this.poll();
-    return this.touchmap;
   }
 
   /**
@@ -340,15 +318,6 @@ export default class Gamepad {
     }
 
     return this.activeButtons.has(key);
-  }
-
-  /**
-   * Alias for `isButtonPressed` (backward compatibility with Avatar/dialogue/interact actions).
-   * @param {string|string[]} button
-   * @returns {boolean}
-   */
-  keyPressed(button) {
-    return this.isButtonPressed(button);
   }
 
   /**

@@ -32,12 +32,11 @@
       }
     },
     {
-      "id": "legacy-pre-v1-migrates",
-      "manifest": "../fixtures/legacy-pre-v1/manifest.json",
-      "migrate": true,
+      "id": "invalid-legacy-format-version-rejected",
+      "manifest": "../fixtures/invalid-legacy-version/manifest.json",
       "expect": {
-        "valid": true,
-        "formatVersion": "1.2.0"
+        "valid": false,
+        "codes": ["format-version-unsupported"]
       }
     }
   ]

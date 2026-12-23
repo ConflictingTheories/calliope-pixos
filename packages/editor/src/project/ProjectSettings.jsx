@@ -168,7 +168,11 @@ export default function ProjectSettings({
     setErrors(errs);
     setTouched(Object.fromEntries(FIELD_DEFS.map(f => [f.key, true])));
     if (Object.keys(errs).length === 0) {
-      onSave(values);
+      onSave({
+        ...values,
+        format: 'spritz',
+        formatVersion: values.formatVersion || '1.2.0',
+      });
     }
   };
 

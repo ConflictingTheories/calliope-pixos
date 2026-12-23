@@ -115,7 +115,7 @@ describe('MessageValidator', () => {
 
   test('validates action message', () => {
     const payload = {
-      actionType: 'attack',
+      action: 'attack',
       target: 'enemy-1',
       data: { damage: 10 },
     };

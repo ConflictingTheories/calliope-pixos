@@ -381,6 +381,9 @@ if (!templates.some(t => t.id === 'action-platformer')) {
       hotspotOffset: [0, 0, 0],
       defaultAnimation: 'idle',
       frames: { S: [[32, 0]], N: [[32, 0]], E: [[32, 0]], W: [[32, 0]] },
+      animations: {
+        idle: { frames: [0], frameTime: 180, loop: true },
+      },
     },
     'maps/sky-course/map.json': {
       id: 'sky-course',
@@ -1349,7 +1352,7 @@ for (const gs of GENRE_STARTER_SPECS) {
       setup: 'setup.pxs',
       update: 'update.pxs',
     },
-    [`modes/${demo.modeName}/setup.pxs`]: demo.modeSetup,
+    [`modes/${demo.modeName}/setup.pxs`]: `-- Lean Starter Kit: ${demo.title}\n-- Full 3D showcase with models & audio lives in demos/${gs.demoId}/\n${demo.modeSetup}`,
     [`modes/${demo.modeName}/update.pxs`]: modeUpdateText,
   };
   for (const sp of demo.sprites || []) {
@@ -1361,48 +1364,14 @@ for (const gs of GENRE_STARTER_SPECS) {
       `data:image/png;base64,${fs.readFileSync(path.join(demoDir, spTexRel)).toString('base64')}`;
     files[`sprites/${sp.id}.json`] = spJson;
   }
+  // Keep starter templates lean (<400 KB): full 3D .obj/.mtl dioramas and
+  // megabyte texture packs stay in demos/ and the Pixoverse Remix Gallery.
   const embeddedModels = [];
-  const modelsDir = path.join(demoDir, 'models');
-  if (fs.existsSync(modelsDir)) {
-    const usedObjNames = new Set();
-    for (const z of demo.zones || []) {
-      const zMapRaw = JSON.parse(
-        fs.readFileSync(path.join(demoDir, 'maps', z.id, 'map.json'), 'utf8')
-      );
-      for (const obj of zMapRaw.objects || []) {
-        const rawSrc = obj.src || obj.model || (obj.type ? `${obj.type}.obj` : null);
-        if (rawSrc) usedObjNames.add(path.basename(rawSrc));
-      }
-    }
-    const usedTextures = new Set();
-    for (const objFile of usedObjNames) {
-      const absObj = path.join(modelsDir, objFile);
-      if (!fs.existsSync(absObj)) continue;
-      files[`models/${objFile}`] = fs.readFileSync(absObj, 'utf8');
-      embeddedModels.push(`models/${objFile}`);
-      const mtlFile = objFile.replace(/\.obj$/i, '.mtl');
-      const absMtl = path.join(modelsDir, mtlFile);
-      if (fs.existsSync(absMtl)) {
-        const mtlText = fs.readFileSync(absMtl, 'utf8');
-        files[`models/${mtlFile}`] = mtlText;
-        for (const line of mtlText.split(/\r?\n/)) {
-          const m = line.match(/^\s*map_Kd\s+(.+)$/i);
-          if (m) usedTextures.add(m[1].trim().replace(/\\/g, '/'));
-        }
-      }
-    }
-    for (const texRef of usedTextures) {
-      const absTex = path.join(modelsDir, texRef);
-      if (fs.existsSync(absTex) && absTex.toLowerCase().endsWith('.png')) {
-        files[`models/${texRef}`] =
-          `data:image/png;base64,${fs.readFileSync(absTex).toString('base64')}`;
-      }
-    }
-  }
   for (const z of demo.zones || []) {
     const zMap = JSON.parse(fs.readFileSync(path.join(demoDir, 'maps', z.id, 'map.json'), 'utf8'));
     delete zMap.audioSrc;
     delete zMap.skyboxTexture;
+    zMap.objects = [];
     files[`maps/${z.id}/map.json`] = zMap;
     files[`maps/${z.id}/cells.json`] = z.cells;
     files[`maps/${z.id}/heights.json`] = z.heights;
@@ -1492,25 +1461,53 @@ for (const tmpl of templates) {
   tmpl.tier = CORE_STARTER_IDS.has(tmpl.id) ? 'starter' : 'community-labs';
 }
 
-// Optimize embedded PNG data URIs (lossless indexing for <=256 colors, 256-color
-// median-cut quantization for large >64 KB RGBA sheets, monotonic size check).
+// Optimize embedded PNG data URIs (lossless indexing for <=256 colors, adaptive
+// quantization so every starter template stays strictly under 400 KB).
 let optimizedPngCount = 0;
 let savedPngBase64Bytes = 0;
-for (const tmpl of templates) {
+const applyPngPass = (tmpl, opts) => {
   const files = tmpl.files || {};
   for (const [filePath, val] of Object.entries(files)) {
     if (
       filePath.endsWith('.png') &&
       typeof val === 'string' &&
-      val.startsWith('data:image/png;base64,')
+      val.startsWith('data:image/png;base64,') &&
+      (!opts.minUriBytes || val.length >= opts.minUriBytes)
     ) {
-      const opt = optimizePngDataUri(val, { quantizeThresholdBytes: 64 * 1024 });
+      const opt = optimizePngDataUri(val, {
+        quantizeThresholdBytes: opts.quantizeThresholdBytes,
+        maxColors: opts.maxColors,
+      });
       if (opt.length < val.length) {
         savedPngBase64Bytes += val.length - opt.length;
         optimizedPngCount++;
         files[filePath] = opt;
       }
     }
+  }
+};
+for (const tmpl of templates) {
+  applyPngPass(tmpl, { quantizeThresholdBytes: 16 * 1024, maxColors: 256 });
+  if (Buffer.byteLength(`${JSON.stringify(tmpl)}\n`, 'utf8') > 380 * 1024) {
+    applyPngPass(tmpl, {
+      quantizeThresholdBytes: 16 * 1024,
+      maxColors: 64,
+      minUriBytes: 40 * 1024,
+    });
+  }
+  if (Buffer.byteLength(`${JSON.stringify(tmpl)}\n`, 'utf8') > 390 * 1024) {
+    applyPngPass(tmpl, {
+      quantizeThresholdBytes: 16 * 1024,
+      maxColors: 32,
+      minUriBytes: 40 * 1024,
+    });
+  }
+  if (Buffer.byteLength(`${JSON.stringify(tmpl)}\n`, 'utf8') > 395 * 1024) {
+    applyPngPass(tmpl, {
+      quantizeThresholdBytes: 16 * 1024,
+      maxColors: 20,
+      minUriBytes: 40 * 1024,
+    });
   }
 }
 

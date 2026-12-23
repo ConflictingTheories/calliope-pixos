@@ -185,7 +185,9 @@ export function getOrLoadModelTexture(state, gl, dataUrl, onLoaded, { nearest = 
     // The entry may have been LRU-evicted while the image was decoding.
     if (state.modelTextures?.get(dataUrl) !== entry) return;
     const tex = gl.createTexture();
+    gl.activeTexture?.(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei?.(gl.UNPACK_FLIP_Y_WEBGL, false);
     const isWebGL2 =
       typeof globalThis.WebGL2RenderingContext !== 'undefined' &&
       gl instanceof globalThis.WebGL2RenderingContext;
@@ -205,7 +207,9 @@ export function getOrLoadModelTexture(state, gl, dataUrl, onLoaded, { nearest = 
     onLoaded?.();
   };
   img.onerror = () => {
-    entry.status = 'error';
+    if (state.modelTextures?.get(dataUrl) === entry) {
+      state.modelTextures.delete(dataUrl);
+    }
   };
   img.src = dataUrl;
   return null;
@@ -709,15 +713,18 @@ export function renderModelPreviewMesh(
       if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, tint[0], tint[1], tint[2]);
     } else {
       if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
+      const expectsTexture = texturesEnabled && Boolean(sub.textureDataUrl || sub.textureUri);
       const color = isSelected
         ? [1.0, 0.9, 0.35]
         : isHovered
           ? [0.48, 0.92, 1.0]
           : wireframeEnabled
             ? [0.95, 0.72, 0.25]
-            : sub.baseColor
-              ? [sub.baseColor[0] ?? 0.7, sub.baseColor[1] ?? 0.7, sub.baseColor[2] ?? 0.7]
-              : [0.7, 0.7, 0.7];
+            : expectsTexture
+              ? [0.42, 0.42, 0.46]
+              : sub.baseColor
+                ? [sub.baseColor[0] ?? 0.7, sub.baseColor[1] ?? 0.7, sub.baseColor[2] ?? 0.7]
+                : [0.7, 0.7, 0.7];
       if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, color[0], color[1], color[2]);
     }
     const spec = Array.isArray(sub.specular) ? sub.specular : [0.15, 0.15, 0.18];

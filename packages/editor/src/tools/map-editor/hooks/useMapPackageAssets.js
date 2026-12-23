@@ -125,10 +125,12 @@ export function useMapPackageAssets({
   const [availableModelAssets, setAvailableModelAssets] = useState([]);
   const [gltfAnimationsByType, setGltfAnimationsByType] = useState({});
   const zipEntryMapRef = useRef(new Map());
+  const textureUrlCacheRef = useRef(new Map());
   const modelMeshCacheRef = useRef(new Map());
   const [modelMeshVersion, setModelMeshVersion] = useState(0);
   const spritePreviewCacheRef = useRef(new Map());
   const [spritePreviewVersion, setSpritePreviewVersion] = useState(0);
+  const [discoveredForZip, setDiscoveredForZip] = useState(null);
   const [availableScripts, setAvailableScripts] = useState([]);
   const [availableTilesets, setAvailableTilesets] = useState([]);
   const [availableAudio, setAvailableAudio] = useState([]);
@@ -137,10 +139,11 @@ export function useMapPackageAssets({
   const [packageVersion, setPackageVersion] = useState(0);
   const activeZipRef = useRef(zip);
   activeZipRef.current = zip || activeZipRef.current;
+  const prevZipRef = useRef(zip);
   const blobUrlsRef = useRef(new Set());
   const reloadSeqRef = useRef(0);
 
-  const revokeTrackedBlobUrls = useCallback(() => {
+  const resetAssetCaches = useCallback(() => {
     if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
       for (const url of blobUrlsRef.current) {
         try {
@@ -151,9 +154,19 @@ export function useMapPackageAssets({
       }
     }
     blobUrlsRef.current.clear();
+    textureUrlCacheRef.current.clear();
+    modelMeshCacheRef.current.clear();
+    spritePreviewCacheRef.current.clear();
   }, []);
 
-  useEffect(() => () => revokeTrackedBlobUrls(), [revokeTrackedBlobUrls]);
+  useEffect(() => {
+    if (prevZipRef.current !== zip) {
+      prevZipRef.current = zip;
+      resetAssetCaches();
+    }
+  }, [zip, resetAssetCaches]);
+
+  useEffect(() => () => resetAssetCaches(), [resetAssetCaches]);
 
   const onDefaultObjectTypeRef = useRef(onDefaultObjectType);
   onDefaultObjectTypeRef.current = onDefaultObjectType;
@@ -241,31 +254,43 @@ export function useMapPackageAssets({
       }
 
       // Selectively invalidate only caches touched by the saved path(s) instead of wiping everything
-      const touchesModel = lowerPaths.some(p => /\.(obj|gltf|glb|mtl)$/i.test(p));
+      const touchesImage = lowerPaths.some(p => /\.(png|jpg|jpeg|webp)$/i.test(p));
+      const touchesModel = lowerPaths.some(
+        p =>
+          /\.(obj|gltf|glb|mtl)$/i.test(p) ||
+          (p.includes('models/') && /\.(png|jpg|jpeg|webp)$/i.test(p))
+      );
       const touchesSprite = lowerPaths.some(
         p => p.includes('sprites/') || /\.(png|jpg|jpeg|webp)$/i.test(p)
       );
-      if (touchesModel) {
-        modelMeshCacheRef.current.clear();
-      }
-      if (touchesSprite) {
-        for (const cached of spritePreviewCacheRef.current.values()) {
-          const url = cached?.textureDataUrl;
-          if (
-            url &&
-            typeof url === 'string' &&
-            url.startsWith('blob:') &&
-            blobUrlsRef.current.has(url)
-          ) {
-            try {
-              URL.revokeObjectURL(url);
-            } catch {
-              /* ignore */
+      if (touchesImage) {
+        const savedImageSet = new Set(lowerPaths.filter(p => /\.(png|jpg|jpeg|webp)$/i.test(p)));
+        let revokedAny = false;
+        for (const [texPath, url] of textureUrlCacheRef.current.entries()) {
+          if (savedImageSet.has(texPath.toLowerCase())) {
+            textureUrlCacheRef.current.delete(texPath);
+            if (
+              url &&
+              typeof url === 'string' &&
+              url.startsWith('blob:') &&
+              blobUrlsRef.current.has(url)
+            ) {
+              try {
+                URL.revokeObjectURL(url);
+              } catch {
+                /* ignore */
+              }
+              blobUrlsRef.current.delete(url);
             }
-            blobUrlsRef.current.delete(url);
+            revokedAny = true;
           }
         }
-        spritePreviewCacheRef.current.clear();
+        // Clear both caches whenever a tracked texture URL is revoked so no entry keeps a dead shared blob: URL
+        if (revokedAny || touchesModel) modelMeshCacheRef.current.clear();
+        if (revokedAny || touchesSprite) spritePreviewCacheRef.current.clear();
+      } else {
+        if (touchesModel) modelMeshCacheRef.current.clear();
+        if (touchesSprite) spritePreviewCacheRef.current.clear();
       }
 
       // Re-run package asset discovery (sprites, models, scripts, tilesets, audio, modes, portals)
@@ -332,6 +357,7 @@ export function useMapPackageAssets({
         entries = buildList(liveZip.root);
       }
       zipEntryMapRef.current = entryMap;
+      setDiscoveredForZip(zip);
 
       entries.forEach(entry => {
         const fullPath = entry.fullName || entry.name;
@@ -392,7 +418,9 @@ export function useMapPackageAssets({
 
   // Load lightweight 3D preview meshes for placed .obj/.gltf/.glb objects
   useEffect(() => {
-    if (!zip || !objects.length || !availableModelAssets.length) return undefined;
+    if (!zip || !objects.length || !availableModelAssets.length || discoveredForZip !== zip) {
+      return undefined;
+    }
     let cancelled = false;
     const entryMap = zipEntryMapRef.current;
     const cache = modelMeshCacheRef.current;
@@ -458,10 +486,18 @@ export function useMapPackageAssets({
               }
             }
             if (texEntry) {
+              const cacheKey = matchedPath || cleanUri;
+              const existingUrl = textureUrlCacheRef.current.get(cacheKey);
+              if (existingUrl) {
+                uriCache.set(rawUri, existingUrl);
+                sub.textureDataUrl = existingUrl;
+                continue;
+              }
               try {
                 const bytes = await readZipEntryData(texEntry, false);
+                if (cancelled) return parsedMesh;
                 if (bytes && bytes.length) {
-                  const ext = (matchedPath || cleanUri).split('.').pop().toLowerCase();
+                  const ext = cacheKey.split('.').pop().toLowerCase();
                   const mime =
                     ext === 'jpg' || ext === 'jpeg'
                       ? 'image/jpeg'
@@ -469,10 +505,12 @@ export function useMapPackageAssets({
                         ? 'image/webp'
                         : 'image/png';
                   const dataUrl = bytesToPreviewUrl(bytes, mime, blobUrlsRef.current);
+                  textureUrlCacheRef.current.set(cacheKey, dataUrl);
                   uriCache.set(rawUri, dataUrl);
                   sub.textureDataUrl = dataUrl;
                 }
               } catch {
+                if (cancelled) return parsedMesh;
                 uriCache.set(rawUri, null);
               }
             } else {
@@ -485,25 +523,31 @@ export function useMapPackageAssets({
         try {
           if (asset.format === 'obj') {
             const txt = await readZipEntryData(rawEntry, true);
+            if (cancelled) return;
             let mtlTxt = null;
             if (asset.mtl) {
               const mtlEntry =
                 entryMap.get(`models/${asset.mtl}`) || entryMap.get(asset.mtl) || null;
               if (mtlEntry) {
                 mtlTxt = await readZipEntryData(mtlEntry, true).catch(() => null);
+                if (cancelled) return;
               }
             }
             const parsed = await resolveModelTextures(parseObjPreviewMesh(txt, mtlTxt), asset.path);
+            if (cancelled) return;
             cache.set(type, parsed);
           } else if (asset.format === 'glb') {
             const bytes = await readZipEntryData(rawEntry, false);
+            if (cancelled) return;
             const parsed = await resolveModelTextures(
               parseGltfPreviewMesh(bytes, true),
               asset.path
             );
+            if (cancelled) return;
             cache.set(type, parsed);
           } else if (asset.format === 'gltf') {
             const txt = await readZipEntryData(rawEntry, true);
+            if (cancelled) return;
             const dir = asset.path.includes('/')
               ? asset.path.slice(0, asset.path.lastIndexOf('/') + 1)
               : '';
@@ -514,6 +558,7 @@ export function useMapPackageAssets({
                 const binEntry =
                   entryMap.get(`${dir}${buf.uri}`) || entryMap.get(`models/${buf.uri}`);
                 const binBytes = binEntry ? await readZipEntryData(binEntry, false) : null;
+                if (cancelled) return;
                 extBufs.push(
                   binBytes
                     ? binBytes.buffer.slice(
@@ -530,10 +575,12 @@ export function useMapPackageAssets({
               parseGltfPreviewMesh(txt, false, extBufs),
               asset.path
             );
+            if (cancelled) return;
             cache.set(type, parsed);
           }
           loadedAny = true;
         } catch {
+          if (cancelled) return;
           cache.set(type, null);
         }
       }
@@ -542,11 +589,11 @@ export function useMapPackageAssets({
     return () => {
       cancelled = true;
     };
-  }, [zip, objects, availableModelAssets, packageVersion]);
+  }, [zip, objects, availableModelAssets, packageVersion, discoveredForZip]);
 
   // Load textured billboard previews for placed sprites and sprite-backed objects
   useEffect(() => {
-    if (!zip || (!sprites.length && !objects.length)) return undefined;
+    if (!zip || (!sprites.length && !objects.length) || discoveredForZip !== zip) return undefined;
     let cancelled = false;
     const entryMap = zipEntryMapRef.current;
     const cache = spritePreviewCacheRef.current;
@@ -577,6 +624,7 @@ export function useMapPackageAssets({
         }
         try {
           const txt = await readZipEntryData(jsonEntry, true);
+          if (cancelled) return;
           const def = JSON.parse(txt || '{}');
           const rawSrc = typeof def.src === 'string' ? def.src.trim() : '';
           if (!rawSrc) {
@@ -612,16 +660,24 @@ export function useMapPackageAssets({
               }
             }
             if (texEntry) {
-              const bytes = await readZipEntryData(texEntry, false);
-              if (bytes && bytes.length) {
-                const ext = (matchedPath || cleanSrc).split('.').pop().toLowerCase();
-                const mime =
-                  ext === 'jpg' || ext === 'jpeg'
-                    ? 'image/jpeg'
-                    : ext === 'webp'
-                      ? 'image/webp'
-                      : 'image/png';
-                textureDataUrl = bytesToPreviewUrl(bytes, mime, blobUrlsRef.current);
+              const cacheKey = matchedPath || cleanSrc;
+              const existingUrl = textureUrlCacheRef.current.get(cacheKey);
+              if (existingUrl) {
+                textureDataUrl = existingUrl;
+              } else {
+                const bytes = await readZipEntryData(texEntry, false);
+                if (cancelled) return;
+                if (bytes && bytes.length) {
+                  const ext = cacheKey.split('.').pop().toLowerCase();
+                  const mime =
+                    ext === 'jpg' || ext === 'jpeg'
+                      ? 'image/jpeg'
+                      : ext === 'webp'
+                        ? 'image/webp'
+                        : 'image/png';
+                  textureDataUrl = bytesToPreviewUrl(bytes, mime, blobUrlsRef.current);
+                  textureUrlCacheRef.current.set(cacheKey, textureDataUrl);
+                }
               }
             }
           }
@@ -686,6 +742,7 @@ export function useMapPackageAssets({
           cache.set(type, { textureDataUrl, uvByDir, defaultUv, aspectRatio, scale });
           loadedAny = true;
         } catch {
+          if (cancelled) return;
           cache.set(type, null);
         }
       }
@@ -694,7 +751,7 @@ export function useMapPackageAssets({
     return () => {
       cancelled = true;
     };
-  }, [zip, sprites, objects, packageVersion]);
+  }, [zip, sprites, objects, packageVersion, discoveredForZip]);
 
   // Discover portals across all maps in manifest (live-reading manifest.json on packageVersion bumps)
   useEffect(() => {

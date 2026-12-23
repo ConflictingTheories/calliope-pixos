@@ -355,7 +355,7 @@ export class GamePackageOrchestrator {
             spriteName: this.sanitizeName(npc.name),
           });
 
-          const scriptPath = `callbacks/npc_${this.sanitizeName(npc.name)}.pxs`;
+          const scriptPath = `triggers/npc_${this.sanitizeName(npc.name)}.pxs`;
 
           results.assets.push({
             type: 'text',

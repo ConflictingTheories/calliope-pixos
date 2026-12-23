@@ -414,7 +414,6 @@ export default class ObjHelper {
   /**
    * Initialize WebGL buffers for meshes
    * Creates VAO with position, normal, and UV buffers
-   * Also creates legacy-compatible separate buffer references
    *
    * @param {ParsedMesh[]} meshes - Parsed meshes to initialize
    */

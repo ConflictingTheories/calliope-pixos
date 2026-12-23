@@ -200,17 +200,7 @@ export function renderEngineFrame(engine) {
     engine.modeManager.hasPicker() &&
     engine.inputManager.isActionPressed('select')
   ) {
-    if (engine.scenePicker?.preferCpuRayPicking) {
-      engine.getSelectedObject('sprite|object|tile');
-    } else {
-      try {
-        engine.renderManager.activatePickerShaderProgram();
-        engine.spritz.render(engine, timestamp);
-        engine.getSelectedObject('sprite|object|tile');
-      } finally {
-        engine.renderManager.activateShaderProgram();
-      }
-    }
+    engine.getSelectedObject('sprite|object|tile');
   }
 
   const rawDelta = clampedRawMs / 1000;

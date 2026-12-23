@@ -434,7 +434,7 @@ export function EditorModals({
             onAdd={portal => {
               if (!zip || !activeMapPath) return;
               const cleanMap = stripMapSidecars(activeMapData);
-              const targetUri = portal.targetUri || portal.url || null;
+              const targetUri = portal.targetUri || null;
               const next = {
                 ...cleanMap,
                 sprites: [

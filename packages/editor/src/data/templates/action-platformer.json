@@ -441,7 +441,8 @@
           [64, 0],
           [96, 0]
         ]
-      }
+      },
+      "animations": { "idle": { "frames": [0, 1, 2, 3], "frameTime": 180, "loop": true } }
     },
     "maps/sky-course/map.json": {
       "id": "sky-course",

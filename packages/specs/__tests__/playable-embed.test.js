@@ -5,8 +5,8 @@ import { migrateManifest, LATEST_FORMAT_VERSION } from '../src/migrations/index.
 
 function minimalManifest(overrides = {}) {
   return {
-    format: 'pixozine',
-    formatVersion: '1.1.0',
+    format: 'spritz',
+    formatVersion: '1.2.0',
     title: 'Test Zine',
     version: '1.0.0',
     initialZones: ['zone-1'],
@@ -140,44 +140,26 @@ describe('playable embeds (format v1.1.0)', () => {
   });
 });
 
-describe('playable compat: migrate-on-load no-op for old packages', () => {
-  it('a 1.0.0 manifest without playables still validates', () => {
+describe('playable compat: v1.2.0 clean break', () => {
+  it('rejects pre-1.2.0 manifests with format-version-unsupported', () => {
     const old = minimalManifest({ formatVersion: '1.0.0' });
     delete old.playables;
     const r = validateManifest(old);
-    expect(r.valid).toBe(true);
-    // flagged as migratable (info), never an error
-    expect(codes(r)).toContain('format-version-migratable');
-    expect(r.issues.filter(i => i.severity === 'error')).toEqual([]);
+    expect(r.valid).toBe(false);
+    expect(codes(r)).toContain('format-version-unsupported');
+    expect(() => migrateManifest(old)).toThrow(/minimum supported/);
   });
 
-  it('migrating a 1.0.0 manifest without playables is a no-op apart from the version stamp', () => {
-    const old = minimalManifest({ formatVersion: '1.0.0' });
-    delete old.playables;
-    const { manifest, applied, from, to } = migrateManifest(old);
-    expect(from).toBe('1.0.0');
+  it('migration is an idempotent no-op for v1.2.0 manifests with playables', () => {
+    const doc = minimalManifest({ formatVersion: '1.2.0', playables: [validPlayable()] });
+    const { manifest, applied, from, to } = migrateManifest(doc);
+    expect(from).toBe('1.2.0');
     expect(to).toBe(LATEST_FORMAT_VERSION);
-    expect(applied).toEqual(['1.0.0 -> 1.1.0', '1.1.0 -> 1.2.0']);
-    expect(manifest.playables).toEqual([]);
-    expect(manifest.formatVersion).toBe('1.2.0');
-    expect(validateManifest(manifest).valid).toBe(true);
-    // every other field untouched
-    const { playables: _p1, formatVersion: _v1, ...restBefore } = old;
-    const { playables: _p2, formatVersion: _v2, ...restAfter } = manifest;
-    expect(restAfter).toEqual(restBefore);
-  });
-
-  it('migration preserves existing playables untouched', () => {
-    const doc = minimalManifest({ formatVersion: '1.0.0', playables: [validPlayable()] });
-    const { manifest } = migrateManifest(doc);
+    expect(applied).toEqual([]);
     expect(manifest.playables).toEqual([validPlayable()]);
-    expect(manifest.formatVersion).toBe('1.2.0');
-  });
-
-  it('migration is idempotent', () => {
-    const once = migrateManifest(minimalManifest({ formatVersion: '1.0.0' })).manifest;
-    const twice = migrateManifest(once);
+    expect(validateManifest(manifest).valid).toBe(true);
+    const twice = migrateManifest(manifest);
     expect(twice.applied).toEqual([]);
-    expect(JSON.stringify(twice.manifest)).toBe(JSON.stringify(once));
+    expect(JSON.stringify(twice.manifest)).toBe(JSON.stringify(manifest));
   });
 });

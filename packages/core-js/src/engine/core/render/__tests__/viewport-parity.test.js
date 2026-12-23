@@ -165,7 +165,7 @@ describe('Viewport & Console rendering parity', () => {
       attributes: [[{}]],
       tiles: { FLOOR: ['FLAT', 'FLOOR', 0] },
       geometry: { FLAT: flatGeom },
-      lights: [{ pos: [0, 0, 2], color: [255, 180, 100], density: 1 }],
+      lights: [{ pos: [0, 0, 2], color: [1, 0.7, 0.4], density: 1 }],
       lightsEnabled: false,
       shadowsEnabled: false,
       viewMode: '3D',

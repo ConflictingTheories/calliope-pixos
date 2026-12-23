@@ -159,39 +159,53 @@ describe('validator (P1-03)', () => {
   });
 });
 
-describe('migrations (P1-04)', () => {
-  it('migrates a legacy pre-v1 manifest to canonical form', () => {
-    const legacy = fixture('legacy-pre-v1/manifest.json');
-    const { manifest, applied, from, to } = migrateManifest(legacy);
-    expect(from).toBe('0.0.0');
-    expect(to).toBe('1.2.0');
-    expect(applied).toEqual(['0.0.0 -> 1.0.0', '1.0.0 -> 1.1.0', '1.1.0 -> 1.2.0']);
-    expect(manifest.format).toBe('spritz');
-    expect(manifest.formatVersion).toBe('1.2.0');
-    expect(manifest.playables).toEqual([]);
-    expect(manifest.initialZones).toEqual(['zone-1']);
-    expect(manifest.settings.resolution).toEqual([480, 640]);
-    // legacy console fields stripped by v1.1.0 -> v1.2.0 migration
-    expect(manifest.consoleVersion).toBeUndefined();
-    expect(manifest.supportedConsoleVersions).toBeUndefined();
-    expect(manifest.callbacks).toBeUndefined();
-    // migrated doc validates
-    expect(validateManifest(manifest).valid).toBe(true);
+describe('migrations (v1.2.0 clean break)', () => {
+  it('rejects missing and pre-1.2.0 legacy format versions in migrateManifest', () => {
+    expect(() =>
+      migrateManifest({ title: 'No Version', version: '1.0.0', initialZones: ['z'] })
+    ).toThrow(/minimum supported/);
+    expect(() => migrateManifest(fixture('invalid-legacy-version/manifest.json'))).toThrow(
+      /minimum supported/
+    );
+    expect(() =>
+      migrateManifest({ ...fixture('valid-minimal/manifest.json'), formatVersion: '1.1.0' })
+    ).toThrow(/minimum supported/);
   });
 
-  it('does not mutate its input', () => {
-    const legacy = fixture('legacy-pre-v1/manifest.json');
-    const snapshot = JSON.stringify(legacy);
-    migrateManifest(legacy);
-    expect(JSON.stringify(legacy)).toBe(snapshot);
+  it('rejects legacy format versions and deprecated format alias in validateManifest', () => {
+    const legacyV1 = validateManifest(fixture('invalid-legacy-version/manifest.json'));
+    expect(legacyV1.valid).toBe(false);
+    expect(codes(legacyV1)).toContain('format-version-unsupported');
+
+    const legacyV11 = validateManifest({
+      ...fixture('valid-minimal/manifest.json'),
+      formatVersion: '1.1.0',
+    });
+    expect(legacyV11.valid).toBe(false);
+    expect(codes(legacyV11)).toContain('format-version-unsupported');
+
+    const noVersion = { ...fixture('valid-minimal/manifest.json') };
+    delete noVersion.formatVersion;
+    const missing = validateManifest(noVersion);
+    expect(missing.valid).toBe(false);
+    expect(codes(missing)).toContain('format-version-missing');
+
+    const oldFormat = validateManifest({
+      ...fixture('valid-minimal/manifest.json'),
+      format: 'pixozine',
+    });
+    expect(oldFormat.valid).toBe(false);
   });
 
-  it('second migration is a no-op (idempotence)', () => {
-    const legacy = fixture('legacy-pre-v1/manifest.json');
-    const once = migrateManifest(legacy).manifest;
-    const twice = migrateManifest(once);
-    expect(twice.applied).toEqual([]);
-    expect(JSON.stringify(twice.manifest)).toBe(JSON.stringify(once));
+  it('does not mutate its input and is an idempotent no-op for v1.2.0 manifests', () => {
+    const current = fixture('valid-minimal/manifest.json');
+    const snapshot = JSON.stringify(current);
+    const once = migrateManifest(current);
+    expect(JSON.stringify(current)).toBe(snapshot);
+    expect(once.from).toBe('1.2.0');
+    expect(once.to).toBe('1.2.0');
+    expect(once.applied).toEqual([]);
+    expect(JSON.stringify(once.manifest)).toBe(snapshot);
   });
 
   it('rejects targets newer than latest known', () => {
@@ -200,11 +214,8 @@ describe('migrations (P1-04)', () => {
     ).toThrow(/latest known/);
   });
 
-  it('lists registered migrations', () => {
-    const list = listMigrations();
-    expect(list.length).toBeGreaterThan(0);
-    expect(list[0]).toMatchObject({ from: '0.0.0', to: '1.0.0' });
-    expect(list[1]).toMatchObject({ from: '1.0.0', to: '1.1.0' });
+  it('exposes empty migration list and v1.2.0 latest version', () => {
+    expect(listMigrations()).toEqual([]);
     expect(LATEST_FORMAT_VERSION).toBe('1.2.0');
   });
 });

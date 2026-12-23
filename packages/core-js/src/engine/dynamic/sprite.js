@@ -124,11 +124,7 @@ export default class DynamicSprite extends Sprite {
         let luaCallback = 'print("no callback")';
         if (!this._scriptSourceCache) this._scriptSourceCache = new Map();
         const scriptPath =
-          action.trigger && action.trigger !== ''
-            ? 'triggers/' + action.trigger + '.pxs'
-            : action.callback && action.callback !== ''
-              ? 'callbacks/' + action.callback + '.pxs'
-              : null;
+          action.trigger && action.trigger !== '' ? 'triggers/' + action.trigger + '.pxs' : null;
         if (scriptPath) {
           if (this._scriptSourceCache.has(scriptPath)) {
             luaCallback = this._scriptSourceCache.get(scriptPath);

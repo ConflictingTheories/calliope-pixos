@@ -3,7 +3,6 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import Zone from '../src/engine/core/scene/Zone.js';
-import { ensureZoneCellBuffers } from '../src/engine/core/scene/ZoneMeshBuilder.js';
 import { Camera } from '../src/engine/core/render/CameraManager.js';
 import ShadowManager from '../src/engine/core/render/ShadowManager.js';
 import ParticleManager from '../src/engine/core/render/ParticleManager.js';
@@ -14,7 +13,7 @@ import InputManager from '../src/engine/core/input/InputManager.js';
 import World from '../src/engine/core/scene/World.js';
 
 describe('Wave 2 Engine Performance & Cleanup Regressions', () => {
-  it('C5: Zone.onTilesetDefinitionLoaded creates zero eager per-tile VBOs; ensureZoneCellBuffers builds lazily', () => {
+  it('C5: Zone.onTilesetDefinitionLoaded creates zero per-tile VBOs and builds chunked meshes', () => {
     const createBuffer = vi.fn(() => ({ numItems: 6 }));
     const engine = {
       gl: {
@@ -41,16 +40,11 @@ describe('Wave 2 Engine Performance & Cleanup Regressions', () => {
     };
     zone.onTilesetDefinitionLoaded();
 
-    expect(zone.cellVertexPosBuf).toBeNull();
-    expect(zone.cellVertexTexBuf).toBeNull();
+    expect(zone.cellVertexPosBuf).toBeUndefined();
+    expect(zone.cellVertexTexBuf).toBeUndefined();
+    expect(zone.chunks.length).toBeGreaterThan(0);
     expect(zone.walkability.length).toBe(16);
     expect(zone.cellPickingId.length).toBe(4);
-
-    createBuffer.mockClear();
-    ensureZoneCellBuffers(zone);
-    expect(zone.cellVertexPosBuf).toHaveLength(4);
-    expect(zone.cellVertexTexBuf).toHaveLength(4);
-    expect(createBuffer).toHaveBeenCalledTimes(32); // 16 pos + 16 tex lazily
   });
 
   it('H2: Camera reuses uViewMat, changeAngle rotates yaw, and follow lerp is dt-independent', () => {

@@ -172,4 +172,10 @@ describe('Editor CSS token hygiene and light theme completeness', () => {
     }
     expect(violations).toEqual([]);
   });
+
+  it('targets #root instead of body > div in index.css so document.body portals like toasts are not stretched', () => {
+    const indexCss = fs.readFileSync(path.join(EDITOR_SRC, 'index.css'), 'utf8');
+    expect(indexCss).toMatch(/html,\s*\nbody,\s*\n#root\s*\{/);
+    expect(indexCss).not.toMatch(/body\s*>\s*div/);
+  });
 });

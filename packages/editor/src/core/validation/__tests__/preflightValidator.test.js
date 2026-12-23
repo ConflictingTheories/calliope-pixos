@@ -25,7 +25,7 @@ describe('M2-01: Automated Pre-Flight Package Validator', () => {
       [
         'manifest.json',
         JSON.stringify({
-          formatVersion: '1.1.0',
+          formatVersion: '1.2.0',
           title: 'Demo Game',
           version: '1.0.0',
           maps: ['town', 'cave'],
@@ -97,7 +97,7 @@ describe('M2-01: Automated Pre-Flight Package Validator', () => {
             'manifest.json',
             'manifest.json',
             JSON.stringify({
-              formatVersion: '1.1.0',
+              formatVersion: '1.2.0',
               title: 'ZipJS Demo',
               version: '1.0.0',
               maps: ['sanctuary', 'grotto'],
@@ -140,12 +140,12 @@ describe('M2-01: Automated Pre-Flight Package Validator', () => {
     expect(res.errors).toBe(0);
   });
 
-  it('warns on legacy mode setup/update patterns lacking pixos.register_mode or returned callback', async () => {
+  it('errors on legacy mode setup/update patterns lacking pixos.register_mode or returned callback', async () => {
     const legacyFiles = new Map([
       [
         'manifest.json',
         JSON.stringify({
-          formatVersion: '1.1.0',
+          formatVersion: '1.2.0',
           title: 'Legacy Mode Test',
           version: '1.0.0',
           maps: ['town'],
@@ -160,9 +160,11 @@ describe('M2-01: Automated Pre-Flight Package Validator', () => {
     ]);
 
     const res = await runPreflightValidation(legacyFiles);
-    expect(res.valid).toBe(true);
-    const modeWarnings = res.issues.filter(i => i.code === 'legacy-mode-contract');
-    expect(modeWarnings.length).toBe(2);
+    expect(res.valid).toBe(false);
+    const modeErrors = res.issues.filter(
+      i => i.code === 'legacy-mode-contract' && i.severity === 'error'
+    );
+    expect(modeErrors.length).toBe(2);
   });
 
   it('reports ARM RG353V (core-c) parity summary in stats.armCompat', async () => {

@@ -1,6 +1,8 @@
 import { normalizeZoneLight } from 'pixospritz-core/engine/core/render/LightManager.js';
 
 export const DEFAULT_PROJECT_MANIFEST = {
+  format: 'spritz',
+  formatVersion: '1.2.0',
   title: 'Untitled Game',
   version: '1.0.0',
   initialZones: ['battle'],
@@ -65,12 +67,7 @@ const clampRgb01 = color => color.map(v => Math.max(0, Math.min(1, Number(v) || 
 export const toLightEditor = light => {
   const source = light && typeof light === 'object' ? light : {};
   const norm = normalizeZoneLight(source);
-  const radius =
-    typeof source.radius === 'number'
-      ? source.radius
-      : typeof source.range === 'number'
-        ? source.range
-        : 10;
+  const radius = typeof source.range === 'number' ? source.range : 10;
   return {
     ...source,
     type: norm.type,
@@ -81,7 +78,6 @@ export const toLightEditor = light => {
         : typeof norm.density === 'number'
           ? norm.density
           : 1,
-    radius,
     range: radius,
     direction: Array.isArray(norm.direction) ? [...norm.direction] : [0, 0, -1],
     angle: norm.angle,
@@ -122,15 +118,11 @@ export const toMapLight = (light, baseLight = null) => {
           ? norm.density
           : 1;
   const range =
-    typeof light?.radius === 'number'
-      ? light.radius
-      : typeof light?.range === 'number'
-        ? light.range
-        : typeof merged.range === 'number'
-          ? merged.range
-          : typeof merged.radius === 'number'
-            ? merged.radius
-            : 10;
+    typeof light?.range === 'number'
+      ? light.range
+      : typeof merged.range === 'number'
+        ? merged.range
+        : 10;
 
   return {
     ...merged,
@@ -139,6 +131,5 @@ export const toMapLight = (light, baseLight = null) => {
     intensity,
     density: intensity,
     range,
-    radius: range,
   };
 };

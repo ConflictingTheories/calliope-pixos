@@ -1,5 +1,5 @@
 import { drawZoneSpritesBatched } from './ZoneSpriteBatcher.js';
-import { getCellTopZ, updateAnimatedChunks, ensureZoneCellBuffers } from '../ZoneMeshBuilder.js';
+import { getCellTopZ, updateAnimatedChunks } from '../ZoneMeshBuilder.js';
 import { resolveAtmosphereConfig } from '../atmospherePresets.js';
 import { applyPostEffects } from './ZonePostEffects.js';
 import {
@@ -209,114 +209,12 @@ export function spawnZoneEmitters(zone) {
   }
 }
 
-/** Resolves pass attrs. @param {*} rm - Rm. @param {*} shader - Shader. @param {*} picker - Picker. @param {*} shadow - Shadow. @returns {{ posAttr: any, texAttr: any }} */
-function resolvePassAttrs(rm, shader, picker, shadow) {
-  const posAttr =
-    rm.isShadowPass && shadow?.aVertexPosition >= 0
-      ? shadow.aVertexPosition
-      : rm.isPickerPass && picker?.aVertexPosition >= 0
-        ? picker.aVertexPosition
-        : shader.aVertexPosition;
-  const texAttr =
-    rm.isShadowPass && shadow?.aTextureCoord >= 0
-      ? shadow.aTextureCoord
-      : rm.isPickerPass && picker?.aTextureCoord >= 0
-        ? picker.aTextureCoord
-        : shader.aTextureCoord;
-  return { posAttr, texAttr };
-}
-
-/** Resets flat normal. @param {WebGLRenderingContext} gl - GL. @param {*} rm - Rm. @param {*} shader - Shader. */
-function resetFlatNormal(gl, rm, shader) {
-  if (
-    !rm.isShadowPass &&
-    !rm.isPickerPass &&
-    shader?.aVertexNormal !== -1 &&
-    shader?.aVertexNormal !== undefined
-  ) {
-    gl.disableVertexAttribArray(shader.aVertexNormal);
-    gl.vertexAttrib3f(shader.aVertexNormal, 0, 0, 1);
-  }
-}
-
-/** Draws row. @param {Zone} zone - Zone. @param {number} row - Row. @param {*} selectedSet - Selected set. @param {*} highlight - Highlight. @param {WebGLRenderingContext} rm - Rm. @param {*} shaderProgram - Shader program. @param {*} pickerProgram - Picker program. @param {WebGLRenderingContext} gl - GL. */
-export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pickerProgram, gl) {
-  if (!zone.cellVertexPosBuf) ensureZoneCellBuffers(zone);
-  if (!zone.cellVertexPosBuf?.[row]) return;
-  if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
-  zone.tileset.texture.attach();
-  const vPosRow = zone.cellVertexPosBuf[row];
-  const vTexRow = zone.cellVertexTexBuf[row];
-  const width = zone.size[0];
-  const pickingRow = zone.cellPickingId[row];
-  const shadowProgram = rm.isShadowPass ? rm.effectPrograms?.['shadow'] : null;
-  resetFlatNormal(gl, rm, shaderProgram);
-  const { posAttr, texAttr } = resolvePassAttrs(rm, shaderProgram, pickerProgram, shadowProgram);
-  for (let cell = 0; cell < width; cell++) {
-    const vPos = vPosRow[cell];
-    const vTex = vTexRow[cell];
-    if (!vPos || !vTex || vPos.numItems === 0) continue;
-    rm.bindBuffer(vPos, posAttr);
-    rm.bindBuffer(vTex, texAttr);
-    const id = pickingRow[cell];
-    if (rm.isShadowPass && shadowProgram) {
-      shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
-    } else if (rm.isPickerPass) {
-      pickerProgram.setMatrixUniforms({ id });
-    } else {
-      const isHighlighted = zone._highlightedTileSet?.has(`${row},${cell}`) || false;
-      const cellColor = isHighlighted && zone._highlight ? zone._highlight : highlight;
-      shaderProgram.setMatrixUniforms({
-        id,
-        isSelected: selectedSet ? selectedSet.has(`${row},${cell}`) : false,
-        sampler: 1.0,
-        colorMultiplier: cellColor,
-      });
-    }
-    gl.drawArrays(gl.TRIANGLES, 0, vPos.numItems);
-    if (!rm.isShadowPass && rm.debug) rm.debug.tilesDrawn++;
-  }
-}
-
-/** Draws cell. @param {Zone} zone - Zone. @param {number} row - Row. @param {*} cell - Cell. */
-export function drawCell(zone, row, cell) {
-  const rm = zone.engine.renderManager;
-  const gl = zone.engine.gl;
-  const shader = rm.shaderProgram;
-  const picker = rm.effectPrograms['picker'];
-  const shadowProgram = rm.effectPrograms?.['shadow'];
-  if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
-  resetFlatNormal(gl, rm, shader);
-  if (!zone.cellVertexPosBuf) ensureZoneCellBuffers(zone);
-  const vPos = zone.cellVertexPosBuf?.[row]?.[cell];
-  const vTex = zone.cellVertexTexBuf?.[row]?.[cell];
-  if (!vPos || !vTex) return;
-  const { posAttr, texAttr } = resolvePassAttrs(rm, shader, picker, shadowProgram);
-  rm.bindBuffer(vPos, posAttr);
-  rm.bindBuffer(vTex, texAttr);
-  const id = zone.cellPickingId[row][cell];
-  if (rm.isShadowPass && shadowProgram) {
-    shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
-  } else if (rm.isPickerPass) {
-    picker.setMatrixUniforms({ id });
-  } else {
-    shader.setMatrixUniforms({
-      id,
-      isSelected: !!zone._selectedSet?.has(`${row},${cell}`),
-      sampler: 1.0,
-      colorMultiplier: zone._highlight || [1, 1, 0, 1],
-    });
-  }
-  gl.drawArrays(gl.TRIANGLES, 0, vPos.numItems);
-}
-
 /** Draws zone. @param {Zone} zone - Zone. */
 export function drawZone(zone) {
   if (!zone.loaded) return;
   const rm = zone.engine.renderManager;
   const gl = zone.engine.gl;
   const shaderProgram = rm.shaderProgram;
-  const pickerProgram = rm.effectPrograms['picker'];
   const sel = zone.selectedTiles;
   const selLen = sel ? sel.length : 0;
   if (sel !== zone._selectedTilesRef || selLen !== zone._selectedTilesLen) {
@@ -355,7 +253,7 @@ export function drawZone(zone) {
     rm._cameraUpdatedFrame !== zone.engine?.frameCount
   )
     rm.camera.setCamera();
-  if (!rm.isPickerPass && zone.chunks && zone.chunks.length > 0) {
+  if (zone.chunks && zone.chunks.length > 0) {
     ensureSortedByLayerAndDepth(zone.spriteList, rm.camera?.uViewMat);
     ensureSortedByLayerAndDepth(zone.objectList, rm.camera?.uViewMat);
   } else {
@@ -363,7 +261,7 @@ export function drawZone(zone) {
     ensureSortedByLayerAndY(zone.objectList);
   }
   rm.mvPushMatrix();
-  if (!rm.isPickerPass && zone.chunks && zone.chunks.length > 0) {
+  if (zone.chunks && zone.chunks.length > 0) {
     const streamRadius = Number.isFinite(zone.chunkStreamRadius)
       ? zone.chunkStreamRadius
       : Infinity;
@@ -552,33 +450,6 @@ export function drawZone(zone) {
     drawZoneSpritesBatched(zone, rm, gl, isLayerVisible);
     rm.mvPopMatrix();
     return;
-  }
-  const camDir = zone.engine.renderManager.camera.cameraDir;
-  const drawForward = camDir === 'N' || camDir === 'NE' || camDir === 'NW' || camDir === 'E';
-  const step = drawForward ? 1 : -1;
-  let si = drawForward ? 0 : zone.spriteList.length - 1;
-  let oi = drawForward ? 0 : zone.objectList.length - 1;
-  const inRange = (idx, len) => (drawForward ? idx < len : idx >= 0);
-  const matchesRow = (posY, j) =>
-    drawForward ? posY - zone.bounds[1] <= j : posY - zone.bounds[1] >= j;
-  for (let j = drawForward ? 0 : zone.size[1] - 1; inRange(j, zone.size[1]); j += step) {
-    zone.drawRow(j, zone._selectedSet, zone._highlight, rm, shaderProgram, pickerProgram, gl);
-    while (inRange(oi, zone.objectList.length) && matchesRow(zone.objectList[oi].pos.y, j)) {
-      zone.objectList[oi].draw();
-      oi += step;
-    }
-    while (inRange(si, zone.spriteList.length) && matchesRow(zone.spriteList[si].pos.y, j)) {
-      zone.spriteList[si].draw(zone.engine);
-      si += step;
-    }
-  }
-  while (inRange(oi, zone.objectList.length)) {
-    zone.objectList[oi].draw();
-    oi += step;
-  }
-  while (inRange(si, zone.spriteList.length)) {
-    zone.spriteList[si].draw(zone.engine);
-    si += step;
   }
   rm.mvPopMatrix();
 }

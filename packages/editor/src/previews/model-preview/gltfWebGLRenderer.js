@@ -3,8 +3,7 @@
  *     PixoSpritz – Editor – Offline WebGL2 GLB / GLTF 2.0 Renderer
  * ---------------------------------------------------------------
  * WebGL2 (with WebGL1 fallback) skinned-mesh viewer & sprite baker.
- * Pure glTF/OBJ parsing and pose evaluation live in `./gltfAssetParser.js`
- * and are re-exported here for backward compatibility.
+ * Pure glTF/OBJ parsing and pose evaluation live in `./gltfAssetParser.js`.
  * Texture uploads delegate to `core-js` `createViewportTextureFromImage`.
  */
 
@@ -18,25 +17,7 @@ import {
   mat4Perspective,
   mat4LookAt,
 } from './gltfMath.js';
-import {
-  MAX_JOINTS,
-  parseGltfAsset,
-  parseObjAsset,
-  parse3DModelAsset,
-  evaluateGltfPose,
-  mergeBounds,
-  findBoneByHint,
-} from './gltfAssetParser.js';
-
-export {
-  MAX_JOINTS,
-  parseGltfAsset,
-  parseObjAsset,
-  parse3DModelAsset,
-  evaluateGltfPose,
-  mergeBounds,
-  findBoneByHint,
-};
+import { MAX_JOINTS, evaluateGltfPose, mergeBounds, findBoneByHint } from './gltfAssetParser.js';
 
 // ---------------------------------------------------------------------------
 // WebGL2 / WebGL1 Skinned Mesh Renderer (Browser)

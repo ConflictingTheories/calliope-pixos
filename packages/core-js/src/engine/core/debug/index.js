@@ -66,27 +66,16 @@ export const updateWebglDebugInformation = self => {
     const info = self._cachedGlDebugInfo || { renderer: '', vendor: '', version: '' };
 
     const debug = self.renderManager.debug || {};
-    self.webglDebugDiv.innerHTML =
-      'FPS: ' +
-      fps +
-      '<br>' +
-      'Tiles Drawn: ' +
-      (debug.tilesDrawn || 0) +
-      '<br>' +
-      'Sprites Drawn: ' +
-      (debug.spritesDrawn || 0) +
-      '<br>' +
-      'Objects Drawn: ' +
-      (debug.objectsDrawn || 0) +
-      '<br>' +
-      'Renderer: ' +
-      info.renderer +
-      '<br>' +
-      'Vendor: ' +
-      info.vendor +
-      '<br>' +
-      'GL Version: ' +
-      info.version;
+    self.webglDebugDiv.style.whiteSpace = 'pre-line';
+    self.webglDebugDiv.textContent = [
+      `FPS: ${fps}`,
+      `Tiles Drawn: ${debug.tilesDrawn || 0}`,
+      `Sprites Drawn: ${debug.spritesDrawn || 0}`,
+      `Objects Drawn: ${debug.objectsDrawn || 0}`,
+      `Renderer: ${info.renderer}`,
+      `Vendor: ${info.vendor}`,
+      `GL Version: ${info.version}`,
+    ].join('\n');
   }
 };
 
@@ -98,10 +87,12 @@ export const updateFlagDebugInformation = self => {
   if (self.showFlagDebug && self.flagDebugDiv) {
     self.store.set('Debug::Flag::UpdateTime', Date.now());
     const flags = self.store.all();
-    const data = Object.keys(flags).map(key => {
-      return '' + key + ': ' + JSON.stringify(flags[key]) + '<br>';
-    });
-    self.flagDebugDiv.innerHTML = 'FLAGS:<br>' + data.join('');
+    self.flagDebugDiv.style.whiteSpace = 'pre-line';
+    const lines = [
+      'FLAGS:',
+      ...Object.keys(flags).map(key => `${key}: ${JSON.stringify(flags[key])}`),
+    ];
+    self.flagDebugDiv.textContent = lines.join('\n');
   }
 };
 
@@ -121,6 +112,7 @@ export const attachFlagDebugInfo = self => {
   div.style.fontSize = '12px';
   div.style.zIndex = '10000';
   div.style.pointerEvents = 'none';
+  div.style.whiteSpace = 'pre-line';
   div.style.display = 'none';
   const onKeyDown = e => {
     if (e.key === 'F4') {
@@ -159,6 +151,7 @@ export const attachWebglDebugInfo = self => {
   div.style.fontSize = '12px';
   div.style.zIndex = '10000';
   div.style.pointerEvents = 'none';
+  div.style.whiteSpace = 'pre-line';
   div.style.display = 'none';
   const onWebglKeyDown = e => {
     if (e.key === 'F3') {
@@ -423,8 +416,8 @@ export const attachWebglDebugInfo = self => {
       info.style.fontSize = '12px';
       info.style.zIndex = '10001';
       info.id = 'pixos-freecam-info';
-      info.innerHTML =
-        'FREE CAM (F5 to exit) &nbsp; WASD/Arrows: move & strafe &nbsp; Q/E: yaw &nbsp; R/F: pitch &nbsp; Wheel: zoom';
+      info.textContent =
+        'FREE CAM (F5 to exit)   WASD/Arrows: move & strafe   Q/E: yaw   R/F: pitch   Wheel: zoom';
       document.body.appendChild(info);
 
       const onPointerLockChange = () => {

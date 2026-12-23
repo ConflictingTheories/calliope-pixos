@@ -147,8 +147,6 @@ export class MessageValidator {
       action: {
         required: [],
         properties: {
-          // Accepts both the legacy `actionType` and the client's `action` field
-          actionType: { type: 'string', maxLength: 64 },
           action: { type: 'string', maxLength: 64 },
           spriteId: { type: 'string', maxLength: 256 },
           target: { type: 'string', maxLength: 256 },

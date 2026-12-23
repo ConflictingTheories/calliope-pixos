@@ -211,7 +211,7 @@ export default function PackImportPanel({
                         padding: 6,
                         borderRadius: 6,
                         cursor: 'pointer',
-                        border: `1px solid ${on ? 'var(--color-accent, #3b82f6)' : 'var(--color-border, #2a3140)'}`,
+                        border: `1px solid ${on ? 'var(--color-accent, #3b82f6)' : 'var(--color-border-subtle, #2a3140)'}`,
                         opacity: on ? 1 : 0.55,
                         display: 'flex',
                         flexDirection: 'column',

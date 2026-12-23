@@ -61,12 +61,12 @@ export default class InventoryUI {
   }
 
   /**
-   * Resolves the active avatar's inventory across both Spritz and legacy world layouts.
+   * Resolves the active avatar's inventory from the current Spritz world.
    * @returns {import('../inventory/Inventory.js').default|null}
    */
   _getInventory() {
     const world = this.engine?.spritz?.world || this.engine?.world;
-    const avatar = world?.getAvatar?.() || world?.avatarManager?.avatar || world?.avatar;
+    const avatar = world?.getAvatar?.() || world?.avatarManager?.avatar;
     return avatar?.inventory || null;
   }
 

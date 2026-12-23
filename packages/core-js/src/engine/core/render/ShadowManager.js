@@ -42,7 +42,7 @@ export function createOrthoMatrix(left, right, bottom, top, near, far, out = nul
  *
  * Renders a depth-only shadow map from the directional sun/moon light (`atmosphere.sunDirection`)
  * using a texel-snapped orthographic frustum fitted to the active zone and camera focus,
- * supporting alpha-tested billboarding sprites, 3D objects, and chunked/legacy tile geometry.
+ * supporting alpha-tested billboarding sprites, 3D objects, and chunked tile geometry.
  */
 export default class ShadowManager {
   /**

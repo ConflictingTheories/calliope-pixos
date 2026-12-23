@@ -42,7 +42,7 @@ describe('useProjectValidation + ExportDialog parity (ED-05)', () => {
       description: 'Validation parity test package',
       author: 'Test',
       format: 'spritz',
-      formatVersion: '1.1.0',
+      formatVersion: '1.2.0',
       initialZones: ['town'],
       maps: ['town'],
       modes: ['explore'],

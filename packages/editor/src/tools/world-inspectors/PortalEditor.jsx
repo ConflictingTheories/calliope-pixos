@@ -59,7 +59,7 @@ export default function PortalEditor({
   };
 
   const validateLink = portal => {
-    const federatedUri = (portal.targetUri || portal.url || '').trim();
+    const federatedUri = (portal.targetUri || '').trim();
     if (federatedUri.toLowerCase().startsWith('pxz://')) {
       return { ok: true, msg: `Federated: ${federatedUri}` };
     }

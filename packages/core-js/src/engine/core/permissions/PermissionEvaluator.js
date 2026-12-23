@@ -18,7 +18,7 @@
  * The package author (manifest.author.id) always has full access.
  * All other identities are evaluated against the declared policy.
  *
- * Missing `permissions` block = legacy open defaults (all public).
+ * Missing `permissions` block defaults to open access (all public).
  */
 
 const OPEN_DEFAULTS = {

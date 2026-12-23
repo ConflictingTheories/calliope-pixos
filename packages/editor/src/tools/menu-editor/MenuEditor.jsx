@@ -96,17 +96,6 @@ export function normalizeMenusDocument(raw) {
     });
     return { menus: Object.keys(menus).length ? menus : { 'main-menu': BLANK_MENU() } };
   }
-  // Single menu object (legacy MenuEditor format). Accept `items`, or a
-  // nested `menus`-less `{ id, title, items }` (the /components/MenuEditor
-  // save shape) — both mean the same thing.
-  if (Array.isArray(raw.items)) {
-    const id = raw.id || 'main-menu';
-    return {
-      menus: {
-        [id]: { title: raw.title || id, items: sanitizeItems(raw.items), ...sanitizeMenuMeta(raw) },
-      },
-    };
-  }
   // Zone `map.menu` dictionary format: `{ start: { text, x, y, w, h, trigger, children }, ... }`
   const entries = Object.entries(raw).filter(
     ([, val]) => val && typeof val === 'object' && ('text' in val || 'x' in val || 'trigger' in val)

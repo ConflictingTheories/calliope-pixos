@@ -50,8 +50,8 @@ describe('Roadmap Enhancements', () => {
       JSON.stringify({
         title: 'Integrity Test',
         version: '1.0.0',
-        format: 'pixozine',
-        formatVersion: '1.1.0',
+        format: 'spritz',
+        formatVersion: '1.2.0',
         initialZones: ['start'],
       })
     );

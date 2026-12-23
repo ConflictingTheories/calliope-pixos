@@ -140,16 +140,7 @@ export function MapDecalsSection({ map, setMap, cells, heights, selectedCell, se
                   <input
                     type="color"
                     value={rgbToHex(decal.color)}
-                    onChange={e => {
-                      const [r, g, b] = hexToRgb(e.target.value);
-                      updateDecal(idx, {
-                        color: [
-                          Number((r / 255).toFixed(3)),
-                          Number((g / 255).toFixed(3)),
-                          Number((b / 255).toFixed(3)),
-                        ],
-                      });
-                    }}
+                    onChange={e => updateDecal(idx, { color: hexToRgb(e.target.value) })}
                     aria-label="Decal color"
                   />
                 </div>

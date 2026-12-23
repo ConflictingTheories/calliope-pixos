@@ -10,7 +10,6 @@
  */
 
 import ActionQueue from '@Engine/core/queue/index.js';
-import { TextScrollBox } from '@Engine/core/hud/index.js';
 
 export const SPEECH_BUBBLE_STYLES = Object.freeze({
   default: {
@@ -389,50 +388,6 @@ export default class Speech {
     }
 
     ctx.restore();
-  };
-
-  /**
-   * Legacy helper: writes centered text inside a floating bubble.
-   * @param {string} text
-   */
-  writeText = text => {
-    this.show(text, { duration: 4000 });
-  };
-
-  /**
-   * Legacy helper: renders a scrolling textbox or floating bubble.
-   * @param {string} text
-   * @param {boolean} [scrolling=false]
-   * @param {Record<string, any>} [options={}]
-   * @returns {TextScrollBox|null}
-   */
-  scrollText = (text, scrolling = false, options = {}) => {
-    if (!scrolling && !options.legacyScrollBox) {
-      this.show(text, options);
-      return null;
-    }
-    if (!this.ctx || !this.canvas) return null;
-    const txt = new TextScrollBox(this.ctx);
-    if (options.portrait) {
-      txt.init(
-        text,
-        10,
-        10,
-        this.canvas.width - 20 - 84,
-        (2 * this.canvas.height) / 3 - 20,
-        options
-      );
-    } else {
-      txt.init(text, 10, 10, this.canvas.width - 20, (2 * this.canvas.height) / 3 - 20, options);
-    }
-    txt.setOptions(options);
-    if (scrolling) {
-      txt.scroll((Math.sin(Date.now() / 3000) + 1) * txt.maxScroll * 0.5);
-    }
-    txt.render();
-    this.active = Boolean(text);
-    this.text = String(text || '');
-    return txt;
   };
 
   /**
