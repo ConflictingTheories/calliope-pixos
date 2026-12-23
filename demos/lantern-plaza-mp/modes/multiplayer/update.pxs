@@ -33,7 +33,7 @@ return function(time, params)
     return
   end
 
-  local dt = 16.67
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
   if PlazaMP.interactCool > 0 then PlazaMP.interactCool = math.max(0, PlazaMP.interactCool - dt) end
   if PlazaMP.emoteCool > 0 then PlazaMP.emoteCool = math.max(0, PlazaMP.emoteCool - dt) end
   if PlazaMP.hurtCool > 0 then PlazaMP.hurtCool = math.max(0, PlazaMP.hurtCool - dt) end

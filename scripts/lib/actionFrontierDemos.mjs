@@ -155,7 +155,7 @@ pixos.register_mode('souls_action', {
   local pos = pixos.get_sprite_pos('ashen_knight')
   if not pos then return end
   local px, py = pos[1], pos[2]
-  local dt = 16.67
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
 
   Souls.stam = math.min(Souls.maxStam, Souls.stam + 0.42)
   if Souls.rollTimer > 0 then Souls.rollTimer = math.max(0, Souls.rollTimer - dt) end
@@ -427,7 +427,8 @@ pixos.register_mode('survival_horror', {
     pixos.set_sprite_pos('apparition', Horror.stalkerX, Horror.stalkerY, 0)
   end
 
-  if Horror.scareCool > 0 then Horror.scareCool = Horror.scareCool - 16.67 end
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  if Horror.scareCool > 0 then Horror.scareCool = math.max(0, Horror.scareCool - dt) end
   if dist < 2.6 then
     Horror.sanity = math.max(0, Horror.sanity - 0.25)
     if Horror.scareCool <= 0 then
@@ -619,7 +620,8 @@ pixos.register_mode('stealth', {
   local inShadow = (math.abs(px - 3) < 0.9 and (math.abs(py - 3) < 0.9 or math.abs(py - 8) < 0.9))
     or (math.abs(px - 10) < 0.9 and math.abs(py - 8) < 0.9)
 
-  if Stealth.coinCool > 0 then Stealth.coinCool = Stealth.coinCool - 16.67 end
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  if Stealth.coinCool > 0 then Stealth.coinCool = math.max(0, Stealth.coinCool - dt) end
   if pixos.input_pressed('q') and Stealth.coinCool <= 0 then
     Stealth.coinCool = 2200
     pixos.play_sfx('audio/sfx/coin.ogg')
@@ -1008,7 +1010,7 @@ pixos.register_mode('rail_shooter', {
 `,
     modeUpdate: `return function(time, params)
   if _pixos_locked() then return end
-  local dt = 16.67
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
   if Rail.fireCool > 0 then Rail.fireCool = Rail.fireCool - dt end
   if Rail.rollTimer > 0 then Rail.rollTimer = Rail.rollTimer - dt end
 
@@ -1211,7 +1213,8 @@ pixos.register_mode('fps', {
   local pos = pixos.get_sprite_pos('fps_agent')
   if not pos then return end
   local px, py = pos[1], pos[2]
-  if FPS.fireCool > 0 then FPS.fireCool = FPS.fireCool - 16.67 end
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  if FPS.fireCool > 0 then FPS.fireCool = math.max(0, FPS.fireCool - dt) end
 
   if pixos.input_down('left') or pixos.input_down('a') then FPS.yaw = FPS.yaw - 2.4 end
   if pixos.input_down('right') or pixos.input_down('d') then FPS.yaw = FPS.yaw + 2.4 end

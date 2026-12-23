@@ -152,6 +152,8 @@ export default class GLEngine {
     this.timeScale = 1.0;
     this._hitStopRemaining = 0;
     this._timeScaleTimer = 0;
+    /** @type {Array<() => void>} Callbacks invoked right after endScene() while backbuffer is hot */
+    this._pendingFrameCaptures = [];
 
     /** @type {PhysicsManager} */
     this.physicsManager = this.context.registerService('physics', new PhysicsManager(this));
@@ -851,8 +853,12 @@ export default class GLEngine {
     // Now draw world tiles/objects, then skybox (via deferred hook), decals, sprites
     this.renderManager.activateShaderProgram();
 
+    const scaledDeltaMs = Math.min(rawDelta * 1000 * (isHitStopped ? 0 : this.timeScale), 100);
+    this.timer.dtMs = scaledDeltaMs;
+    this.timer.dtSec = scaledDeltaMs / 1000;
+
     if (!isHitStopped) {
-      this.modeManager.update(timestamp); // Update active mode (modes still poll UI menus while locked)
+      this.modeManager.update(timestamp, scaledDeltaMs); // Update active mode with clamped frame dt (ms)
       if (!isPausedOrLocked && this.renderManager && this.renderManager.updateParticles) {
         this.renderManager.updateParticles(timestamp);
       }
@@ -873,6 +879,18 @@ export default class GLEngine {
 
     // End Post-Processing Pass (renders to screen with effects)
     this.renderManager.endScene(timestamp);
+
+    // Flush any pending zero-hitch frame capture requests while the drawing buffer is still populated
+    if (this._pendingFrameCaptures.length > 0) {
+      const captures = this._pendingFrameCaptures.splice(0, this._pendingFrameCaptures.length);
+      for (const runCapture of captures) {
+        try {
+          runCapture();
+        } catch {
+          // Best-effort capture callback
+        }
+      }
+    }
 
     this.cutsceneManager.update(rawDelta * 1000); // Update cutscene with real elapsed ms
     this.renderManager.updateTransition(); // Update transitions
@@ -1023,7 +1041,48 @@ export default class GLEngine {
     this._timeScaleTimer = Number(durationMs) || 0;
   }
 
+  /**
+   * Captures the live WebGL drawing buffer immediately after the next `endScene()`
+   * pass so save thumbnails never trigger a synchronous double full-scene render.
+   * @param {(canvas: HTMLCanvasElement) => any} readFn
+   * @param {number} [timeoutMs=120]
+   * @returns {Promise<any>}
+   */
+  requestFrameCapture(readFn, timeoutMs = 120) {
+    if (
+      !this.canvas ||
+      !this.lifecycle.matches('running') ||
+      !this.requestId ||
+      typeof readFn !== 'function'
+    ) {
+      return Promise.resolve(null);
+    }
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      };
+      const callback = () => {
+        try {
+          finish(readFn(this.canvas));
+        } catch {
+          finish(null);
+        }
+      };
+      const timer = setTimeout(() => {
+        const idx = this._pendingFrameCaptures.indexOf(callback);
+        if (idx >= 0) this._pendingFrameCaptures.splice(idx, 1);
+        finish(null);
+      }, timeoutMs);
+      this._pendingFrameCaptures.push(callback);
+    });
+  }
+
   close() {
+    this._pendingFrameCaptures.length = 0;
     closeEngine(this);
     this.renderManager?.dispose?.();
     this.renderManager = null;

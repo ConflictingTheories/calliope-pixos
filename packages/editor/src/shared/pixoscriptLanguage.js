@@ -135,6 +135,34 @@ export const PIXOS_API = {
     description: 'Temporarily scales simulation speed (e.g., 0.25 for dramatic slow-mo).',
     category: 'Effects',
   },
+  'pixos.get_dt': {
+    signature: 'get_dt()',
+    description:
+      'Returns the clamped, time-scaled frame delta in seconds (<= 0.1s) for frame-rate-independent gameplay across 30Hz/60Hz/120Hz displays.',
+    returns: 'number',
+    example: 'local speed = 4.5 * pixos.get_dt()',
+    category: 'Utility',
+  },
+  'pixos.get_dt_ms': {
+    signature: 'get_dt_ms()',
+    description:
+      'Returns the clamped, time-scaled frame delta in milliseconds (<= 100ms) for timers and cooldowns.',
+    returns: 'number',
+    example: 'cooldown = math.max(0, cooldown - pixos.get_dt_ms())',
+    category: 'Utility',
+  },
+  'pixos.get_time_scale': {
+    signature: 'get_time_scale()',
+    description: 'Returns the active simulation time scale multiplier (1.0 = normal speed).',
+    returns: 'number',
+    category: 'Utility',
+  },
+  'pixos.get_sim_time': {
+    signature: 'get_sim_time()',
+    description: 'Returns the deterministic accumulated simulation clock time in milliseconds.',
+    returns: 'number',
+    category: 'Utility',
+  },
 
   // Sprite v2, Lift/Throw, & Tactical Grid
   'pixos.play_sprite_anim': {

@@ -4,7 +4,7 @@ return function(time, params)
   local pos = pixos.get_sprite_pos('ashen_knight')
   if not pos then return end
   local px, py = pos[1], pos[2]
-  local dt = 16.67
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
 
   Souls.stam = math.min(Souls.maxStam, Souls.stam + 0.42)
   if Souls.rollTimer > 0 then Souls.rollTimer = math.max(0, Souls.rollTimer - dt) end

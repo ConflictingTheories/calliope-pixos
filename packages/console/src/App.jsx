@@ -11,7 +11,7 @@ import {
   isPixoPackFile,
   resolveViewportDimensions,
 } from './hooks/useCartridgeLoader.js';
-import { useDemoCatalog, DEMO_CATALOG_URLS, normalizeCatalogUrl } from './hooks/useDemoCatalog.js';
+import { useDemoCatalog, DEMO_CATALOG_URLS } from './hooks/useDemoCatalog.js';
 import { useAccountSession } from './hooks/useAccountSession.js';
 import { useMemoryCardVault } from './hooks/useMemoryCardVault.js';
 import { resolveManifestUrl, resolvePxzUrl, resolveEmbedMode } from './manifestUrl.js';
@@ -117,17 +117,34 @@ function App() {
     setShowAccountModal,
     signInAccount,
   } = useAccountSession();
+  const apiBase = getApiBase();
   const {
+    officialDemos,
+    communityCatalog,
+    communityTotal,
+    communityHasMore,
+    communityLoading,
     demoCatalog,
     catalogStatus,
+    catalogTab,
+    setCatalogTab,
     selectedGenre,
     setSelectedGenre,
+    searchQuery,
+    setSearchQuery,
+    selectedMedium,
+    setSelectedMedium,
+    selectedSort,
+    setSelectedSort,
+    pocketOnly,
+    setPocketOnly,
     genres,
     filteredCatalog,
     ownedSpritzIds,
     loadDemoCatalog,
-    mergeCatalogEntries,
-  } = useDemoCatalog({ accountSession });
+    fetchCommunityPage,
+    loadMoreCommunity,
+  } = useDemoCatalog({ accountSession, apiBase });
   const [embedModalItem, setEmbedModalItem] = useState(null);
   const [copiedEmbed, setCopiedEmbed] = useState(null);
   const [showSaveDrawer, setShowSaveDrawer] = useState(false);
@@ -313,79 +330,51 @@ function App() {
     loadDemoCatalog(() => active);
 
     (async () => {
-      const apiBase = getApiBase();
-      try {
-        const res = await fetch(`${apiBase}/store/catalog?type=game`);
-        const ct = (res.headers.get('content-type') || '').toLowerCase();
-        if (active && res.ok && ct.includes('application/json')) {
+      const result = await fetchCommunityPage({ isActive: () => active });
+      if (active) {
+        if (result.available) {
           setHubAvailable(true);
-          const payload = await res.json().catch(() => null);
-          const remoteItems = Array.isArray(payload?.items)
-            ? payload.items
-            : Array.isArray(payload)
-              ? payload
-              : [];
-          const normalizedRemote = remoteItems
-            .filter(
-              item =>
-                item &&
-                (item.pxzUrl ||
-                  item.archiveUrl ||
-                  item.downloadUrl ||
-                  item.downloadPath ||
-                  item.manifestUrl)
-            )
-            .map(item => ({
-              id: item.slug || item.id,
-              slug: item.slug || item.id,
-              title: item.title || item.name || item.slug || item.id,
-              description: item.description || item.summary || '',
-              genre: item.genre || item.category || 'Community',
-              pxzUrl: normalizeCatalogUrl(
-                item.pxzUrl || item.archiveUrl || item.downloadUrl || item.downloadPath
-              ),
-              manifest: normalizeCatalogUrl(item.manifest || item.manifestUrl || null),
-              author: item.author || item.creatorName || 'Community',
-              community: true,
-            }));
-          if (normalizedRemote.length > 0) {
-            mergeCatalogEntries(normalizedRemote);
+          if (result.count === 0) {
+            setCatalogTab('official');
           }
+        } else {
+          setCatalogTab('official');
         }
-      } catch {
-        // Static/offline mode — Creator Portal account features stay hidden
       }
 
-      // Validate stored account session against /api/auth/me and sync permanent /api/library entitlements
+      // Restore session via HttpOnly cookie SSO (Website) or Tauri Bearer token and sync /api/library
       try {
         const raw = localStorage.getItem('pixospritz_account_session');
         const parsed = raw ? JSON.parse(raw) : null;
-        if (parsed?.token && parsed.token !== 'local-demo-token') {
-          const authHeaders = { Authorization: `Bearer ${parsed.token}` };
-          const [meRes, libRes] = await Promise.all([
-            fetch(`${apiBase}/auth/me`, { headers: authHeaders }),
-            fetch(`${apiBase}/library`, { headers: authHeaders }).catch(() => null),
-          ]);
-          if (active && meRes.status === 401) {
+        const hasBearer = Boolean(parsed?.token && parsed.token !== 'local-demo-token');
+        const authHeaders = hasBearer ? { Authorization: `Bearer ${parsed.token}` } : undefined;
+        const [meRes, libRes] = await Promise.all([
+          fetch(`${apiBase}/auth/me`, { credentials: 'same-origin', headers: authHeaders }),
+          fetch(`${apiBase}/library`, { credentials: 'same-origin', headers: authHeaders }).catch(
+            () => null
+          ),
+        ]);
+        if (active && meRes.status === 401) {
+          if (parsed?.token !== 'local-demo-token') {
             localStorage.removeItem('pixospritz_account_session');
             setAccountSession(null);
-          } else if (active && meRes.ok) {
-            const meData = await meRes.json().catch(() => null);
-            const libData = libRes && libRes.ok ? await libRes.json().catch(() => null) : null;
-            if (meData?.user) {
-              const entitlementIds = Array.isArray(libData?.entitlements)
-                ? libData.entitlements.map(e => e.itemId).filter(Boolean)
-                : [];
-              const mergedOwned = Array.from(
-                new Set([...(meData.user.purchasedItemIds || []), ...entitlementIds])
-              );
-              const refreshed = {
-                user: { ...meData.user, purchasedItemIds: mergedOwned },
-                token: parsed.token,
-              };
-              localStorage.setItem('pixospritz_account_session', JSON.stringify(refreshed));
-              setAccountSession(refreshed);
-            }
+          }
+        } else if (active && meRes.ok) {
+          const meData = await meRes.json().catch(() => null);
+          const libData = libRes && libRes.ok ? await libRes.json().catch(() => null) : null;
+          if (meData?.user) {
+            const entitlementIds = Array.isArray(libData?.entitlements)
+              ? libData.entitlements.map(e => e.itemId).filter(Boolean)
+              : [];
+            const mergedOwned = Array.from(
+              new Set([...(meData.user.purchasedItemIds || []), ...entitlementIds])
+            );
+            const refreshed = {
+              user: { ...meData.user, purchasedItemIds: mergedOwned },
+              token: hasBearer ? parsed.token : null,
+            };
+            localStorage.setItem('pixospritz_account_session', JSON.stringify(refreshed));
+            setAccountSession(refreshed);
           }
         }
       } catch {
@@ -401,16 +390,49 @@ function App() {
       if (typeof unsubAvatar === 'function') unsubAvatar();
     };
   }, [
+    apiBase,
+    fetchCommunityPage,
     loadDemoCatalog,
     loadLocalAvatarPath,
     loadLocalPath,
     loadManifest,
     loadRemotePackage,
-    mergeCatalogEntries,
     requestId,
     setAccountSession,
     setActiveAvatarName,
+    setCatalogTab,
     setPhase,
+  ]);
+
+  const hasMountedDiscoveryRef = useRef(false);
+  useEffect(() => {
+    if (!hasMountedDiscoveryRef.current) {
+      hasMountedDiscoveryRef.current = true;
+      return undefined;
+    }
+    if (!hubAvailable || catalogTab !== 'community') return undefined;
+    let active = true;
+    const timer = setTimeout(() => {
+      void fetchCommunityPage({
+        q: searchQuery,
+        medium: selectedMedium,
+        sort: selectedSort,
+        pocketReady: pocketOnly,
+        isActive: () => active,
+      });
+    }, 180);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [
+    catalogTab,
+    fetchCommunityPage,
+    hubAvailable,
+    pocketOnly,
+    searchQuery,
+    selectedMedium,
+    selectedSort,
   ]);
 
   useEffect(() => {
@@ -565,7 +587,7 @@ function App() {
         if (bytes instanceof Uint8Array && bytes.length > 0) {
           persistentAvatarBytesRef.current = bytes;
         }
-        if (accountSession?.token) {
+        if (accountSession?.user && accountSession?.token !== 'local-demo-token') {
           await handlePushCloudCard({ silent: true });
         }
       } catch {
@@ -579,6 +601,7 @@ function App() {
     setSaveNotice('');
   }, [
     accountSession?.token,
+    accountSession?.user,
     handlePushCloudCard,
     persistentAvatarBytesRef,
     resetCartridge,
@@ -729,6 +752,25 @@ function App() {
           onEjectAvatar={ejectAvatar}
           onOpenAccount={() => setShowAccountModal(true)}
           demoCatalog={demoCatalog}
+          officialDemos={officialDemos}
+          communityCatalog={communityCatalog}
+          communityTotal={communityTotal}
+          communityHasMore={communityHasMore}
+          communityLoading={communityLoading}
+          catalogTab={catalogTab}
+          onSelectCatalogTab={tab => {
+            setCatalogTab(tab);
+            setSelectedGenre('All');
+          }}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+          selectedMedium={selectedMedium}
+          onSelectMedium={setSelectedMedium}
+          selectedSort={selectedSort}
+          onSelectSort={setSelectedSort}
+          pocketOnly={pocketOnly}
+          onTogglePocketOnly={() => setPocketOnly(v => !v)}
+          onLoadMoreCommunity={loadMoreCommunity}
           catalogStatus={catalogStatus}
           onRetryCatalog={() => loadDemoCatalog()}
           genres={genres}
@@ -759,19 +801,21 @@ function App() {
           showAccountModal={showAccountModal}
           onSignInAccount={signInAccount}
           onViewLibrary={() => {
-            setSelectedGenre('My Library');
+            setCatalogTab('library');
+            setSelectedGenre('All');
             setShowAccountModal(false);
           }}
           onSignOutAccount={() => {
             const token = accountSession?.token;
-            if (token && token !== 'local-demo-token') {
-              const apiBase = getApiBase();
+            if (accountSession?.user && token !== 'local-demo-token') {
               fetch(`${apiBase}/auth/logout`, {
                 method: 'POST',
-                headers: { Authorization: `Bearer ${token}` },
+                credentials: 'same-origin',
+                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
               }).catch(() => {});
             }
             signInAccount(null);
+            setCatalogTab(hubAvailable ? 'community' : 'official');
             setSelectedGenre('All');
             setShowAccountModal(false);
           }}
@@ -822,7 +866,7 @@ function App() {
             cardAvatars={cardAvatars}
             activeAvatarId={activeAvatarId}
             accountSignedIn={Boolean(
-              accountSession?.token && accountSession.token !== 'local-demo-token'
+              accountSession?.user && accountSession?.token !== 'local-demo-token'
             )}
             saveNotice={saveNotice}
             onSaveSlot={handleQuickSaveSlot}

@@ -1,31 +1,41 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 import http from 'node:http';
 import { WebSocketServer } from 'ws';
 import ClientManager from './clientManager.js';
 import ZoneHandler from './zoneHandler.js';
 import SessionHandler from './sessionHandler.js';
+import LobbyHandler from './lobbyHandler.js';
 import SharedDataStore from './sharedStore.js';
+import { createLobbyRouter } from './lobbyRouter.js';
 import { RateLimiter, MessageValidator, ConnectionTracker } from '../utils/security.js';
 import { StateStore } from '../utils/stateStore.js';
 import { Authenticator } from '../auth/index.js';
-import { EcosystemStore } from '../ecosystem/ecosystemStore.js';
-import { createEcosystemRouter } from '../ecosystem/ecosystemRouter.js';
 
 /**
- * PixoSpritz WebSocket API Server
+ * PixoSpritz Dedicated Networked Game & Lobby Gateway Server.
  *
- * Handles multiplayer connections, zone management, and action broadcasting.
- * Includes security features: rate limiting, input validation, connection tracking.
+ * Handles WebSocket multiplayer connections, lobby orchestration, zone
+ * synchronization, live sessions, and action broadcasting.
+ * Includes security features: JWT verification, rate limiting, input
+ * validation, and connection tracking.
+ *
+ * Zero e-commerce, accounts, or store logic — all Pixospritz platform &
+ * marketplace services live exclusively in `packages/edge`.
  */
 export default class API {
   /**
-   * @param {{ port?: any, ecosystemStorePath?: string, mode?: 'all'|'http'|'ws' }} [options] - Options.
+   * @param {{ port?: any, mode?: 'gateway'|'ws', gameId?: string|null, region?: string }} [options] - Options.
    */
   constructor(options = {}) {
     const port = options.port ?? process.env.PORT ?? 8080;
     this.port = port;
-    this.mode = options.mode || process.env.PIXOS_SERVER_MODE || 'all';
-    const enableHttp = this.mode !== 'ws';
-    const enableWs = this.mode !== 'http';
+    this.mode = options.mode || process.env.PIXOS_SERVER_MODE || 'gateway';
+    this.gameId = options.gameId ?? process.env.PIXOS_GAME_ID ?? null;
+    this.region = options.region ?? process.env.PIXOS_GATEWAY_REGION ?? 'local';
 
     // Security: JWT Authentication (optional in dev, required in production)
     this.authenticator = new Authenticator({
@@ -33,57 +43,67 @@ export default class API {
       tokenExpiry: parseInt(process.env.JWT_EXPIRY) || 3600,
     });
 
-    if (enableHttp) {
-      this.ecosystemStore = new EcosystemStore({
-        filePath: options.ecosystemStorePath || process.env.PIXOS_ECOSYSTEM_STORE_PATH || null,
-      });
-      this.httpHandler = createEcosystemRouter({
-        store: this.ecosystemStore,
-        authenticator: this.authenticator,
-        getRuntimeMetrics: () => this.getRuntimeMetrics(),
-      });
-    } else {
-      // Relay-only mode: lightweight /api/health endpoint without ecosystem SQLite/commerce overhead
-      this.ecosystemStore = null;
+    this.clientManager = new ClientManager();
+    this.stateStore = new StateStore();
+    this.zoneHandler = new ZoneHandler(this.clientManager, { stateStore: this.stateStore });
+    this.sessionHandler = new SessionHandler(this.clientManager, this.zoneHandler);
+    this.lobbyHandler = new LobbyHandler(this.clientManager, this.zoneHandler, {
+      gameId: this.gameId,
+      region: this.region,
+    });
+    this.sharedStore = new SharedDataStore({
+      filePath: process.env.PIXOS_SHARED_STORE_PATH || null,
+    });
+    this.actionQueue = [];
+
+    if (this.mode === 'ws') {
+      // Minimal WS-only relay mode: lightweight /api/health probe only
       this.httpHandler = (req, res) => {
-        if (req.url === '/api/health') {
+        if (req.url === '/health' || req.url === '/api/health') {
           res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-          res.end(JSON.stringify({ ok: true, mode: 'ws-relay', ...this.getRuntimeMetrics() }));
+          res.end(
+            JSON.stringify({
+              ok: true,
+              service: 'pixospritz-game-server',
+              mode: 'ws-relay',
+              gameId: this.gameId,
+              region: this.region,
+              ...this.getRuntimeMetrics(),
+            })
+          );
           return;
         }
         res.writeHead(404, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Relay node serves WebSocket multiplayer only.' }));
       };
+    } else {
+      // Full Game Gateway mode: Lobby & Zone HTTP orchestration + WebSocket multiplayer
+      this.httpHandler = createLobbyRouter({
+        lobbyHandler: this.lobbyHandler,
+        zoneHandler: this.zoneHandler,
+        sessionHandler: this.sessionHandler,
+        authenticator: this.authenticator,
+        getRuntimeMetrics: () => this.getRuntimeMetrics(),
+        gameId: this.gameId,
+        region: this.region,
+      });
     }
-    this.httpServer = http.createServer(this.httpHandler);
 
-    // Attach WebSocketServer unless running in HTTP-only mode
-    this.wss = enableWs
-      ? new WebSocketServer({ server: this.httpServer, maxPayload: 256 * 1024 })
-      : null;
+    this.httpServer = http.createServer(this.httpHandler);
+    this.wss = new WebSocketServer({ server: this.httpServer, maxPayload: 256 * 1024 });
     this._listening = false;
 
     // Heartbeat: drop clients that stop answering pings (half-open sockets)
-    this.heartbeat = this.wss
-      ? setInterval(() => {
-          for (const ws of this.wss.clients) {
-            if (ws.isAlive === false) {
-              ws.terminate();
-              continue;
-            }
-            ws.isAlive = false;
-            ws.ping();
-          }
-        }, 30000)
-      : null;
-    this.clientManager = new ClientManager();
-    this.stateStore = new StateStore();
-    this.zoneHandler = new ZoneHandler(this.clientManager, { stateStore: this.stateStore });
-    this.sessionHandler = new SessionHandler(this.clientManager, this.zoneHandler);
-    this.sharedStore = new SharedDataStore({
-      filePath: process.env.PIXOS_SHARED_STORE_PATH || null,
-    });
-    this.actionQueue = [];
+    this.heartbeat = setInterval(() => {
+      for (const ws of this.wss.clients) {
+        if (ws.isAlive === false) {
+          ws.terminate();
+          continue;
+        }
+        ws.isAlive = false;
+        ws.ping();
+      }
+    }, 30000);
 
     // Security: Rate limiting (60 messages per second per client)
     this.rateLimiter = new RateLimiter(60, 1000);
@@ -94,7 +114,9 @@ export default class API {
     // Security: Connection tracking (max 5 connections per IP)
     this.connectionTracker = new ConnectionTracker(5);
 
-    console.info(`[API] WebSocket + Ecosystem HTTP server initialized on port ${port}`);
+    console.info(
+      `[API] PixoSpritz Game Gateway initialized on port ${port} (mode=${this.mode}, region=${this.region})`
+    );
   }
 
   /**
@@ -104,12 +126,7 @@ export default class API {
     if (this._listening) return;
     this._listening = true;
     const trustProxy = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
-    if (!this.wss) {
-      if (!this.httpServer.listening) {
-        this.httpServer.listen(this.port);
-      }
-      return;
-    }
+
     this.wss.on('connection', (ws, req) => {
       const forwardedIp = trustProxy
         ? req.headers?.['x-forwarded-for']?.split(',')[0]?.trim()
@@ -193,6 +210,7 @@ export default class API {
         }
         this.rateLimiter.remove(clientId);
         this.stateStore.deleteSession(clientId).catch(() => {});
+        this.lobbyHandler.handleDisconnect(clientId);
         this.zoneHandler.handleDisconnect(clientId);
         this.sessionHandler.handleDisconnect(clientId);
         console.info(`[API] Client ${clientId} disconnected`);
@@ -301,6 +319,29 @@ export default class API {
       }
 
       switch (data.type) {
+        // Lobby Orchestration
+        case 'create-lobby':
+          this.lobbyHandler.handleCreateLobby(clientId, data.payload);
+          break;
+        case 'join-lobby':
+          this.lobbyHandler.handleJoinLobby(clientId, data.payload);
+          break;
+        case 'leave-lobby':
+          this.lobbyHandler.handleLeaveLobby(clientId);
+          break;
+        case 'list-lobbies':
+          this.lobbyHandler.handleListLobbies(clientId, data.payload);
+          break;
+        case 'lobby-ready':
+          this.lobbyHandler.handleLobbyReady(clientId, data.payload);
+          break;
+        case 'lobby-start':
+          this.lobbyHandler.handleLobbyStart(clientId, data.payload);
+          break;
+        case 'lobby-kick':
+          this.lobbyHandler.handleLobbyKick(clientId, data.payload);
+          break;
+
         // Zone Handler
         case 'load-zone':
           this.zoneHandler.handleLoadZone(clientId, data.payload);
@@ -446,14 +487,15 @@ export default class API {
   }
 
   /**
-   * Lightweight runtime counters exposed by the /metrics endpoint.
-   * @returns {{ websocketClients: number, connectedClients: number, zones: number, sessions: number }}
+   * Lightweight runtime counters exposed by the /api/health and /api/metrics endpoints.
+   * @returns {{ websocketClients: number, connectedClients: number, zones: number, lobbies: number, sessions: number }}
    */
   getRuntimeMetrics() {
     return {
       websocketClients: this.wss?.clients?.size ?? 0,
       connectedClients: this.clientManager?.clients?.size ?? 0,
       zones: this.zoneHandler?.zones?.size ?? 0,
+      lobbies: this.lobbyHandler?.lobbies?.size ?? 0,
       sessions: this.sessionHandler?.sessions?.size ?? 0,
     };
   }
@@ -469,6 +511,7 @@ export default class API {
     clearInterval(this.heartbeat);
     this.rateLimiter.destroy();
     this.authenticator.destroy();
+    this.lobbyHandler?.destroy?.();
     this.clientManager?.destroy?.();
     this.zoneHandler?.destroy?.();
 
@@ -512,7 +555,6 @@ export default class API {
       this.httpServer?.closeAllConnections?.();
     }
 
-    this.ecosystemStore?.close?.();
     return { drained: outcome !== 'timeout' };
   }
 

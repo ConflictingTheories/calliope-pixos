@@ -1890,7 +1890,8 @@ pixos.register_mode('puzzle', {
 `,
     modeUpdate: `return function(time, params)
   if _pixos_locked() then return end
-  if Puz.cool > 0 then Puz.cool = math.max(0, Puz.cool - 16.67); return end
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  if Puz.cool > 0 then Puz.cool = math.max(0, Puz.cool - dt); return end
   if pixos.input_pressed('r') then
     Puz.px, Puz.py = 3, 5
     Puz.blocks[1].x, Puz.blocks[1].y = 5, 4
@@ -2129,7 +2130,8 @@ pixos.register_mode('life_sim', {
   if pixos.input_down('up') or pixos.input_down('w') then dy = -0.085 end
   if dx ~= 0 or dy ~= 0 then pixos.move_sprite('resident', dx, dy) end
 
-  Life.tickAccum = Life.tickAccum + 16.67
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  Life.tickAccum = Life.tickAccum + dt
   if Life.tickAccum >= 1200 then
     Life.tickAccum = 0
     Life.energy = math.max(0, Life.energy - 1.2)
@@ -2367,7 +2369,8 @@ pixos.register_mode('city_builder', {
     end
   end
 
-  City.incomeAccum = City.incomeAccum + 16.67
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  City.incomeAccum = City.incomeAccum + dt
   if City.incomeAccum >= 3000 then
     City.incomeAccum = 0
     local gInc, wInc = 14, 8

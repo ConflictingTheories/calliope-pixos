@@ -36,6 +36,8 @@ export default class ModeManager {
     this.registered = Object.create(null);
     /** @type {boolean} Guards against re-entrant async update() frames */
     this._isUpdating = false;
+    /** @type {number|null} Previous update timestamp for fallback dt computation */
+    this._lastUpdateTime = null;
     /** @type {Promise<void>} Serializes mode transitions so teardown/setup never interleave */
     this._setQueue = Promise.resolve();
   }
@@ -117,6 +119,7 @@ export default class ModeManager {
     }
 
     const handlers = this.registered[name] || {};
+    this._lastUpdateTime = null;
     this.currentMode = { name, handlers, params };
     // Clear any stale menu selection & transient input from the previous mode so
     // battle clicks or Escape presses cannot leak into the incoming mode.
@@ -148,10 +151,11 @@ export default class ModeManager {
    * Updates the currently active game mode. This method should be called
    * once per frame by the game engine's main loop.
    * Guarded against re-entrancy (`_isUpdating`) and modal gameplay locks.
-   * @param {number} time - The current game time.
+   * @param {number} time - The current game time (ms).
+   * @param {number} [dtMs] - Clamped, time-scaled frame delta in milliseconds.
    * @returns {Promise<void>} A promise that resolves after the mode's update function has run.
    */
-  async update(time) {
+  async update(time, dtMs) {
     const kb = this.engine?.inputManager?.keyboard;
     if (this._isUpdating || this.engine?.isGameplayLocked?.()) {
       if (kb) {
@@ -159,6 +163,20 @@ export default class ModeManager {
         kb.justPressedCodes.length = 0;
       }
       return;
+    }
+
+    // Resolve clamped frame delta in ms (explicit arg > timestamp diff > 60Hz fallback)
+    let resolvedDtMs;
+    if (typeof dtMs === 'number' && Number.isFinite(dtMs) && dtMs >= 0) {
+      resolvedDtMs = Math.min(dtMs, 100);
+    } else if (typeof time === 'number' && Number.isFinite(time) && this._lastUpdateTime !== null) {
+      const diff = time - this._lastUpdateTime;
+      resolvedDtMs = diff > 0 ? Math.min(diff, 100) : 1000 / 60;
+    } else {
+      resolvedDtMs = 1000 / 60;
+    }
+    if (typeof time === 'number' && Number.isFinite(time)) {
+      this._lastUpdateTime = time;
     }
 
     // RACE-SAFE input snapshot: atomically take the just-pressed keys
@@ -188,7 +206,12 @@ export default class ModeManager {
     if (h && h.update) {
       this._isUpdating = true;
       try {
-        await h.update(time, this.currentMode.params);
+        const baseParams =
+          this.currentMode.params && typeof this.currentMode.params === 'object'
+            ? this.currentMode.params
+            : {};
+        const frameParams = { ...baseParams, dt: resolvedDtMs, dtSec: resolvedDtMs / 1000 };
+        await h.update(time, frameParams, resolvedDtMs);
       } catch (e) {
         debugWarn('ModeManager', `Mode update failed for mode "${this.currentMode.name}":`, e);
       } finally {
@@ -270,6 +293,7 @@ export default class ModeManager {
     this.currentMode = null;
     this.registered = Object.create(null);
     this._isUpdating = false;
+    this._lastUpdateTime = null;
     this._setQueue = Promise.resolve();
     if (prev?.handlers?.teardown) {
       try {

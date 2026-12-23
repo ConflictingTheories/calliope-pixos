@@ -2,6 +2,9 @@
   {
     "id": "aether-chronicles",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "flagship",
     "title": "Aether Chronicles: Eco Bastion",
     "label": "Aether Chronicles: Eco Bastion (Sci-Fantasy Tactical RPG)",
     "author": "PixoSpritz",
@@ -14,6 +17,7 @@
     "zones": 2,
     "uncompressedMB": 6.18,
     "armReady": true,
+    "pocketReady": true,
     "tags": [
       "Sci-Fantasy Tactical RPG",
       "explore",
@@ -26,6 +30,9 @@
   {
     "id": "ashen-cathedral-souls",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Ashen Cathedral",
     "label": "Ashen Cathedral (Souls-Lite Action RPG)",
     "author": "PixoSpritz",
@@ -38,11 +45,22 @@
     "zones": 1,
     "uncompressedMB": 4.45,
     "armReady": true,
-    "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina", "Pixel VFX"]
+    "pocketReady": true,
+    "tags": [
+      "Souls-Lite",
+      "Action RPG",
+      "Boss Fight",
+      "Dodge Roll",
+      "Stamina",
+      "Pixel VFX"
+    ]
   },
   {
     "id": "astral-sanctum",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "flagship",
     "title": "Astral Sanctum — Sovereign of the Eclipse",
     "label": "Astral Sanctum — Sovereign of the Eclipse (JRPG Boss & Overdrive Showcase)",
     "author": "PixoSpritz",
@@ -55,6 +73,7 @@
     "zones": 2,
     "uncompressedMB": 7.35,
     "armReady": true,
+    "pocketReady": true,
     "tags": [
       "Flagship",
       "2.5HD",
@@ -69,6 +88,9 @@
   {
     "id": "blackwood-asylum-horror",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Blackwood Ward",
     "label": "Blackwood Ward (Survival Horror)",
     "author": "PixoSpritz",
@@ -81,11 +103,15 @@
     "zones": 1,
     "uncompressedMB": 1.31,
     "armReady": true,
+    "pocketReady": true,
     "tags": ["Horror", "Survival", "Flashlight", "Sanity", "Fog", "Pixel VFX"]
   },
   {
     "id": "clockwork-elegy-cinema",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "cinema",
+    "showcaseTier": "flagship",
     "title": "Clockwork Elegy",
     "label": "Clockwork Elegy (Animated Film)",
     "author": "PixoSpritz",
@@ -98,6 +124,7 @@
     "zones": 2,
     "uncompressedMB": 5.13,
     "armReady": true,
+    "pocketReady": true,
     "tags": [
       "Cinema",
       "Movie",
@@ -113,6 +140,9 @@
   {
     "id": "clockwork-manor-pnc",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Clockwork Manor",
     "label": "Clockwork Manor (Point-n-Click Adventure)",
     "author": "PixoSpritz",
@@ -125,6 +155,7 @@
     "zones": 1,
     "uncompressedMB": 4.03,
     "armReady": true,
+    "pocketReady": true,
     "tags": [
       "Point-n-Click",
       "Adventure",
@@ -138,6 +169,9 @@
   {
     "id": "emberfall-haven",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "flagship",
     "title": "Emberfall Haven: The Lantern Spire",
     "label": "Emberfall Haven: The Lantern Spire (Mythic Lantern Action-RPG)",
     "author": "PixoSpritz",
@@ -150,11 +184,21 @@
     "zones": 3,
     "uncompressedMB": 11.14,
     "armReady": true,
-    "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
+    "pocketReady": true,
+    "tags": [
+      "Mythic Lantern Action-RPG",
+      "adventure",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "example-spritz",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "reference",
     "title": "The Elemental Trials",
     "label": "The Elemental Trials (Classic Elemental Adventure RPG)",
     "author": "PixoSpritz",
@@ -167,6 +211,7 @@
     "zones": 15,
     "uncompressedMB": 16.09,
     "armReady": true,
+    "pocketReady": true,
     "tags": [
       "Classic Elemental Adventure RPG",
       "explore",
@@ -179,6 +224,9 @@
   {
     "id": "harborcrest-builder",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Harborcrest Builder",
     "label": "Harborcrest Builder (City Builder)",
     "author": "PixoSpritz",
@@ -191,11 +239,22 @@
     "zones": 1,
     "uncompressedMB": 5.28,
     "armReady": true,
-    "tags": ["City Builder", "Strategy", "Economy", "Isometric", "Diorama", "Pixel VFX"]
+    "pocketReady": true,
+    "tags": [
+      "City Builder",
+      "Strategy",
+      "Economy",
+      "Isometric",
+      "Diorama",
+      "Pixel VFX"
+    ]
   },
   {
     "id": "horizon-drift-infinite",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Horizon Drift",
     "label": "Horizon Drift (Infinite World)",
     "author": "PixoSpritz",
@@ -208,11 +267,22 @@
     "zones": 1,
     "uncompressedMB": 4.21,
     "armReady": true,
-    "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless", "Pixel VFX"]
+    "pocketReady": true,
+    "tags": [
+      "Infinite World",
+      "Procedural",
+      "Biomes",
+      "Exploration",
+      "Endless",
+      "Pixel VFX"
+    ]
   },
   {
     "id": "lantern-plaza-mp",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "flagship",
     "title": "Lantern Plaza Online",
     "label": "Lantern Plaza Online (Multiplayer Guild Hub & Arena)",
     "author": "PixoSpritz",
@@ -225,6 +295,7 @@
     "zones": 2,
     "uncompressedMB": 5.25,
     "armReady": true,
+    "pocketReady": true,
     "tags": [
       "Multiplayer Guild Hub & Arena",
       "multiplayer",
@@ -237,6 +308,9 @@
   {
     "id": "maple-hearth-life",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Maple Hearth",
     "label": "Maple Hearth (Life Sim)",
     "author": "PixoSpritz",
@@ -249,11 +323,22 @@
     "zones": 1,
     "uncompressedMB": 4.37,
     "armReady": true,
-    "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD", "Pixel VFX"]
+    "pocketReady": true,
+    "tags": [
+      "Life Sim",
+      "Sims-Like",
+      "Cozy",
+      "Day-Night Cycle",
+      "Needs HUD",
+      "Pixel VFX"
+    ]
   },
   {
     "id": "midnight-frequency-podcast",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "podcast",
+    "showcaseTier": "flagship",
     "title": "Midnight Frequency",
     "label": "Midnight Frequency (Animated Podcast)",
     "author": "PixoSpritz",
@@ -266,11 +351,23 @@
     "zones": 1,
     "uncompressedMB": 4.9,
     "armReady": true,
-    "tags": ["Podcast", "Audio Drama", "Subtitles", "2.5HD", "9:16 Ready", "Cutscenes", "Pixel VFX"]
+    "pocketReady": true,
+    "tags": [
+      "Podcast",
+      "Audio Drama",
+      "Subtitles",
+      "2.5HD",
+      "9:16 Ready",
+      "Cutscenes",
+      "Pixel VFX"
+    ]
   },
   {
     "id": "moonlit-conservatory-vn",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "visual-novel",
+    "showcaseTier": "flagship",
     "title": "Moonlit Conservatory",
     "label": "Moonlit Conservatory (Visual Novel)",
     "author": "PixoSpritz",
@@ -283,6 +380,7 @@
     "zones": 3,
     "uncompressedMB": 6.14,
     "armReady": true,
+    "pocketReady": true,
     "tags": [
       "Visual Novel",
       "Branching Narrative",
@@ -297,6 +395,9 @@
   {
     "id": "neon-breach-fps",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Neon Breach FPS",
     "label": "Neon Breach FPS (First-Person Shooter)",
     "author": "PixoSpritz",
@@ -309,11 +410,15 @@
     "zones": 1,
     "uncompressedMB": 2.12,
     "armReady": true,
+    "pocketReady": true,
     "tags": ["FPS", "First-Person", "Shooter", "Sci-Fi", "Hitscan", "Pixel VFX"]
   },
   {
     "id": "prism-sanctuary-puzzle",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Prism Sanctuary",
     "label": "Prism Sanctuary (Spatial Puzzle)",
     "author": "PixoSpritz",
@@ -326,11 +431,15 @@
     "zones": 1,
     "uncompressedMB": 4.3,
     "armReady": true,
+    "pocketReady": true,
     "tags": ["Puzzle", "Sokoban", "Spatial", "Undo", "VFX", "Pixel VFX"]
   },
   {
     "id": "skyward-citadel",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "flagship",
     "title": "Skyward Citadel",
     "label": "Skyward Citadel (2.5HD Action-Platformer)",
     "author": "PixoSpritz",
@@ -343,11 +452,21 @@
     "zones": 2,
     "uncompressedMB": 6.59,
     "armReady": true,
-    "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
+    "pocketReady": true,
+    "tags": [
+      "2.5HD Action-Platformer",
+      "platformer",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "starwing-corridor-rail",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Starwing Trench",
     "label": "Starwing Trench (Rail Shooter)",
     "author": "PixoSpritz",
@@ -360,11 +479,15 @@
     "zones": 1,
     "uncompressedMB": 0.91,
     "armReady": true,
+    "pocketReady": true,
     "tags": ["Rail Shooter", "Arcade", "Sci-Fi", "Action", "VFX", "Pixel VFX"]
   },
   {
     "id": "velvet-heist-stealth",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
     "title": "Velvet Heist",
     "label": "Velvet Heist (Tactical Stealth)",
     "author": "PixoSpritz",
@@ -377,11 +500,22 @@
     "zones": 1,
     "uncompressedMB": 4.89,
     "armReady": true,
-    "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist", "Pixel VFX"]
+    "pocketReady": true,
+    "tags": [
+      "Stealth",
+      "Vision Cones",
+      "Patrol AI",
+      "Distraction",
+      "Heist",
+      "Pixel VFX"
+    ]
   },
   {
     "id": "verdant-sanctum",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "flagship",
     "title": "Verdant Sanctum",
     "label": "Verdant Sanctum (Botanical Tactical RPG)",
     "author": "PixoSpritz",
@@ -394,11 +528,22 @@
     "zones": 3,
     "uncompressedMB": 8,
     "armReady": true,
-    "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
+    "pocketReady": true,
+    "tags": [
+      "Botanical Tactical RPG",
+      "explore",
+      "tactics",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "yuletide-nocturne",
     "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "flagship",
     "title": "Yuletide Nocturne: The Stolen Solstice",
     "label": "Yuletide Nocturne: The Stolen Solstice (Festive JRPG Mystery)",
     "author": "PixoSpritz",
@@ -411,6 +556,13 @@
     "zones": 4,
     "uncompressedMB": 9.1,
     "armReady": true,
-    "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
+    "pocketReady": true,
+    "tags": [
+      "Festive JRPG Mystery",
+      "adventure",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   }
 ]

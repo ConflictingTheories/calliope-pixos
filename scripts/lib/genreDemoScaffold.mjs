@@ -444,7 +444,9 @@ export function writeFlagshipDemoPackage(repoRoot, spec) {
         .replace(/[_-]+/g, ' ')
         .replace(/\b\w/g, c => c.toUpperCase());
       const flagKey = `met_${sp.id}`;
-      const safeDesc = spec.description.replace(/"/g, "'").slice(0, 120);
+      const zoneLabel = String(z.name || spec.title).replace(/"/g, "'");
+      const firstLine = (sp.dialogue || `Welcome to ${zoneLabel}. Keep your eyes open—every corner here hides a clue.`).replace(/"/g, "'");
+      const repeatLine = (sp.repeatDialogue || `Still exploring ${zoneLabel}? Check the landmarks and talk to everyone nearby.`).replace(/"/g, "'");
       generatedTriggers[trigRel] = [
         `-- Interactive trigger for ${prettyName} (${spec.title})`,
         `local seen = pixos.get_flag("${flagKey}")`,
@@ -452,9 +454,11 @@ export function writeFlagshipDemoPackage(repoRoot, spec) {
         `if not seen then`,
         `  pixos.set_flag("${flagKey}", true)`,
         `  pixos.set_flag("interactions_count", count + 1)`,
-        `  pixos.play_pixel_vfx("sparkle", { count = 18 })`,
+        `  pixos.play_pixel_vfx("sparkle", { targetId = "${sp.id}", count = 18 })`,
+        `  pixos.show_dialogue("${prettyName}", "${firstLine}")`,
+        `else`,
+        `  pixos.show_dialogue("${prettyName}", "${repeatLine}")`,
         `end`,
-        `pixos.show_dialogue("${prettyName}", "${spec.title}: ${safeDesc}")`,
         '',
       ].join('\n');
       return {
@@ -521,12 +525,14 @@ end
 local function _pixos_tick_npcs()
   if _pixos_locked() then return end
   if pixos.is_cutscene_playing and pixos.is_cutscene_playing() then return end
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  local dtScale = dt / 16.67
   for _, n in ipairs(_PIXOS_AMBIENT) do
     local p = pixos.get_sprite_pos and pixos.get_sprite_pos(n.id)
     if p then
       local cx, cy = p[1], p[2]
       if not n.homeX then n.homeX, n.homeY = cx, cy end
-      if n.moodCool > 0 then n.moodCool = math.max(0, n.moodCool - 16.67) end
+      if n.moodCool > 0 then n.moodCool = math.max(0, n.moodCool - dt) end
       local nearPlayer = false
       if n.lookAtId then
         local lp = pixos.get_sprite_pos and pixos.get_sprite_pos(n.lookAtId)
@@ -544,7 +550,7 @@ local function _pixos_tick_npcs()
       end
       if not nearPlayer then
         if n.wait > 0 then
-          n.wait = math.max(0, n.wait - 16.67)
+          n.wait = math.max(0, n.wait - dt)
           if n.wait == 0 then
             local ang = math.random() * 6.28318
             local rad = (0.35 + math.random() * 0.65) * n.radius
@@ -564,8 +570,8 @@ local function _pixos_tick_npcs()
             n.wait = n.pauseMin + math.random() * (n.pauseMax - n.pauseMin)
             if pixos.play_sprite_anim then pixos.play_sprite_anim(n.id, 'idle') end
           else
-            local sx = (dx / dist) * n.speed
-            local sy = (dy / dist) * n.speed
+            local sx = (dx / dist) * n.speed * dtScale
+            local sy = (dy / dist) * n.speed * dtScale
             if not pixos.can_walk or pixos.can_walk(cx + sx, cy + sy, n.id) then
               pixos.move_sprite(n.id, sx, sy)
             else

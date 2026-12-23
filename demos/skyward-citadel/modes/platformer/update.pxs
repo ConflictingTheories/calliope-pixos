@@ -33,7 +33,7 @@ return function(time, params)
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
 
-  local dt = 16.67
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
   if Platformer.attackTimer > 0 then Platformer.attackTimer = math.max(0, Platformer.attackTimer - dt) end
   if Platformer.comboResetTimer > 0 then
     Platformer.comboResetTimer = math.max(0, Platformer.comboResetTimer - dt)

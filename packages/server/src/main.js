@@ -4,44 +4,36 @@
  */
 
 /**
- * PixoSpritz – Multiplayer Server
- * WebSocket server for multiplayer functionality.
- * Handles zone synchronization, avatar updates, and action broadcasting.
+ * PixoSpritz – Dedicated Networked Game & Lobby Gateway Server
+ * Orchestrates WebSocket multiplayer zones, game lobbies, live sessions,
+ * avatar synchronization, and action broadcasting.
+ *
+ * Zero e-commerce, accounts, or store logic — all Pixospritz platform &
+ * marketplace services live in `packages/edge` (Cloudflare Workers + D1 + R2).
  */
 
 import API from './v2/api.js';
 
 const DEFAULT_PORT = 8080;
 const ACTION_QUEUE_INTERVAL_MS = 100;
-const RETENTION_PRUNE_INTERVAL_MS = 60 * 60 * 1000; // Hourly
 const SHUTDOWN_DRAIN_TIMEOUT_MS = Number(process.env.PIXOS_SHUTDOWN_DRAIN_MS) || 10_000;
 
 const api = new API();
 
-// Start the WebSocket and HTTP server
+// Start the WebSocket + Lobby Gateway HTTP server
 api.listen();
 
 const port = process.env.PORT || DEFAULT_PORT;
 const baseUrl = `http://localhost:${port}`;
-console.info(`[PixoSpritz Server] Running at ${baseUrl}`);
-console.info(`  • Marketing Site:    ${baseUrl}/`);
-console.info(`  • Creator Docs:      ${baseUrl}/docs.html`);
-console.info(`  • Asset Store:       ${baseUrl}/store.html`);
-console.info(`  • Game Store:        ${baseUrl}/games.html`);
-console.info(`  • Creator Dashboard: ${baseUrl}/creator.html`);
-console.info(`  • PixoSpritz Studio:  ${baseUrl}/editor/`);
-console.info(`  • PixoSpritz Console: ${baseUrl}/console/`);
+const wsUrl = `ws://localhost:${port}`;
+console.info(`[PixoSpritz Game Server] Lobby & Zone Gateway running`);
+console.info(`  • WebSocket Gateway: ${wsUrl}`);
+console.info(`  • Lobbies API:       ${baseUrl}/api/lobbies`);
+console.info(`  • Active Zones:      ${baseUrl}/api/zones`);
+console.info(`  • Live Sessions:     ${baseUrl}/api/sessions`);
+console.info(`  • Health / Metrics:  ${baseUrl}/api/health · ${baseUrl}/api/metrics`);
 
 const queueInterval = setInterval(() => api.processActionQueue(), ACTION_QUEUE_INTERVAL_MS);
-const pruneInterval = setInterval(() => {
-  try {
-    api.ecosystemStore?.pruneExpiredRecords?.();
-    api.ecosystemStore?.checkpointWal?.();
-  } catch (err) {
-    console.warn('[PixoSpritz Server] Retention prune error:', err?.message || err);
-  }
-}, RETENTION_PRUNE_INTERVAL_MS);
-pruneInterval.unref?.();
 
 /**
  * Perform a graceful server shutdown on process termination signals.
@@ -52,14 +44,13 @@ let shuttingDown = false;
 async function handleShutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.info(`[PixoSpritz Server] ${signal} received, shutting down...`);
+  console.info(`[PixoSpritz Game Server] ${signal} received, shutting down...`);
   clearInterval(queueInterval);
-  clearInterval(pruneInterval);
   let drained = false;
   try {
     ({ drained } = await api.shutdown({ drainTimeoutMs: SHUTDOWN_DRAIN_TIMEOUT_MS }));
   } catch (err) {
-    console.error('[PixoSpritz Server] Shutdown error:', err?.message || err);
+    console.error('[PixoSpritz Game Server] Shutdown error:', err?.message || err);
   }
   process.exit(drained ? 0 : 1);
 }

@@ -55,6 +55,25 @@ const GENRE_BY_DEMO = {
   'neon-breach-fps': 'First-Person Shooter',
 };
 
+const MEDIUM_BY_DEMO = {
+  'moonlit-conservatory-vn': 'visual-novel',
+  'clockwork-elegy-cinema': 'cinema',
+  'midnight-frequency-podcast': 'podcast',
+};
+
+const FLAGSHIP_TIER_DEMOS = new Set([
+  'emberfall-haven',
+  'astral-sanctum',
+  'verdant-sanctum',
+  'aether-chronicles',
+  'skyward-citadel',
+  'lantern-plaza-mp',
+  'yuletide-nocturne',
+  'moonlit-conservatory-vn',
+  'clockwork-elegy-cinema',
+  'midnight-frequency-podcast',
+]);
+
 const FEATURED_DEMOS = new Set([
   'astral-sanctum',
   'emberfall-haven',
@@ -249,9 +268,19 @@ export function buildCatalog({ root = repoRoot } = {}) {
 
     const archiveUrl = archive ? `/demos/${id}/${archive.filename}` : undefined;
 
+    const medium = manifest.medium || MEDIUM_BY_DEMO[id] || 'game';
+    const showcaseTier =
+      id === 'example-spritz'
+        ? 'reference'
+        : FLAGSHIP_TIER_DEMOS.has(id)
+          ? 'flagship'
+          : 'showcase';
     const listing = {
       id,
       packageKind: 'spritz',
+      origin: 'official_demo',
+      medium,
+      showcaseTier,
       title: manifest.title || manifest.name || id,
       version: manifest.version || '1.0.0',
       specVersion: manifest.specVersion || manifest.formatVersion || '1.2.0',
@@ -268,6 +297,7 @@ export function buildCatalog({ root = repoRoot } = {}) {
       manifestSha256: sha256File(manifestPath),
       uncompressedMB,
       armReady,
+      pocketReady: armReady,
       ...(archive
         ? {
             archiveUrl,
@@ -358,6 +388,9 @@ export function buildConsoleCatalog(catalog) {
   return (catalog?.cartridges || []).map(entry => ({
     id: entry.id,
     packageKind: entry.packageKind || 'spritz',
+    origin: entry.origin || 'official_demo',
+    medium: entry.medium || 'game',
+    showcaseTier: entry.showcaseTier || 'showcase',
     title: entry.title,
     label: `${entry.title} (${entry.genre})`,
     author: entry.author,
@@ -370,6 +403,7 @@ export function buildConsoleCatalog(catalog) {
     zones: entry.zones || 1,
     uncompressedMB: entry.uncompressedMB,
     armReady: entry.armReady,
+    pocketReady: Boolean(entry.pocketReady ?? entry.armReady),
     tags: entry.tags,
   }));
 }

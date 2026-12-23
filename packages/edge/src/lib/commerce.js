@@ -391,7 +391,7 @@ export async function handleStripeWebhook({ request, env }) {
           .run();
         // Reverse pending creator payouts, revoke permanent entitlements, and revoke download tokens
         await env.DB.prepare(
-          "UPDATE creator_payouts SET status = 'reversed', updated_at = ? WHERE order_id = ? AND status != 'paid'"
+          "UPDATE creator_payouts SET status = 'reversed', updated_at = ? WHERE order_id = ? AND status = 'pending'"
         )
           .bind(now, order.id)
           .run();

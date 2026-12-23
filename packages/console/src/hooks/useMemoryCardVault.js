@@ -239,7 +239,7 @@ export function useMemoryCardVault({
     refreshSaveSlots(engine);
     if (ok) {
       await syncCardStateFromEngine(engine);
-      if (accountSession?.token) {
+      if (accountSession?.user && accountSession?.token !== 'local-demo-token') {
         handlePushCloudCard({ silent: true }).catch(() => {});
       }
     }
@@ -299,9 +299,10 @@ export function useMemoryCardVault({
   };
 
   const handlePushCloudCard = async ({ silent = false } = {}) => {
-    const token = accountSession?.token;
+    const isSignedIn = Boolean(accountSession?.user && accountSession?.token !== 'local-demo-token');
+    const token = accountSession?.token || null;
     const mgr = engineRef.current?.avatarBundleManager;
-    if (!token || !mgr?.exportToBytes) return;
+    if (!isSignedIn || !mgr?.exportToBytes) return;
     const apiBase = getApiBase();
     try {
       const bytes = await mgr.exportToBytes();
@@ -329,8 +330,9 @@ export function useMemoryCardVault({
   };
 
   const handlePullCloudCard = async () => {
-    const token = accountSession?.token;
-    if (!token) return;
+    const isSignedIn = Boolean(accountSession?.user && accountSession?.token !== 'local-demo-token');
+    const token = accountSession?.token || null;
+    if (!isSignedIn) return;
     const apiBase = getApiBase();
     const cardId = engineRef.current?.avatarBundleManager?.cardDoc?.cardId || 'default-card';
     try {

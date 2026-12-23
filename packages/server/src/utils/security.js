@@ -257,6 +257,52 @@ export class MessageValidator {
           role: { type: 'string', maxLength: 32 },
         },
       },
+      'create-lobby': {
+        required: [],
+        properties: {
+          name: { type: 'string', maxLength: 80 },
+          title: { type: 'string', maxLength: 80 },
+          zoneId: { type: 'string', maxLength: 128 },
+          gameId: { type: 'string', maxLength: 96 },
+          visibility: { type: 'string', maxLength: 16 },
+          joinCode: { type: 'string', maxLength: 16 },
+          maxPlayers: { type: 'number' },
+          metadata: { type: 'object' },
+        },
+      },
+      'join-lobby': {
+        required: [],
+        properties: {
+          lobbyId: { type: 'string', maxLength: 128 },
+          joinCode: { type: 'string', maxLength: 16 },
+        },
+      },
+      'leave-lobby': { required: [], properties: {} },
+      'list-lobbies': {
+        required: [],
+        properties: {
+          zoneId: { type: 'string', maxLength: 128 },
+          status: { type: 'string', maxLength: 32 },
+          q: { type: 'string', maxLength: 128 },
+        },
+      },
+      'lobby-ready': {
+        required: [],
+        properties: {},
+      },
+      'lobby-start': {
+        required: [],
+        properties: {
+          zoneId: { type: 'string', maxLength: 128 },
+        },
+      },
+      'lobby-kick': {
+        required: ['targetClientId'],
+        properties: {
+          targetClientId: { type: 'string', maxLength: 256 },
+          reason: { type: 'string', maxLength: 128 },
+        },
+      },
     };
   }
 

@@ -373,6 +373,56 @@ export async function verifyEdgeEmail(env, body) {
 }
 
 /**
+ * Re-issues a fresh 24-hour hashed email verification token for an unverified authenticated user.
+ */
+export async function resendEdgeVerificationEmail(env, userId) {
+  const row = await env.DB.prepare('SELECT * FROM users WHERE id = ? LIMIT 1').bind(userId).first();
+  if (!row) return { status: 404, body: { error: 'User not found.' } };
+  if (row.email_verified) {
+    return { status: 200, body: { ok: true, alreadyVerified: true } };
+  }
+
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    "UPDATE auth_tokens SET used_at = ? WHERE user_id = ? AND token_type = 'email_verify' AND used_at IS NULL"
+  )
+    .bind(now, row.id)
+    .run();
+
+  const verifyRaw = randomTokenHex(24);
+  const verifyHash = await sha256Hex(verifyRaw);
+  const verifyExpires = new Date(Date.now() + VERIFY_TOKEN_TTL_MS).toISOString();
+  await env.DB.prepare(
+    `INSERT INTO auth_tokens (id, user_id, token_type, token_hash, expires_at, created_at)
+     VALUES (?, ?, 'email_verify', ?, ?, ?)`
+  )
+    .bind(
+      `tok_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`,
+      row.id,
+      verifyHash,
+      verifyExpires,
+      now
+    )
+    .run();
+
+  const baseUrl = String(env.PUBLIC_ORIGIN || 'https://pixospritz.com').replace(/\/+$/, '');
+  await dispatchAuthEmail(env, {
+    to: row.email,
+    subject: 'Verify your PixoSpritz account',
+    text: `Hi ${row.display_name || row.username},\n\nVerify your email address by visiting:\n${baseUrl}/creator.html?verify=${verifyRaw}\n\nThis link expires in 24 hours.`,
+  });
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      message: 'Verification email sent.',
+      ...(env.EXPOSE_TEST_TOKENS === '1' ? { verificationToken: verifyRaw } : {}),
+    },
+  };
+}
+
+/**
  * Rotates a valid Bearer JWT by revoking the prior `jti` and issuing a fresh signed JWT.
  */
 export async function refreshEdgeToken(env, authHeader) {

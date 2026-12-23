@@ -12,7 +12,7 @@ return function(time, params)
     return
   end
 
-  local dt = 16.67
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
   if FightMode.attackCool > 0 then FightMode.attackCool = math.max(0, FightMode.attackCool - dt) end
   if FightMode.dodgeCool > 0 then FightMode.dodgeCool = math.max(0, FightMode.dodgeCool - dt) end
   if FightMode.invulnTimer > 0 then FightMode.invulnTimer = math.max(0, FightMode.invulnTimer - dt) end

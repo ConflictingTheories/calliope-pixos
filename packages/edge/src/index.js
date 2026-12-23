@@ -26,19 +26,30 @@ import {
   refreshEdgeToken,
   registerEdgeUser,
   requestEdgePasswordReset,
+  resendEdgeVerificationEmail,
   updateEdgeProfile,
   verifyEdgeEmail,
 } from './lib/auth.js';
-import { completeEdgeOAuthCallback } from './lib/oauth.js';
+import {
+  buildClearOAuthStateCookie,
+  completeEdgeOAuthCallback,
+  createOAuthPkceContext,
+  verifyOAuthCallbackState,
+} from './lib/oauth.js';
 import {
   deleteCatalogItem,
+  getCatalogFacets,
   getCatalogItem,
   getCreatorAnalytics,
   getCreatorDashboard,
-  listCatalogItems,
   listCatalogReleases,
+  listUserFavorites,
   publishCatalogItem,
   publishCatalogRelease,
+  queryCatalogItems,
+  recordCatalogPlay,
+  setCatalogFavorite,
+  streamCatalogItem,
   updateCatalogItem,
 } from './lib/catalog.js';
 import {
@@ -82,6 +93,7 @@ import {
   listModerationReports,
   listUniversePortals,
   registerUniversePortal,
+  resolveModerationReport,
   upsertItemReview,
 } from './lib/marketplace.js';
 import { ZoneRoomDO } from './durable/ZoneRoomDO.js';
@@ -193,27 +205,51 @@ async function handleEdgeRequest(request, env, corsHeaders) {
           501
         );
       }
+      const pkce = await createOAuthPkceContext(provider, env.JWT_SECRET, request);
       const redirectUri = `${url.origin}/api/auth/callback?provider=${provider}`;
       const target = new URL(authorizeBase);
       target.searchParams.set('client_id', clientId);
       target.searchParams.set('redirect_uri', redirectUri);
       target.searchParams.set('response_type', 'code');
-      return Response.redirect(target.toString(), 302);
+      target.searchParams.set('state', pkce.state);
+      target.searchParams.set('code_challenge', pkce.codeChallenge);
+      target.searchParams.set('code_challenge_method', 'S256');
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: target.toString(),
+          'Set-Cookie': pkce.cookie,
+          'Cache-Control': 'no-store',
+        },
+      });
     }
     if (pathname === '/api/auth/callback' && request.method === 'GET') {
       const provider = searchParams.get('provider') || '';
       const code = searchParams.get('code') || '';
+      const state = searchParams.get('state') || '';
       if (!provider || !code) {
         return json({ error: 'Missing OAuth provider or authorization code.' }, 400);
       }
+      const stateCheck = await verifyOAuthCallbackState(request, provider, state, env.JWT_SECRET);
+      if (!stateCheck.valid) {
+        return json({ error: stateCheck.error }, 400, {
+          'Set-Cookie': buildClearOAuthStateCookie(request),
+        });
+      }
       const redirectUri = `${url.origin}/api/auth/callback?provider=${encodeURIComponent(provider)}`;
-      const out = await completeEdgeOAuthCallback(provider, code, redirectUri, env);
-      if (out.error) return json({ error: out.error }, out.status || 501);
-      return json(
-        { ok: true, user: out.user, token: out.token },
-        200,
-        buildSessionCookieHeaders(request, out.token)
-      );
+      const out = await completeEdgeOAuthCallback(provider, code, redirectUri, env, globalThis.fetch, {
+        codeVerifier: stateCheck.codeVerifier,
+      });
+      if (out.error) {
+        return json({ error: out.error }, out.status || 501, {
+          'Set-Cookie': buildClearOAuthStateCookie(request),
+        });
+      }
+      const res = json({ ok: true, user: out.user, token: out.token }, 200);
+      const sessionCookie = buildSessionCookieHeaders(request, out.token)['Set-Cookie'];
+      if (sessionCookie) res.headers.append('Set-Cookie', sessionCookie);
+      res.headers.append('Set-Cookie', buildClearOAuthStateCookie(request));
+      return res;
     }
     if (pathname === '/api/auth/me' && request.method === 'GET') {
       const user = await authenticateRequest(request, env);
@@ -303,16 +339,29 @@ async function handleEdgeRequest(request, env, corsHeaders) {
         const res = await verifyEdgeEmail(env, body);
         return json(res.body, res.status);
       }
+      if (pathname === '/api/auth/resend-verification') {
+        const user = await authenticateRequest(request, env);
+        if (!user) return json({ error: 'Authentication required.' }, 401);
+        const res = await resendEdgeVerificationEmail(env, user.id);
+        return json(res.body, res.status);
+      }
     }
     return json({ error: 'Auth route not found.' }, 404);
   }
 
-  // 3. D1 + R2 Catalog Endpoints
+  // 3. D1 + R2 Catalog Endpoints (FTS5 Search, Facets, Pagination, R2 Streaming, Favorites)
+  const cdnBaseUrl = env.PIXOS_CARTRIDGE_CDN_URL || '';
+  if (pathname === '/api/catalog/facets' && request.method === 'GET') {
+    if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+    const facets = await getCatalogFacets(env.DB, searchParams);
+    return json(facets);
+  }
+
   if (pathname === '/api/catalog' || pathname === '/api/store/catalog') {
     if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
     if (request.method === 'GET') {
-      const items = await listCatalogItems(env.DB, searchParams);
-      return json({ items, count: items.length });
+      const page = await queryCatalogItems(env.DB, searchParams, { cdnBaseUrl });
+      return json({ ...page, count: page.items.length });
     }
     if (request.method === 'POST') {
       const user = await authenticateRequest(request, env);
@@ -339,6 +388,7 @@ async function handleEdgeRequest(request, env, corsHeaders) {
           payload,
           binary,
           requireVerifiedEmail: env.REQUIRE_VERIFIED_EMAIL === '1',
+          cdnBaseUrl,
         });
         return json({ item: created, listing: created }, 201);
       } catch (err) {
@@ -355,10 +405,46 @@ async function handleEdgeRequest(request, env, corsHeaders) {
     return json({ error: 'Method not allowed.' }, 405);
   }
 
+  const catalogStreamMatch = pathname.match(/^\/api\/catalog\/([a-zA-Z0-9_-]+)\/stream$/);
+  if (catalogStreamMatch && request.method === 'GET') {
+    if (!env.DB || !env.CARTRIDGES) return json({ error: 'Storage unavailable.' }, 503);
+    const user = await authenticateRequest(request, env).catch(() => null);
+    return streamCatalogItem({ env, idOrSlug: catalogStreamMatch[1], user });
+  }
+
+  const catalogPlayMatch = pathname.match(/^\/api\/catalog\/([a-zA-Z0-9_-]+)\/play$/);
+  if (catalogPlayMatch && request.method === 'POST') {
+    if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+    const res = await recordCatalogPlay(env.DB, catalogPlayMatch[1]);
+    return json(res.body, res.status);
+  }
+
+  const catalogFavMatch = pathname.match(/^\/api\/catalog\/([a-zA-Z0-9_-]+)\/favorite$/);
+  if (catalogFavMatch && (request.method === 'POST' || request.method === 'DELETE')) {
+    if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+    const user = await authenticateRequest(request, env);
+    if (!user) return json({ error: 'Authentication required.' }, 401);
+    const res = await setCatalogFavorite(
+      env.DB,
+      user.id,
+      catalogFavMatch[1],
+      request.method === 'POST'
+    );
+    return json(res.body, res.status);
+  }
+
+  if (pathname === '/api/favorites' && request.method === 'GET') {
+    if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+    const user = await authenticateRequest(request, env);
+    if (!user) return json({ error: 'Authentication required.' }, 401);
+    const items = await listUserFavorites(env.DB, user.id, { cdnBaseUrl });
+    return json({ items, count: items.length });
+  }
+
   const catalogMatch = pathname.match(/^\/api\/catalog\/([a-zA-Z0-9_-]+)$/);
   if (catalogMatch && request.method === 'GET') {
     if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
-    const item = await getCatalogItem(env.DB, catalogMatch[1]);
+    const item = await getCatalogItem(env.DB, catalogMatch[1], { cdnBaseUrl });
     return item ? json({ item }) : json({ error: 'Catalog item not found.' }, 404);
   }
 
@@ -835,6 +921,22 @@ async function handleEdgeRequest(request, env, corsHeaders) {
     const status = searchParams.get('status') || 'open';
     const reports = await listModerationReports(env.DB, status);
     return json({ reports });
+  }
+
+  const adminModResolveMatch = pathname.match(/^\/api\/admin\/moderation\/reports\/([a-zA-Z0-9_-]+)$/);
+  if (adminModResolveMatch && request.method === 'PATCH') {
+    if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+    if (!isAuthorizedAdmin(request, env)) {
+      return json({ error: 'Admin authorization required.' }, 403);
+    }
+    let body = {};
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: 'Invalid JSON body.' }, 400);
+    }
+    const res = await resolveModerationReport(env.DB, adminModResolveMatch[1], body);
+    return json(res.body, res.status);
   }
 
   if (pathname === '/api/community/announcements' && request.method === 'GET') {

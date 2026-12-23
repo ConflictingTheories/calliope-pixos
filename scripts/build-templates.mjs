@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { validateManifest, validateMap, validateSprite } from '../packages/specs/src/validator.js';
 import { MEDIA_NARRATIVE_DEMOS } from './lib/mediaNarrativeDemos.mjs';
 import { ACTION_FRONTIER_DEMOS } from './lib/actionFrontierDemos.mjs';
+import { optimizePngDataUri } from './lib/optimizePng.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -1491,7 +1492,29 @@ for (const tmpl of templates) {
   tmpl.tier = CORE_STARTER_IDS.has(tmpl.id) ? 'starter' : 'community-labs';
 }
 
-// Emit lightweight metadata-only index (~17 KB) + per-template lazy JSON chunks
+// Optimize embedded PNG data URIs (lossless indexing for <=256 colors, 256-color
+// median-cut quantization for large >64 KB RGBA sheets, monotonic size check).
+let optimizedPngCount = 0;
+let savedPngBase64Bytes = 0;
+for (const tmpl of templates) {
+  const files = tmpl.files || {};
+  for (const [filePath, val] of Object.entries(files)) {
+    if (
+      filePath.endsWith('.png') &&
+      typeof val === 'string' &&
+      val.startsWith('data:image/png;base64,')
+    ) {
+      const opt = optimizePngDataUri(val, { quantizeThresholdBytes: 64 * 1024 });
+      if (opt.length < val.length) {
+        savedPngBase64Bytes += val.length - opt.length;
+        optimizedPngCount++;
+        files[filePath] = opt;
+      }
+    }
+  }
+}
+
+// Emit lightweight metadata-only index (~17 KB) + compact per-template lazy JSON chunks
 fs.mkdirSync(TEMPLATES_DIR, { recursive: true });
 const indexEntries = templates.map(tmpl => {
   const meta = { ...tmpl };
@@ -1503,10 +1526,13 @@ fs.writeFileSync(
   `${JSON.stringify({ categories: data.categories || [], templates: indexEntries }, null, 2)}\n`,
   'utf8'
 );
+let totalChunkBytes = 0;
 for (const tmpl of templates) {
   const target = path.join(TEMPLATES_DIR, `${tmpl.id}.json`);
-  fs.writeFileSync(target, `${JSON.stringify(tmpl, null, 2)}\n`, 'utf8');
+  const payload = `${JSON.stringify(tmpl)}\n`;
+  totalChunkBytes += Buffer.byteLength(payload, 'utf8');
+  fs.writeFileSync(target, payload, 'utf8');
 }
 console.log(
-  `Built and validated ${templates.length} templates (lazy index + ${templates.length} per-template chunks; monolithic templates.json retired)`
+  `Built and validated ${templates.length} templates (${(totalChunkBytes / 1024 / 1024).toFixed(2)} MB across ${templates.length} chunks; optimized ${optimizedPngCount} PNGs, saved ${(savedPngBase64Bytes / 1024 / 1024).toFixed(2)} MB)`
 );

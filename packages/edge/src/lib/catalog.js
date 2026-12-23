@@ -1,17 +1,69 @@
 /**
  * D1 + R2 Catalog service for PixoSpritz (.pxz games & .pxpack asset kits).
- * Supports PWYW pricing, versioned releases (`catalog_releases`), play/embed telemetry,
- * creator analytics, and email_verified monetization gating.
+ * Built for 1,000s+ community cartridges with:
+ * - Strict separation between Official Reference Demos (`origin = 'official_demo'`) and
+ *   Community Marketplace listings (`origin = 'community'`)
+ * - SQLite FTS5 BM25 full-text search, normalized `catalog_tags`, multi-facet filtering,
+ *   multi-mode sorting, and paginated responses (`total`, `hasMore`, `nextCursor`)
+ * - Direct R2 streaming / public CDN `playUrl` (`pxzUrl`), PWYW pricing, versioned releases,
+ *   play/download telemetry, favorites, creator analytics, and email_verified monetization gating.
  */
 import { sha256Hex } from './crypto.js';
 import { validatePxzBinary } from './archiveValidator.js';
 
+const VALID_ORIGINS = new Set(['community', 'official_demo']);
+const VALID_MEDIUMS = new Set(['game', 'visual-novel', 'cinema', 'podcast']);
+const VALID_CONTENT_RATINGS = new Set(['everyone', 'teen', 'mature']);
+
+/**
+ * Sanitizes a user query string into a safe SQLite FTS5 MATCH expression
+ * (prefix-matching each alphanumeric token so punctuation never throws syntax errors).
+ * @param {string} raw
+ * @returns {string}
+ */
+export function buildFtsQuery(raw) {
+  const tokens = String(raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_.\-\s]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 8);
+  if (tokens.length === 0) return '';
+  return tokens.map(t => `"${t.replace(/"/g, '')}"*`).join(' ');
+}
+
+/**
+ * Resolves a playable `.pxz` / downloadable archive URL for a catalog row.
+ * Free/public R2 items can be served via a custom R2 CDN origin if configured,
+ * otherwise via `/api/catalog/:id/stream`.
+ * @param {Record<string, any>} row
+ * @param {{ cdnBaseUrl?: string }} [opts]
+ * @returns {string|null}
+ */
+export function resolveCatalogPlayUrl(row, opts = {}) {
+  if (!row?.r2_key) return null;
+  const pricingMode = row.pricing_mode || (Number(row.price_cents) > 0 ? 'fixed' : 'free');
+  const isFree =
+    pricingMode === 'free' ||
+    (pricingMode === 'pwyw' && Number(row.min_price_cents) === 0) ||
+    Number(row.price_cents) === 0;
+  const cdn = String(opts.cdnBaseUrl || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (cdn && isFree) {
+    return `${cdn}/${row.r2_key}`;
+  }
+  return `/api/catalog/${encodeURIComponent(row.id)}/stream`;
+}
+
 /**
  * Normalizes a D1 `catalog_items` row into a clean public API object.
  * @param {Record<string, any>} row
+ * @param {{ cdnBaseUrl?: string }} [opts]
  * @returns {Record<string, any>}
  */
-export function serializeCatalogRow(row) {
+export function serializeCatalogRow(row, opts = {}) {
   let tags = [];
   let metadata = {};
   try {
@@ -24,10 +76,17 @@ export function serializeCatalogRow(row) {
   } catch {
     metadata = {};
   }
+  const playUrl = resolveCatalogPlayUrl(row, opts);
+  const pricingMode = row.pricing_mode || (Number(row.price_cents) > 0 ? 'fixed' : 'free');
   return {
     id: row.id,
     slug: row.slug,
     type: row.item_type,
+    origin: row.origin || 'community',
+    medium: row.medium || 'game',
+    pocketReady: Boolean(row.pocket_ready),
+    contentRating: row.content_rating || 'everyone',
+    engineVersion: row.engine_version || '1.2.0',
     title: row.title,
     category: row.category,
     description: row.description,
@@ -38,14 +97,18 @@ export function serializeCatalogRow(row) {
     status: row.status,
     featured: Boolean(row.featured),
     priceCents: Number(row.price_cents) || 0,
-    pricingMode: row.pricing_mode || (Number(row.price_cents) > 0 ? 'fixed' : 'free'),
+    pricingMode,
     suggestedPriceCents: Number(row.suggested_price_cents) || 0,
     minPriceCents: Number(row.min_price_cents) || 0,
     currency: row.currency || 'usd',
     r2Key: row.r2_key || null,
+    playUrl,
+    pxzUrl: row.item_type === 'game' ? playUrl : null,
     sha256: row.sha256 || null,
     sizeBytes: Number(row.size_bytes) || 0,
+    playCount: Number(row.play_count) || 0,
     downloadCount: Number(row.download_count) || 0,
+    favoriteCount: Number(row.favorite_count) || 0,
     version: row.version || '1.0.0',
     remixOfId: row.remix_of_id || null,
     ratingCount: Number(row.rating_count) || 0,
@@ -62,68 +125,400 @@ export function serializeCatalogRow(row) {
 }
 
 /**
- * Lists published catalog items directly from D1 with optional type, category, featured, and search filters.
+ * Lists published catalog items from D1 with FTS5 full-text search, multi-facet filters,
+ * configurable sort order, and full pagination metadata (`items`, `total`, `hasMore`, `nextCursor`).
  * @param {any} db
  * @param {URLSearchParams} params
- * @returns {Promise<Array<Record<string, any>>>}
+ * @param {{ cdnBaseUrl?: string }} [opts]
+ * @returns {Promise<{ items: Array<Record<string, any>>, total: number, limit: number, offset: number, hasMore: boolean, nextCursor: string|null }>}
  */
-export async function listCatalogItems(db, params) {
-  const clauses = ["status = 'published'"];
+export async function queryCatalogItems(db, params, opts = {}) {
+  const clauses = ["c.status = 'published'"];
   const binds = [];
+  const joins = [];
 
   const type = params.get('type');
+  if (type === 'game' || type === 'asset') {
+    clauses.push('c.item_type = ?');
+    binds.push(type);
+  }
+  const origin = params.get('origin');
+  if (origin && origin !== 'all' && VALID_ORIGINS.has(origin)) {
+    clauses.push('c.origin = ?');
+    binds.push(origin);
+  }
+  const medium = params.get('medium');
+  if (medium && medium !== 'all' && VALID_MEDIUMS.has(medium)) {
+    clauses.push('c.medium = ?');
+    binds.push(medium);
+  }
+  const category = params.get('category');
+  if (category && category !== 'all') {
+    clauses.push('c.category = ?');
+    binds.push(category);
+  }
+  const universeId = params.get('universeId') || params.get('universe');
+  if (universeId && universeId !== 'all') {
+    clauses.push('c.universe_id = ?');
+    binds.push(universeId);
+  }
+  const creatorId = params.get('creatorId');
+  if (creatorId) {
+    clauses.push('c.creator_id = ?');
+    binds.push(creatorId);
+  }
+  if (params.get('featured') === '1' || params.get('featured') === 'true') {
+    clauses.push('c.featured = 1');
+  }
+  if (params.get('pocketReady') === '1' || params.get('pocketReady') === 'true') {
+    clauses.push('c.pocket_ready = 1');
+  }
+  const pricing = params.get('pricing');
+  if (pricing === 'free') {
+    clauses.push("(c.pricing_mode = 'free' OR (c.pricing_mode = 'fixed' AND c.price_cents = 0))");
+  } else if (pricing === 'paid') {
+    clauses.push("(c.pricing_mode = 'fixed' AND c.price_cents > 0)");
+  } else if (pricing === 'pwyw') {
+    clauses.push("c.pricing_mode = 'pwyw'");
+  }
+  const tag = params.get('tag')?.trim().toLowerCase();
+  if (tag) {
+    joins.push('INNER JOIN catalog_tags ct ON ct.item_id = c.id');
+    clauses.push('ct.tag = ?');
+    binds.push(tag);
+  }
+
+  const rawQ = params.get('q')?.trim() || '';
+  const ftsQuery = buildFtsQuery(rawQ);
+  if (ftsQuery) {
+    joins.push('INNER JOIN catalog_fts fts ON fts.rowid = c.rowid');
+    clauses.push('catalog_fts MATCH ?');
+    binds.push(ftsQuery);
+  }
+
+  const limit = Math.max(1, Math.min(100, Number(params.get('limit')) || 24));
+  const rawCursor = params.get('cursor');
+  const offset =
+    rawCursor !== null && rawCursor !== ''
+      ? Math.max(0, Number(rawCursor) || 0)
+      : Math.max(0, Number(params.get('offset')) || 0);
+
+  const sort = String(params.get('sort') || (ftsQuery ? 'relevance' : 'featured')).toLowerCase();
+  let orderBy = 'c.featured DESC, c.updated_at DESC, c.id ASC';
+  switch (sort) {
+    case 'relevance':
+      orderBy = ftsQuery ? 'bm25(catalog_fts) ASC, c.featured DESC, c.play_count DESC' : orderBy;
+      break;
+    case 'newest':
+      orderBy = 'c.created_at DESC, c.id ASC';
+      break;
+    case 'popular':
+    case 'plays':
+      orderBy = 'c.play_count DESC, c.download_count DESC, c.updated_at DESC, c.id ASC';
+      break;
+    case 'downloads':
+      orderBy = 'c.download_count DESC, c.play_count DESC, c.updated_at DESC, c.id ASC';
+      break;
+    case 'top_rated':
+      orderBy =
+        '(CASE WHEN c.rating_count > 0 THEN CAST(c.rating_sum AS REAL) / c.rating_count ELSE 0 END) DESC, c.rating_count DESC, c.play_count DESC';
+      break;
+    case 'price_asc':
+      orderBy = 'c.price_cents ASC, c.updated_at DESC, c.id ASC';
+      break;
+    case 'featured':
+    default:
+      orderBy = 'c.featured DESC, c.play_count DESC, c.updated_at DESC, c.id ASC';
+      break;
+  }
+
+  const fromSql = `FROM catalog_items c ${joins.join(' ')} WHERE ${clauses.join(' AND ')}`;
+  const [countRow, rowsRes] = await Promise.all([
+    db
+      .prepare(`SELECT COUNT(DISTINCT c.id) AS total ${fromSql}`)
+      .bind(...binds)
+      .first(),
+    db
+      .prepare(`SELECT DISTINCT c.* ${fromSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
+      .bind(...binds, limit, offset)
+      .all(),
+  ]);
+
+  const total = Number(countRow?.total) || 0;
+  const items = (rowsRes?.results || []).map(r => serializeCatalogRow(r, opts));
+  const nextOffset = offset + items.length;
+  const hasMore = nextOffset < total;
+
+  return {
+    items,
+    total,
+    limit,
+    offset,
+    hasMore,
+    nextCursor: hasMore ? String(nextOffset) : null,
+  };
+}
+
+/**
+ * Legacy helper returning only the items array.
+ * @param {any} db
+ * @param {URLSearchParams} params
+ * @param {{ cdnBaseUrl?: string }} [opts]
+ * @returns {Promise<Array<Record<string, any>>>}
+ */
+export async function listCatalogItems(db, params, opts = {}) {
+  const res = await queryCatalogItems(db, params, opts);
+  return res.items;
+}
+
+/**
+ * Returns live marketplace facet counts (mediums, categories, top tags) for sidebar filters.
+ * @param {any} db
+ * @param {URLSearchParams} params
+ */
+export async function getCatalogFacets(db, params) {
+  const clauses = ["status = 'published'"];
+  const binds = [];
+  const type = params?.get('type');
   if (type === 'game' || type === 'asset') {
     clauses.push('item_type = ?');
     binds.push(type);
   }
-  const category = params.get('category');
-  if (category) {
-    clauses.push('category = ?');
-    binds.push(category);
+  const origin = params?.get('origin');
+  if (origin && origin !== 'all' && VALID_ORIGINS.has(origin)) {
+    clauses.push('origin = ?');
+    binds.push(origin);
   }
-  const creatorId = params.get('creatorId');
-  if (creatorId) {
-    clauses.push('creator_id = ?');
-    binds.push(creatorId);
-  }
-  if (params.get('featured') === '1' || params.get('featured') === 'true') {
-    clauses.push('featured = 1');
-  }
-  const q = params.get('q')?.trim();
-  if (q) {
-    clauses.push('(title LIKE ? OR description LIKE ? OR tags_json LIKE ?)');
-    const pattern = `%${q}%`;
-    binds.push(pattern, pattern, pattern);
-  }
+  const where = clauses.join(' AND ');
 
-  const limit = Math.max(1, Math.min(100, Number(params.get('limit')) || 50));
-  const offset = Math.max(0, Number(params.get('offset')) || 0);
+  const [mediumRes, catRes, tagRes] = await Promise.all([
+    db
+      .prepare(
+        `SELECT medium AS key, COUNT(*) AS count FROM catalog_items WHERE ${where} GROUP BY medium ORDER BY count DESC`
+      )
+      .bind(...binds)
+      .all(),
+    db
+      .prepare(
+        `SELECT category AS key, COUNT(*) AS count FROM catalog_items WHERE ${where} GROUP BY category ORDER BY count DESC LIMIT 30`
+      )
+      .bind(...binds)
+      .all(),
+    db
+      .prepare(
+        `SELECT ct.tag AS key, COUNT(*) AS count
+         FROM catalog_tags ct
+         INNER JOIN catalog_items c ON c.id = ct.item_id
+         WHERE ${where.replace(/\b(status|item_type|origin)\b/g, 'c.$1')}
+         GROUP BY ct.tag
+         ORDER BY count DESC, ct.tag ASC
+         LIMIT 30`
+      )
+      .bind(...binds)
+      .all(),
+  ]);
 
-  const sql = `
-    SELECT * FROM catalog_items
-    WHERE ${clauses.join(' AND ')}
-    ORDER BY featured DESC, updated_at DESC
-    LIMIT ? OFFSET ?
-  `;
-  const result = await db
-    .prepare(sql)
-    .bind(...binds, limit, offset)
-    .all();
-  return (result?.results || []).map(serializeCatalogRow);
+  return {
+    mediums: (mediumRes?.results || []).map(r => ({ key: r.key, count: Number(r.count) || 0 })),
+    categories: (catRes?.results || []).map(r => ({ key: r.key, count: Number(r.count) || 0 })),
+    tags: (tagRes?.results || []).map(r => ({ key: r.key, count: Number(r.count) || 0 })),
+  };
 }
 
 /**
  * Fetches a single catalog item by ID or slug from D1.
  * @param {any} db
  * @param {string} idOrSlug
+ * @param {{ cdnBaseUrl?: string }} [opts]
  * @returns {Promise<Record<string, any>|null>}
  */
-export async function getCatalogItem(db, idOrSlug) {
+export async function getCatalogItem(db, idOrSlug, opts = {}) {
   const row = await db
     .prepare('SELECT * FROM catalog_items WHERE id = ? OR slug = ? LIMIT 1')
     .bind(idOrSlug, idOrSlug)
     .first();
-  return row ? serializeCatalogRow(row) : null;
+  return row ? serializeCatalogRow(row, opts) : null;
+}
+
+/**
+ * Streams a published `.pxz`/`.pxpack` binary directly from R2 for Console playback.
+ * Free/public items stream openly with immutable caching; paid items require an active entitlement.
+ * @param {{ env: any, idOrSlug: string, user?: { id: string }|null }} ctx
+ */
+export async function streamCatalogItem({ env, idOrSlug, user = null }) {
+  const row = await env.DB.prepare(
+    "SELECT id, slug, item_type, creator_id, format, r2_key, sha256, price_cents, pricing_mode, min_price_cents, status FROM catalog_items WHERE (id = ? OR slug = ?) AND status = 'published' LIMIT 1"
+  )
+    .bind(idOrSlug, idOrSlug)
+    .first();
+  if (!row || !row.r2_key) {
+    return new Response(JSON.stringify({ error: 'Playable cartridge archive not found.' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
+
+  const pricingMode = row.pricing_mode || (Number(row.price_cents) > 0 ? 'fixed' : 'free');
+  const isFree =
+    pricingMode === 'free' ||
+    (pricingMode === 'pwyw' && Number(row.min_price_cents) === 0) ||
+    Number(row.price_cents) === 0;
+
+  if (!isFree) {
+    if (!user?.id) {
+      return new Response(
+        JSON.stringify({ error: 'Sign in and purchase this cartridge to play.' }),
+        {
+          status: 401,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        }
+      );
+    }
+    if (user.id !== row.creator_id) {
+      const ent = await env.DB.prepare(
+        "SELECT id FROM user_entitlements WHERE user_id = ? AND item_id = ? AND status = 'active' LIMIT 1"
+      )
+        .bind(user.id, row.id)
+        .first();
+      if (!ent) {
+        return new Response(JSON.stringify({ error: 'Purchase required to stream this item.' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        });
+      }
+    }
+  }
+
+  const obj = await env.CARTRIDGES.get(row.r2_key);
+  if (!obj) {
+    return new Response(JSON.stringify({ error: 'Archive missing in R2 storage.' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
+
+  await env.DB.prepare('UPDATE catalog_items SET play_count = play_count + 1 WHERE id = ?')
+    .bind(row.id)
+    .run();
+
+  const filename = `${row.slug || row.id}${row.format || '.pxz'}`;
+  const headers = {
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': `inline; filename="${filename}"`,
+    'Cache-Control': isFree ? 'public, max-age=3600' : 'private, no-store',
+  };
+  if (row.sha256) headers.ETag = `"${row.sha256}"`;
+  return new Response(obj.body, { status: 200, headers });
+}
+
+/**
+ * Records a play event for telemetry (`POST /api/catalog/:id/play`).
+ * @param {any} db
+ * @param {string} idOrSlug
+ */
+export async function recordCatalogPlay(db, idOrSlug) {
+  const row = await db
+    .prepare(
+      "SELECT id FROM catalog_items WHERE (id = ? OR slug = ?) AND status = 'published' LIMIT 1"
+    )
+    .bind(idOrSlug, idOrSlug)
+    .first();
+  if (!row) return { status: 404, body: { error: 'Catalog item not found.' } };
+  await db
+    .prepare('UPDATE catalog_items SET play_count = play_count + 1 WHERE id = ?')
+    .bind(row.id)
+    .run();
+  return { status: 200, body: { ok: true, id: row.id } };
+}
+
+/**
+ * Adds or removes a user favorite/pin and maintains `catalog_items.favorite_count`.
+ * @param {any} db
+ * @param {string} userId
+ * @param {string} idOrSlug
+ * @param {boolean} favorited
+ */
+export async function setCatalogFavorite(db, userId, idOrSlug, favorited) {
+  const row = await db
+    .prepare(
+      "SELECT id FROM catalog_items WHERE (id = ? OR slug = ?) AND status = 'published' LIMIT 1"
+    )
+    .bind(idOrSlug, idOrSlug)
+    .first();
+  if (!row) return { status: 404, body: { error: 'Catalog item not found.' } };
+
+  const existing = await db
+    .prepare('SELECT 1 AS hit FROM user_favorites WHERE user_id = ? AND item_id = ? LIMIT 1')
+    .bind(userId, row.id)
+    .first();
+
+  if (favorited && !existing) {
+    await db
+      .prepare('INSERT INTO user_favorites (user_id, item_id, created_at) VALUES (?, ?, ?)')
+      .bind(userId, row.id, new Date().toISOString())
+      .run();
+    await db
+      .prepare('UPDATE catalog_items SET favorite_count = favorite_count + 1 WHERE id = ?')
+      .bind(row.id)
+      .run();
+  } else if (!favorited && existing) {
+    await db
+      .prepare('DELETE FROM user_favorites WHERE user_id = ? AND item_id = ?')
+      .bind(userId, row.id)
+      .run();
+    await db
+      .prepare('UPDATE catalog_items SET favorite_count = MAX(0, favorite_count - 1) WHERE id = ?')
+      .bind(row.id)
+      .run();
+  }
+  return { status: 200, body: { ok: true, itemId: row.id, favorited: Boolean(favorited) } };
+}
+
+/**
+ * Lists a user's favorited/pinned catalog items.
+ * @param {any} db
+ * @param {string} userId
+ * @param {{ cdnBaseUrl?: string }} [opts]
+ */
+export async function listUserFavorites(db, userId, opts = {}) {
+  const res = await db
+    .prepare(
+      `SELECT c.*
+       FROM user_favorites f
+       INNER JOIN catalog_items c ON c.id = f.item_id
+       WHERE f.user_id = ? AND c.status = 'published'
+       ORDER BY f.created_at DESC
+       LIMIT 200`
+    )
+    .bind(userId)
+    .all();
+  return (res?.results || []).map(r => serializeCatalogRow(r, opts));
+}
+
+/**
+ * Synchronizes normalized lowercase tags into `catalog_tags` for a catalog item.
+ */
+async function syncCatalogTags(db, itemId, tags) {
+  await db.prepare('DELETE FROM catalog_tags WHERE item_id = ?').bind(itemId).run();
+  if (!Array.isArray(tags) || tags.length === 0) return;
+  const unique = Array.from(
+    new Set(
+      tags
+        .map(t =>
+          String(t || '')
+            .trim()
+            .toLowerCase()
+            .slice(0, 40)
+        )
+        .filter(Boolean)
+    )
+  ).slice(0, 12);
+  for (const tag of unique) {
+    await db
+      .prepare('INSERT OR IGNORE INTO catalog_tags (item_id, tag) VALUES (?, ?)')
+      .bind(itemId, tag)
+      .run();
+  }
 }
 
 /**
@@ -202,7 +597,7 @@ async function upsertReleaseRecord(
 
 /**
  * Validates and uploads a binary `.pxz` / `.pxpack` archive to R2, then upserts metadata in D1.
- * @param {{ db: any, cartridgesBucket: any, creator: { id: string, displayName: string }, payload: Record<string, any>, binary?: Uint8Array|null, requireVerifiedEmail?: boolean }} opts
+ * @param {{ db: any, cartridgesBucket: any, creator: { id: string, displayName: string, role?: string }, payload: Record<string, any>, binary?: Uint8Array|null, requireVerifiedEmail?: boolean, cdnBaseUrl?: string }} opts
  * @returns {Promise<Record<string, any>>}
  */
 export async function publishCatalogItem({
@@ -212,6 +607,7 @@ export async function publishCatalogItem({
   payload,
   binary = null,
   requireVerifiedEmail = false,
+  cdnBaseUrl = '',
 }) {
   const title = String(payload.title || '').trim();
   if (!title || title.length > 120) {
@@ -242,7 +638,7 @@ export async function publishCatalogItem({
   // Enforce listing ownership before allowing an update to an existing ID (prevents IDOR)
   const existing = await db
     .prepare(
-      'SELECT id, creator_id, r2_key, sha256, size_bytes FROM catalog_items WHERE id = ? LIMIT 1'
+      'SELECT id, creator_id, r2_key, sha256, size_bytes, origin FROM catalog_items WHERE id = ? LIMIT 1'
     )
     .bind(id)
     .first();
@@ -276,7 +672,19 @@ export async function publishCatalogItem({
 
   const status =
     payload.status === 'draft' || payload.status === 'unlisted' ? payload.status : 'published';
-  const tagsJson = JSON.stringify(Array.isArray(payload.tags) ? payload.tags.slice(0, 12) : []);
+  // Only admins may publish `official_demo` listings; all creator uploads default to `community`
+  const origin =
+    payload.origin === 'official_demo' && creator.role === 'admin'
+      ? 'official_demo'
+      : existing?.origin || 'community';
+  const medium = VALID_MEDIUMS.has(payload.medium) ? payload.medium : 'game';
+  const pocketReady = payload.pocketReady ? 1 : 0;
+  const contentRating = VALID_CONTENT_RATINGS.has(payload.contentRating)
+    ? payload.contentRating
+    : 'everyone';
+  const engineVersion = String(payload.engineVersion || '1.2.0').slice(0, 24);
+  const rawTags = Array.isArray(payload.tags) ? payload.tags.slice(0, 12) : [];
+  const tagsJson = JSON.stringify(rawTags);
   const metadataJson = JSON.stringify(
     payload.metadata && typeof payload.metadata === 'object' ? payload.metadata : {}
   );
@@ -293,12 +701,18 @@ export async function publishCatalogItem({
   await db
     .prepare(
       `INSERT INTO catalog_items (
-        id, slug, item_type, title, category, description, creator_id, creator_name,
+        id, slug, item_type, origin, medium, pocket_ready, content_rating, engine_version,
+        title, category, description, creator_id, creator_name,
         universe_id, format, status, featured, price_cents, pricing_mode, suggested_price_cents,
         min_price_cents, currency, r2_key, sha256, size_bytes, version, remix_of_id,
         thumbnail_url, tags_json, metadata_json, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'usd', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'usd', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
+        origin = excluded.origin,
+        medium = excluded.medium,
+        pocket_ready = excluded.pocket_ready,
+        content_rating = excluded.content_rating,
+        engine_version = excluded.engine_version,
         title = excluded.title,
         category = excluded.category,
         description = excluded.description,
@@ -321,6 +735,11 @@ export async function publishCatalogItem({
       id,
       slug,
       itemType,
+      origin,
+      medium,
+      pocketReady,
+      contentRating,
+      engineVersion,
       title,
       String(payload.category || (itemType === 'game' ? '2.5HD Game' : 'Asset Pack')),
       String(payload.description || '').slice(0, 2000),
@@ -347,6 +766,8 @@ export async function publishCatalogItem({
     )
     .run();
 
+  await syncCatalogTags(db, id, rawTags);
+
   await upsertReleaseRecord(db, {
     itemId: id,
     version,
@@ -358,14 +779,14 @@ export async function publishCatalogItem({
     now,
   });
 
-  return getCatalogItem(db, id);
+  return getCatalogItem(db, id, { cdnBaseUrl });
 }
 
 /**
  * Updates an existing catalog listing owned by the authenticated creator.
- * @param {{ db: any, creatorId: string, id: string, patch: Record<string, any> }} opts
+ * @param {{ db: any, creatorId: string, id: string, patch: Record<string, any>, cdnBaseUrl?: string }} opts
  */
-export async function updateCatalogItem({ db, creatorId, id, patch }) {
+export async function updateCatalogItem({ db, creatorId, id, patch, cdnBaseUrl = '' }) {
   const existing = await db
     .prepare('SELECT * FROM catalog_items WHERE id = ? LIMIT 1')
     .bind(id)
@@ -387,6 +808,12 @@ export async function updateCatalogItem({ db, creatorId, id, patch }) {
     patch?.category !== undefined
       ? String(patch.category).trim().slice(0, 64) || existing.category
       : existing.category;
+  const medium =
+    patch?.medium !== undefined && VALID_MEDIUMS.has(patch.medium)
+      ? patch.medium
+      : existing.medium || 'game';
+  const pocketReady =
+    patch?.pocketReady !== undefined ? (patch.pocketReady ? 1 : 0) : existing.pocket_ready || 0;
   const status =
     patch?.status === 'draft' ||
     patch?.status === 'published' ||
@@ -406,21 +833,22 @@ export async function updateCatalogItem({ db, creatorId, id, patch }) {
     return { status: err.status || 403, body: { error: err.message, code: err.code } };
   }
 
-  const tagsJson = Array.isArray(patch?.tags)
-    ? JSON.stringify(patch.tags.slice(0, 12))
-    : existing.tags_json;
+  const hasNewTags = Array.isArray(patch?.tags);
+  const tagsJson = hasNewTags ? JSON.stringify(patch.tags.slice(0, 12)) : existing.tags_json;
   const now = new Date().toISOString();
 
   await db
     .prepare(
       `UPDATE catalog_items
-       SET title = ?, description = ?, category = ?, status = ?, price_cents = ?, pricing_mode = ?, suggested_price_cents = ?, min_price_cents = ?, tags_json = ?, updated_at = ?
+       SET title = ?, description = ?, category = ?, medium = ?, pocket_ready = ?, status = ?, price_cents = ?, pricing_mode = ?, suggested_price_cents = ?, min_price_cents = ?, tags_json = ?, updated_at = ?
        WHERE id = ?`
     )
     .bind(
       title,
       description,
       category,
+      medium,
+      pocketReady,
       status,
       pricing.priceCents,
       pricing.pricingMode,
@@ -432,7 +860,11 @@ export async function updateCatalogItem({ db, creatorId, id, patch }) {
     )
     .run();
 
-  const listing = await getCatalogItem(db, id);
+  if (hasNewTags) {
+    await syncCatalogTags(db, id, patch.tags);
+  }
+
+  const listing = await getCatalogItem(db, id, { cdnBaseUrl });
   return { status: 200, body: { listing } };
 }
 
@@ -469,7 +901,7 @@ export async function listCatalogReleases(db, idOrSlug) {
 
 /**
  * Publishes a new versioned release with changelog and optional archive binary.
- * @param {{ db: any, cartridgesBucket?: any, creator: { id: string }, itemId: string, payload: Record<string, any>, binary?: Uint8Array|null }} opts
+ * @param {{ db: any, cartridgesBucket?: any, creator: { id: string }, itemId: string, payload: Record<string, any>, binary?: Uint8Array|null, cdnBaseUrl?: string }} opts
  */
 export async function publishCatalogRelease({
   db,
@@ -478,6 +910,7 @@ export async function publishCatalogRelease({
   itemId,
   payload,
   binary = null,
+  cdnBaseUrl = '',
 }) {
   const existing = await db
     .prepare('SELECT * FROM catalog_items WHERE id = ? OR slug = ? LIMIT 1')
@@ -537,7 +970,10 @@ export async function publishCatalogRelease({
 
   const releases = await listCatalogReleases(db, existing.id);
   const release = releases?.find(r => r.version === version) || null;
-  return { status: 201, body: { release, listing: await getCatalogItem(db, existing.id) } };
+  return {
+    status: 201,
+    body: { release, listing: await getCatalogItem(db, existing.id, { cdnBaseUrl }) },
+  };
 }
 
 /**
@@ -561,7 +997,7 @@ export async function deleteCatalogItem({ db, cartridgesBucket, creatorId, id })
 }
 
 /**
- * Aggregates per-listing and overall creator analytics (downloads, plays, embeds, entitlements, PWYW, revenue).
+ * Aggregates per-listing and overall creator analytics (downloads, plays, entitlements, PWYW, revenue).
  * @param {any} db
  * @param {{ id: string }} user
  */
@@ -595,7 +1031,7 @@ export async function getCreatorAnalytics(db, user) {
       .all(),
   ]);
 
-  const listings = (listingsRes?.results || []).map(serializeCatalogRow);
+  const listings = (listingsRes?.results || []).map(r => serializeCatalogRow(r));
   const entByItem = new Map();
   let totalEntitlements = 0;
   let pwywRevenueCents = 0;
@@ -622,7 +1058,9 @@ export async function getCreatorAnalytics(db, user) {
     version: l.version,
     pricingMode: l.pricingMode,
     priceCents: l.priceCents,
+    plays: l.playCount,
     downloads: l.downloadCount,
+    favorites: l.favoriteCount,
     entitlements: entByItem.get(l.id)?.entitlements || 0,
     grossRevenueCents: entByItem.get(l.id)?.paidCents || 0,
     remixes: remixByItem.get(l.id) || 0,
@@ -633,7 +1071,9 @@ export async function getCreatorAnalytics(db, user) {
   return {
     totals: {
       listingCount: listings.length,
+      totalPlays: listings.reduce((s, l) => s + l.playCount, 0),
       totalDownloads: listings.reduce((s, l) => s + l.downloadCount, 0),
+      totalFavorites: listings.reduce((s, l) => s + l.favoriteCount, 0),
       totalEntitlements,
       totalRemixes: items.reduce((s, i) => s + i.remixes, 0),
       pwywRevenueCents,
@@ -679,7 +1119,7 @@ export async function getCreatorDashboard(db, user) {
       .all(),
   ]);
 
-  const listings = (listingsRes?.results || []).map(serializeCatalogRow);
+  const listings = (listingsRes?.results || []).map(r => serializeCatalogRow(r));
   const netCreatorRevenueCents = (payoutsRes?.results || [])
     .filter(p => p.status !== 'reversed')
     .reduce((sum, p) => sum + (Number(p.amount_cents) || 0), 0);
@@ -721,6 +1161,7 @@ export async function getCreatorDashboard(db, user) {
       : null,
     stats: {
       listingCount: listings.length,
+      totalPlays: listings.reduce((sum, l) => sum + (Number(l.playCount) || 0), 0),
       totalDownloads: listings.reduce((sum, l) => sum + (Number(l.downloadCount) || 0), 0),
       totalRevenueCents,
       netCreatorRevenueCents,

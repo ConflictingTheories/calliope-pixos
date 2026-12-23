@@ -5,7 +5,7 @@
  * - Homepage live cartridge showcase, featured worlds, starter packs, and release notes
  * - Game Gallery & Community Shared Universes (games.html)
  * - Asset Library with direct `.pxpack` downloads & Studio imports (store.html)
- * - Creator Portal with live `pixospritz-server` API + local static preview fallback (creator.html)
+ * - Creator Portal with live `PixoSpritz Edge` API + local static preview fallback (creator.html)
  */
 (function () {
   const SESSION_KEY = 'pixospritz_account_session';
@@ -833,7 +833,7 @@
         username: 'lanternkeeper',
         displayName: 'Lantern Keeper',
         studioName: 'Emberfall Workshop',
-        bio: 'Local preview session — connect pixospritz-server for persistent accounts.',
+        bio: 'Local preview session — connect PixoSpritz Edge for persistent accounts.',
         role: 'creator',
         verifiedCreator: true,
         purchasedItemIds: [],
@@ -865,7 +865,7 @@
       try {
         if (!state.apiAvailable) {
           throw new Error(
-            'Account registration requires a connected pixospritz-server. Use the local demo dashboard to preview.'
+            'Account registration requires a connected PixoSpritz Edge deployment. Use the local demo dashboard to preview.'
           );
         }
         const res = await apiFetch('/auth/register', {

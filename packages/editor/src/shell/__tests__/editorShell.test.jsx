@@ -254,6 +254,11 @@ describe('EditorShell interactions', () => {
       });
       expect(callbacks.onToggleAssets).toHaveBeenCalledWith(false);
       expect(callbacks.onToggleConsole).toHaveBeenCalledWith(true);
+      // Saved inspectorOpen: false must not be clobbered on mount by initial selectedAssetId
+      expect(screen.getByRole('button', { name: 'Show inspector' })).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
       expect(screen.getByRole('tablist', { name: 'Code workspace tools' })).toBeInTheDocument();
       expect(screen.getByRole('tab', { name: 'Shader Editor' })).toBeInTheDocument();
       expect(
@@ -317,5 +322,65 @@ describe('EditorShell interactions', () => {
     expect(screen.getByText('Active Tool')).toBeInTheDocument();
     expect(screen.getByTestId('active-portal')).toBeVisible();
     expect(screen.queryByTestId('inactive-portal')).not.toBeInTheDocument();
+  });
+
+  it('preserves user inspector preference across toolOwnsInspector transitions', () => {
+    function ToggleHarness() {
+      const [owns, setOwns] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOwns(v => !v)}>
+            Toggle tool ownership
+          </button>
+          <EditorShell
+            project={{
+              zip: {},
+              dirtyPaths: [],
+              selectedAssetId: 'maps/battle/map.json',
+              selectedAsset: {
+                name: 'map.json',
+                category: 'maps',
+                path: 'maps/battle/map.json',
+              },
+              assetCategories: categories,
+              validationState: 'complete',
+            }}
+            activeTabLabel="map.json"
+            activeTool={owns ? 'tileset-editor' : 'map-editor'}
+            toolOwnsInspector={owns}
+            assetsOpen
+            onSave={vi.fn()}
+            onExport={vi.fn()}
+            onPlay={vi.fn()}
+          >
+            <div>Stage</div>
+          </EditorShell>
+        </>
+      );
+    }
+
+    render(
+      <ToastProvider>
+        <ToggleHarness />
+      </ToastProvider>
+    );
+
+    // Collapse inspector explicitly
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse inspector' }));
+    expect(screen.getByRole('button', { name: 'Show inspector' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+
+    // Switch to a tool that owns its own inspector and back
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle tool ownership' }));
+    expect(screen.queryByRole('button', { name: 'Show inspector' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle tool ownership' }));
+
+    // Inspector stays closed as the user left it
+    expect(screen.getByRole('button', { name: 'Show inspector' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
   });
 });

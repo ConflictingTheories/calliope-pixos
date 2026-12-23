@@ -1,13 +1,94 @@
 /**
  * Cloudflare Edge OAuth 2.0 Callback Exchange (Discord, GitHub, Google, itch.io)
- * Exchanges an authorization code for a provider access token using configured
- * `OAUTH_<PROVIDER>_TOKEN_URL` & `OAUTH_<PROVIDER>_USERINFO_URL` environment variables,
- * upserts the verified user in D1 `users`, and issues a signed HS256 JWT.
+ * - Issues cryptographically random `state` + RFC 7636 PKCE (`S256`) challenges bound
+ *   to a signed HttpOnly cookie to prevent login CSRF and code interception.
+ * - Exchanges authorization codes with `code_verifier` and enforces verified-email
+ *   account-linking protection so unverified provider emails can never hijack an existing account.
  */
 
-import { signJwt } from './crypto.js';
+import { signJwt, timingSafeEqual, verifyJwt } from './crypto.js';
 
 const SUPPORTED_PROVIDERS = new Set(['discord', 'github', 'google', 'itch']);
+export const OAUTH_STATE_COOKIE = 'pixos_oauth_ctx';
+const OAUTH_STATE_TTL_SEC = 600;
+
+function toHex(bytes) {
+  return Array.from(bytes)
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function toBase64Url(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * Generates an OAuth 2.0 `state` + RFC 7636 PKCE (`S256`) pair and a signed HttpOnly cookie.
+ * @param {string} provider
+ * @param {string} jwtSecret
+ * @param {Request} request
+ */
+export async function createOAuthPkceContext(provider, jwtSecret, request) {
+  const state = toHex(crypto.getRandomValues(new Uint8Array(24)));
+  const codeVerifier = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codeVerifier));
+  const codeChallenge = toBase64Url(new Uint8Array(digest));
+
+  const signedCtx = await signJwt(
+    { purpose: 'oauth_pkce', provider, state, codeVerifier },
+    jwtSecret,
+    OAUTH_STATE_TTL_SEC
+  );
+  const isSecure = new URL(request.url).protocol === 'https:';
+  const cookie = `${OAUTH_STATE_COOKIE}=${signedCtx}; HttpOnly; SameSite=Lax; Path=/api/auth/callback; Max-Age=${OAUTH_STATE_TTL_SEC}${isSecure ? '; Secure' : ''}`;
+  return { state, codeChallenge, codeVerifier, cookie };
+}
+
+/**
+ * Extracts and verifies the signed OAuth state + PKCE cookie against the callback query params.
+ * @param {Request} request
+ * @param {string} provider
+ * @param {string} stateParam
+ * @param {string} jwtSecret
+ */
+export async function verifyOAuthCallbackState(request, provider, stateParam, jwtSecret) {
+  if (!stateParam) {
+    return { valid: false, error: 'Missing OAuth state parameter.' };
+  }
+  const cookieHeader = request.headers.get('cookie') || '';
+  const match = cookieHeader
+    .split(';')
+    .map(s => s.trim())
+    .find(c => c.startsWith(`${OAUTH_STATE_COOKIE}=`));
+  if (!match) {
+    return { valid: false, error: 'Missing or expired OAuth state cookie.' };
+  }
+  const token = match.slice(OAUTH_STATE_COOKIE.length + 1).trim();
+  const verified = await verifyJwt(token, jwtSecret).catch(() => ({ valid: false }));
+  if (!verified?.valid || verified.payload?.purpose !== 'oauth_pkce') {
+    return { valid: false, error: 'Invalid or expired OAuth state.' };
+  }
+  if (verified.payload.provider !== provider) {
+    return { valid: false, error: 'OAuth provider mismatch.' };
+  }
+  if (!timingSafeEqual(String(verified.payload.state || ''), String(stateParam))) {
+    return { valid: false, error: 'Invalid OAuth state parameter.' };
+  }
+  return { valid: true, codeVerifier: String(verified.payload.codeVerifier || '') };
+}
+
+/**
+ * Builds a Set-Cookie header value that clears the temporary OAuth PKCE cookie.
+ * @param {Request} request
+ */
+export function buildClearOAuthStateCookie(request) {
+  const isSecure = new URL(request.url).protocol === 'https:';
+  return `${OAUTH_STATE_COOKIE}=; HttpOnly; SameSite=Lax; Path=/api/auth/callback; Max-Age=0${isSecure ? '; Secure' : ''}`;
+}
 
 function sanitizeUsername(raw, fallbackId) {
   const cleaned = String(raw || '')
@@ -40,7 +121,8 @@ function normalizeProviderProfile(provider, profile) {
     return {
       providerId: String(profile.id || ''),
       email,
-      emailVerified: Boolean(email),
+      // GitHub `/user` email is only verified when explicitly marked verified (or absent -> unverified)
+      emailVerified: Boolean(email && profile.verified !== false),
       username: sanitizeUsername(profile.login, profile.id),
       displayName: String(profile.name || profile.login || 'GitHub Creator').slice(0, 64),
     };
@@ -61,7 +143,7 @@ function normalizeProviderProfile(provider, profile) {
     return {
       providerId: String(u.id || ''),
       email,
-      emailVerified: Boolean(email),
+      emailVerified: Boolean(email && u.email_verified !== false),
       username: sanitizeUsername(u.username, u.id),
       displayName: String(u.display_name || u.username || 'itch.io Creator').slice(0, 64),
     };
@@ -76,13 +158,15 @@ function normalizeProviderProfile(provider, profile) {
  * @param {string} redirectUri
  * @param {any} env
  * @param {typeof fetch} [fetchImpl]
+ * @param {{ codeVerifier?: string }} [options]
  */
 export async function completeEdgeOAuthCallback(
   provider,
   code,
   redirectUri,
   env,
-  fetchImpl = globalThis.fetch
+  fetchImpl = globalThis.fetch,
+  options = {}
 ) {
   const p = String(provider || '').toLowerCase();
   if (!SUPPORTED_PROVIDERS.has(p)) {
@@ -100,13 +184,17 @@ export async function completeEdgeOAuthCallback(
     };
   }
 
-  const tokenBody = new URLSearchParams({
+  const tokenParams = {
     client_id: clientId,
     client_secret: clientSecret,
     code: String(code),
     redirect_uri: redirectUri,
     grant_type: 'authorization_code',
-  });
+  };
+  if (options?.codeVerifier) {
+    tokenParams.code_verifier = String(options.codeVerifier);
+  }
+  const tokenBody = new URLSearchParams(tokenParams);
 
   const tokenRes = await fetchImpl(tokenUrl, {
     method: 'POST',
@@ -135,13 +223,32 @@ export async function completeEdgeOAuthCallback(
     return { status: 502, error: `Failed to retrieve verified profile from ${p}.` };
   }
 
+  const providerTag = `oauth:${p}:${normalized.providerId}`;
   const fallbackEmail = `${p}_${normalized.providerId}@oauth.pixospritz.local`;
   const email = normalized.email || fallbackEmail;
   const now = new Date().toISOString();
 
-  let userRow = await env.DB.prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1')
-    .bind(email)
+  // 1. Always match existing OAuth identity first
+  let userRow = await env.DB.prepare('SELECT * FROM users WHERE password_hash = ? LIMIT 1')
+    .bind(providerTag)
     .first();
+
+  // 2. Email-based account linking requires provider-verified email to prevent account takeover
+  if (!userRow && normalized.email) {
+    const emailMatch = await env.DB.prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1')
+      .bind(normalized.email)
+      .first();
+    if (emailMatch) {
+      if (!normalized.emailVerified) {
+        return {
+          status: 409,
+          error:
+            'An account with this email already exists. Verify your email with the OAuth provider or sign in with your password.',
+        };
+      }
+      userRow = emailMatch;
+    }
+  }
 
   if (!userRow) {
     const id = `usr_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
@@ -161,7 +268,7 @@ export async function completeEdgeOAuthCallback(
         email,
         username,
         normalized.displayName,
-        `oauth:${p}:${normalized.providerId}`,
+        providerTag,
         normalized.emailVerified ? 1 : 0,
         now,
         now

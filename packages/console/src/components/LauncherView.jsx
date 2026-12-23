@@ -28,9 +28,12 @@ function formatRelativeDate(isoOrMs) {
 /**
  * Renders the Sky-Prism PixoSpritz Console Deck:
  * - Full-viewport sunlit Sky-Prism Diorama spatial dashboard
- * - PS2 Memory-Card-style floating 3D Cartridge Shelf (Recently Played / Starter Cartridges)
+ * - PS2 Memory-Card-style floating 3D Cartridge Shelf (Recently Played / Featured Official Showcases)
  * - Dedicated .pxa Crystal Memory Card Bay (Avatars + Saved Games list) & .pxz Cartridge Slot
- * - Expandable Pixoverse Catalog horizontal carousel
+ * - Scalable Pixoverse Discovery Panel with strict separation between:
+ *   1. Community Marketplace / Game Gallery (live FTS5 search, medium/sort/Pocket filters, cursor pagination)
+ *   2. Official Reference Showcases (first-party engine showcases)
+ *   3. My Library (owned entitlements)
  */
 export default function LauncherView({
   theme = 'light',
@@ -47,14 +50,30 @@ export default function LauncherView({
   onTriggerAvatarPicker,
   onEjectAvatar,
   onOpenAccount,
-  demoCatalog,
+  demoCatalog = [],
+  officialDemos = null,
+  communityCatalog = [],
+  communityTotal = 0,
+  communityHasMore = false,
+  communityLoading = false,
+  catalogTab = 'community',
+  onSelectCatalogTab = null,
+  searchQuery = '',
+  onSearchQueryChange = null,
+  selectedMedium = 'all',
+  onSelectMedium = null,
+  selectedSort = 'featured',
+  onSelectSort = null,
+  pocketOnly = false,
+  onTogglePocketOnly = null,
+  onLoadMoreCommunity = null,
   catalogStatus = 'ready',
   onRetryCatalog,
-  genres,
-  selectedGenre,
+  genres = ['All'],
+  selectedGenre = 'All',
   onSelectGenre,
-  filteredCatalog,
-  ownedSpritzIds,
+  filteredCatalog = [],
+  ownedSpritzIds = new Set(),
   onPlayRemote,
   onPlayManifest,
   onOpenEmbed,
@@ -76,12 +95,19 @@ export default function LauncherView({
 }) {
   const [catalogExpanded, setCatalogExpanded] = useState(false);
 
+  const resolvedOfficial = Array.isArray(officialDemos) ? officialDemos : demoCatalog;
   const hasRecent = recentCartridges.length > 0;
+  const shelfPool = resolvedOfficial.length > 0 ? resolvedOfficial : demoCatalog;
   const shelfItems = hasRecent
     ? recentCartridges.slice(0, 6)
-    : demoCatalog.filter(d => d.featured).slice(0, 4).length > 0
-      ? demoCatalog.filter(d => d.featured).slice(0, 4)
-      : demoCatalog.slice(0, 4);
+    : shelfPool.filter(d => d.featured).slice(0, 4).length > 0
+      ? shelfPool.filter(d => d.featured).slice(0, 4)
+      : shelfPool.slice(0, 4);
+
+  const totalCatalogCount =
+    hubAvailable && communityTotal > 0
+      ? communityTotal + resolvedOfficial.length
+      : demoCatalog.length;
 
   const launchItem = item => {
     if (!item) return;
@@ -102,6 +128,13 @@ export default function LauncherView({
       launchItem(match);
     }
   };
+
+  const activeHeading =
+    catalogTab === 'official'
+      ? 'Official Reference Showcases'
+      : catalogTab === 'library'
+        ? 'My Owned Library'
+        : 'Pixoverse Community Gallery';
 
   return (
     <main className="launcher-shell launcher-shell--hub">
@@ -227,7 +260,7 @@ export default function LauncherView({
 
       {/* Two-Column Spatial Console Deck */}
       <div className="console-deck-grid" aria-labelledby="launcher-heading">
-        {/* LEFT PRIMARY STAGE: Floating 3D Cartridge Shelf + Expandable Pixoverse Catalog */}
+        {/* LEFT PRIMARY STAGE: Floating 3D Cartridge Shelf + Scalable Pixoverse Discovery */}
         <section className="console-stage-panel">
           <div className="console-stage-banner">
             <div className="console-stage-banner__text">
@@ -239,11 +272,11 @@ export default function LauncherView({
               </h2>
               <p className="shelf-sub">
                 {hasRecent
-                  ? 'Your recently played cartridges float ready to resume—or remix any world in Studio.'
-                  : 'Pick a starter cartridge below, drop any .pxz file onto the deck, or explore the Pixoverse.'}
+                  ? 'Your recently played cartridges float ready to resume—or explore the Pixoverse.'
+                  : 'Drop any .pxz cartridge onto the deck, browse the Pixoverse Community Gallery, or try an Official Showcase.'}
               </p>
             </div>
-            {demoCatalog.length > 0 && (
+            {(totalCatalogCount > 0 || hubAvailable) && (
               <Button
                 variant={catalogExpanded ? 'secondary' : 'primary'}
                 size="small"
@@ -252,8 +285,8 @@ export default function LauncherView({
                 aria-expanded={catalogExpanded}
               >
                 {catalogExpanded
-                  ? 'Hide Pixoverse Catalog'
-                  : `Browse Pixoverse (${demoCatalog.length})`}
+                  ? 'Hide Pixoverse Browser'
+                  : `Browse Pixoverse${totalCatalogCount > 0 ? ` (${totalCatalogCount})` : ''}`}
               </Button>
             )}
           </div>
@@ -311,54 +344,152 @@ export default function LauncherView({
             </div>
           )}
 
-          {/* Optional Collapsible Pixoverse Catalog Carousel */}
-          {catalogExpanded && demoCatalog.length > 0 && (
-            <section className="hub-arcade hub-arcade--drawer" aria-label="Pixoverse Catalog">
+          {/* Scalable Pixoverse Discovery Browser (Community Gallery vs Official Showcases vs Library) */}
+          {catalogExpanded && (totalCatalogCount > 0 || hubAvailable) && (
+            <section className="hub-arcade hub-arcade--drawer" aria-label="Pixoverse Browser">
               <div className="hub-arcade__head">
                 <div>
-                  <span className="console-stage-kicker">PIXOVERSE CATALOG</span>
-                  <h3>Community &amp; Showcase Cartridges</h3>
+                  <span className="console-stage-kicker">
+                    {catalogTab === 'official'
+                      ? 'FIRST-PARTY ENGINE REFERENCE'
+                      : catalogTab === 'library'
+                        ? 'ACCOUNT ENTITLEMENTS'
+                        : 'PIXOVERSE MARKETPLACE'}
+                  </span>
+                  <h3>{activeHeading}</h3>
                 </div>
-                <div
-                  className="hub-genre-pills"
-                  role="tablist"
-                  aria-label="Filter by genre"
-                  onKeyDown={e => {
-                    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
-                    const idx = genres.indexOf(selectedGenre);
-                    let nextIdx = idx;
-                    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % genres.length;
-                    else if (e.key === 'ArrowLeft')
-                      nextIdx = (idx - 1 + genres.length) % genres.length;
-                    else if (e.key === 'Home') nextIdx = 0;
-                    else if (e.key === 'End') nextIdx = genres.length - 1;
-                    e.preventDefault();
-                    onSelectGenre(genres[nextIdx]);
-                    const tabs = e.currentTarget.querySelectorAll('[role="tab"]');
-                    tabs[nextIdx]?.focus();
-                  }}
-                >
-                  {genres.map(genre => (
+
+                {onSelectCatalogTab && (
+                  <div className="hub-source-tabs" role="tablist" aria-label="Catalog source">
                     <button
-                      key={genre}
                       type="button"
                       role="tab"
-                      aria-selected={selectedGenre === genre}
-                      aria-controls="hub-arcade-grid"
-                      tabIndex={selectedGenre === genre ? 0 : -1}
-                      className={`hub-pill${selectedGenre === genre ? ' is-active' : ''}`}
-                      onClick={() => onSelectGenre(genre)}
+                      aria-selected={catalogTab === 'community'}
+                      className={`hub-pill${catalogTab === 'community' ? ' is-active' : ''}`}
+                      onClick={() => onSelectCatalogTab('community')}
                     >
-                      {genre}
+                      Community{communityTotal > 0 ? ` (${communityTotal})` : ''}
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={catalogTab === 'official'}
+                      className={`hub-pill${catalogTab === 'official' ? ' is-active' : ''}`}
+                      onClick={() => onSelectCatalogTab('official')}
+                    >
+                      Official Showcases
+                      {resolvedOfficial.length > 0 ? ` (${resolvedOfficial.length})` : ''}
+                    </button>
+                    {accountSession?.user && (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={catalogTab === 'library'}
+                        className={`hub-pill${catalogTab === 'library' ? ' is-active' : ''}`}
+                        onClick={() => onSelectCatalogTab('library')}
+                      >
+                        My Library
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Search, Medium, Sort & Pocket-Ready Discovery Toolbar */}
+              {(onSearchQueryChange || onSelectMedium || onSelectSort) && (
+                <div className="hub-discovery-toolbar" role="search" aria-label="Search cartridges">
+                  {onSearchQueryChange && (
+                    <Input
+                      type="search"
+                      aria-label="Search cartridges"
+                      placeholder="Search cartridges, creators, tags…"
+                      value={searchQuery}
+                      onChange={e => onSearchQueryChange(e.target.value)}
+                      className="hub-search-input"
+                    />
+                  )}
+                  {onSelectMedium && (
+                    <select
+                      aria-label="Filter by medium"
+                      value={selectedMedium}
+                      onChange={e => onSelectMedium(e.target.value)}
+                      className="hub-filter-select"
+                    >
+                      <option value="all">All Mediums</option>
+                      <option value="game">2.5HD Games</option>
+                      <option value="visual-novel">Visual Novels</option>
+                      <option value="cinema">Interactive Movies</option>
+                      <option value="podcast">Animated Podcasts</option>
+                    </select>
+                  )}
+                  {onSelectSort && catalogTab === 'community' && (
+                    <select
+                      aria-label="Sort cartridges"
+                      value={selectedSort}
+                      onChange={e => onSelectSort(e.target.value)}
+                      className="hub-filter-select"
+                    >
+                      <option value="featured">Featured</option>
+                      <option value="popular">Most Played</option>
+                      <option value="top_rated">Top Rated</option>
+                      <option value="newest">Newest</option>
+                      <option value="downloads">Most Downloaded</option>
+                    </select>
+                  )}
+                  {onTogglePocketOnly && (
+                    <button
+                      type="button"
+                      aria-pressed={pocketOnly}
+                      className={`hub-pill${pocketOnly ? ' is-active' : ''}`}
+                      onClick={onTogglePocketOnly}
+                      title="Show cartridges validated for Anbernic RG353V / Pocket Profile"
+                    >
+                      Pocket (RG353V)
+                    </button>
+                  )}
                 </div>
+              )}
+
+              {/* Genre Filter Pills (preserved for keyboard nav) */}
+              <div
+                className="hub-genre-pills"
+                role="tablist"
+                aria-label="Filter by genre"
+                onKeyDown={e => {
+                  if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+                  const idx = genres.indexOf(selectedGenre);
+                  let nextIdx = idx;
+                  if (e.key === 'ArrowRight') nextIdx = (idx + 1) % genres.length;
+                  else if (e.key === 'ArrowLeft')
+                    nextIdx = (idx - 1 + genres.length) % genres.length;
+                  else if (e.key === 'Home') nextIdx = 0;
+                  else if (e.key === 'End') nextIdx = genres.length - 1;
+                  e.preventDefault();
+                  onSelectGenre(genres[nextIdx]);
+                  const tabs = e.currentTarget.querySelectorAll('[role="tab"]');
+                  tabs[nextIdx]?.focus();
+                }}
+              >
+                {genres.map(genre => (
+                  <button
+                    key={genre}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedGenre === genre}
+                    aria-controls="hub-arcade-grid"
+                    tabIndex={selectedGenre === genre ? 0 : -1}
+                    className={`hub-pill${selectedGenre === genre ? ' is-active' : ''}`}
+                    onClick={() => onSelectGenre(genre)}
+                  >
+                    {genre}
+                  </button>
+                ))}
               </div>
 
               <div
                 id="hub-arcade-grid"
                 role="tabpanel"
-                className="hub-carousel"
+                className="hub-grid"
                 onKeyDown={e => {
                   if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
                   const cards = Array.from(e.currentTarget.querySelectorAll('.hub-cartridge'));
@@ -378,71 +509,115 @@ export default function LauncherView({
                   }
                 }}
               >
-                {filteredCatalog.map(demo => (
-                  <article
-                    key={demo.id}
-                    className={`hub-cartridge${demo.featured ? ' is-featured' : ''}`}
-                  >
-                    <div className="hub-cartridge-top">
-                      <Badge variant="default" className="hub-genre-tag">
-                        {demo.genre || 'Game'}
-                      </Badge>
-                      <div className="hub-badge-group">
-                        {accountSession?.user && ownedSpritzIds.has(demo.id) && (
-                          <Badge variant="info" className="hub-arm-badge">
-                            Owned
-                          </Badge>
+                {filteredCatalog.length === 0 ? (
+                  <div className="hub-empty-state">
+                    {communityLoading
+                      ? 'Searching the Pixoverse…'
+                      : catalogTab === 'community' && !hubAvailable
+                        ? 'Connect to PixoSpritz Edge to browse community cartridges, or switch to Official Showcases.'
+                        : 'No cartridges match these filters.'}
+                  </div>
+                ) : (
+                  filteredCatalog.map(demo => (
+                    <article
+                      key={demo.id}
+                      className={`hub-cartridge${demo.featured ? ' is-featured' : ''}`}
+                    >
+                      <div className="hub-cartridge-top">
+                        <Badge variant="default" className="hub-genre-tag">
+                          {demo.genre || 'Game'}
+                        </Badge>
+                        <div className="hub-badge-group">
+                          {demo.origin === 'official_demo' && (
+                            <Badge variant="info" className="hub-arm-badge">
+                              Official
+                            </Badge>
+                          )}
+                          {accountSession?.user && ownedSpritzIds.has(demo.id) && (
+                            <Badge variant="info" className="hub-arm-badge">
+                              Owned
+                            </Badge>
+                          )}
+                          {(showArmBadge || demo.pocketReady) &&
+                            (demo.armReady || demo.pocketReady) && (
+                              <Badge variant="success" className="hub-arm-badge">
+                                Pocket
+                                {demo.uncompressedMB
+                                  ? ` · ${demo.uncompressedMB.toFixed(1)}MB`
+                                  : ''}
+                              </Badge>
+                            )}
+                        </div>
+                      </div>
+                      <h4 className="hub-cartridge-title">{demo.title || demo.label}</h4>
+                      {demo.author && (
+                        <div className="hub-cartridge-byline">
+                          by {demo.author}
+                          {demo.playCount > 0 ? ` · ${demo.playCount} plays` : ''}
+                          {demo.ratingAvg ? ` · ★ ${demo.ratingAvg}` : ''}
+                        </div>
+                      )}
+                      {demo.description && <p className="hub-cartridge-desc">{demo.description}</p>}
+                      <div className="hub-cartridge-actions">
+                        <Button
+                          variant="primary"
+                          size="small"
+                          className="launcher-button compact"
+                          onClick={() => launchItem(demo)}
+                        >
+                          Play
+                        </Button>
+                        {buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id }) && (
+                          <a
+                            className="launcher-button secondary compact"
+                            href={buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id })}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Remix
+                          </a>
                         )}
-                        {showArmBadge && demo.armReady && (
-                          <Badge variant="success" className="hub-arm-badge">
-                            ARM
-                            {demo.uncompressedMB ? ` · ${demo.uncompressedMB.toFixed(1)}MB` : ''}
-                          </Badge>
+                        <Button
+                          variant="secondary"
+                          size="small"
+                          className="launcher-button secondary compact"
+                          onClick={() => onOpenEmbed(demo)}
+                        >
+                          Embed
+                        </Button>
+                        {demo.pxzUrl && (
+                          <a
+                            className="launcher-button secondary compact"
+                            href={resolvePackageAssetUrl(demo.pxzUrl)}
+                            download={`${demo.id}.pxz`}
+                          >
+                            .pxz
+                          </a>
                         )}
                       </div>
-                    </div>
-                    <h4 className="hub-cartridge-title">{demo.title || demo.label}</h4>
-                    {demo.description && <p className="hub-cartridge-desc">{demo.description}</p>}
-                    <div className="hub-cartridge-actions">
-                      <Button
-                        variant="primary"
-                        size="small"
-                        className="launcher-button compact"
-                        onClick={() => launchItem(demo)}
-                      >
-                        Play
-                      </Button>
-                      {buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id }) && (
-                        <a
-                          className="launcher-button secondary compact"
-                          href={buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id })}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Remix
-                        </a>
-                      )}
-                      <Button
-                        variant="secondary"
-                        size="small"
-                        className="launcher-button secondary compact"
-                        onClick={() => onOpenEmbed(demo)}
-                      >
-                        Embed
-                      </Button>
-                      {demo.pxzUrl && (
-                        <a
-                          className="launcher-button secondary compact"
-                          href={resolvePackageAssetUrl(demo.pxzUrl)}
-                          download={`${demo.id}.pxz`}
-                        >
-                          .pxz
-                        </a>
-                      )}
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  ))
+                )}
               </div>
+
+              {catalogTab === 'community' && communityTotal > 0 && (
+                <div className="hub-pagination-bar">
+                  <span className="hub-pagination-meta">
+                    Showing {communityCatalog.length} of {communityTotal} community cartridges
+                  </span>
+                  {communityHasMore && onLoadMoreCommunity && (
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      className="launcher-button secondary compact"
+                      onClick={onLoadMoreCommunity}
+                      disabled={communityLoading}
+                    >
+                      {communityLoading ? 'Loading…' : 'Load More'}
+                    </Button>
+                  )}
+                </div>
+              )}
             </section>
           )}
 

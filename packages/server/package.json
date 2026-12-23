@@ -1,18 +1,17 @@
 {
   "name": "pixospritz-server",
   "version": "1.1.0",
-  "description": "PixoSpritz Server - WebSocket multiplayer server for PixoSpritz games",
+  "description": "PixoSpritz Game Server - Dedicated WebSocket multiplayer, zone orchestration, and lobby gateway server",
   "type": "module",
   "main": "src/main.js",
   "scripts": {
     "start": "node src/main.js",
     "start:relay": "node src/relayMain.js",
-    "start:api": "node src/apiMain.js",
     "dev": "node --watch src/main.js",
     "test": "vitest run"
   },
   "files": ["src", "README.md"],
-  "keywords": ["pixospritz", "server", "websocket", "multiplayer", "game-server"],
+  "keywords": ["pixospritz", "server", "websocket", "multiplayer", "game-server", "lobby"],
   "homepage": "https://pixospritz.com",
   "repository": {
     "url": "https://github.com/ConflictingTheories/calliope-pixos.git",

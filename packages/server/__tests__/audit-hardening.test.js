@@ -1,12 +1,11 @@
 import { EventEmitter } from 'node:events';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { describe, it, expect, afterEach } from 'vitest';
-import { EcosystemStore } from '../src/ecosystem/ecosystemStore.js';
-import { createEcosystemRouter } from '../src/ecosystem/ecosystemRouter.js';
-import { Authenticator, TokenStore, JwtManager } from '../src/auth/index.js';
+import { describe, it, expect, vi } from 'vitest';
+import { TokenStore, JwtManager } from '../src/auth/index.js';
 import { MessageValidator } from '../src/utils/security.js';
+import LobbyHandler, { LobbyStatus } from '../src/v2/lobbyHandler.js';
+import ZoneHandler from '../src/v2/zoneHandler.js';
+import SessionHandler from '../src/v2/sessionHandler.js';
+import { createLobbyRouter } from '../src/v2/lobbyRouter.js';
 
 function makeRequest(handler, { method = 'GET', url = '/', headers = {}, body = null } = {}) {
   return new Promise((resolve, reject) => {
@@ -50,196 +49,177 @@ function makeRequest(handler, { method = 'GET', url = '/', headers = {}, body = 
   });
 }
 
-describe('Server Audit Hardening — Auth Lifecycle, Cloud Saves, Validation & TokenStore', () => {
-  const tempDirs = [];
+function createFakeClientManager(ids = ['host-1', 'player-2']) {
+  const map = new Map();
+  for (const id of ids) {
+    map.set(id, {
+      id,
+      zoneId: null,
+      avatar: null,
+      messages: [],
+      isReady: () => true,
+      getZoneId() {
+        return this.zoneId;
+      },
+      setZoneId(z) {
+        this.zoneId = z;
+      },
+      getAvatar() {
+        return this.avatar;
+      },
+      setAvatar(a) {
+        this.avatar = a;
+      },
+      sendMessage(type, payload) {
+        this.messages.push({ type, payload });
+      },
+    });
+  }
+  return {
+    clients: map,
+    getClient: id => map.get(id) || null,
+    handleDisconnect: vi.fn(),
+  };
+}
 
-  afterEach(() => {
-    while (tempDirs.length) {
-      fs.rmSync(tempDirs.pop(), { recursive: true, force: true });
+describe('Game Gateway & Lobby Server Hardening', () => {
+  it('exposes health, metrics, lobbies, zones, and sessions with zero commerce/store routes', async () => {
+    const cm = createFakeClientManager();
+    const zoneHandler = new ZoneHandler(cm);
+    const sessionHandler = new SessionHandler(cm, zoneHandler);
+    const lobbyHandler = new LobbyHandler(cm, zoneHandler, {
+      gameId: 'lantern-plaza-mp',
+      region: 'us-west',
+    });
+    const router = createLobbyRouter({
+      lobbyHandler,
+      zoneHandler,
+      sessionHandler,
+      getRuntimeMetrics: () => ({
+        websocketClients: 2,
+        connectedClients: 2,
+        zones: zoneHandler.zones.size,
+        lobbies: lobbyHandler.lobbies.size,
+        sessions: sessionHandler.sessions.size,
+      }),
+      gameId: 'lantern-plaza-mp',
+      region: 'us-west',
+    });
+
+    // Health reports pure game gateway role
+    const health = await makeRequest(router, { url: '/api/health' });
+    expect(health.status).toBe(200);
+    expect(health.json.ok).toBe(true);
+    expect(health.json.service).toBe('pixospritz-game-server');
+    expect(health.json.role).toBe('lobby-gateway');
+    expect(health.json.gameId).toBe('lantern-plaza-mp');
+    expect(health.json.payments).toBeUndefined();
+
+    // Commerce / store / auth routes are completely removed (404)
+    for (const deadRoute of [
+      '/api/store/catalog',
+      '/api/store/checkout',
+      '/api/creator/listings',
+      '/api/auth/register',
+      '/api/saves/game/slot-1',
+    ]) {
+      const res = await makeRequest(router, { url: deadRoute });
+      expect(res.status).toBe(404);
     }
+
+    // Allocate a public lobby and a private join-code lobby over HTTP
+    const pub = await makeRequest(router, {
+      method: 'POST',
+      url: '/api/lobbies',
+      body: { name: 'Lantern Plaza Raid', zoneId: 'plaza_hub', maxPlayers: 4 },
+    });
+    expect(pub.status).toBe(201);
+    expect(pub.json.lobby.visibility).toBe('public');
+    expect(pub.json.lobby.maxPlayers).toBe(4);
+
+    const priv = await makeRequest(router, {
+      method: 'POST',
+      url: '/api/lobbies',
+      body: { name: 'Guild Secret', zoneId: 'duel_courtyard', visibility: 'private' },
+    });
+    expect(priv.status).toBe(201);
+    expect(priv.json.lobby.joinCode).toBeTruthy();
+
+    // GET /api/lobbies lists only public lobbies
+    const list = await makeRequest(router, { url: '/api/lobbies' });
+    expect(list.status).toBe(200);
+    expect(list.json.lobbies).toHaveLength(1);
+    expect(list.json.lobbies[0].name).toBe('Lantern Plaza Raid');
+
+    // DELETE closes a lobby
+    const del = await makeRequest(router, {
+      method: 'DELETE',
+      url: `/api/lobbies/${pub.json.lobby.lobbyId}`,
+    });
+    expect(del.status).toBe(200);
+    expect(del.json.closed).toBe(true);
+
+    // Zones & metrics endpoints
+    zoneHandler.handleJoinZone('host-1', { zoneId: 'plaza_hub', avatar: { x: 1, y: 1, z: 0 } });
+    const zones = await makeRequest(router, { url: '/api/zones' });
+    expect(zones.status).toBe(200);
+    expect(zones.json.zones).toHaveLength(1);
+    expect(zones.json.zones[0].zoneId).toBe('plaza_hub');
+
+    const metrics = await makeRequest(router, { url: '/api/metrics' });
+    expect(metrics.status).toBe(200);
+    expect(metrics.json.runtime.zones).toBe(1);
+    expect(metrics.json.runtime.lobbies).toBe(1);
   });
 
-  it('supports logout revocation, token refresh, password change, data export, and account deletion', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pixos-audit-'));
-    tempDirs.push(tmpDir);
-    const dbPath = path.join(tmpDir, 'eco.sqlite');
-    const store = new EcosystemStore({ filePath: dbPath });
-    const authenticator = new Authenticator({ required: false, secret: 'test-audit-secret' });
-    const handler = createEcosystemRouter({ store, authenticator, serveStatic: false });
+  it('orchestrates WebSocket lobby lifecycle: create, join, ready, host migration, start, kick', () => {
+    const cm = createFakeClientManager(['host-1', 'player-2', 'player-3']);
+    const zoneHandler = new ZoneHandler(cm);
+    const lobbyHandler = new LobbyHandler(cm, zoneHandler);
 
-    try {
-      // 1. Register
-      const reg = await makeRequest(handler, {
-        method: 'POST',
-        url: '/api/auth/register',
-        body: { email: 'hero@example.com', password: 'password123', displayName: 'Hero' },
-      });
-      expect(reg.status).toBe(201);
-      expect(reg.headers['content-security-policy']).toContain("default-src 'none'");
-      const token1 = reg.json.token;
+    lobbyHandler.handleCreateLobby('host-1', {
+      name: 'Boss Arena',
+      zoneId: 'sanctum',
+      maxPlayers: 2,
+      visibility: 'private',
+      joinCode: 'ASHEN9',
+    });
+    const created = cm.getClient('host-1').messages.at(-1);
+    expect(created.type).toBe('lobby-created');
+    const lobbyId = created.payload.lobbyId;
 
-      // 2. Refresh token revokes old token and issues a working new token
-      const ref = await makeRequest(handler, {
-        method: 'POST',
-        url: '/api/auth/refresh',
-        headers: { authorization: `Bearer ${token1}` },
-      });
-      expect(ref.status).toBe(200);
-      const token2 = ref.json.token;
-      expect(token2).toBeTruthy();
+    // Joining without valid join code is rejected
+    lobbyHandler.handleJoinLobby('player-2', { lobbyId });
+    expect(cm.getClient('player-2').messages.at(-1).payload.code).toBe('INVALID_JOIN_CODE');
 
-      const oldMe = await makeRequest(handler, {
-        method: 'GET',
-        url: '/api/auth/me',
-        headers: { authorization: `Bearer ${token1}` },
-      });
-      expect(oldMe.status).toBe(401);
+    // Joining by join code succeeds
+    lobbyHandler.handleJoinLobby('player-2', { joinCode: 'ASHEN9' });
+    expect(cm.getClient('player-2').messages.at(-1).type).toBe('lobby-joined');
 
-      // 3. Change password
-      const chg = await makeRequest(handler, {
-        method: 'POST',
-        url: '/api/auth/change-password',
-        headers: { authorization: `Bearer ${token2}` },
-        body: { currentPassword: 'password123', newPassword: 'newpassword456' },
-      });
-      expect(chg.status).toBe(200);
+    // Third player blocked by maxPlayers = 2
+    lobbyHandler.handleJoinLobby('player-3', { joinCode: 'ASHEN9' });
+    expect(cm.getClient('player-3').messages.at(-1).payload.code).toBe('LOBBY_FULL');
 
-      const loginNew = await makeRequest(handler, {
-        method: 'POST',
-        url: '/api/auth/login',
-        body: { email: 'hero@example.com', password: 'newpassword456' },
-      });
-      expect(loginNew.status).toBe(200);
-      const token3 = loginNew.json.token;
+    // Non-host cannot start match
+    lobbyHandler.handleLobbyStart('player-2', {});
+    expect(cm.getClient('player-2').messages.at(-1).payload.code).toBe('NOT_HOST');
 
-      // 4. Cloud Save Sync (PUT, LIST, GET, persist across SQLite reload, DELETE)
-      const putSave = await makeRequest(handler, {
-        method: 'PUT',
-        url: '/api/saves/emberfall-haven/slot-1',
-        headers: { authorization: `Bearer ${token3}` },
-        body: { data: { player: { zone: 'town', position: [3, 4, 0] }, flags: { intro: true } } },
-      });
-      expect(putSave.status).toBe(200);
+    // Host marks ready & starts match
+    lobbyHandler.handleLobbyReady('player-2', { ready: true });
+    lobbyHandler.handleLobbyStart('host-1', { zoneId: 'boss_room' });
+    expect(lobbyHandler.getLobby(lobbyId).status).toBe(LobbyStatus.IN_GAME);
+    expect(cm.getClient('player-2').messages.at(-1)).toMatchObject({
+      type: 'lobby-started',
+      payload: { lobbyId, zoneId: 'boss_room' },
+    });
 
-      const listSaves = await makeRequest(handler, {
-        method: 'GET',
-        url: '/api/saves/emberfall-haven',
-        headers: { authorization: `Bearer ${token3}` },
-      });
-      expect(listSaves.status).toBe(200);
-      expect(listSaves.json.slots).toHaveLength(1);
+    // Host disconnects -> host migrates to player-2
+    lobbyHandler.handleDisconnect('host-1');
+    expect(lobbyHandler.getLobby(lobbyId).hostId).toBe('player-2');
 
-      const getSave = await makeRequest(handler, {
-        method: 'GET',
-        url: '/api/saves/emberfall-haven/slot-1',
-        headers: { authorization: `Bearer ${token3}` },
-      });
-      expect(getSave.status).toBe(200);
-      expect(getSave.json.save.data.flags.intro).toBe(true);
-
-      // 5. Cloud Memory Card (.pxa) binary upload, list, download, and export inclusion
-      const fakePxaZip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]);
-      const putCard = await makeRequest(handler, {
-        method: 'PUT',
-        url: '/api/cards/main-card?name=Main%20Card&avatarCount=2&saveCount=3',
-        headers: {
-          authorization: `Bearer ${token3}`,
-          'content-type': 'application/octet-stream',
-        },
-        body: fakePxaZip,
-      });
-      expect(putCard.status).toBe(200);
-      expect(putCard.json.card.cardId).toBe('main-card');
-      expect(putCard.json.card.avatarCount).toBe(2);
-
-      const listCards = await makeRequest(handler, {
-        method: 'GET',
-        url: '/api/cards',
-        headers: { authorization: `Bearer ${token3}` },
-      });
-      expect(listCards.status).toBe(200);
-      expect(listCards.json.cards).toHaveLength(1);
-
-      const getCard = await makeRequest(handler, {
-        method: 'GET',
-        url: '/api/cards/main-card',
-        headers: { authorization: `Bearer ${token3}` },
-      });
-      expect(getCard.status).toBe(200);
-      expect(getCard.buffer.equals(fakePxaZip)).toBe(true);
-
-      // 5b. Daily Challenge seed & leaderboard submission
-      const daily = await makeRequest(handler, {
-        method: 'GET',
-        url: '/api/challenges/daily?gameId=emberfall-haven&date=2026-12-18',
-      });
-      expect(daily.status).toBe(200);
-      expect(typeof daily.json.seed).toBe('number');
-
-      const submitRun = await makeRequest(handler, {
-        method: 'POST',
-        url: '/api/challenges/daily/submit',
-        headers: { authorization: `Bearer ${token3}` },
-        body: {
-          gameId: 'emberfall-haven',
-          date: '2026-12-18',
-          score: 8800,
-          durationMs: 3100,
-          replay: {
-            format: 'pxa-replay',
-            seed: daily.json.seed,
-            events: [{ t: 1, a: 'attack', p: 1 }],
-          },
-        },
-      });
-      expect(submitRun.status).toBe(200);
-      expect(submitRun.json.rank).toBe(1);
-      expect(submitRun.json.leaderboard[0].score).toBe(8800);
-
-      // 6. Export user data
-      const exp = await makeRequest(handler, {
-        method: 'GET',
-        url: '/api/auth/export',
-        headers: { authorization: `Bearer ${token3}` },
-      });
-      expect(exp.status).toBe(200);
-      expect(exp.json.profile.email).toBe('hero@example.com');
-      expect(exp.json.cloudSaves).toHaveLength(1);
-      expect(exp.json.memoryCards).toHaveLength(1);
-
-      // 7. Logout revokes token
-      const out = await makeRequest(handler, {
-        method: 'POST',
-        url: '/api/auth/logout',
-        headers: { authorization: `Bearer ${token3}` },
-      });
-      expect(out.status).toBe(200);
-
-      const afterOut = await makeRequest(handler, {
-        method: 'GET',
-        url: '/api/auth/me',
-        headers: { authorization: `Bearer ${token3}` },
-      });
-      expect(afterOut.status).toBe(401);
-
-      // 8. Re-login and delete account (also deletes cloud memory cards)
-      const loginAgain = await makeRequest(handler, {
-        method: 'POST',
-        url: '/api/auth/login',
-        body: { email: 'hero@example.com', password: 'newpassword456' },
-      });
-      const del = await makeRequest(handler, {
-        method: 'DELETE',
-        url: '/api/auth/me',
-        headers: { authorization: `Bearer ${loginAgain.json.token}` },
-      });
-      expect(del.status).toBe(200);
-      expect(del.json.ok).toBe(true);
-      expect(del.json.deletedMemoryCards).toBe(1);
-    } finally {
-      store.close();
-      authenticator.destroy();
-    }
+    // Last player leaves -> lobby auto-closes
+    lobbyHandler.handleDisconnect('player-2');
+    expect(lobbyHandler.getLobby(lobbyId)).toBeNull();
   });
 
   it('TokenStore cleanup only evicts expired tokens and preserves active revocations', () => {
@@ -257,7 +237,7 @@ describe('Server Audit Hardening — Auth Lifecycle, Cloud Saves, Validation & T
     }
   });
 
-  it('MessageValidator rejects arrays for object fields and validates turn/custom-event schemas', () => {
+  it('MessageValidator rejects arrays for object fields and validates lobby/turn/custom-event schemas', () => {
     const validator = new MessageValidator();
     expect(validator.validate('zone-state', { zoneId: 'z1', state: ['not', 'obj'] }).valid).toBe(
       false
@@ -269,67 +249,12 @@ describe('Server Audit Hardening — Auth Lifecycle, Cloud Saves, Validation & T
     expect(validator.validate('custom-event', { name: 'ping', data: { ok: true } }).valid).toBe(
       true
     );
-  });
-
-  it('EcosystemStore pruneExpiredRecords evicts expired tokens and old expired orders only', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pixos-prune-'));
-    tempDirs.push(tmpDir);
-    const dbPath = path.join(tmpDir, 'eco.sqlite');
-    const store = new EcosystemStore({ filePath: dbPath });
-    try {
-      const user = await store.registerUserAsync({
-        email: 'prune@example.com',
-        password: 'password123',
-        displayName: 'Prune User',
-      });
-      expect(
-        await store.authenticateUserAsync({ email: 'prune@example.com', password: 'password123' })
-      ).toMatchObject({ id: user.id });
-
-      const now = Date.now();
-      store.downloadTokens.set('tok-expired', {
-        token: 'tok-expired',
-        orderId: 'o1',
-        revoked: false,
-        expiresAt: new Date(now - 5000).toISOString(),
-      });
-      store.downloadTokens.set('tok-active', {
-        token: 'tok-active',
-        orderId: 'o2',
-        revoked: false,
-        expiresAt: new Date(now + 60_000).toISOString(),
-      });
-      store.orders.set('ord-old-expired', {
-        id: 'ord-old-expired',
-        status: 'expired',
-        expiredAt: new Date(now - 45 * 24 * 60 * 60 * 1000).toISOString(),
-      });
-      store.orders.set('ord-recent-expired', {
-        id: 'ord-recent-expired',
-        status: 'expired',
-        expiredAt: new Date(now - 2 * 24 * 60 * 60 * 1000).toISOString(),
-      });
-
-      const res = store.pruneExpiredRecords({ nowMs: now, orderRetentionDays: 30 });
-      expect(res).toEqual({ prunedTokens: 1, prunedOrders: 1 });
-      expect(store.downloadTokens.has('tok-expired')).toBe(false);
-      expect(store.downloadTokens.has('tok-active')).toBe(true);
-      expect(store.orders.has('ord-old-expired')).toBe(false);
-      expect(store.orders.has('ord-recent-expired')).toBe(true);
-
-      // Verify WAL checkpoint and VACUUM INTO backup snapshot
-      expect(store.checkpointWal()).toBe(true);
-      const backupPath = path.join(tmpDir, 'backup.sqlite');
-      expect(store.backupTo(backupPath)).toBe(backupPath);
-      expect(fs.existsSync(backupPath)).toBe(true);
-      const restored = new EcosystemStore({ filePath: backupPath });
-      try {
-        expect(restored.getUserById(user.id)).toMatchObject({ email: 'prune@example.com' });
-      } finally {
-        restored.close();
-      }
-    } finally {
-      store.close();
-    }
+    expect(
+      validator.validate('create-lobby', { name: 'Arena', maxPlayers: 4, visibility: 'public' })
+        .valid
+    ).toBe(true);
+    expect(validator.validate('join-lobby', { joinCode: 'ABC123' }).valid).toBe(true);
+    expect(validator.validate('lobby-kick', {}).valid).toBe(false);
+    expect(validator.validate('lobby-kick', { targetClientId: 'p2' }).valid).toBe(true);
   });
 });

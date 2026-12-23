@@ -166,6 +166,22 @@ export default class PixoScriptLibrary {
       get_zone: () => envScope.map || envScope.zone,
       get_world: () => engine.spritz.world,
 
+      // Frame timing (clamped, time-scaled delta time for 30Hz/60Hz/120Hz parity)
+      get_dt_ms: () => {
+        const dtMs = Number(engine.timer?.dtMs ?? engine.timer?.deltaTime);
+        if (Number.isFinite(dtMs) && dtMs > 0) return Math.min(dtMs, 100);
+        return 1000 / 60;
+      },
+      get_dt: () => {
+        const dtSec = Number(engine.timer?.dtSec);
+        if (Number.isFinite(dtSec) && dtSec > 0) return Math.min(dtSec, 0.1);
+        const dtMs = Number(engine.timer?.deltaTime);
+        if (Number.isFinite(dtMs) && dtMs > 0) return Math.min(dtMs / 1000, 0.1);
+        return 1 / 60;
+      },
+      get_time_scale: () => (Number.isFinite(engine.timeScale) ? engine.timeScale : 1.0),
+      get_sim_time: () => Number(engine.simTime) || 0,
+
       // network functions
       send_action: (payload, asAction = false) => {
         const { networkManager } = engine;

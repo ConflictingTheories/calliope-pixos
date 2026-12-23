@@ -13,7 +13,7 @@
  * • Bottom Status Bar (save/autosave state, validation summary, quick toggles)
  */
 
-import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Lightbulb, PanelLeft, PanelRight, Wrench } from 'lucide-react';
 import { Button, ShellInspectorProvider, useShellInspector } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
@@ -28,6 +28,7 @@ import EditorShellInspector from './EditorShellInspector.jsx';
 import EditorDiagnosticsDock from './EditorDiagnosticsDock.jsx';
 import EditorShellStatusBar from './EditorShellStatusBar.jsx';
 import EditorTabContextMenu from './EditorTabContextMenu.jsx';
+import { useShellInspectorState } from './useShellInspectorState.js';
 import {
   FORMAT_MODES,
   STUDIO_WORKSPACES,
@@ -131,7 +132,6 @@ function EditorShellInner({
   const hasToolInspector = Boolean(shellInspector?.hasToolInspector);
   const toolInspectorTitle = shellInspector?.toolInspectorTitle || null;
   const setInspectorSlotEl = shellInspector?.setSlotEl || null;
-  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [formatMode, setFormatMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const requested = new URLSearchParams(window.location.search).get('format');
@@ -228,154 +228,26 @@ function EditorShellInner({
     };
   }, []);
 
-  const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
-  const prevToolOwnsInspectorRef = useRef(toolOwnsInspector);
-  const savedInspectorOpenBeforeOwnRef = useRef(null);
-  useIsoLayout(() => {
-    const wasOwned = prevToolOwnsInspectorRef.current;
-    prevToolOwnsInspectorRef.current = toolOwnsInspector;
-    if (!wasOwned && toolOwnsInspector) {
-      savedInspectorOpenBeforeOwnRef.current = inspectorOpen;
-      setInspectorOpen(false);
-    } else if (wasOwned && !toolOwnsInspector) {
-      if (savedInspectorOpenBeforeOwnRef.current !== null && !isNarrow) {
-        setInspectorOpen(savedInspectorOpenBeforeOwnRef.current);
-      }
-      savedInspectorOpenBeforeOwnRef.current = null;
-    } else if (toolOwnsInspector && inspectorOpen) {
-      setInspectorOpen(false);
-    }
-  }, [toolOwnsInspector, isNarrow, inspectorOpen]);
-
-  const prevHasToolInspectorRef = useRef(false);
-  useIsoLayout(() => {
-    const prev = prevHasToolInspectorRef.current;
-    prevHasToolInspectorRef.current = hasToolInspector;
-    if (!prev && hasToolInspector && !toolOwnsInspector && !isNarrow) {
-      setInspectorOpen(true);
-    }
-  }, [hasToolInspector, toolOwnsInspector, isNarrow]);
-
-  const lastSelectedRef = useRef(undefined);
-  useEffect(() => {
-    const selected = project?.selectedAssetId;
-    if (!selected || toolOwnsInspector) return;
-    if (lastSelectedRef.current === undefined) {
-      lastSelectedRef.current = selected;
-      if (!isNarrow) {
-        setInspectorOpen(true);
-      }
-      return;
-    }
-    if (selected === lastSelectedRef.current) return;
-    lastSelectedRef.current = selected;
-    if (isNarrow) onToggleAssets?.(false);
-    setInspectorOpen(true);
-  }, [project?.selectedAssetId, isNarrow, onToggleAssets, toolOwnsInspector]);
-
-  const handleAssetsVisibility = useCallback(
-    nextOpen => {
-      const shouldOpen = typeof nextOpen === 'boolean' ? nextOpen : !assetsOpen;
-      if (isNarrow && shouldOpen) setInspectorOpen(false);
-      onToggleAssets?.(shouldOpen);
-    },
-    [assetsOpen, isNarrow, onToggleAssets]
-  );
-
-  const handleInspectorVisibility = useCallback(
-    nextOpen => {
-      const shouldOpen =
-        typeof nextOpen === 'function'
-          ? Boolean(nextOpen(inspectorOpen))
-          : typeof nextOpen === 'boolean'
-            ? nextOpen
-            : !inspectorOpen;
-      if (isNarrow && shouldOpen) handleAssetsVisibility(false);
-      setInspectorOpen(shouldOpen);
-    },
-    [handleAssetsVisibility, inspectorOpen, isNarrow]
-  );
-
-  const handleInspectorVisibilityRef = useRef(handleInspectorVisibility);
-  handleInspectorVisibilityRef.current = handleInspectorVisibility;
-  const stableSetInspectorOpen = useCallback(
-    nextOpen => handleInspectorVisibilityRef.current?.(nextOpen),
-    []
-  );
-  const syncInspectorState = shellInspector?.syncInspectorState;
-  useEffect(() => {
-    syncInspectorState?.(inspectorOpen, stableSetInspectorOpen);
-  }, [inspectorOpen, stableSetInspectorOpen, syncInspectorState]);
-  useEffect(() => {
-    return () => syncInspectorState?.(false, null);
-  }, [syncInspectorState]);
-
-  const closeMobileDrawer = useCallback(() => {
-    handleAssetsVisibility(false);
-    handleInspectorVisibility(false);
-  }, [handleAssetsVisibility, handleInspectorVisibility]);
-
-  useEffect(() => {
-    if (!isNarrow || (!assetsOpen && !inspectorOpen)) return undefined;
-    const handleKeyDown = event => {
-      if (event.key === 'Escape') closeMobileDrawer();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [assetsOpen, closeMobileDrawer, inspectorOpen, isNarrow]);
-
-  const [savedLayout, setSavedLayout] = useState(() => {
-    try {
-      const raw = localStorage.getItem('pixospritz_workspace_layout');
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+  const {
+    inspectorOpen,
+    savedLayout,
+    handleAssetsVisibility,
+    handleInspectorVisibility,
+    closeMobileDrawer,
+    applyLayout,
+    saveCurrentLayout,
+    clearSavedLayout,
+  } = useShellInspectorState({
+    isNarrow,
+    toolOwnsInspector,
+    hasToolInspector,
+    selectedAssetId: project?.selectedAssetId,
+    assetsOpen,
+    showConsole,
+    onToggleAssets,
+    onToggleConsole,
+    syncInspectorState: shellInspector?.syncInspectorState,
   });
-
-  const restoredSavedLayoutRef = useRef(false);
-  useEffect(() => {
-    if (restoredSavedLayoutRef.current || !savedLayout || isNarrow) return;
-    restoredSavedLayoutRef.current = true;
-    onToggleAssets?.(Boolean(savedLayout.assetsOpen));
-    setInspectorOpen(Boolean(savedLayout.inspectorOpen));
-    onToggleConsole?.(Boolean(savedLayout.consoleOpen));
-  }, [savedLayout, isNarrow, onToggleAssets, onToggleConsole]);
-
-  const applyLayout = useCallback(
-    layout => {
-      if (layout === 'saved' && savedLayout) {
-        onToggleAssets?.(Boolean(savedLayout.assetsOpen));
-        setInspectorOpen(Boolean(savedLayout.inspectorOpen));
-        onToggleConsole?.(Boolean(savedLayout.consoleOpen));
-      }
-    },
-    [onToggleAssets, onToggleConsole, savedLayout]
-  );
-
-  const saveCurrentLayout = useCallback(() => {
-    const layout = {
-      assetsOpen: Boolean(assetsOpen),
-      inspectorOpen,
-      consoleOpen: Boolean(showConsole),
-    };
-    try {
-      localStorage.setItem('pixospritz_workspace_layout', JSON.stringify(layout));
-    } catch {
-      /* storage may be unavailable */
-    }
-    setSavedLayout(layout);
-  }, [assetsOpen, inspectorOpen, showConsole]);
-
-  const clearSavedLayout = useCallback(() => {
-    try {
-      localStorage.removeItem('pixospritz_workspace_layout');
-    } catch {
-      /* storage may be unavailable */
-    }
-    setSavedLayout(null);
-  }, []);
 
   const handleSave = useCallback(async () => {
     if (onSave) {

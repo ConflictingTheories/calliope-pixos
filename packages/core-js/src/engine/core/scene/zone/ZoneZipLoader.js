@@ -174,9 +174,9 @@ export async function loadModeFromZip(zone, modeName, zip) {
         debugWarn('Zone', 'mode update chunk failed for mode', modeName, e);
       }
       if (updateFn) {
-        handlers.update = async (time, params) => {
+        handlers.update = async (time, params, dtMs) => {
           try {
-            await updateFn(time, params);
+            await updateFn(time, params, dtMs);
           } catch (e) {
             debugWarn('Zone', 'mode update exec failed', e);
           }
@@ -184,7 +184,7 @@ export async function loadModeFromZip(zone, modeName, zip) {
       } else {
         // Chunk did not return a function: re-run it each frame in the
         // SAME interpreter so _G state still persists.
-        handlers.update = async (time, params) => {
+        handlers.update = async () => {
           try {
             await interpreter.run(updateScript);
           } catch (e) {

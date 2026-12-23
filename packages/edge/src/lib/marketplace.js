@@ -203,6 +203,79 @@ export async function listModerationReports(db, status = 'open') {
 }
 
 /**
+ * Resolves or dismisses a moderation report and optionally executes a moderation action
+ * (`archive_item` for catalog_items or `delete_review` for reviews).
+ * @param {any} db
+ * @param {string} reportId
+ * @param {{ status?: string, action?: string }} body
+ */
+export async function resolveModerationReport(db, reportId, body) {
+  const nextStatus = String(body?.status || 'resolved').trim();
+  const action = String(body?.action || 'none').trim();
+  if (!['resolved', 'dismissed', 'actioned'].includes(nextStatus)) {
+    return { status: 400, body: { error: 'status must be resolved, dismissed, or actioned.' } };
+  }
+  if (!['none', 'archive_item', 'delete_review'].includes(action)) {
+    return { status: 400, body: { error: 'Invalid moderation action.' } };
+  }
+
+  const report = await db
+    .prepare('SELECT * FROM moderation_reports WHERE id = ? LIMIT 1')
+    .bind(reportId)
+    .first();
+  if (!report) {
+    return { status: 404, body: { error: 'Moderation report not found.' } };
+  }
+
+  const now = new Date().toISOString();
+  let actionApplied = 'none';
+
+  if (action === 'archive_item' && report.target_type === 'catalog_item') {
+    await db
+      .prepare(
+        "UPDATE catalog_items SET status = 'archived', featured = 0, updated_at = ? WHERE id = ?"
+      )
+      .bind(now, report.target_id)
+      .run();
+    actionApplied = 'archive_item';
+  } else if (action === 'delete_review' && report.target_type === 'review') {
+    const rev = await db
+      .prepare('SELECT id, item_id, rating FROM catalog_reviews WHERE id = ? LIMIT 1')
+      .bind(report.target_id)
+      .first();
+    if (rev) {
+      await db.prepare('DELETE FROM catalog_reviews WHERE id = ?').bind(rev.id).run();
+      await db
+        .prepare(
+          'UPDATE catalog_items SET rating_sum = MAX(0, rating_sum - ?), rating_count = MAX(0, rating_count - 1) WHERE id = ?'
+        )
+        .bind(Number(rev.rating) || 0, rev.item_id)
+        .run();
+      actionApplied = 'delete_review';
+    }
+  }
+
+  await db
+    .prepare('UPDATE moderation_reports SET status = ?, updated_at = ? WHERE id = ?')
+    .bind(nextStatus, now, reportId)
+    .run();
+
+  return {
+    status: 200,
+    body: {
+      report: {
+        id: report.id,
+        targetType: report.target_type,
+        targetId: report.target_id,
+        status: nextStatus,
+        actionApplied,
+        updatedAt: now,
+      },
+    },
+  };
+}
+
+/**
  * Lists inter-cartridge Pixoverse portals registered for a Shared Universe.
  * @param {any} db
  * @param {string} slugOrId

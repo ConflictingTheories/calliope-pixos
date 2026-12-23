@@ -97,7 +97,7 @@ export async function clearMountedCardFromVault() {
  * @returns {Promise<{ ok: boolean, conflict?: boolean, card?: object, etag?: string|null, revision?: number|null, currentEtag?: string|null, error?: string }>}
  */
 export async function pushCardToCloud(apiBase, token, cardId, bytes, meta = {}) {
-  if (!token || !(bytes instanceof Uint8Array) || bytes.length === 0) {
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0) {
     return { ok: false, error: 'Sign in and mount a Memory Card first.' };
   }
   const params = new URLSearchParams();
@@ -107,9 +107,9 @@ export async function pushCardToCloud(apiBase, token, cardId, bytes, meta = {}) 
   if (meta.saveCount !== undefined) params.set('saveCount', String(meta.saveCount));
   const qs = params.toString() ? `?${params.toString()}` : '';
   const headers = {
-    Authorization: `Bearer ${token}`,
     'Content-Type': 'application/octet-stream',
   };
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (meta.name) headers['X-Pixos-Card-Label'] = String(meta.name).slice(0, 80);
   if (meta.etag) headers['If-Match'] = meta.etag;
 
@@ -118,6 +118,7 @@ export async function pushCardToCloud(apiBase, token, cardId, bytes, meta = {}) 
       `${apiBase}/cards/${encodeURIComponent(cardId || 'default-card')}${qs}`,
       {
         method: 'PUT',
+        credentials: 'same-origin',
         headers,
         body: bytes,
       }
@@ -149,11 +150,11 @@ export async function pushCardToCloud(apiBase, token, cardId, bytes, meta = {}) 
  * @returns {Promise<{ ok: boolean, bytes?: Uint8Array, updatedAt?: string|null, etag?: string|null, revision?: number|null, error?: string }>}
  */
 export async function pullCardFromCloud(apiBase, token, cardId = 'default-card') {
-  if (!token) return { ok: false, error: 'Sign in to pull your Cloud Memory Card.' };
   try {
     const res = await fetch(`${apiBase}/cards/${encodeURIComponent(cardId)}`, {
       method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'same-origin',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
     if (!res.ok) {
       const json = await res.json().catch(() => ({}));
@@ -177,11 +178,11 @@ export async function pullCardFromCloud(apiBase, token, cardId = 'default-card')
  * @returns {Promise<{ ok: boolean, cards?: Array<object>, error?: string }>}
  */
 export async function listCloudCards(apiBase, token) {
-  if (!token) return { ok: false, error: 'Sign in to list Cloud Memory Cards.' };
   try {
     const res = await fetch(`${apiBase}/cards`, {
       method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'same-origin',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: json.error || `Failed to list cards (${res.status})` };

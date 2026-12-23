@@ -273,16 +273,45 @@ export default class SaveManager {
   }
 
   /**
-   * Captures a screenshot of the current game state.
-   * @returns {Promise<string|null>} - Base64-encoded PNG screenshot or null.
+   * Captures a compact thumbnail screenshot of the current game state.
+   * When the engine loop is actively running, captures immediately after the next
+   * `endScene()` pass so WebGL2 does not incur a synchronous double full-scene render.
+   * @returns {Promise<string|null>} - Base64-encoded thumbnail or null.
    */
   async captureScreenshot() {
     try {
       const canvas = this.engine.canvas;
       if (!canvas) return null;
 
-      // Re-render current frame synchronously before readback because WebGL2
-      // contexts created with preserveDrawingBuffer: false clear the buffer after compositing.
+      const encodeCanvas = sourceCanvas => {
+        // Downscale to a compact thumbnail (240x135) so it stays well under the 32 KB
+        // localStorage metadata budget instead of being generated at full-res and discarded.
+        if (typeof document !== 'undefined' && sourceCanvas.width > 240) {
+          const thumbW = 240;
+          const thumbH = Math.max(
+            1,
+            Math.round((sourceCanvas.height / Math.max(1, sourceCanvas.width)) * thumbW)
+          );
+          const off = document.createElement('canvas');
+          off.width = thumbW;
+          off.height = thumbH;
+          const ctx = off.getContext?.('2d');
+          if (ctx) {
+            ctx.drawImage(sourceCanvas, 0, 0, thumbW, thumbH);
+            const jpeg = off.toDataURL('image/jpeg', 0.72);
+            if (jpeg && jpeg.startsWith('data:image/')) return jpeg;
+          }
+        }
+        return sourceCanvas.toDataURL('image/png');
+      };
+
+      // Prefer zero-hitch post-frame capture on the live render loop (includes post-FX).
+      if (typeof this.engine.requestFrameCapture === 'function') {
+        const liveShot = await this.engine.requestFrameCapture(encodeCanvas, 120);
+        if (liveShot) return liveShot;
+      }
+
+      // Fallback when paused/stopped/headless: render once synchronously if needed.
       if (
         this.engine.gl &&
         this.engine.spritz?.loaded &&
@@ -296,26 +325,7 @@ export default class SaveManager {
         }
       }
 
-      // Downscale to a compact thumbnail (240x135) so it stays well under the 32 KB
-      // localStorage metadata budget instead of being generated at full-res and discarded.
-      if (typeof document !== 'undefined' && canvas.width > 240) {
-        const thumbW = 240;
-        const thumbH = Math.max(
-          1,
-          Math.round((canvas.height / Math.max(1, canvas.width)) * thumbW)
-        );
-        const off = document.createElement('canvas');
-        off.width = thumbW;
-        off.height = thumbH;
-        const ctx = off.getContext?.('2d');
-        if (ctx) {
-          ctx.drawImage(canvas, 0, 0, thumbW, thumbH);
-          const jpeg = off.toDataURL('image/jpeg', 0.72);
-          if (jpeg && jpeg.startsWith('data:image/')) return jpeg;
-        }
-      }
-
-      return canvas.toDataURL('image/png');
+      return encodeCanvas(canvas);
     } catch (e) {
       debugWarn('SaveManager', 'Failed to capture screenshot:', e);
       return null;

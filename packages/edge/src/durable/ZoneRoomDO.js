@@ -19,6 +19,7 @@ const MAX_ACTIONS_PER_SEC = 20;
 const MAX_CHAT_PER_WINDOW = 6;
 const CHAT_WINDOW_MS = 5000;
 const MAX_STEP_DISTANCE = 12;
+const PORTAL_TELEPORT_COOLDOWN_MS = 1500;
 const MAX_FRAME_BYTES = 4096;
 
 export class ZoneRoomDO {
@@ -46,7 +47,12 @@ export class ZoneRoomDO {
         const meta =
           typeof ws.deserializeAttachment === 'function' ? ws.deserializeAttachment() : null;
         if (meta?.clientId) {
+          if (meta.zoneId) this.zoneId = meta.zoneId;
+          if (Number.isFinite(Number(meta.version))) {
+            this.version = Math.max(this.version, Number(meta.version));
+          }
           this._registerClientEntry(meta.clientId, ws, meta);
+          if (meta.isHost) this.hostId = meta.clientId;
         }
       }
     }
@@ -159,15 +165,7 @@ export class ZoneRoomDO {
     }
 
     const entry = this._registerClientEntry(clientId, ws, identity);
-    if (useHibernation && typeof ws.serializeAttachment === 'function') {
-      ws.serializeAttachment({
-        clientId,
-        zoneId: this.zoneId,
-        userId: entry.userId,
-        username: entry.username,
-        role: entry.role,
-      });
-    }
+    this._persistAttachment(clientId);
 
     this._send(ws, 'connected', {
       clientId,
@@ -211,11 +209,36 @@ export class ZoneRoomDO {
       actionWindowMs: now,
       chatCount: 0,
       chatWindowMs: now,
+      lastPortalTeleportMs: 0,
     };
     this.clients.set(clientId, entry);
     this.socketToClientId.set(ws, clientId);
     if (!this.hostId) this.hostId = clientId;
     return entry;
+  }
+
+  /**
+   * Persists avatar, host flag, zoneId, and room version on the WebSocket attachment
+   * so Cloudflare Durable Object hibernation wakes restore exact live room state.
+   * @private
+   */
+  _persistAttachment(clientId) {
+    const entry = this.clients.get(clientId);
+    if (!entry?.ws || typeof entry.ws.serializeAttachment !== 'function') return;
+    try {
+      entry.ws.serializeAttachment({
+        clientId,
+        zoneId: this.zoneId,
+        userId: entry.userId,
+        username: entry.username,
+        role: entry.role,
+        avatar: entry.avatar,
+        isHost: this.hostId === clientId,
+        version: this.version,
+      });
+    } catch {
+      // Ignore attachment serialization errors on mock/closed sockets
+    }
   }
 
   /**
@@ -254,6 +277,7 @@ export class ZoneRoomDO {
             animFrame: payload.avatar.animFrame ?? 0,
           };
         }
+        this._persistAttachment(clientId);
         const players = [];
         for (const [id, c] of this.clients.entries()) {
           if (id !== clientId) players.push({ clientId: id, avatar: c.avatar });
@@ -298,8 +322,14 @@ export class ZoneRoomDO {
           ny - client.avatar.y,
           nz - client.avatar.z
         );
-        const allowTeleport =
+        const isPrivilegedTeleport =
           Boolean(payload.teleport) && (client.role === 'director' || clientId === this.hostId);
+        const isPortalTeleport =
+          Boolean(payload.teleport) &&
+          typeof payload.portalId === 'string' &&
+          payload.portalId.trim().length > 0 &&
+          nowMs - (client.lastPortalTeleportMs || 0) >= PORTAL_TELEPORT_COOLDOWN_MS;
+        const allowTeleport = isPrivilegedTeleport || isPortalTeleport;
         if (!allowTeleport && stepDist > MAX_STEP_DISTANCE) {
           this._send(client.ws, 'avatar-update-rejected', {
             reason: 'speed-exceeded',
@@ -307,6 +337,9 @@ export class ZoneRoomDO {
             authoritative: client.avatar,
           });
           return;
+        }
+        if (isPortalTeleport && stepDist > MAX_STEP_DISTANCE) {
+          client.lastPortalTeleportMs = nowMs;
         }
         const delta = {};
         if (nx !== client.avatar.x) delta.x = nx;
@@ -321,6 +354,7 @@ export class ZoneRoomDO {
         client.avatar = { ...client.avatar, ...delta };
         if (Object.keys(delta).length > 0) {
           this.version += 1;
+          this._persistAttachment(clientId);
           this._broadcast('avatar-delta', { clientId, version: this.version, delta }, clientId);
         }
         break;
@@ -463,6 +497,7 @@ export class ZoneRoomDO {
     this.clients.delete(clientId);
     if (this.hostId === clientId) {
       this.hostId = this.clients.size > 0 ? this.clients.keys().next().value : null;
+      if (this.hostId) this._persistAttachment(this.hostId);
     }
     this._broadcast('player-disconnected', { clientId, hostId: this.hostId, mayReconnect: true });
   }
