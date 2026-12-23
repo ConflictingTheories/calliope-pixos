@@ -30,7 +30,12 @@ import {
   hideSpriteBubble,
   hasActiveSpriteSpeechBubble,
 } from './SpriteSpeechBubble.js';
-import { advanceSpriteTileStep, moveSpriteTo, tickSpriteOuter } from './SpriteMotion.js';
+import {
+  advanceSpriteTileStep,
+  getSpriteFootSampleCoords,
+  moveSpriteTo,
+  tickSpriteOuter,
+} from './SpriteMotion.js';
 
 /**
  * Sprite class.
@@ -158,8 +163,7 @@ export default class Sprite extends Loadable {
       this.pos = instanceData.pos;
       if (this.pos && (this.pos.z === null || this.pos.z === undefined)) {
         try {
-          const hx = this.pos.x + (this.hotspotOffset?.x ?? 0);
-          const hy = this.pos.y + (this.hotspotOffset?.y ?? 0);
+          const [hx, hy] = getSpriteFootSampleCoords(this, this.pos.x, this.pos.y, this.zone);
           const z = this.zone.getHeight(hx, hy);
           this.pos.z = typeof z === 'number' ? z : 0;
         } catch (err) {
@@ -467,11 +471,12 @@ export default class Sprite extends Loadable {
   arcMoveTo(targetPos, opts = {}) {
     const tx = targetPos.x ?? targetPos[0] ?? this.pos.x;
     const ty = targetPos.y ?? targetPos[1] ?? this.pos.y;
+    const [hx, hy] = getSpriteFootSampleCoords(this, tx, ty, this.zone);
     const tz =
       targetPos.z !== undefined
         ? targetPos.z
         : this.zone
-          ? this.zone.getHeight(tx, ty, this.pos.z)
+          ? this.zone.getHeight(hx, hy, this.pos.z)
           : this.pos.z;
     this._arcMove = {
       start: [this.pos.x, this.pos.y, this.pos.z],

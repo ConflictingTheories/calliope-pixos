@@ -7,6 +7,42 @@ import { Direction } from '@Engine/utils/enums.js';
 import { debugError } from '../../utils/debugLogger.js';
 
 /**
+ * Returns the world-space `[hx, hy]` ground sample coordinates matching the sprite's
+ * canonical rendered foot anchor (`Sprite.getGroundAnchorWorldPos()`), clamped to
+ * `zone.bounds` when available so edge offsets never sample out of bounds.
+ * @param {import('./Sprite.js').default} sprite
+ * @param {number} x
+ * @param {number} y
+ * @param {object|null} [zone]
+ * @returns {[number, number]}
+ */
+export function getSpriteFootSampleCoords(sprite, x, y, zone = null) {
+  let hx;
+  let hy;
+  if (sprite && typeof sprite.getDrawOffsetArray === 'function') {
+    const [ox, oy] = sprite.getDrawOffsetArray();
+    hx = x + 0.5 + ox;
+    hy = y + 0.5 + oy;
+  } else {
+    const ox = typeof sprite?.hotspotOffset?.x === 'number' ? sprite.hotspotOffset.x : 0.5;
+    const oy = typeof sprite?.hotspotOffset?.y === 'number' ? sprite.hotspotOffset.y : 0.5;
+    hx = x + ox;
+    hy = y + oy;
+  }
+  const bounds = zone?.bounds;
+  if (Array.isArray(bounds) && bounds.length >= 4) {
+    const eps = 1e-4;
+    if (bounds[2] > bounds[0]) {
+      hx = Math.max(bounds[0], Math.min(bounds[2] - eps, hx));
+    }
+    if (bounds[3] > bounds[1]) {
+      hy = Math.max(bounds[1], Math.min(bounds[3] - eps, hy));
+    }
+  }
+  return [hx, hy];
+}
+
+/**
  * Moves a sprite directly to (x, y[, z]) and updates facing, walk cycle & ground height.
  * @param {import('./Sprite.js').default} sprite
  * @param {number} x
@@ -54,8 +90,7 @@ export function moveSpriteTo(sprite, x, y, zOrOpts) {
     sprite.pos.z = zVal;
   } else if (sprite.zone && typeof sprite.zone.getHeight === 'function') {
     try {
-      const hx = x + (sprite.hotspotOffset?.x ?? 0);
-      const hy = y + (sprite.hotspotOffset?.y ?? 0);
+      const [hx, hy] = getSpriteFootSampleCoords(sprite, x, y, sprite.zone);
       const h = sprite.zone.getHeight(hx, hy, sprite.pos.z);
       if (typeof h === 'number' && !Number.isNaN(h)) sprite.pos.z = h;
     } catch {
@@ -93,12 +128,14 @@ export function advanceSpriteTileStep(
   sprite.pos.y = ny;
   const zone = step.zone || sprite.zone;
   if (zone && typeof zone.getHeight === 'function') {
+    const [prevHx, prevHy] = getSpriteFootSampleCoords(sprite, prevX, prevY, zone);
+    const [hx, hy] = getSpriteFootSampleCoords(sprite, nx, ny, zone);
     let refZ = prevZ;
     if (typeof zone.getCellAttribute === 'function' && zone.bounds) {
-      const prevCellX = Math.floor(prevX);
-      const prevCellY = Math.floor(prevY);
-      const nextCellX = Math.floor(nx);
-      const nextCellY = Math.floor(ny);
+      const prevCellX = Math.floor(prevHx);
+      const prevCellY = Math.floor(prevHy);
+      const nextCellX = Math.floor(hx);
+      const nextCellY = Math.floor(hy);
       if (prevCellX !== nextCellX || prevCellY !== nextCellY) {
         const fromAttr = zone.getCellAttribute(
           prevCellX - zone.bounds[0],
@@ -122,7 +159,7 @@ export function advanceSpriteTileStep(
         }
       }
     }
-    const h = zone.getHeight(nx, ny, refZ);
+    const h = zone.getHeight(hx, hy, refZ);
     if (typeof h === 'number' && !Number.isNaN(h)) sprite.pos.z = h;
   }
   sprite._lastMoveTime = nowMs;

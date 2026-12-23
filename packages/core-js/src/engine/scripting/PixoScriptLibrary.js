@@ -13,6 +13,7 @@ import { createAudioBindings } from '@Engine/scripting/bindings/audioBindings.js
 import { createCutsceneBindings } from '@Engine/scripting/bindings/cutsceneBindings.js';
 import { createDialogueBindings } from '@Engine/scripting/bindings/dialogueBindings.js';
 import { createZoneBindings } from '@Engine/scripting/bindings/zoneBindings.js';
+import { getSpriteFootSampleCoords } from '@Engine/core/scene/SpriteMotion.js';
 
 const getWorld = engine => engine?.spritz?.world || engine?.world || null;
 
@@ -221,7 +222,8 @@ export default class PixoScriptLibrary {
           let tz = z;
           if ((tz === undefined || tz === null) && zone && typeof zone.getHeight === 'function') {
             const prevZ = Array.isArray(sprite.pos) ? sprite.pos[2] : sprite.pos?.z;
-            tz = zone.getHeight(x, y, typeof prevZ === 'number' ? prevZ : null);
+            const [hx, hy] = getSpriteFootSampleCoords(sprite, x, y, zone);
+            tz = zone.getHeight(hx, hy, typeof prevZ === 'number' ? prevZ : null);
           }
           const p = sprite.pos;
           if (sprite._tileStep) sprite._tileStep = null;
@@ -439,12 +441,14 @@ export default class PixoScriptLibrary {
               sprite.pos.x = destX;
               sprite.pos.y = destY;
               if (zone && typeof zone.getHeight === 'function') {
+                const [prevHx, prevHy] = getSpriteFootSampleCoords(sprite, prevX, prevY, zone);
+                const [hx, hy] = getSpriteFootSampleCoords(sprite, destX, destY, zone);
                 let refZ = prevZ;
                 if (typeof zone.getCellAttribute === 'function' && zone.bounds) {
-                  const prevCellX = Math.floor(prevX);
-                  const prevCellY = Math.floor(prevY);
-                  const nextCellX = Math.floor(destX);
-                  const nextCellY = Math.floor(destY);
+                  const prevCellX = Math.floor(prevHx);
+                  const prevCellY = Math.floor(prevHy);
+                  const nextCellX = Math.floor(hx);
+                  const nextCellY = Math.floor(hy);
                   if (prevCellX !== nextCellX || prevCellY !== nextCellY) {
                     const fromAttr = zone.getCellAttribute(
                       prevCellX - zone.bounds[0],
@@ -467,7 +471,7 @@ export default class PixoScriptLibrary {
                     }
                   }
                 }
-                const h = zone.getHeight(destX, destY, refZ);
+                const h = zone.getHeight(hx, hy, refZ);
                 if (typeof h === 'number' && !Number.isNaN(h)) sprite.pos.z = h;
               }
             }
