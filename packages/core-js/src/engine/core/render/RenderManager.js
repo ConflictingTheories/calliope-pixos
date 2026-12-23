@@ -4,16 +4,8 @@
  */
 
 // Absolute imports
-import {
-  create,
-  create3,
-  frustum,
-  perspective,
-  set,
-  multiply,
-  invert,
-} from '../../utils/math/matrix4.js';
-import { Vector, degToRad } from '../../utils/math/vector.js';
+import { create, create3, set } from '../../utils/math/matrix4.js';
+import { Vector } from '../../utils/math/vector.js';
 
 import CameraManager from './CameraManager.js';
 import LightManager from './LightManager.js';
@@ -39,6 +31,13 @@ import {
   initPickerFBOForRenderManager,
   rehydrateRenderManagerContext,
 } from './RenderContextRecovery.js';
+import {
+  initProjectionForRenderManager,
+  applyPixelFrustumForRenderManager,
+  renderSkyboxForRenderManager,
+  handleResizeForRenderManager,
+  setPixelArtScalingForRenderManager,
+} from './renderProjectionAndScaling.js';
 
 // Shader imports
 import particlesVs from '../../shaders/particles/vs.js';
@@ -546,33 +545,7 @@ export default class RenderManager {
    * Configures the WebGL viewport and depth/blend states.
    * @returns {void}
    */
-  initProjection = () => {
-    /** @type {WebGL2RenderingContext} */
-    const { gl } = this.engine;
-    const fieldOfView = degToRad(this.camera.fov);
-    const viewW = Math.max(1, this._cachedClientWidth || gl.canvas.width || 1);
-    const viewH = Math.max(1, this._cachedClientHeight || gl.canvas.height || 1);
-    const aspect = viewW / viewH;
-    const zNear = this.camera.zNear ?? 0.1;
-    const zFar = this.camera.zFar ?? 160.0;
-
-    gl.enable(gl.DEPTH_TEST);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.enable(gl.BLEND);
-    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-
-    if (!this.camera.uViewMat) {
-      this.camera.uViewMat = create();
-    }
-    const projKey = `${viewW}:${viewH}:${this.camera.fov}:${zNear}:${zFar}`;
-    if (this._lastProjKey !== projKey || !this.uProjMat) {
-      this.uProjMat = perspective(fieldOfView, aspect, zNear, zFar);
-      // PixoSpritz uses a Z-up world with top-down screen-Y orientation; inverting clip Y
-      // aligns tile/sprite projection with the 2D HUD and picker coordinates.
-      this.uProjMat[5] *= -1;
-      this._lastProjKey = projKey;
-    }
-  };
+  initProjection = () => initProjectionForRenderManager(this);
 
   /**
    * Enables back-face culling.
@@ -632,53 +605,7 @@ export default class RenderManager {
    * the Y-inverted clip space used by {@link initProjection}.
    * @returns {void}
    */
-  applyPixelFrustum = () => {
-    /** @type {WebGL2RenderingContext} */
-    const { gl } = this.engine;
-    const zNear = this.camera.zNear ?? 0.1;
-    const zFar = this.camera.zFar ?? 160.0;
-
-    const canvasW = Math.max(1, gl.canvas.width || gl.canvas.clientWidth || 1);
-    const canvasH = Math.max(1, gl.canvas.height || gl.canvas.clientHeight || 1);
-    const clientW = Math.max(1, gl.canvas.clientWidth || canvasW);
-    const clientH = Math.max(1, gl.canvas.clientHeight || canvasH);
-    const aspect = clientW / clientH;
-    const top = Math.tan(degToRad(this.camera.fov) * 0.5) * zNear;
-    const bottom = -top;
-    const left = aspect * bottom;
-    const right = aspect * top;
-    const width = Math.abs(right - left);
-    const height = Math.abs(top - bottom);
-
-    // Use canvas mouse position (already scaled to gl.canvas buffer pixels).
-    const mousePos = this.engine.inputManager?.mouse?.position;
-    const rawPixelX = mousePos && Number.isFinite(mousePos.x) ? mousePos.x : 0;
-    const rawPixelY = mousePos && Number.isFinite(mousePos.y) ? mousePos.y : 0;
-    const pixelX = Math.max(0, Math.min(canvasW - 1, rawPixelX));
-    const pixelY = Math.max(0, Math.min(canvasH - 1, rawPixelY));
-
-    // Match initProjection()'s clip-Y flip (top of DOM canvas maps to bottom=-top pre-flip).
-    const subLeft = left + (pixelX * width) / canvasW;
-    const subBottom = bottom + (pixelY * height) / canvasH;
-    const subWidth = width / canvasW;
-    const subHeight = height / canvasH;
-
-    gl.enable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
-    gl.viewport(0, 0, 1, 1); // Set viewport to 1x1 pixel
-
-    this._lastProjKey = null;
-    this.uProjMat = frustum(
-      subLeft,
-      subLeft + subWidth,
-      subBottom,
-      subBottom + subHeight,
-      zNear,
-      zFar
-    );
-    this.uProjMat[5] *= -1; // Apply the same Y-axis inversion as in initProjection
-    this.uProjMat[9] *= -1;
-  };
+  applyPixelFrustum = () => applyPixelFrustumForRenderManager(this);
 
   /**
    * Toggles fullscreen mode for the game canvas.
@@ -868,43 +795,7 @@ export default class RenderManager {
    * from world Z-up to skybox Y-up coordinates so the sky orbits with camera yaw/pitch.
    * @returns {void}
    */
-  renderSkybox = () => {
-    if (!this.engine.spritz.loaded) return;
-    let matrix = this.uProjMat;
-    if (this.camera?.uViewMat && this.uProjMat) {
-      const vm = this.camera.uViewMat;
-      const viewRot = this._skyboxViewRot || (this._skyboxViewRot = new Float32Array(16));
-      viewRot[0] = vm[0];
-      viewRot[1] = vm[1];
-      viewRot[2] = vm[2];
-      viewRot[3] = 0;
-      viewRot[4] = vm[4];
-      viewRot[5] = vm[5];
-      viewRot[6] = vm[6];
-      viewRot[7] = 0;
-      viewRot[8] = vm[8];
-      viewRot[9] = vm[9];
-      viewRot[10] = vm[10];
-      viewRot[11] = 0;
-      viewRot[12] = 0;
-      viewRot[13] = 0;
-      viewRot[14] = 0;
-      viewRot[15] = 1;
-      const vpScratch = this._skyboxVP || (this._skyboxVP = new Float32Array(16));
-      multiply(vpScratch, this.uProjMat, viewRot);
-      const vpInv = invert(vpScratch);
-      // Column-major basis swap: world (X, Y, Z) -> skybox (X, Z, -Y)
-      const zUpToYUp =
-        this._skyboxZUpToYUp ||
-        (this._skyboxZUpToYUp = new Float32Array([
-          1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1,
-        ]));
-      const finalScratch = this._skyboxFinal || (this._skyboxFinal = new Float32Array(16));
-      multiply(finalScratch, zUpToYUp, vpInv);
-      matrix = finalScratch;
-    }
-    this.skyboxManager.renderSkybox(matrix);
-  };
+  renderSkybox = () => renderSkyboxForRenderManager(this);
 
   /**
    * Handles canvas resize events. Updates projection matrix and viewport.
@@ -912,31 +803,8 @@ export default class RenderManager {
    * @param {number} height - The new canvas height.
    * @returns {void}
    */
-  handleResize = (width, height, clientWidth, clientHeight) => {
-    /** @type {WebGL2RenderingContext} */
-    const { gl } = this.engine;
-    const safeW = Math.max(1, Math.floor(width || 1));
-    const safeH = Math.max(1, Math.floor(height || 1));
-    this._cachedClientWidth = clientWidth || safeW;
-    this._cachedClientHeight = clientHeight || safeH;
-
-    // Update viewport
-    gl.viewport(0, 0, safeW, safeH);
-
-    // Recalculate projection matrix with new aspect ratio
-    const fieldOfView = degToRad(this.camera.fov);
-    const aspect = safeW / safeH;
-    const zNear = this.camera.zNear ?? 0.1;
-    const zFar = this.camera.zFar ?? 160.0;
-
-    this.uProjMat = perspective(fieldOfView, aspect, zNear, zFar);
-    // Maintain Y-flip for coordinate system compatibility
-    this.uProjMat[5] *= -1;
-    this._lastProjKey = `${safeW}:${safeH}:${this.camera.fov}:${zNear}:${zFar}`;
-
-    // Update effect manager
-    this.effectManager.handleResize(safeW, safeH);
-  };
+  handleResize = (width, height, clientWidth, clientHeight) =>
+    handleResizeForRenderManager(this, width, height, clientWidth, clientHeight);
 
   /**
    * Convenience helper to emit particles from scripts or cutscenes.
@@ -975,51 +843,7 @@ export default class RenderManager {
    * @param {{ integerScale?: boolean, crispSampling?: boolean, baseWidth?: number, baseHeight?: number }} [opts={}]
    * @returns {{ integerScale: boolean, crispSampling: boolean, baseWidth: number, baseHeight: number, activeScale: number }}
    */
-  setPixelArtScaling = (opts = {}) => {
-    if (typeof opts.integerScale === 'boolean') {
-      this.pixelArtScaling.integerScale = opts.integerScale;
-    }
-    if (typeof opts.crispSampling === 'boolean') {
-      this.pixelArtScaling.crispSampling = opts.crispSampling;
-    }
-    if (Number.isFinite(Number(opts.baseWidth)) && Number(opts.baseWidth) > 0) {
-      this.pixelArtScaling.baseWidth = Math.trunc(Number(opts.baseWidth));
-    }
-    if (Number.isFinite(Number(opts.baseHeight)) && Number(opts.baseHeight) > 0) {
-      this.pixelArtScaling.baseHeight = Math.trunc(Number(opts.baseHeight));
-    }
-    const canvas = this.engine?.gl?.canvas;
-    if (canvas) {
-      if (canvas.style) {
-        canvas.style.imageRendering = this.pixelArtScaling.crispSampling ? 'pixelated' : 'auto';
-      }
-      if (this.pixelArtScaling.integerScale) {
-        const availW =
-          canvas.parentElement?.clientWidth ||
-          canvas.clientWidth ||
-          canvas.width ||
-          this.pixelArtScaling.baseWidth;
-        const availH =
-          canvas.parentElement?.clientHeight ||
-          canvas.clientHeight ||
-          canvas.height ||
-          this.pixelArtScaling.baseHeight;
-        const scale = Math.max(
-          1,
-          Math.floor(
-            Math.min(
-              availW / this.pixelArtScaling.baseWidth,
-              availH / this.pixelArtScaling.baseHeight
-            )
-          )
-        );
-        this.pixelArtScaling.activeScale = scale;
-      } else {
-        this.pixelArtScaling.activeScale = 1;
-      }
-    }
-    return { ...this.pixelArtScaling };
-  };
+  setPixelArtScaling = (opts = {}) => setPixelArtScalingForRenderManager(this, opts);
 
   /**
    * Returns the current pixel-art scaling configuration snapshot.

@@ -24,10 +24,15 @@ import {
   invalidateEffectFbo,
   setupEffectFramebuffers,
 } from './EffectFramebuffers.js';
+import {
+  bindDepthUniforms,
+  executeEndScenePasses,
+  resolveMsaaToScene,
+  setEffectUniforms,
+  uploadFusedTailUniforms,
+} from './EffectPassRunner.js';
 import { debugWarn } from '../../utils/debugLogger.js';
 
-const HDR_LINEAR_EFFECTS = new Set(['lightShafts', 'bloom', 'focalShift']);
-const FUSIBLE_TAIL_EFFECTS = new Set(['toneMap', 'colorGrade', 'vignette', 'filmGrain']);
 const DEPTH_SAMPLING_EFFECTS = new Set(['lightShafts', 'ssao', 'waterReflection']);
 
 /**
@@ -724,50 +729,7 @@ export default class EffectManager {
    * @private
    */
   _resolveMsaaToScene() {
-    if (!this.msaaActive || !this.msaaFBO || !this.sceneFBO) return;
-    const gl = this.gl;
-    if (typeof gl.blitFramebuffer !== 'function') return;
-
-    const readTarget = gl.READ_FRAMEBUFFER || gl.FRAMEBUFFER;
-    const drawTarget = gl.DRAW_FRAMEBUFFER || gl.FRAMEBUFFER;
-    gl.bindFramebuffer(readTarget, this.msaaFBO);
-    gl.bindFramebuffer(drawTarget, this.sceneFBO);
-    gl.blitFramebuffer(
-      0,
-      0,
-      this.width,
-      this.height,
-      0,
-      0,
-      this.width,
-      this.height,
-      gl.COLOR_BUFFER_BIT,
-      gl.NEAREST || gl.LINEAR
-    );
-    const needDepth = this.hasDepthTexture && this._activeEffectsNeedDepth();
-    if (needDepth) {
-      gl.blitFramebuffer(
-        0,
-        0,
-        this.width,
-        this.height,
-        0,
-        0,
-        this.width,
-        this.height,
-        gl.DEPTH_BUFFER_BIT,
-        gl.NEAREST || gl.LINEAR
-      );
-    }
-    // Apple/mobile TBDR: discard multisampled renderbuffer tile memory after resolving
-    // so the GPU never flushes 4x MSAA buffers back to DRAM.
-    const msaaAttachments = [];
-    if (gl.COLOR_ATTACHMENT0 !== undefined) msaaAttachments.push(gl.COLOR_ATTACHMENT0);
-    if (gl.DEPTH_ATTACHMENT !== undefined) msaaAttachments.push(gl.DEPTH_ATTACHMENT);
-    this._invalidateFbo(readTarget, msaaAttachments);
-
-    gl.bindFramebuffer(readTarget, null);
-    gl.bindFramebuffer(drawTarget, null);
+    resolveMsaaToScene(this);
   }
 
   /**
@@ -836,30 +798,7 @@ export default class EffectManager {
    * @param {WebGLProgram} program
    */
   _bindDepthUniforms(program) {
-    const gl = this.gl;
-    const uniforms = program.uniforms || {};
-    if (uniforms.uHasDepthTexture !== undefined && uniforms.uHasDepthTexture !== null) {
-      gl.uniform1f(uniforms.uHasDepthTexture, this.hasDepthTexture ? 1.0 : 0.0);
-    }
-    if (
-      this.hasDepthTexture &&
-      this.sceneDepthTexture &&
-      uniforms.uDepthTexture !== undefined &&
-      uniforms.uDepthTexture !== null
-    ) {
-      const tex1 = gl.TEXTURE1 || gl.TEXTURE0 + 1;
-      gl.activeTexture(tex1);
-      gl.bindTexture(gl.TEXTURE_2D, this.sceneDepthTexture);
-      gl.uniform1i(uniforms.uDepthTexture, 1);
-      gl.activeTexture(gl.TEXTURE0);
-    }
-    const cam = this.renderManager?.camera;
-    if (uniforms.uCameraNear !== undefined && uniforms.uCameraNear !== null) {
-      gl.uniform1f(uniforms.uCameraNear, cam?.zNear ?? 0.1);
-    }
-    if (uniforms.uCameraFar !== undefined && uniforms.uCameraFar !== null) {
-      gl.uniform1f(uniforms.uCameraFar, cam?.zFar ?? 160.0);
-    }
+    bindDepthUniforms(this, program);
   }
 
   /**
@@ -869,180 +808,7 @@ export default class EffectManager {
    * @param {number} timestamp - Current timestamp for animations.
    */
   endScene(timestamp) {
-    if (this._skippedBeginScene) {
-      this._skippedBeginScene = false;
-      return;
-    }
-    if (this.activeEffects.length === 0) return;
-
-    const gl = this.gl;
-    this._resolveMsaaToScene();
-
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
-
-    // Build effective pass queue: run linear HDR passes before toneMap, LDR passes after toneMap
-    const autoToneMapAdded = Boolean(
-      this.hdrActive &&
-      this.pipelineConfig.autoToneMap &&
-      !this.activeEffects.includes('toneMap') &&
-      this.getEffectProgram('toneMap')
-    );
-    const hasToneMap =
-      this.hdrActive && (autoToneMapAdded || this.activeEffects.includes('toneMap'));
-    let passes;
-    if (hasToneMap) {
-      const withoutToneMap = this.activeEffects.filter(id => id !== 'toneMap');
-      const hdrPasses = withoutToneMap.filter(id => HDR_LINEAR_EFFECTS.has(id));
-      const ldrPasses = withoutToneMap.filter(id => !HDR_LINEAR_EFFECTS.has(id));
-      passes = [...hdrPasses, 'toneMap', ...ldrPasses];
-    } else {
-      passes = [...this.activeEffects];
-    }
-
-    // Fuse 2+ consecutive tail effects from { toneMap, colorGrade, vignette, filmGrain } into 1 pass
-    // on mobile/balanced tiers (or when explicitly enabled via `pipelineConfig.fuseFinalPass`).
-    let fusedTailStart = passes.length;
-    let fusedTail = null;
-    if (this.pipelineConfig.fuseFinalPass) {
-      for (let i = passes.length - 1; i >= 0; i--) {
-        if (FUSIBLE_TAIL_EFFECTS.has(passes[i])) fusedTailStart = i;
-        else break;
-      }
-      fusedTail = passes.length - fusedTailStart >= 2 ? passes.slice(fusedTailStart) : null;
-      if (fusedTail) {
-        const fusedProg = this._ensureFinalCompositeProgram();
-        if (fusedProg) {
-          passes = passes.slice(0, fusedTailStart);
-          passes.push('__finalComposite__');
-        }
-      }
-    }
-
-    let useFirstPingPong = true;
-    let currentSourceTex = this.sceneTexture;
-    let prevSourceFbo = this.sceneFBO;
-
-    for (let i = 0; i < passes.length; i++) {
-      const effectId = passes[i];
-      const isLast = i === passes.length - 1;
-      const targetFbo = useFirstPingPong ? this.pingPongFBO : this.pingPongFBO2;
-      const targetTex = useFirstPingPong ? this.pingPongTexture : this.pingPongTexture2;
-      const destFbo = isLast ? null : targetFbo;
-
-      // Fused final composite pass (toneMap + colorGrade + vignette + filmGrain)
-      if (effectId === '__finalComposite__' && fusedTail) {
-        const program = this._finalCompositeProgram;
-        gl.bindFramebuffer(gl.FRAMEBUFFER, destFbo);
-        gl.viewport(0, 0, this.width, this.height);
-        gl.useProgram(program);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, currentSourceTex);
-        gl.uniform1i(program.uTexture, 0);
-        gl.uniform1f(program.uTime, timestamp / 1000);
-        this._uploadFusedTailUniforms(program, fusedTail, autoToneMapAdded);
-        this._drawFullscreenQuad(program);
-        if (prevSourceFbo && prevSourceFbo !== this.sceneFBO) {
-          this._invalidateFbo(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
-        }
-        prevSourceFbo = destFbo;
-        continue;
-      }
-
-      // Use multi-mip Dual-Kawase bloom pyramid when enabled and available
-      if (
-        effectId === 'bloom' &&
-        this.pipelineConfig.dualKawaseBloom &&
-        this._runDualKawaseBloom(currentSourceTex, destFbo)
-      ) {
-        if (!isLast) {
-          currentSourceTex = targetTex;
-          prevSourceFbo = targetFbo;
-          useFirstPingPong = !useFirstPingPong;
-        }
-        continue;
-      }
-
-      // Render to screen if last, otherwise to color-only ping-pong target
-      gl.bindFramebuffer(gl.FRAMEBUFFER, destFbo);
-      gl.viewport(0, 0, this.width, this.height);
-
-      const program = this.getEffectProgram(effectId);
-      if (!program) {
-        debugWarn('EffectManager', `EffectManager: No program for effect ${effectId}`);
-        continue;
-      }
-
-      gl.useProgram(program);
-
-      // Bind current source texture
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, currentSourceTex);
-      gl.uniform1i(program.uTexture, 0);
-
-      // Optional depth texture & frustum uniforms (focalShift depth DoF, lightShafts occlusion, SSAO)
-      this._bindDepthUniforms(program);
-
-      // Standard uniforms
-      gl.uniform2f(program.uResolution, this.width, this.height);
-      gl.uniform1f(program.uTime, timestamp / 1000);
-
-      // Effect-specific uniforms (with implicit pipelineConfig overrides for auto toneMap & depth DoF)
-      if (effectId === 'toneMap' && autoToneMapAdded && !this.effectParams.toneMap) {
-        this._setEffectUniforms('toneMap', program, {
-          uMode: this.pipelineConfig.toneMapMode,
-          uExposure: this.pipelineConfig.toneMapExposure,
-        });
-      } else if (effectId === 'focalShift') {
-        const extra = { uMaxSamples: this.pipelineConfig.focalShiftSamples ?? 24 };
-        if (
-          Number(this.effectParams.focalShift?.uUseDepth ?? 0) > 0.5 &&
-          this.effectParams.focalShift?.uFocusDistance === undefined
-        ) {
-          extra.uFocusDistance = this.renderManager?.camera?.cameraDistance ?? 16.5;
-        }
-        this._setEffectUniforms('focalShift', program, extra);
-      } else {
-        this._setEffectUniforms(effectId, program);
-      }
-
-      this._drawFullscreenQuad(program);
-
-      // Swap color-only ping-pong targets (never write back to sceneFBO, which owns sceneDepthTexture)
-      if (!isLast) {
-        currentSourceTex = targetTex;
-        prevSourceFbo = targetFbo;
-        useFirstPingPong = !useFirstPingPong;
-      }
-    }
-
-    // Apple TBDR: discard sceneFBO depth once post-FX finished reading it
-    // Use READ_FRAMEBUFFER so sceneFBO is never rebound as a draw target.
-    if (
-      this.sceneFBO &&
-      gl.DEPTH_ATTACHMENT !== undefined &&
-      typeof gl.invalidateFramebuffer === 'function'
-    ) {
-      const readTarget = gl.READ_FRAMEBUFFER || gl.FRAMEBUFFER;
-      gl.bindFramebuffer(readTarget, this.sceneFBO);
-      this._invalidateFbo(readTarget, [gl.DEPTH_ATTACHMENT]);
-      gl.bindFramebuffer(readTarget, null);
-    }
-
-    if (typeof gl.bindVertexArray === 'function') {
-      gl.bindVertexArray(null);
-    }
-
-    const tex1 = gl.TEXTURE1 || gl.TEXTURE0 + 1;
-    gl.activeTexture(tex1);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.width, this.height);
-    gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.BLEND);
-    gl.blendFunc?.(gl.SRC_ALPHA ?? 770, gl.ONE_MINUS_SRC_ALPHA ?? 771);
+    executeEndScenePasses(this, timestamp);
   }
 
   /**
@@ -1050,75 +816,7 @@ export default class EffectManager {
    * @private
    */
   _uploadFusedTailUniforms(program, tailIds, autoToneMapAdded) {
-    const gl = this.gl;
-    const u = program.uniforms || {};
-    const hasTm = tailIds.includes('toneMap');
-    const hasCg = tailIds.includes('colorGrade');
-    const hasVig = tailIds.includes('vignette');
-    const hasGrain = tailIds.includes('filmGrain');
-
-    if (u.uApplyToneMap) gl.uniform1f(u.uApplyToneMap, hasTm ? 1.0 : 0.0);
-    if (hasTm) {
-      const def = this.registry.toneMap?.defaults || {};
-      const ov = this.effectParams.toneMap || {};
-      const mode =
-        autoToneMapAdded && !this.effectParams.toneMap
-          ? this.pipelineConfig.toneMapMode
-          : (ov.uMode ?? def.uMode ?? 0);
-      const exp =
-        autoToneMapAdded && !this.effectParams.toneMap
-          ? this.pipelineConfig.toneMapExposure
-          : (ov.uExposure ?? def.uExposure ?? 1.0);
-      const tint = ov.uTint ?? def.uTint ?? [1, 1, 1];
-      if (u.uTmMode) gl.uniform1i(u.uTmMode, Math.trunc(Number(mode) || 0));
-      if (u.uTmExposure) gl.uniform1f(u.uTmExposure, Number(exp) || 1.0);
-      if (u.uTmGamma) gl.uniform1f(u.uTmGamma, Number(ov.uGamma ?? def.uGamma ?? 1.0));
-      if (u.uTmContrast) gl.uniform1f(u.uTmContrast, Number(ov.uContrast ?? def.uContrast ?? 1.0));
-      if (u.uTmSaturation)
-        gl.uniform1f(u.uTmSaturation, Number(ov.uSaturation ?? def.uSaturation ?? 1.0));
-      if (u.uTmTint)
-        gl.uniform3f(u.uTmTint, Number(tint[0]) || 1, Number(tint[1]) || 1, Number(tint[2]) || 1);
-    }
-
-    if (u.uApplyColorGrade) gl.uniform1f(u.uApplyColorGrade, hasCg ? 1.0 : 0.0);
-    if (hasCg) {
-      const def = this.registry.colorGrade?.defaults || {};
-      const ov = this.effectParams.colorGrade || {};
-      const tint = ov.uTint ?? def.uTint ?? [1, 1, 1];
-      const fCol = ov.uFlashColor ?? def.uFlashColor ?? [1, 1, 1];
-      if (u.uCgTint)
-        gl.uniform3f(u.uCgTint, Number(tint[0]) || 1, Number(tint[1]) || 1, Number(tint[2]) || 1);
-      if (u.uCgExposure) gl.uniform1f(u.uCgExposure, Number(ov.uExposure ?? def.uExposure ?? 1.0));
-      if (u.uCgContrast) gl.uniform1f(u.uCgContrast, Number(ov.uContrast ?? def.uContrast ?? 1.0));
-      if (u.uCgSaturation)
-        gl.uniform1f(u.uCgSaturation, Number(ov.uSaturation ?? def.uSaturation ?? 1.0));
-      if (u.uCgFlash) gl.uniform1f(u.uCgFlash, Number(ov.uFlash ?? def.uFlash ?? 0.0));
-      if (u.uCgFlashColor)
-        gl.uniform3f(
-          u.uCgFlashColor,
-          Number(fCol[0]) || 1,
-          Number(fCol[1]) || 1,
-          Number(fCol[2]) || 1
-        );
-    }
-
-    if (u.uApplyVignette) gl.uniform1f(u.uApplyVignette, hasVig ? 1.0 : 0.0);
-    if (hasVig) {
-      const def = this.registry.vignette?.defaults || {};
-      const ov = this.effectParams.vignette || {};
-      if (u.uVigIntensity)
-        gl.uniform1f(u.uVigIntensity, Number(ov.uIntensity ?? def.uIntensity ?? 0.5));
-      if (u.uVigSoftness)
-        gl.uniform1f(u.uVigSoftness, Number(ov.uSoftness ?? def.uSoftness ?? 0.5));
-    }
-
-    if (u.uApplyFilmGrain) gl.uniform1f(u.uApplyFilmGrain, hasGrain ? 1.0 : 0.0);
-    if (hasGrain) {
-      const def = this.registry.filmGrain?.defaults || {};
-      const ov = this.effectParams.filmGrain || {};
-      if (u.uGrainIntensity)
-        gl.uniform1f(u.uGrainIntensity, Number(ov.uIntensity ?? def.uIntensity ?? 0.25));
-    }
+    uploadFusedTailUniforms(this, program, tailIds, autoToneMapAdded);
   }
 
   /**
@@ -1129,37 +827,7 @@ export default class EffectManager {
    * @param {Record<string, number|number[]>} [extraOverrides] - Optional transient uniform overrides.
    */
   _setEffectUniforms(effectId, program, extraOverrides = null) {
-    const gl = this.gl;
-    const uniforms = program.uniforms || {};
-    const types = program.uniformTypes || {};
-    const defaults = this.registry?.[effectId]?.defaults || {};
-    const overrides = this.effectParams?.[effectId] || {};
-    const merged = extraOverrides
-      ? { ...defaults, ...overrides, ...extraOverrides }
-      : { ...defaults, ...overrides };
-
-    for (const [key, val] of Object.entries(merged)) {
-      const loc = uniforms[key];
-      if (loc === undefined || loc === null) continue;
-      const type = types[key] || 'float';
-      if (type === 'int') {
-        if (Number.isFinite(Number(val))) gl.uniform1i(loc, Math.trunc(Number(val)));
-      } else if (type === 'vec2' && Array.isArray(val) && val.length >= 2) {
-        gl.uniform2f(loc, Number(val[0]) || 0, Number(val[1]) || 0);
-      } else if (type === 'vec3' && Array.isArray(val) && val.length >= 3) {
-        gl.uniform3f(loc, Number(val[0]) || 0, Number(val[1]) || 0, Number(val[2]) || 0);
-      } else if (type === 'vec4' && Array.isArray(val) && val.length >= 4) {
-        gl.uniform4f(
-          loc,
-          Number(val[0]) || 0,
-          Number(val[1]) || 0,
-          Number(val[2]) || 0,
-          Number(val[3]) || 0
-        );
-      } else if (Number.isFinite(Number(val))) {
-        gl.uniform1f(loc, Number(val));
-      }
-    }
+    setEffectUniforms(this, effectId, program, extraOverrides);
   }
 
   /**

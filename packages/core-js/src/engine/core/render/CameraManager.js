@@ -31,6 +31,18 @@ import {
   enableCameraOrbitMode,
   stepCameraRig,
 } from './CameraRigController.js';
+import {
+  resolveCameraFollowPosition,
+  stepCameraFollow,
+  bindCameraTarget,
+  unbindCameraTarget,
+  applyCameraFocusOn,
+  setCameraAngles,
+  snapshotCamera,
+  restoreCamera,
+  resetCamera,
+  handleCameraFreeInput,
+} from './CameraFollowAndState.js';
 
 /**
  * Camera - Manages camera position, orientation, binding/follow, cutaways, and view matrix
@@ -292,107 +304,13 @@ export class Camera {
    * @private
    * @returns {{ x: number, y: number, z: number }|null}
    */
-  _resolveFollowPosition = () => {
-    const world =
-      this.renderingManager?.engine?.world || this.renderingManager?.engine?.spritz?.world;
-
-    // 1. Direct entity reference (ignore stale/removed sprites from inactive zones)
-    if (this.followTarget && typeof this.followTarget === 'object') {
-      const staleZone =
-        this.followTarget.zone &&
-        world?.currentZone &&
-        this.followTarget.zone !== world.currentZone;
-      if (this.followTarget.removed || this.followTarget.zone?._active === false || staleZone) {
-        this.followTarget = null;
-      } else {
-        const p = this.followTarget.pos || this.followTarget.position;
-        if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
-          return { x: p.x, y: p.y, z: (Number.isFinite(p.z) ? p.z : 0) - 1 };
-        }
-      }
-    }
-
-    // 2. Explicit bound target ID (prefer active zone sprite)
-    const explicitId = this.boundTargetId || world?._cameraTarget || null;
-    if (explicitId && world) {
-      const sprite =
-        world.currentZone?.getSpriteById?.(explicitId) ||
-        (world.spriteDict?.[explicitId]?.zone?._active !== false
-          ? world.spriteDict?.[explicitId]
-          : null);
-      if (
-        sprite &&
-        !sprite.removed &&
-        sprite.pos &&
-        Number.isFinite(sprite.pos.x) &&
-        Number.isFinite(sprite.pos.y)
-      ) {
-        return {
-          x: sprite.pos.x,
-          y: sprite.pos.y,
-          z: (Number.isFinite(sprite.pos.z) ? sprite.pos.z : 0) - 1,
-        };
-      }
-    }
-
-    // 3. Sane default: auto-follow active zone's bindCamera sprite or 'avatar'
-    if (
-      !this._explicitlyUnbound &&
-      this.mode !== 'free' &&
-      this.mode !== 'scripted' &&
-      world?.currentZone
-    ) {
-      const boundSprite = world.currentZone.spriteList?.find?.(
-        s => s && !s.removed && s.bindCamera
-      );
-      const avatar = boundSprite || world.currentZone.getSpriteById?.('avatar');
-      if (
-        avatar &&
-        !avatar.removed &&
-        avatar.pos &&
-        Number.isFinite(avatar.pos.x) &&
-        Number.isFinite(avatar.pos.y)
-      ) {
-        return {
-          x: avatar.pos.x,
-          y: avatar.pos.y,
-          z: (Number.isFinite(avatar.pos.z) ? avatar.pos.z : 0) - 1,
-        };
-      }
-    }
-
-    return null;
-  };
+  _resolveFollowPosition = () => resolveCameraFollowPosition(this);
 
   /**
    * Advances smooth target follow if active and not overridden by a cutaway/tween/freecam.
    * @private
    */
-  _stepFollow = (dtSec = 1 / 60) => {
-    if (this.renderingManager?.engine?._freecamActive) return;
-    if (this.mode === 'free' || this.mode === 'scripted') return;
-    if (this._cutawayStack && this._cutawayStack.length > 0) return;
-    if (this._rigTween) return;
-
-    const targetPos = this._resolveFollowPosition();
-    if (!targetPos) return;
-
-    const dist = Math.hypot(
-      targetPos.x - this.cameraPosition.x,
-      targetPos.y - this.cameraPosition.y
-    );
-    if (this._snapNextFollow || dist > 12) {
-      this._setFocusPoint(targetPos.x, targetPos.y, targetPos.z);
-      this._snapNextFollow = false;
-    } else {
-      const lerp = 1 - Math.exp(-10.5 * Math.max(0, Math.min(dtSec, 0.1)));
-      this._setFocusPoint(
-        this.cameraPosition.x + (targetPos.x - this.cameraPosition.x) * lerp,
-        this.cameraPosition.y + (targetPos.y - this.cameraPosition.y) * lerp,
-        this.cameraPosition.z + (targetPos.z - this.cameraPosition.z) * lerp
-      );
-    }
-  };
+  _stepFollow = (dtSec = 1 / 60) => stepCameraFollow(this, dtSec);
 
   /**
    * Binds the camera to smoothly follow a sprite ID or entity object.
@@ -400,43 +318,12 @@ export class Camera {
    * @param {string|object|null} target - Sprite ID or entity with `.id` / `.pos`.
    * @param {object} [opts] - { snap?: boolean }
    */
-  bindTarget = (target, opts = {}) => {
-    if (!target) {
-      this.unbindTarget();
-      return;
-    }
-    const world =
-      this.renderingManager?.engine?.world || this.renderingManager?.engine?.spritz?.world;
-    this._explicitlyUnbound = false;
-    if (typeof target === 'string') {
-      this.boundTargetId = target;
-      this.followTarget = null;
-      if (world) world._cameraTarget = target;
-    } else if (typeof target === 'object') {
-      this.boundTargetId = target.id || null;
-      this.followTarget = target;
-      if (world && target.id) world._cameraTarget = target.id;
-    }
-    this.mode = 'follow';
-    if (opts.snap) {
-      this._snapNextFollow = true;
-      this._stepFollow();
-      this._rebuildViewMatrix();
-    }
-  };
+  bindTarget = (target, opts = {}) => bindCameraTarget(this, target, opts);
 
   /**
    * Unbinds the camera from any follow target and switches to stationary 'fixed' mode.
    */
-  unbindTarget = () => {
-    const world =
-      this.renderingManager?.engine?.world || this.renderingManager?.engine?.spritz?.world;
-    this.boundTargetId = null;
-    this.followTarget = null;
-    this._explicitlyUnbound = true;
-    if (world) world._cameraTarget = null;
-    if (this.mode === 'follow') this.mode = 'fixed';
-  };
+  unbindTarget = () => unbindCameraTarget(this);
 
   /**
    * Returns the currently bound target ID (or null).
@@ -453,45 +340,7 @@ export class Camera {
    * @param {string|number[]|{x:number,y:number,z?:number}} target
    * @param {object} [opts] - { distance, yaw, pitch, fov, durationMs, instant, keepBinding }
    */
-  focusOn = (target, opts = {}) => {
-    let coords = null;
-    if (typeof target === 'string') {
-      const world =
-        this.renderingManager?.engine?.world || this.renderingManager?.engine?.spritz?.world;
-      const spr = world?.currentZone?.getSpriteById?.(target) || world?.spriteDict?.[target];
-      if (spr?.pos) {
-        coords = [spr.pos.x ?? 0, spr.pos.y ?? 0, (spr.pos.z ?? 0) - 1];
-      }
-    } else if (Array.isArray(target)) {
-      coords = [finiteOr(target[0], 0), finiteOr(target[1], 0), finiteOr(target[2], 0)];
-    } else if (target && typeof target === 'object') {
-      coords = [finiteOr(target.x, 0), finiteOr(target.y, 0), finiteOr(target.z, 0)];
-    }
-    if (!coords) return false;
-
-    if (!opts.keepBinding) {
-      this.unbindTarget();
-    }
-    const dur = opts.instant ? 0 : finiteOr(opts.durationMs ?? opts.duration, 320);
-    if (dur <= 0) {
-      this._rigTween = null;
-      this._yawTargetDeg = undefined;
-      this._pitchTargetDeg = undefined;
-      this._setFocusPoint(coords[0], coords[1], coords[2]);
-      this._setOrientationDeg(opts.yaw, opts.pitch, opts.distance, opts.fov);
-      this._rebuildViewMatrix();
-      return true;
-    }
-    this._startRigTween({
-      targetPos: coords,
-      targetYawDeg: opts.yaw,
-      targetPitchDeg: opts.pitch,
-      targetDistance: opts.distance,
-      targetFov: opts.fov,
-      durationMs: dur,
-    });
-    return true;
-  };
+  focusOn = (target, opts = {}) => applyCameraFocusOn(this, target, opts);
 
   /**
    * Explicitly sets camera yaw (deg), pitch (deg, clamped [5..82]), and/or distance ([3..60]).
@@ -500,70 +349,14 @@ export class Camera {
    * @param {number} [distance]
    * @param {number} [durationMs=0]
    */
-  setAngles = (yawDeg, pitchDeg, distance, durationMs = 0) => {
-    const clampedPitch =
-      pitchDeg !== undefined
-        ? clamp(pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG)
-        : undefined;
-    const clampedDist =
-      distance !== undefined
-        ? clamp(distance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE)
-        : undefined;
-    const dur = Math.max(0, finiteOr(durationMs, 0));
-    if (dur <= 0) {
-      this._rigTween = null;
-      this._yawTargetDeg = undefined;
-      this._pitchTargetDeg = undefined;
-      this._setOrientationDeg(yawDeg, clampedPitch, clampedDist);
-      this._rebuildViewMatrix();
-      return;
-    }
-    this._startRigTween({
-      targetYawDeg: yawDeg,
-      targetPitchDeg: clampedPitch,
-      targetDistance: clampedDist,
-      durationMs: dur,
-    });
-  };
+  setAngles = (yawDeg, pitchDeg, distance, durationMs = 0) =>
+    setCameraAngles(this, yawDeg, pitchDeg, distance, durationMs);
 
   /**
    * Captures a full, restorable snapshot of the camera state (including bound target).
    * @returns {object}
    */
-  snapshot = () => {
-    const base = this._cutawayStack && this._cutawayStack.length > 0 ? this._cutawayStack[0] : null;
-    if (base) {
-      return {
-        target: [...base.target],
-        yawDeg: base.yawDeg,
-        pitchDeg: base.pitchDeg,
-        distance: base.distance,
-        fov: base.fov,
-        mode: base.mode ?? this.mode,
-        boundTargetId: base.boundTargetId ?? this.getBoundTarget(),
-        explicitlyUnbound: Boolean(base.explicitlyUnbound),
-        rigManaged: Boolean(base.rigManaged),
-        hd2dActive: Boolean(this._hd2dActive),
-      };
-    }
-    return {
-      target: [this.cameraPosition.x, this.cameraPosition.y, this.cameraPosition.z],
-      yawDeg: this._yawTargetDeg ?? this.getYawDeg(),
-      pitchDeg: clamp(
-        this._pitchTargetDeg ?? this.getPitchDeg(),
-        MIN_PITCH_DEG,
-        MAX_PITCH_DEG,
-        DEFAULT_PITCH_DEG
-      ),
-      distance: this.cameraDistance,
-      fov: this.fov,
-      mode: this.mode,
-      boundTargetId: this.getBoundTarget(),
-      explicitlyUnbound: Boolean(this._explicitlyUnbound),
-      rigManaged: Boolean(this._rigManaged),
-      hd2dActive: Boolean(this._hd2dActive),
-    };
-  };
+  snapshot = () => snapshotCamera(this);
 
   /**
    * Restores a previously captured camera snapshot, unwinding any cutaways,
@@ -572,109 +365,14 @@ export class Camera {
    * @param {object} snap
    * @param {object} [opts] - { durationMs?: number, clearEffects?: boolean }
    */
-  restore = (snap, opts = {}) => {
-    if (!snap || typeof snap !== 'object') return;
-    const durationMs = Math.max(0, finiteOr(opts.durationMs, 280));
-    const clearEffects = opts.clearEffects !== false;
-
-    this._cutawayStack = [];
-    this._orbitMode = null;
-    this._rigTween = null;
-    this._yawTargetDeg = undefined;
-    this._pitchTargetDeg = undefined;
-
-    if (clearEffects) {
-      this.renderingManager?.cameraEffects?.stopShake?.();
-      this.renderingManager?.cameraEffects?.resetZoom?.();
-    }
-
-    // Restore binding first (unless preserveBinding was requested, e.g. cutscene explicitly rebound camera)
-    const world =
-      this.renderingManager?.engine?.world || this.renderingManager?.engine?.spritz?.world;
-    if (!opts.preserveBinding) {
-      this._explicitlyUnbound = Boolean(snap.explicitlyUnbound);
-      this.boundTargetId = snap.boundTargetId || null;
-      if (world) world._cameraTarget = this.boundTargetId;
-      this.mode = snap.mode || (this.boundTargetId ? 'follow' : 'fixed');
-    }
-    this._hd2dActive = Boolean(snap.hd2dActive);
-
-    // If bound to a live character, return to their current position rather than stale coords
-    let destTarget = Array.isArray(snap.target) ? [...snap.target] : [8, 8, -1];
-    if (this.getBoundTarget()) {
-      const livePos = this._resolveFollowPosition();
-      if (livePos) destTarget = [livePos.x, livePos.y, livePos.z];
-    }
-
-    const destYaw = finiteOr(snap.yawDeg, 0);
-    const destPitch = clamp(snap.pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
-    const destDist = clamp(snap.distance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE);
-    const destFov = clamp(snap.fov, MIN_FOV, MAX_FOV, this._hd2dActive ? 34 : 45);
-
-    if (durationMs <= 0) {
-      this._rigManaged = Boolean(snap.rigManaged);
-      this._setFocusPoint(destTarget[0], destTarget[1], destTarget[2]);
-      this._setOrientationDeg(destYaw, destPitch, destDist, destFov);
-      this._rebuildViewMatrix();
-      return;
-    }
-
-    this._startRigTween({
-      targetPos: destTarget,
-      targetYawDeg: destYaw,
-      targetPitchDeg: destPitch,
-      targetDistance: destDist,
-      targetFov: destFov,
-      durationMs,
-      onDone: () => {
-        this._rigManaged = Boolean(snap.rigManaged);
-      },
-    });
-  };
+  restore = (snap, opts = {}) => restoreCamera(this, snap, opts);
 
   /**
    * Resets the camera to clean default (or 2.5HD) angles and re-centers on the bound target.
    * Clears cutaways, orbit mode, tweens, and camera shake/zoom effects.
    * @param {number|object} [optsOrDuration=280]
    */
-  reset = (optsOrDuration = 280) => {
-    const opts =
-      typeof optsOrDuration === 'number' ? { durationMs: optsOrDuration } : optsOrDuration || {};
-    const durationMs = Math.max(0, finiteOr(opts.durationMs, 280));
-    this._cutawayStack = [];
-    this._orbitMode = null;
-    this._rigTween = null;
-    this._yawTargetDeg = undefined;
-    this._pitchTargetDeg = undefined;
-    this._rigManaged = false;
-    this.renderingManager?.cameraEffects?.stopShake?.();
-    this.renderingManager?.cameraEffects?.resetZoom?.();
-
-    const livePos = this._resolveFollowPosition();
-    const destTarget = livePos
-      ? [livePos.x, livePos.y, livePos.z]
-      : [this.cameraPosition.x, this.cameraPosition.y, this.cameraPosition.z];
-    const destFov = this._hd2dActive ? 34 : 45;
-
-    if (durationMs <= 0) {
-      this._setFocusPoint(destTarget[0], destTarget[1], destTarget[2]);
-      this._setOrientationDeg(0, DEFAULT_PITCH_DEG, DEFAULT_DISTANCE, destFov);
-      this._rebuildViewMatrix();
-      return;
-    }
-
-    this._startRigTween({
-      targetPos: destTarget,
-      targetYawDeg: 0,
-      targetPitchDeg: DEFAULT_PITCH_DEG,
-      targetDistance: DEFAULT_DISTANCE,
-      targetFov: destFov,
-      durationMs,
-      onDone: () => {
-        this._rigManaged = false;
-      },
-    });
-  };
+  reset = (optsOrDuration = 280) => resetCamera(this, optsOrDuration);
 
   /**
    * Set the camera mode.
@@ -728,64 +426,7 @@ export class Camera {
    * Handle free-mode camera input (WASD/arrows move, QE yaw, RF pitch, +/- zoom).
    * Only active when mode is explicitly set to 'free'.
    */
-  handleFreeInput = () => {
-    const engine = this.renderingManager?.engine;
-    if (engine?.isGameplayLocked?.()) return;
-    const kb = engine?.inputManager?.keyboard || engine?.keyboard;
-    if (!kb || !kb.activeCodes) return;
-
-    const codes = kb.activeCodes.map(c => (c || '').toString().toLowerCase());
-    const has = (...keys) => keys.some(k => codes.includes(k));
-    let moved = false;
-
-    if (has('w', 'arrowup')) {
-      this.translateCam('UP');
-      moved = true;
-    }
-    if (has('s', 'arrowdown')) {
-      this.translateCam('DOWN');
-      moved = true;
-    }
-    if (has('a', 'arrowleft')) {
-      this.translateCam('LEFT');
-      moved = true;
-    }
-    if (has('d', 'arrowright')) {
-      this.translateCam('RIGHT');
-      moved = true;
-    }
-
-    if (has('q')) {
-      this._setOrientationDeg(this.getYawDeg() - 1.8);
-      moved = true;
-    }
-    if (has('e')) {
-      this._setOrientationDeg(this.getYawDeg() + 1.8);
-      moved = true;
-    }
-
-    if (has('r')) {
-      this._setOrientationDeg(undefined, this.getPitchDeg() - 1.5);
-      moved = true;
-    }
-    if (has('f')) {
-      this._setOrientationDeg(undefined, this.getPitchDeg() + 1.5);
-      moved = true;
-    }
-
-    if (has('=', '+')) {
-      this._setOrientationDeg(undefined, undefined, this.cameraDistance - 0.5);
-      moved = true;
-    }
-    if (has('-', '_')) {
-      this._setOrientationDeg(undefined, undefined, this.cameraDistance + 0.5);
-      moved = true;
-    }
-
-    if (moved) {
-      this._rebuildViewMatrix();
-    }
-  };
+  handleFreeInput = () => handleCameraFreeInput(this);
 
   /**
    * Sets the camera focus target and updates the view.

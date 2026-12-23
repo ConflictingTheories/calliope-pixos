@@ -8,18 +8,12 @@ import {
   Dices,
   Crosshair,
   Link2,
-  Trash2,
   Sparkles,
-  Copy,
 } from 'lucide-react';
 import { useContextMenu } from '../../shared/components/ContextMenu.jsx';
 import {
   DEFAULT_TRACKS,
   VFX_PRESETS,
-  TIMELINE_LANES,
-  LANE_GROUPS,
-  VFX_ANCHOR_MODES,
-  VFX_AOE_SHAPES,
   compileTracksToPxc,
   parsePxcToTracks,
   parseBracketArgs,
@@ -33,15 +27,16 @@ import {
   getPixelVfxSource,
   listPixelVfx,
 } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
-import { Button, CollapsibleSection, SegmentedControl } from '@pixospritz/ui';
+import { Button, SegmentedControl } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToast } from '../../shared/components/Toast.jsx';
-import TypedArgsEditor from './TypedArgsEditor.jsx';
 import VfxEffectLibraryPanel from './VfxEffectLibraryPanel.jsx';
 import PxfxWorkshopPanel from './PxfxWorkshopPanel.jsx';
 import VfxWiringPanel from './VfxWiringPanel.jsx';
+import VfxTimelinePanel from './VfxTimelinePanel.jsx';
+import VfxInspectorSidebar from './VfxInspectorSidebar.jsx';
 import VfxContextMenu from './VfxContextMenu.jsx';
 import './VFXSkillEditor.css';
 
@@ -850,436 +845,48 @@ export default function VFXSkillEditor({
             </div>
           </section>
 
-          {/* Multi-Lane Visual Keyframe Timeline + Integrated Add Beat Bar */}
-          <section className="vfx-skill-editor__timeline-card">
-            <div className="vfx-skill-editor__timeline-head">
-              <span className="vfx-skill-editor__subbar-label">
-                Timeline · {tracks.length} beats
-              </span>
-              <div className="vfx-skill-editor__keyframes-add">
-                {LANE_GROUPS.map(group => (
-                  <select
-                    key={group.id}
-                    aria-label={`Add ${group.label} beat`}
-                    value=""
-                    onChange={e => {
-                      if (e.target.value) addKeyframe(e.target.value);
-                    }}
-                    className={`ps-input vfx-group-select vfx-group-select--${group.id}`}
-                  >
-                    <option value="">+ {group.label}…</option>
-                    {group.commands.map(cmd => (
-                      <option key={cmd} value={cmd}>
-                        {cmd}
-                      </option>
-                    ))}
-                  </select>
-                ))}
-              </div>
-            </div>
-
-            <div className="vfx-skill-editor__timeline" aria-label="Visual keyframe timeline">
-              {TIMELINE_LANES.filter(
-                lane =>
-                  tracks.some(t => t.command === lane.cmd) ||
-                  ['@camera', '@vfx', '@damage'].includes(lane.cmd)
-              ).map(lane => {
-                const laneSteps = tracks.filter(t => t.command === lane.cmd);
-                const playheadPct = Math.min(100, Math.max(0, (playheadMs / maxTimeMs) * 100));
-                return (
-                  <div key={lane.cmd} className="vfx-skill-editor__timeline-lane">
-                    <span className="vfx-skill-editor__lane-label">{lane.label}</span>
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          e.currentTarget.click();
-                        }
-                      }}
-                      className="vfx-skill-editor__lane-bar"
-                      onClick={e => {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                        setIsPlaying(false);
-                        setPlayheadMs(Math.round((pct * maxTimeMs) / 25) * 25);
-                      }}
-                      onContextMenu={e => {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                        const clickedMs = Math.round((pct * maxTimeMs) / 25) * 25;
-                        openContextMenu(e, {
-                          kind: 'lane',
-                          lane,
-                          clickedMs,
-                          count: laneSteps.length,
-                        });
-                      }}
-                    >
-                      <div
-                        className="vfx-skill-editor__lane-playhead"
-                        style={{ left: `${playheadPct}%` }}
-                      />
-                      {laneSteps.map(step => {
-                        const pct = Math.min(
-                          98,
-                          Math.max(2, ((step.timeMs || 0) / maxTimeMs) * 100)
-                        );
-                        const isSel = activeStep?.id === step.id;
-                        return (
-                          <button
-                            key={step.id}
-                            type="button"
-                            className={`vfx-skill-editor__kf-pill vfx-kf-pill--${lane.group || 'vfx'}${isSel ? ' is-selected' : ''}`}
-                            style={{ left: `${pct}%` }}
-                            title={`${step.command} @ ${step.timeMs}ms (drag to retime): ${step.args}`}
-                            onPointerDown={e => {
-                              e.stopPropagation();
-                              const bar = e.currentTarget.parentElement;
-                              if (!bar) return;
-                              const rect = bar.getBoundingClientRect();
-                              setIsPlaying(false);
-                              setSelectedTrackId(step.id);
-                              const onMove = mv => {
-                                const nextPct = Math.max(
-                                  0,
-                                  Math.min(1, (mv.clientX - rect.left) / rect.width)
-                                );
-                                const snappedMs = Math.round((nextPct * maxTimeMs) / 25) * 25;
-                                setPlayheadMs(snappedMs);
-                                commitState(
-                                  skillName,
-                                  tracks.map(t =>
-                                    t.id === step.id ? { ...t, timeMs: snappedMs } : t
-                                  ),
-                                  { debounced: true }
-                                );
-                              };
-                              const onUp = () => {
-                                window.removeEventListener('pointermove', onMove);
-                                window.removeEventListener('pointerup', onUp);
-                              };
-                              window.addEventListener('pointermove', onMove);
-                              window.addEventListener('pointerup', onUp);
-                            }}
-                            onClick={e => {
-                              e.stopPropagation();
-                              setIsPlaying(false);
-                              setSelectedTrackId(step.id);
-                              setPlayheadMs(Number(step.timeMs) || 0);
-                            }}
-                            onContextMenu={e => {
-                              const idx = tracks.findIndex(t => t.id === step.id);
-                              openContextMenu(e, { kind: 'step', step, idx });
-                            }}
-                          >
-                            {step.timeMs}ms
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Compact Scannable Cue List + Optional Live .pxc Output */}
-          <div className={`vfx-skill-editor__split${showDsl ? '' : ' is-single'}`}>
-            <div className="vfx-skill-editor__tracks" aria-label="Keyframe cue list">
-              {tracks.map((step, idx) => {
-                const isSelected = activeStep?.id === step.id;
-                const isPlayingAtPlayhead =
-                  playheadMs >= (step.timeMs || 0) && playheadMs <= (step.timeMs || 0) + 350;
-                return (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedTrackId(step.id);
-                        setPlayheadMs(Number(step.timeMs) || 0);
-                      }
-                    }}
-                    key={step.id}
-                    onClick={() => {
-                      setSelectedTrackId(step.id);
-                      setPlayheadMs(Number(step.timeMs) || 0);
-                    }}
-                    onContextMenu={e => openContextMenu(e, { kind: 'step', step, idx })}
-                    className={`vfx-skill-editor__cue-row${isSelected ? ' is-selected' : ''}${isPlayingAtPlayhead ? ' is-live' : ''}`}
-                  >
-                    <span className="vfx-skill-editor__cue-time">{step.timeMs}ms</span>
-                    <code className="vfx-skill-editor__cmd-badge">{step.command}</code>
-                    <span className="vfx-skill-editor__cue-summary" title={step.args}>
-                      {step.args || '—'}
-                    </span>
-                    <div className="vfx-skill-editor__cue-actions">
-                      <Button
-                        size="small"
-                        variant="ghost"
-                        aria-label="Duplicate keyframe"
-                        title="Duplicate keyframe (+100ms)"
-                        onClick={e => {
-                          e.stopPropagation();
-                          const copy = {
-                            ...step,
-                            id: `t_${Date.now()}_${tracks.length}`,
-                            timeMs: (step.timeMs || 0) + 100,
-                          };
-                          const next = [...tracks];
-                          next.splice(idx + 1, 0, copy);
-                          commitState(skillName, next);
-                          setSelectedTrackId(copy.id);
-                        }}
-                      >
-                        <Copy size={11} />
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="ghost"
-                        aria-label="Delete keyframe"
-                        onClick={e => {
-                          e.stopPropagation();
-                          commitState(
-                            skillName,
-                            tracks.filter((_, i) => i !== idx)
-                          );
-                        }}
-                      >
-                        <Trash2 size={11} />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-              {tracks.length === 0 && (
-                <div className="vfx-skill-editor__empty">
-                  No beats yet. Use the + Add Beat menus above or open the Effect Library.
-                </div>
-              )}
-            </div>
-
-            {showDsl && <pre className="vfx-skill-editor__pxc">{pxcSource}</pre>}
-          </div>
+          <VfxTimelinePanel
+            skillName={skillName}
+            tracks={tracks}
+            activeStep={activeStep}
+            playheadMs={playheadMs}
+            maxTimeMs={maxTimeMs}
+            showDsl={showDsl}
+            pxcSource={pxcSource}
+            setIsPlaying={setIsPlaying}
+            setPlayheadMs={setPlayheadMs}
+            setSelectedTrackId={setSelectedTrackId}
+            addKeyframe={addKeyframe}
+            commitState={commitState}
+            openContextMenu={openContextMenu}
+          />
         </div>
 
-        {/* Dedicated Right-Hand Inspector Column */}
-        <aside className="vfx-skill-editor__inspector-col" aria-label="Keyframe Inspector">
-          <div className="vfx-inspector__card">
-            <div className="vfx-inspector__head">
-              <div>
-                <h3 className="vfx-inspector__title">
-                  {activeStep ? `${activeStep.command} Beat` : 'Beat Inspector'}
-                </h3>
-                {activeStep && (
-                  <span className="vfx-inspector__subtitle">
-                    Beat #{activeStepIndex + 1} · {activeStep.timeMs}ms
-                  </span>
-                )}
-              </div>
-              <div className="ps-row-xs">
-                <Button
-                  size="small"
-                  variant="ghost"
-                  onClick={cloneSelectedVfx}
-                  title="Clone selected @vfx beat"
-                >
-                  Clone VFX
-                </Button>
-                <Button
-                  size="small"
-                  variant={rawMode ? 'primary' : 'secondary'}
-                  aria-pressed={rawMode}
-                  onClick={() => setRawMode(v => !v)}
-                >
-                  {rawMode ? 'Typed' : 'Raw'}
-                </Button>
-              </div>
-            </div>
-
-            {activeStep ? (
-              <div className="vfx-inspector__body">
-                <label className="vfx-inspector__field">
-                  <span>Start Time (ms)</span>
-                  <input
-                    type="number"
-                    step={25}
-                    aria-label="Time in ms"
-                    value={activeStep.timeMs}
-                    onChange={e =>
-                      commitState(
-                        skillName,
-                        tracks.map((t, i) =>
-                          i === activeStepIndex ? { ...t, timeMs: Number(e.target.value) || 0 } : t
-                        ),
-                        { debounced: true }
-                      )
-                    }
-                    className="ps-input"
-                  />
-                </label>
-
-                <div className="vfx-inspector__params">
-                  {rawMode ? (
-                    <label className="vfx-inspector__field">
-                      <span>Raw Arguments</span>
-                      <input
-                        type="text"
-                        value={activeStep.args}
-                        onChange={e =>
-                          commitState(
-                            skillName,
-                            tracks.map((t, i) =>
-                              i === activeStepIndex ? { ...t, args: e.target.value } : t
-                            ),
-                            { debounced: true }
-                          )
-                        }
-                        className="ps-input"
-                      />
-                    </label>
-                  ) : (
-                    <TypedArgsEditor
-                      step={activeStep}
-                      spriteIds={spriteIds}
-                      audioFiles={audioFiles}
-                      scriptFiles={scriptFiles}
-                      onOpenAsset={onOpenAsset}
-                      onChangeArgs={nextArgs =>
-                        commitState(
-                          skillName,
-                          tracks.map((t, i) =>
-                            i === activeStepIndex ? { ...t, args: nextArgs } : t
-                          ),
-                          { debounced: true }
-                        )
-                      }
-                    />
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="vfx-skill-editor__empty">
-                Select a beat on the timeline or cue list to edit its parameters.
-              </div>
-            )}
-          </div>
-
-          <CollapsibleSection title="Targeting & AoE" defaultOpen>
-            <div className="vfx-inspector__form-grid">
-              <label className="vfx-inspector__field">
-                <span>Default Anchor</span>
-                <select
-                  aria-label="Default VFX anchor"
-                  className="ps-input"
-                  value={targeting.anchor || 'target'}
-                  onChange={e => updateTargeting({ anchor: e.target.value })}
-                >
-                  {VFX_ANCHOR_MODES.map(m => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="vfx-inspector__field">
-                <span>AoE Shape</span>
-                <select
-                  aria-label="Default AoE shape"
-                  className="ps-input"
-                  value={targeting.aoeShape || 'single'}
-                  onChange={e => updateTargeting({ aoeShape: e.target.value })}
-                >
-                  {VFX_AOE_SHAPES.map(s => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {targeting.aoeShape !== 'single' && targeting.aoeShape !== 'all_targets' && (
-                <label className="vfx-inspector__field">
-                  <span>AoE Radius</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={5}
-                    aria-label="AoE radius"
-                    value={targeting.aoeRadius ?? 1}
-                    onChange={e =>
-                      updateTargeting({
-                        aoeRadius: Math.max(1, Math.min(5, Number(e.target.value) || 1)),
-                      })
-                    }
-                    className="ps-input"
-                  />
-                </label>
-              )}
-
-              <label className="vfx-inspector__field">
-                <span>Preview Caster</span>
-                <select
-                  aria-label="Preview caster sprite"
-                  className="ps-input"
-                  value={previewCaster}
-                  onChange={e => setPreviewCaster(e.target.value)}
-                >
-                  <option value="hero">hero</option>
-                  {characterIds
-                    .filter(id => id !== 'hero')
-                    .map(id => (
-                      <option key={`char-${id}`} value={id}>
-                        {id}
-                      </option>
-                    ))}
-                  {spriteIds
-                    .filter(id => id !== 'hero' && !characterIds.includes(id))
-                    .map(id => (
-                      <option key={`spr-${id}`} value={id}>
-                        {id}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            </div>
-          </CollapsibleSection>
-
-          <CollapsibleSection title="Runtime Simulator" defaultOpen={false}>
-            <div className="vfx-inspector__form-grid">
-              <label className="vfx-inspector__field">
-                <span>Simulated $damage</span>
-                <input
-                  type="number"
-                  aria-label="Simulated damage value"
-                  value={simDamage}
-                  onChange={e => setSimDamage(Number(e.target.value) || 0)}
-                  className="ps-input"
-                />
-              </label>
-              <label className="vfx-skill-editor__check">
-                <input
-                  type="checkbox"
-                  checked={simCrit}
-                  onChange={e => setSimCrit(e.target.checked)}
-                />
-                Critical Hit ($kind = crit)
-              </label>
-              <label className="vfx-skill-editor__check">
-                <input
-                  type="checkbox"
-                  checked={simMultiTarget}
-                  onChange={e => setSimMultiTarget(e.target.checked)}
-                />
-                Multi-Target Preview (3×)
-              </label>
-            </div>
-          </CollapsibleSection>
-        </aside>
+        <VfxInspectorSidebar
+          skillName={skillName}
+          tracks={tracks}
+          activeStep={activeStep}
+          activeStepIndex={activeStepIndex}
+          rawMode={rawMode}
+          setRawMode={setRawMode}
+          cloneSelectedVfx={cloneSelectedVfx}
+          commitState={commitState}
+          spriteIds={spriteIds}
+          audioFiles={audioFiles}
+          scriptFiles={scriptFiles}
+          characterIds={characterIds}
+          onOpenAsset={onOpenAsset}
+          targeting={targeting}
+          updateTargeting={updateTargeting}
+          previewCaster={previewCaster}
+          setPreviewCaster={setPreviewCaster}
+          simDamage={simDamage}
+          setSimDamage={setSimDamage}
+          simCrit={simCrit}
+          setSimCrit={setSimCrit}
+          simMultiTarget={simMultiTarget}
+          setSimMultiTarget={setSimMultiTarget}
+        />
       </div>
 
       {spriteIds.length > 0 && (

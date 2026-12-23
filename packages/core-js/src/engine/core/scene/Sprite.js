@@ -30,6 +30,7 @@ import {
   hideSpriteBubble,
   hasActiveSpriteSpeechBubble,
 } from './SpriteSpeechBubble.js';
+import { advanceSpriteTileStep, moveSpriteTo, tickSpriteOuter } from './SpriteMotion.js';
 
 /**
  * Sprite class.
@@ -690,57 +691,7 @@ export default class Sprite extends Loadable {
    * @param {number|object} [zOrOpts]
    */
   moveTo(x, y, zOrOpts) {
-    const opts = zOrOpts && typeof zOrOpts === 'object' ? zOrOpts : null;
-    const zVal = typeof zOrOpts === 'number' ? zOrOpts : opts?.z;
-    const dx = x - this.pos.x;
-    const dy = y - this.pos.y;
-    if (Math.abs(dx) > 1e-4 || Math.abs(dy) > 1e-4) {
-      const moveCfg =
-        this.zone?.movement || this.engine?.spritz?.manifest?.settings?.movement || null;
-      const allowDiagonals = moveCfg?.diagonals !== false;
-      let nextDir;
-      if (allowDiagonals) {
-        const ax = Math.abs(dx);
-        const ay = Math.abs(dy);
-        const sx = ax > ay * 0.4142 ? Math.sign(dx) : 0;
-        const sy = ay > ax * 0.4142 ? Math.sign(dy) : 0;
-        nextDir = Direction.fromOffset([sx, sy]);
-      } else {
-        nextDir =
-          Math.abs(dx) >= Math.abs(dy)
-            ? dx > 0
-              ? Direction.Right
-              : Direction.Left
-            : dy > 0
-              ? Direction.Down
-              : Direction.Up;
-      }
-      this.facing = nextDir;
-      this._lastMoveTime =
-        typeof performance !== 'undefined' ? performance.now() : (this.engine?.time ?? 0);
-      if (this.currentAnimation === 'idle' || !this.currentAnimation) {
-        this.setAnimation('walk');
-      } else if (this.vertexTexBuf && this.engine?.renderManager) {
-        this.setFrame(this.animFrame);
-      }
-    }
-    this.pos.x = x;
-    this.pos.y = y;
-    if (typeof zVal === 'number') {
-      this.pos.z = zVal;
-    } else if (this.zone && typeof this.zone.getHeight === 'function') {
-      try {
-        const hx = x + (this.hotspotOffset?.x ?? 0);
-        const hy = y + (this.hotspotOffset?.y ?? 0);
-        const h = this.zone.getHeight(hx, hy, this.pos.z);
-        if (typeof h === 'number' && !Number.isNaN(h)) this.pos.z = h;
-      } catch {
-        // Keep existing z if out of bounds
-      }
-    }
-    if (opts && typeof opts.onComplete === 'function') {
-      opts.onComplete(this);
-    }
+    return moveSpriteTo(this, x, y, zOrOpts);
   }
 
   /**
@@ -880,56 +831,7 @@ export default class Sprite extends Loadable {
    * @returns {boolean} True while a tile step is active or just completed.
    */
   advanceTileStep(dtMs, nowMs = typeof performance !== 'undefined' ? performance.now() : 0) {
-    const step = this._tileStep;
-    if (!step) return false;
-    const prevX = this.pos.x;
-    const prevY = this.pos.y;
-    const prevZ = typeof this.pos.z === 'number' ? this.pos.z : null;
-    step.elapsed += Math.max(0, Number(dtMs) || 0);
-    const t = Math.min(1, step.elapsed / Math.max(16, step.durationMs || 220));
-    const nx = t >= 1 ? step.toX : step.fromX + (step.toX - step.fromX) * t;
-    const ny = t >= 1 ? step.toY : step.fromY + (step.toY - step.fromY) * t;
-    this.pos.x = nx;
-    this.pos.y = ny;
-    const zone = step.zone || this.zone;
-    if (zone && typeof zone.getHeight === 'function') {
-      let refZ = prevZ;
-      if (typeof zone.getCellAttribute === 'function' && zone.bounds) {
-        const prevCellX = Math.floor(prevX);
-        const prevCellY = Math.floor(prevY);
-        const nextCellX = Math.floor(nx);
-        const nextCellY = Math.floor(ny);
-        if (prevCellX !== nextCellX || prevCellY !== nextCellY) {
-          const fromAttr = zone.getCellAttribute(
-            prevCellX - zone.bounds[0],
-            prevCellY - zone.bounds[1]
-          );
-          if (
-            (fromAttr?.elevationType === 'stairs' || fromAttr?.elevationType === 'ladder') &&
-            typeof fromAttr.upperZ === 'number'
-          ) {
-            const sDir = String(fromAttr.stairsDir || 'N').toUpperCase();
-            const dx = step.toX - step.fromX;
-            const dy = step.toY - step.fromY;
-            const exitingTop =
-              (sDir === 'N' && dy > 0) ||
-              (sDir === 'S' && dy < 0) ||
-              (sDir === 'E' && dx > 0) ||
-              (sDir === 'W' && dx < 0);
-            if (exitingTop) {
-              refZ = Math.max(refZ ?? 0, fromAttr.upperZ);
-            }
-          }
-        }
-      }
-      const h = zone.getHeight(nx, ny, refZ);
-      if (typeof h === 'number' && !Number.isNaN(h)) this.pos.z = h;
-    }
-    this._lastMoveTime = nowMs;
-    if (t >= 1) {
-      this._tileStep = null;
-    }
-    return true;
+    return advanceSpriteTileStep(this, dtMs, nowMs);
   }
 
   /**
@@ -938,125 +840,7 @@ export default class Sprite extends Loadable {
    * @returns
    */
   tickOuter(time) {
-    if (!this.loaded) return;
-
-    const nowMs = typeof performance !== 'undefined' ? performance.now() : time;
-
-    // Advance active snap-to-tile grid interpolation so the sprite always lands on exact tile coordinates
-    if (this._tileStep) {
-      const dt = this.engine?.timer?.deltaTime ?? 16.67;
-      this.advanceTileStep(dt, nowMs);
-    }
-
-    // Auto-return to idle when no scripted/manual movement occurred recently
-    if (
-      this.currentAnimation === 'walk' &&
-      !this._arcMove &&
-      !this._tileStep &&
-      this._lastMoveTime &&
-      nowMs - this._lastMoveTime > 180
-    ) {
-      this._lastMoveTime = 0;
-      this.setAnimation(this.defaultAnimation || 'idle');
-    }
-
-    // Advance Sprite v2 named animation & fire frame events
-    const { frames, anim } = this._resolveAnimationFrames();
-    if (anim && frames.length > 0) {
-      const frameTime =
-        anim.frameTime || (anim.speed && anim.speed > 0 ? Math.round(1000 / anim.speed) : 140);
-      const loop = this._animLoopOverride !== null ? this._animLoopOverride : anim.loop !== false;
-      const dt = this.engine?.timer?.deltaTime ?? 16.67;
-      this._animElapsed += dt;
-      if (this._animElapsed >= frameTime) {
-        const steps = Math.floor(this._animElapsed / frameTime);
-        this._animElapsed %= frameTime;
-        let nextFrame = this.animFrame + steps;
-        if (nextFrame >= frames.length) {
-          if (loop) {
-            nextFrame %= frames.length;
-            this._lastEventFrame = -1;
-          } else {
-            nextFrame = frames.length - 1;
-            if (this._animCallback) {
-              const cb = this._animCallback;
-              this._animCallback = null;
-              cb(this);
-            }
-          }
-        }
-        if (nextFrame !== this.animFrame) {
-          this.animFrame = nextFrame;
-          this._emitFrameEvent(nextFrame);
-          if (this.vertexTexBuf && this.engine?.renderManager) {
-            this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
-          }
-        }
-      }
-    } else if (!anim && this.currentAnimation === 'walk' && frames.length > 1) {
-      const dt = this.engine?.timer?.deltaTime ?? 16.67;
-      this._animElapsed += dt;
-      if (this._animElapsed >= 140) {
-        this._animElapsed %= 140;
-        this.animFrame = (this.animFrame + 1) % frames.length;
-        if (this.vertexTexBuf && this.engine?.renderManager) {
-          this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
-        }
-      }
-    }
-
-    // Update carried tower stack position with subtle sway
-    if (this.carriedBy) {
-      const sway = Math.sin(time * 0.005) * 0.03;
-      this.pos.x = this.carriedBy.pos.x + sway;
-      this.pos.y = this.carriedBy.pos.y;
-      this.pos.z = this.carriedBy.pos.z + (this.carriedBy.carryHeight ?? 0.85);
-    }
-
-    // Update parabolic throw/jump arc interpolation
-    if (this._arcMove) {
-      const arc = this._arcMove;
-      const dt = this.engine?.timer?.deltaTime ?? 16.67;
-      arc.elapsed += dt;
-      const p = Math.min(1, arc.elapsed / arc.duration);
-      const parabola = 4 * p * (1 - p) * arc.arcHeight;
-      this.pos.x = arc.start[0] + (arc.end[0] - arc.start[0]) * p;
-      this.pos.y = arc.start[1] + (arc.end[1] - arc.start[1]) * p;
-      this.pos.z = arc.start[2] + (arc.end[2] - arc.start[2]) * p + parabola;
-      if (p >= 1) {
-        const cb = arc.onComplete;
-        this._arcMove = null;
-        this.playAnimation('idle');
-        if (cb) cb(this);
-      }
-    }
-
-    // Sort activities by increasing startTime, then by id (skip when <= 1 action)
-    if (this.actionList.length > 1) {
-      this.actionList.sort((a, b) => {
-        const dt = a.startTime - b.startTime;
-        if (dt !== 0) return dt;
-        return a.id > b.id ? 1 : -1;
-      });
-    }
-    // Run & Queue for Removal when complete
-    let toRemove = [];
-    this.actionList.forEach(action => {
-      if (!action.loaded || action.startTime > time) return;
-      try {
-        if (action.tick(time)) {
-          toRemove.push(action); // remove from backlog
-          action.onComplete(); // call completion handler
-        }
-      } catch (e) {
-        debugError('Sprite', e);
-        toRemove.push(action);
-      }
-    });
-    // clear completed activities
-    toRemove.forEach(action => this.removeAction(action.id));
-    // tick
-    if (this.tick) this.tick(time);
+    return tickSpriteOuter(this, time);
   }
 
   /**

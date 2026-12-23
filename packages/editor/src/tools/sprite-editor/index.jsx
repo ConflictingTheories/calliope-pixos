@@ -16,7 +16,7 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, Film, GitBranch, Settings } from 'lucide-react';
-import { Button, InputNumber, Tabs } from '@pixospritz/ui';
+import { Button, Tabs } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
@@ -30,7 +30,8 @@ import {
   drawFramePreview,
   getAnimFrames,
 } from './spritePreviewUtils.js';
-import { FrameThumb } from './FrameThumb.jsx';
+import { renderSpriteSheetCanvas } from './spriteSheetCanvasRenderer.js';
+import { SpriteFramesTab } from './SpriteFramesTab.jsx';
 import { SpriteAnimationsTab } from './SpriteAnimationsTab.jsx';
 import { SpriteStatesTab } from './SpriteStatesTab.jsx';
 import { SpriteSettingsTab } from './SpriteSettingsTab.jsx';
@@ -281,111 +282,18 @@ export default function SpriteEditor({
 
   // ---- sheet rendering (DPR-aware viewport-sized canvas) ------------
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const wrap = wrapperRef.current;
-    if (!canvas || !spriteData) return;
-
-    const w = Math.max(1, wrap?.clientWidth || canvas.clientWidth || 400);
-    const h = Math.max(1, wrap?.clientHeight || canvas.clientHeight || 240);
-    const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
-    const backingW = Math.round(w * dpr);
-    const backingH = Math.round(h * dpr);
-    if (canvas.width !== backingW) canvas.width = backingW;
-    if (canvas.height !== backingH) canvas.height = backingH;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-
-    ctx.save();
-    ctx.translate(camera.x, camera.y);
-    ctx.scale(camera.zoom, camera.zoom);
-
-    // Sheet backdrop & border
-    ctx.fillStyle = 'rgba(12, 16, 28, 0.45)';
-    ctx.fillRect(0, 0, sheet[0], sheet[1]);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-    ctx.lineWidth = 1 / camera.zoom;
-    ctx.strokeRect(0, 0, sheet[0], sheet[1]);
-
-    const img = imageRef.current;
-    if (img) ctx.drawImage(img, 0, 0);
-
-    // Cell grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-    ctx.lineWidth = 1 / camera.zoom;
-    for (let x = 0; x <= sheet[0]; x += tile[0]) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, sheet[1]);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= sheet[1]; y += tile[1]) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(sheet[0], y);
-      ctx.stroke();
-    }
-
-    // Origin marker
-    ctx.strokeStyle = 'rgba(54,206,240,0.9)';
-    ctx.lineWidth = 2 / camera.zoom;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(tile[0] * 0.6, 0);
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, tile[1] * 0.6);
-    ctx.stroke();
-
-    // Frame rectangles: draw unselected first, selected last so active frame is never occluded
-    const currentIndex = animOrder[selectedFrame];
-    const drawFrameBox = (frame, index, selected) => {
-      if (!Array.isArray(frame) || frame.length < 2) return;
-      const [x, y] = frame;
-      const outOfBounds = x < 0 || y < 0 || x + tile[0] > sheet[0] || y + tile[1] > sheet[1];
-      if (selected) {
-        ctx.fillStyle = outOfBounds ? 'rgba(239, 68, 68, 0.18)' : 'rgba(54, 206, 240, 0.16)';
-        ctx.fillRect(x, y, tile[0], tile[1]);
-      }
-      ctx.strokeStyle = outOfBounds ? '#ef4444' : selected ? '#36cef0' : 'rgba(82, 214, 141, 0.85)';
-      ctx.lineWidth = (selected ? 2.5 : 1) / camera.zoom;
-      ctx.strokeRect(x, y, tile[0], tile[1]);
-    };
-
-    frameList.forEach((frame, index) => {
-      const selected = index === currentIndex || (frameList.length === 1 && selectedFrame === 0);
-      if (!selected) drawFrameBox(frame, index, false);
-    });
-    frameList.forEach((frame, index) => {
-      const selected = index === currentIndex || (frameList.length === 1 && selectedFrame === 0);
-      if (selected) drawFrameBox(frame, index, true);
-    });
-
-    if (hover) {
-      ctx.strokeStyle = 'rgba(124,198,255,0.95)';
-      ctx.lineWidth = 1.5 / camera.zoom;
-      ctx.strokeRect(hover.x, hover.y, tile[0], tile[1]);
-    }
-    ctx.restore();
-
-    // Draw crisp fixed-size screen-space frame number badges so zoom never balloons labels
-    ctx.font = '600 10px Inter, system-ui, sans-serif';
-    ctx.textBaseline = 'top';
-    frameList.forEach((frame, index) => {
-      if (!Array.isArray(frame) || frame.length < 2) return;
-      const [x, y] = frame;
-      const selected = index === currentIndex || (frameList.length === 1 && selectedFrame === 0);
-      const sx = camera.x + x * camera.zoom + 3;
-      const sy = camera.y + y * camera.zoom + 3;
-      if (sx < -24 || sy < -16 || sx > w + 4 || sy > h + 4) return;
-      const label = String(index + 1);
-      const twPx = Math.max(12, ctx.measureText(label).width + 6);
-      ctx.fillStyle = selected ? '#0c101c' : 'rgba(12, 16, 28, 0.78)';
-      ctx.fillRect(sx - 2, sy - 1, twPx, 13);
-      ctx.fillStyle = selected ? '#36cef0' : '#f2f5fc';
-      ctx.fillText(label, sx + 1, sy + 1);
+    renderSpriteSheetCanvas({
+      canvas: canvasRef.current,
+      wrap: wrapperRef.current,
+      spriteData,
+      image: imageRef.current,
+      camera,
+      sheet,
+      tile,
+      frameList,
+      animOrder,
+      selectedFrame,
+      hover,
     });
   }, [
     spriteData,
@@ -975,123 +883,26 @@ export default function SpriteEditor({
 
           <div className="sprite-editor__tab-body">
             {tab === 'frames' && (
-              <section aria-label="Frames">
-                <div className="sprite-editor__strip">
-                  {frameList.map((frame, index) => {
-                    const selected = selectedFrame === index;
-                    return (
-                      <button
-                        key={index}
-                        type="button"
-                        className={`sprite-editor__thumb${selected ? ' is-selected' : ''}`}
-                        onClick={() => {
-                          setSelectedFrame(index);
-                          setIsPlaying(false);
-                        }}
-                        onContextMenu={e => openContextMenu(e, { kind: 'frame', index, frame })}
-                        title={`Frame ${index + 1} — [${frame?.[0] ?? '?'}, ${frame?.[1] ?? '?'}]`}
-                      >
-                        <span className="sprite-editor__thumb-num">{index + 1}</span>
-                        <FrameThumb image={imageRef.current} frame={frame} tile={tile} />
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    className="sprite-editor__thumb sprite-editor__thumb--add"
-                    onClick={addFrame}
-                    title="Add frame"
-                    aria-label="Add frame"
-                  >
-                    +
-                  </button>
-                </div>
-
-                {frameList[currentFrameIndex] ? (
-                  <div className="sprite-editor__frame-fields">
-                    <label>
-                      <span>Column X (px)</span>
-                      <InputNumber
-                        min={0}
-                        max={sheet[0] - tile[0]}
-                        value={currentFrame[0]}
-                        onChange={value => updateFrameCoordinate(selectedFrame, 0, value)}
-                        aria-label="Frame X in pixels"
-                      />
-                    </label>
-                    <label>
-                      <span>Row Y (px)</span>
-                      <InputNumber
-                        min={0}
-                        max={sheet[1] - tile[1]}
-                        value={currentFrame[1]}
-                        onChange={value => updateFrameCoordinate(selectedFrame, 1, value)}
-                        aria-label="Frame Y in pixels"
-                      />
-                    </label>
-                    <label>
-                      <span>Cell col</span>
-                      <InputNumber
-                        value={Math.floor((currentFrame[0] || 0) / tile[0])}
-                        onChange={value => updateFrameCoordinate(selectedFrame, 0, value * tile[0])}
-                      />
-                    </label>
-                    <label>
-                      <span>Cell row</span>
-                      <InputNumber
-                        value={Math.floor((currentFrame[1] || 0) / tile[1])}
-                        onChange={value => updateFrameCoordinate(selectedFrame, 1, value * tile[1])}
-                      />
-                    </label>
-                    <div className="sprite-editor__frame-actions">
-                      <Button size="sm" onClick={duplicateFrame}>
-                        Duplicate
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={sliceCurrentRow}
-                        title="Slice all columns on this row"
-                      >
-                        Slice Row
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={autoFill8Directions}
-                        title="Auto-populate S..SE from sheet rows"
-                      >
-                        Auto-Fill 8 Dirs
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={removeFrame}
-                        disabled={frameList.length <= 1}
-                      >
-                        Remove
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="sprite-editor__row">
-                    <p className="sprite-editor__empty">
-                      This direction has no frames yet — press <strong>+</strong> or auto-slice.
-                    </p>
-                    <Button size="sm" onClick={sliceCurrentRow}>
-                      Slice Row
-                    </Button>
-                    <Button size="sm" onClick={autoFill8Directions}>
-                      Auto-Fill 8 Dirs
-                    </Button>
-                  </div>
-                )}
-                {framesOutOfRange > 0 && (
-                  <p className="sprite-editor__warn">
-                    {framesOutOfRange} frame
-                    {spriteData.frames[selectedDirection].length === 1 ? '' : 's'} fall outside the
-                    sheet bounds.
-                  </p>
-                )}
-              </section>
+              <SpriteFramesTab
+                frameList={frameList}
+                selectedFrame={selectedFrame}
+                setSelectedFrame={setSelectedFrame}
+                setIsPlaying={setIsPlaying}
+                openContextMenu={openContextMenu}
+                image={imageRef.current}
+                tile={tile}
+                sheet={sheet}
+                currentFrameIndex={currentFrameIndex}
+                currentFrame={currentFrame}
+                addFrame={addFrame}
+                updateFrameCoordinate={updateFrameCoordinate}
+                duplicateFrame={duplicateFrame}
+                sliceCurrentRow={sliceCurrentRow}
+                autoFill8Directions={autoFill8Directions}
+                removeFrame={removeFrame}
+                framesOutOfRange={framesOutOfRange}
+                directionFrameCount={spriteData.frames[selectedDirection].length}
+              />
             )}
 
             {tab === 'animations' && (

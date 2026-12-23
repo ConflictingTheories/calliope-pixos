@@ -35,6 +35,7 @@ import {
 } from './openers/contentOpeners.jsx';
 import { deletePackageAsset } from './openers/assetDeleteOpener.js';
 import { classifyJsonContent, pickCandidateForTool } from './openers/jsonContentRouter.js';
+import { openMapModeRailTool, notifyMissingRailToolAsset } from './openers/mapModeRailOpener.js';
 
 const AudioPreview = getTool('audio-preview').component;
 const SkyboxEditor = getTool('skybox-editor').component;
@@ -902,52 +903,18 @@ export function useToolOpeners({
       ) {
         return;
       }
-      if (toolId === 'portal-editor' || toolId === 'light-editor' || toolId === 'behavior-editor') {
-        const modeMap = {
-          'portal-editor': 'portals',
-          'light-editor': 'lights',
-          'behavior-editor': 'objects',
-        };
-        const targetMode = modeMap[toolId];
-        const mapTab = tabsRef.current.find(tab => {
-          try {
-            return resolveToolForFile(tab.id)?.id === 'map-editor';
-          } catch {
-            return false;
-          }
-        });
-        if (mapTab) {
-          setActiveTabId(mapTab.id);
-          setTimeout(() => {
-            document.dispatchEvent(
-              new CustomEvent('px:map-mode', { detail: { mode: targetMode } })
-            );
-          }, 0);
-          return;
-        }
-        if (zip) {
-          const mapTool = getTool('map-editor');
-          const candidates = getZipEntries(zip)
-            .filter(e => !e.directory)
-            .map(e => ({
-              entry: e,
-              path: (e.fullName || getEntryFullPath(e) || e.name).toLowerCase(),
-            }))
-            .filter(c => mapTool?.matches?.(c.path));
-          if (candidates.length > 0 && openFileRef.current) {
-            const initialZone = manifestData?.initialZones?.[0]?.toLowerCase();
-            const chosen =
-              (initialZone && candidates.find(c => c.path === `maps/${initialZone}/map.json`)) ||
-              candidates.find(c => c.path.endsWith('/map.json')) ||
-              candidates[0];
-            pendingMapModeRef.current = targetMode;
-            openFileRef.current(chosen.entry);
-            return;
-          }
-        }
-        if (toolId === 'portal-editor') modals.setPortalEditorOpen(true);
-        else if (toolId === 'light-editor') modals.setLightEditorOpen(true);
-        else modals.setBehaviorEditorOpen(true);
+      if (
+        openMapModeRailTool(toolId, {
+          zip,
+          manifestData,
+          tabsRef,
+          setActiveTabId,
+          getEntryFullPath,
+          openFileRef,
+          pendingMapModeRef,
+          modals,
+        })
+      ) {
         return;
       }
 
@@ -1073,25 +1040,13 @@ export function useToolOpeners({
         return;
       }
 
-      if (zip) {
-        const templateByTool = {
-          'map-editor': 'map',
-          'sprite-editor': 'sprite',
-          'tileset-editor': 'tileset',
-          'tile-editor': 'tileset',
-          'script-editor': 'pxs',
-        };
-        const templateId = templateByTool[toolId];
-        if (!opts?.skipCreatePrompt && templateId) {
-          toast.info('No matching asset found in this package — create or import one.');
-          modals.setNewFileInitialTemplate?.(templateId);
-          modals.setNewFileDialogOpen(true);
-        } else {
-          toast.info('No matching asset open for this workspace yet.');
-        }
-      } else {
-        toast.info('Open or create a package first to edit project assets.');
-      }
+      notifyMissingRailToolAsset({
+        toolId,
+        zip,
+        skipCreatePrompt: Boolean(opts?.skipCreatePrompt),
+        modals,
+        toast,
+      });
     },
     [
       activeMapData,

@@ -7,7 +7,8 @@ import { useZipLoader } from '../../shell/useZipLoader.js';
 import { loadPack } from '../../core/packs/packLoader.js';
 import { zipService } from '../../core/project/zipFsAdapter.js';
 import { loadTemplateById, loadTemplatesIndex } from '../../data/loadTemplates.js';
-import { getZipEntries } from '../../shell/zipHelpers.js';
+import { buildPackageAssetList } from './packageAssetListBuilder.js';
+import { resolveNewZoneDefaults } from './createFileZoneDefaults.js';
 import {
   binaryToDataUri,
   buildBlankProjectFromStarter,
@@ -542,146 +543,16 @@ export function useProjectLifecycle({
   useEffect(() => () => revokeAssetBlobUrls(), [revokeAssetBlobUrls]);
 
   const buildAssetList = useCallback(
-    async zipFs => {
-      const runId = ++buildAssetRunRef.current;
-      const allEntries = getZipEntries(zipFs);
-      if (!zipFs || allEntries.length === 0) {
-        revokeAssetBlobUrls();
-        setAssets([]);
-        return;
-      }
-      const pathOf = entry => {
-        if (entry.fullName) return entry.fullName;
-        const parts = [];
-        let current = entry;
-        while (current && current.name) {
-          parts.unshift(current.name);
-          current = current.parent;
-        }
-        return parts.join('/');
-      };
-      const imageExts = new Set(['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp']);
-      const imageEntries = allEntries.filter(
-        entry => !entry.directory && imageExts.has(entry.name.split('.').pop().toLowerCase())
-      );
-      const canUseBlobUrl =
-        typeof URL !== 'undefined' &&
-        typeof URL.createObjectURL === 'function' &&
-        typeof Blob !== 'undefined';
-
-      const prevCache = assetThumbCacheRef.current;
-      const nextCache = new Map();
-      const pendingDecode = [];
-      const list = [];
-
-      for (const entry of imageEntries) {
-        const path = pathOf(entry);
-        const cached = prevCache.get(path);
-        if (cached && cached.entry === entry && cached.uri) {
-          nextCache.set(path, cached);
-          list.push({ name: entry.name, path, uri: cached.uri });
-        } else {
-          pendingDecode.push({ entry, path });
-        }
-      }
-
-      if (pendingDecode.length === 0 && nextCache.size === prevCache.size) {
-        return;
-      }
-
-      // Immediately emit already-cached entries so the catalog never sits blank during decodes
-      if (list.length > 0 && pendingDecode.length > 0) {
-        setAssets([...list]);
-      }
-
-      const newlyCreatedBlobs = [];
-      const CHUNK_SIZE = 8;
-
-      for (let i = 0; i < pendingDecode.length; i += CHUNK_SIZE) {
-        if (runId !== buildAssetRunRef.current) {
-          if (canUseBlobUrl) {
-            for (const u of newlyCreatedBlobs) {
-              try {
-                URL.revokeObjectURL(u);
-              } catch {
-                /* ignore */
-              }
-            }
-          }
-          return;
-        }
-        const chunk = pendingDecode.slice(i, i + CHUNK_SIZE);
-        const chunkItems = await Promise.all(
-          chunk.map(async ({ entry, path }) => {
-            try {
-              const bin = await getData(entry, false);
-              if (!bin) return null;
-              const ext = entry.name.split('.').pop().toLowerCase();
-              const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
-              let uri;
-              let isBlob = false;
-              if (canUseBlobUrl) {
-                const blob = bin instanceof Blob ? bin : new Blob([bin], { type: mime });
-                uri = URL.createObjectURL(blob);
-                isBlob = true;
-                newlyCreatedBlobs.push(uri);
-              } else {
-                uri = toDataUri(bin, mime);
-              }
-              return { entry, name: entry.name, path, uri, isBlob };
-            } catch {
-              return null;
-            }
-          })
-        );
-        let added = 0;
-        for (const item of chunkItems) {
-          if (item) {
-            nextCache.set(item.path, item);
-            list.push({ name: item.name, path: item.path, uri: item.uri });
-            added += 1;
-          }
-        }
-        if (
-          runId === buildAssetRunRef.current &&
-          added > 0 &&
-          i + CHUNK_SIZE < pendingDecode.length
-        ) {
-          setAssets([...list]);
-        }
-        if (i + CHUNK_SIZE < pendingDecode.length) {
-          await new Promise(resolve => setTimeout(resolve, 0));
-        }
-      }
-
-      if (runId !== buildAssetRunRef.current) {
-        if (canUseBlobUrl) {
-          for (const u of newlyCreatedBlobs) {
-            try {
-              URL.revokeObjectURL(u);
-            } catch {
-              /* ignore */
-            }
-          }
-        }
-        return;
-      }
-
-      if (canUseBlobUrl) {
-        for (const [path, rec] of prevCache.entries()) {
-          const kept = nextCache.get(path);
-          if (rec?.isBlob && rec.uri && (!kept || kept.uri !== rec.uri)) {
-            try {
-              URL.revokeObjectURL(rec.uri);
-            } catch {
-              /* ignore */
-            }
-          }
-        }
-      }
-      assetThumbCacheRef.current = nextCache;
-      setAssets(list);
-    },
+    zipFs =>
+      buildPackageAssetList({
+        zipFs,
+        assetThumbCacheRef,
+        buildAssetRunRef,
+        getData,
+        toDataUri,
+        revokeAssetBlobUrls,
+        setAssets,
+      }),
     [getData, toDataUri, revokeAssetBlobUrls]
   );
 
@@ -962,97 +833,15 @@ export function useProjectLifecycle({
           toast?.(`A file named "${clean}" already exists.`);
           return;
         }
-        let finalContent = content || '';
-        let finalExtras = Array.isArray(extraFiles) ? extraFiles : [];
-
-        // Auto-detect actual project tileset, floor tile key, and mode when creating a new zone
-        if (/^maps\/[^/]+\/map\.json$/i.test(clean) && typeof finalContent === 'string') {
-          try {
-            const mapObj = JSON.parse(finalContent);
-            const currManifest = manifestDataRef.current || manifestData || {};
-            const tilesetEntries = getZipEntries(zip).filter(e => !e.directory);
-            const discoveredTilesets = tilesetEntries
-              .map(e => (e.fullName || e.name || '').match(/^tilesets\/([^/]+)\/tileset\.json$/))
-              .filter(Boolean)
-              .map(m => m[1]);
-            const availableTs = [
-              ...(Array.isArray(currManifest.tilesets) ? currManifest.tilesets : []),
-              ...discoveredTilesets,
-            ].filter(Boolean);
-            const existingMapEntry = tilesetEntries.find(e =>
-              /^maps\/[^/]+\/map\.json$/i.test(e.fullName || e.name || '')
-            );
-            let existingMapObj = null;
-            if (existingMapEntry) {
-              try {
-                const rawExisting = await getData(existingMapEntry, true);
-                existingMapObj = JSON.parse(rawExisting || '{}');
-              } catch {
-                existingMapObj = null;
-              }
-            }
-            if (
-              (!mapObj.tileset || mapObj.tileset === 'default') &&
-              !availableTs.includes('default')
-            ) {
-              mapObj.tileset =
-                existingMapObj?.tileset || availableTs[0] || mapObj.tileset || 'default';
-            }
-            if (
-              existingMapObj?.mode &&
-              (!mapObj.mode ||
-                (mapObj.mode === 'explore' &&
-                  Array.isArray(currManifest.modes) &&
-                  currManifest.modes.length > 0 &&
-                  !currManifest.modes.includes('explore')))
-            ) {
-              mapObj.mode = existingMapObj.mode;
-            }
-            finalContent = JSON.stringify(mapObj, null, 2);
-
-            // Pick actual floor tile key from the resolved tileset (case-preserving)
-            let floorKey = null;
-            if (mapObj.tileset) {
-              const tsEntry =
-                findEntryByPath(`tilesets/${mapObj.tileset}/tiles.json`) ||
-                findEntryByPath(`tilesets/${mapObj.tileset}/tileset.json`);
-              if (tsEntry) {
-                try {
-                  const tsRaw = await getData(tsEntry, true);
-                  const tsJson = JSON.parse(tsRaw || '{}');
-                  const keys = Object.keys(tsJson.tiles || tsJson || {});
-                  floorKey =
-                    keys.find(k => k.toLowerCase() === 'floor') ||
-                    keys.find(k => /floor|grass|ground|stone|tile/i.test(k)) ||
-                    keys[0] ||
-                    null;
-                } catch {
-                  floorKey = null;
-                }
-              }
-            }
-            if (floorKey && floorKey !== 'floor') {
-              finalExtras = finalExtras.map(extra => {
-                if (extra?.path?.endsWith('/cells.json') && typeof extra.content === 'string') {
-                  try {
-                    const grid = JSON.parse(extra.content);
-                    if (Array.isArray(grid)) {
-                      const mapped = grid.map(row =>
-                        Array.isArray(row) ? row.map(c => (c === 'floor' ? floorKey : c)) : row
-                      );
-                      return { ...extra, content: JSON.stringify(mapped) };
-                    }
-                  } catch {
-                    return extra;
-                  }
-                }
-                return extra;
-              });
-            }
-          } catch {
-            // Keep original dialog content if not parseable JSON
-          }
-        }
+        const { finalContent, finalExtras } = await resolveNewZoneDefaults({
+          zip,
+          cleanPath: clean,
+          content,
+          extraFiles,
+          currManifest: manifestDataRef.current || manifestData || {},
+          findEntryByPath,
+          getData,
+        });
 
         await writeFile(clean, finalContent);
         for (const extra of finalExtras) {

@@ -7,21 +7,15 @@ import {
   forwardRef,
   useImperativeHandle,
 } from 'react';
-import { User } from 'lucide-react';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import {
   evaluateCutsceneStateAt,
   evaluateOpeningCutsceneState,
-  evaluateEasing,
-  parseWaypointTokens,
   projectMapCoordsToStage,
-  reduceCameraCommand,
-  sampleMovementPath,
 } from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
 
 import PxcPlayer from 'pixospritz-core/engine/core/cutscene/PxcPlayer.js';
 import {
-  createPixelVfx,
   hasPixelVfx,
   registerPxfxSource,
 } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
@@ -34,9 +28,13 @@ import {
 } from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
 import { loadViewportAtlasTexture } from 'pixospritz-core/engine/core/render/UnifiedViewportRenderer.js';
 import './CutscenePlayer.css';
-import { getVfxPalette, sampleCutsceneParticles3D } from './cutscenePreviewHelpers.js';
+import { sampleCutsceneParticles3D } from './cutscenePreviewHelpers.js';
 import CutsceneHudOverlay from './CutsceneHudOverlay.jsx';
 import CutsceneStageOverlay from './CutsceneStageOverlay.jsx';
+import {
+  CutsceneSpeechAndFallbackActors,
+  CutsceneDamagePopupsLayer,
+} from './CutsceneFallbackLayers.jsx';
 import { buildStagePostFxStyle } from './cutsceneStageCompositor.js';
 import {
   resolveCutsceneEditorAsset,
@@ -44,6 +42,8 @@ import {
 } from './cutsceneAssetResolver.js';
 import { runCutsceneVideoExport } from './cutsceneExportController.js';
 import { buildCutsceneStageCallbacks } from './cutsceneStageCallbacks.js';
+import { applyCutsceneStageCamera } from './cutsceneCameraController.js';
+import { startCutsceneVfxOverlayLoop } from './cutsceneVfxCanvasRenderer.js';
 import { resolvePreviewSpriteFrame } from '../character-builder/characterPreviewRenderer.js';
 import {
   buildCutsceneRenderCamera,
@@ -699,143 +699,18 @@ const CutscenePlayer = forwardRef(
 
     // Canvas particle renderer for PixelVfx presets (3D-projected) and 2D backdrop fallback VFX.
     // In 3D WebGL mode, standard particle VFX render natively in-scene via UnifiedWebGLRenderer.
-    useEffect(() => {
-      const canvas = vfxCanvasRef.current;
-      if (!canvas) return undefined;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return undefined;
-
-      const isWebGL3D = sceneMode === 'live' && !backdropSrc && liveMapData?.cells?.length > 0;
-      const canvasVfx = isWebGL3D
-        ? activeVfxList.filter(fx => hasPixelVfx(fx.preset))
-        : activeVfxList;
-
-      if (canvasVfx.length === 0) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        return undefined;
-      }
-
-      let rafId = null;
-      const instances = canvasVfx.map(fx => ({
-        ...fx,
-        effect: null,
-        frame: null,
-        offscreen: null,
-        offCtx: null,
-      }));
-
-      const renderFrame = ts => {
-        const rect = canvas.getBoundingClientRect();
-        const w = Math.max(1, Math.round(rect.width || 640));
-        const h = Math.max(1, Math.round(rect.height || 360));
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
-        }
-        ctx.clearRect(0, 0, w, h);
-        const now = ts || performance.now();
-
-        for (const fx of instances) {
-          const elapsed = Math.max(0, now - fx.startedAt);
-          let stageX = fx.x;
-          let stageY = fx.y;
-          if (isWebGL3D && Number.isFinite(fx.mapX) && Number.isFinite(fx.mapY)) {
-            const groundZ = Math.max(
-              0,
-              getEffectiveCellTopZ(
-                liveMapData.cells,
-                liveMapData.heights || [],
-                liveMapData.tiles || {},
-                liveMapData.geometry || {},
-                Math.floor(fx.mapX),
-                Math.floor(fx.mapY)
-              )
-            );
-            const proj = projectWorldToScreenPercent(
-              fx.mapX + 0.5,
-              fx.mapY + 0.5,
-              groundZ + (Number.isFinite(fx.z) ? fx.z : 0.75),
-              liveCameraBundle.projectionMatrix,
-              liveCameraBundle.viewMatrix
-            );
-            if (proj) {
-              stageX = proj.x;
-              stageY = proj.y;
-            }
-          }
-          const cx = (stageX / 100) * w;
-          const cy = (stageY / 100) * h;
-          const progress = Math.min(1, elapsed / Math.max(200, fx.duration || 800));
-          const palette = getVfxPalette(fx.preset);
-
-          if (hasPixelVfx(fx.preset)) {
-            if (!fx.effect || fx.frame?.w !== w || fx.frame?.h !== h) {
-              fx.effect = createPixelVfx(fx.preset, {
-                x: cx,
-                y: cy,
-                count: fx.count,
-                seed: fx.seed,
-                duration: (fx.duration || 800) / 1000,
-                ...(fx.args || {}),
-              });
-              fx.frame = { w, h, data: new Uint32Array(w * h) };
-              if (typeof document !== 'undefined') {
-                fx.offscreen = document.createElement('canvas');
-                fx.offscreen.width = w;
-                fx.offscreen.height = h;
-                fx.offCtx = fx.offscreen.getContext('2d');
-              }
-            }
-            fx.frame.data.fill(0);
-            fx.effect.seek(elapsed / 1000);
-            fx.effect.draw(fx.frame, 'back');
-            fx.effect.draw(fx.frame, 'front');
-            if (fx.offCtx && fx.offscreen) {
-              const img = fx.offCtx.createImageData(w, h);
-              new Uint32Array(img.data.buffer).set(fx.frame.data);
-              fx.offCtx.putImageData(img, 0, 0);
-              ctx.drawImage(fx.offscreen, 0, 0);
-            }
-            continue;
-          }
-
-          const count = fx.count || 20;
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, (1 - progress) * 0.75);
-          ctx.strokeStyle = palette[0];
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 8 + progress * 48, 0, Math.PI * 2);
-          ctx.stroke();
-
-          for (let p = 0; p < count; p++) {
-            const angle = (p / count) * Math.PI * 2 + (fx.seed || 0) * 0.7;
-            const speedFactor = 0.5 + ((p * 37) % 10) / 10;
-            const dist = progress * 56 * speedFactor;
-            const px = cx + Math.cos(angle) * dist;
-            const py = cy + Math.sin(angle) * dist - progress * 14;
-            const size = Math.max(2, Math.round((1 - progress * 0.65) * 6));
-            ctx.fillStyle = palette[p % palette.length];
-            ctx.globalAlpha = Math.max(0, 1 - progress);
-            ctx.fillRect(Math.round(px - size / 2), Math.round(py - size / 2), size, size);
-          }
-
-          ctx.globalAlpha = Math.max(0, 1 - progress * 0.85);
-          ctx.font = 'bold 10px system-ui, sans-serif';
-          ctx.fillStyle = palette[0];
-          ctx.textAlign = 'center';
-          ctx.fillText(String(fx.preset || 'vfx'), cx, cy - 20 - progress * 10);
-          ctx.restore();
-        }
-
-        rafId = requestAnimationFrame(renderFrame);
-      };
-
-      rafId = requestAnimationFrame(renderFrame);
-      return () => {
-        if (rafId) cancelAnimationFrame(rafId);
-      };
-    }, [activeVfxList, sceneMode, backdropSrc, liveMapData, liveCameraBundle]);
+    useEffect(
+      () =>
+        startCutsceneVfxOverlayLoop({
+          canvas: vfxCanvasRef.current,
+          activeVfxList,
+          sceneMode,
+          backdropSrc,
+          liveMapData,
+          liveCameraBundle,
+        }),
+      [activeVfxList, sceneMode, backdropSrc, liveMapData, liveCameraBundle]
+    );
 
     useEffect(() => {
       if (scriptText !== undefined && scriptText !== null) {
@@ -1298,159 +1173,23 @@ const CutscenePlayer = forwardRef(
       setTransitionOverlay(null);
     }
 
-    async function animateCameraTween(targetCam, durationMs = 350) {
-      const dur = Math.max(0, Number(durationMs) || 0);
-      const start = { ...(baseCameraRef.current || {}) };
-      const resolveNum = (val, fallback) => (Number.isFinite(Number(val)) ? Number(val) : fallback);
-      const sFx = resolveNum(start.focusX, mapWidth / 2);
-      const sFy = resolveNum(start.focusY, mapHeight / 2);
-      const sFz = resolveNum(start.focusZ, 0);
-      const sDist = resolveNum(start.distance, 18 / Math.max(0.25, start.scale || 1));
-      const sYaw = resolveNum(start.yaw, 0);
-      const sPitch = resolveNum(start.pitch, 42);
-      const sRoll = resolveNum(start.roll ?? start.rotate, 0);
-      const sX = resolveNum(start.x, 0);
-      const sY = resolveNum(start.y, 0);
-      const sScale = resolveNum(start.scale, 1);
-
-      const tFx = resolveNum(targetCam.focusX, mapWidth / 2);
-      const tFy = resolveNum(targetCam.focusY, mapHeight / 2);
-      const tFz = resolveNum(targetCam.focusZ, sFz);
-      const tDist = resolveNum(targetCam.distance, 18 / Math.max(0.25, targetCam.scale || 1));
-      const tYaw = resolveNum(targetCam.yaw, sYaw);
-      const tPitch = resolveNum(targetCam.pitch, sPitch);
-      const tRoll = resolveNum(targetCam.roll ?? targetCam.rotate, sRoll);
-      const tX = resolveNum(targetCam.x, sX);
-      const tY = resolveNum(targetCam.y, sY);
-      const tScale = resolveNum(targetCam.scale, sScale);
-
-      if (dur <= 30 || stopFlag.current) {
-        setBaseCamera(targetCam);
-        return;
-      }
-
-      const steps = Math.max(3, Math.min(90, Math.round(dur / 25)));
-      const stepMs = Math.max(12, Math.round(dur / steps));
-      const lerp = (a, b, u) => a + (b - a) * u;
-      for (let s = 1; s <= steps; s++) {
-        if (stopFlag.current) break;
-        const u = evaluateEasing(s / steps, 'smoothstep');
-        const rollVal = lerp(sRoll, tRoll, u);
-        setBaseCamera(prev => ({
-          ...prev,
-          focusX: lerp(sFx, tFx, u),
-          focusY: lerp(sFy, tFy, u),
-          focusZ: lerp(sFz, tFz, u),
-          distance: lerp(sDist, tDist, u),
-          yaw: lerp(sYaw, tYaw, u),
-          pitch: lerp(sPitch, tPitch, u),
-          roll: rollVal,
-          rotate: rollVal,
-          x: lerp(sX, tX, u),
-          y: lerp(sY, tY, u),
-          scale: lerp(sScale, tScale, u),
-        }));
-        if (s < steps) await waitMs(stepMs);
-      }
-      if (!stopFlag.current) {
-        setBaseCamera(targetCam);
-      }
-    }
-
-    async function applyStageCamera(subcmd, params = [], args = {}) {
-      const cmd = String(subcmd || '').toLowerCase();
-      const durationMs = Number(args.duration ?? (cmd === 'shake' ? params[1] : undefined) ?? 350);
-      if (cmd === 'shake') {
-        const intensity = Number(params[0] ?? args.intensity ?? 8);
-        const shakeDur = Math.max(60, Number(args.duration ?? params[1] ?? 300));
-        if (shakeIntervalRef.current) clearInterval(shakeIntervalRef.current);
-        shakeIntervalRef.current = setInterval(() => {
-          if (stopFlag.current) {
-            clearInterval(shakeIntervalRef.current);
-            shakeIntervalRef.current = null;
-            setShakeOffset({ x: 0, y: 0, rotate: 0 });
-            return;
-          }
-          const amp = intensity < 2 ? intensity * 14 : intensity;
-          const dx = (Math.random() - 0.5) * amp * 2;
-          const dy = (Math.random() - 0.5) * amp * 2;
-          const dr = (Math.random() - 0.5) * Math.min(3, amp * 0.2);
-          setShakeOffset({ x: dx, y: dy, rotate: dr });
-        }, 25);
-        scheduleTimer(() => {
-          if (shakeIntervalRef.current) {
-            clearInterval(shakeIntervalRef.current);
-            shakeIntervalRef.current = null;
-          }
-          setShakeOffset({ x: 0, y: 0, rotate: 0 });
-        }, shakeDur);
-        return;
-      }
-      if (cmd === 'rail' || cmd === 'spline') {
-        const pts = parseWaypointTokens(params);
-        if (pts.length >= 2) {
-          const railDur = Math.max(120, Number(args.duration) || 1200);
-          setCameraRail({ waypoints: pts, duration: railDur });
-          const startCam = baseCameraRef.current || {};
-          // Match runtime cameraAtmosphereHandlers.js: `cam.yaw = Number(args.yaw)` and
-          // `cam.pitch = Number(args.pitch)` invoke Camera's radian setters (`rad * 180 / Math.PI`,
-          // pitch clamped [5..82]), keeping the Editor Game Cam 100% identical to Play Game.
-          const radToDeg = 180 / Math.PI;
-          const railDist =
-            args.distance !== undefined && Number.isFinite(Number(args.distance))
-              ? Number(args.distance)
-              : Number.isFinite(startCam.distance)
-                ? startCam.distance
-                : 16.5 / Math.max(0.25, startCam.scale || 1);
-          const railYaw =
-            args.yaw !== undefined && Number.isFinite(Number(args.yaw))
-              ? Number(args.yaw) * radToDeg
-              : Number.isFinite(startCam.yaw)
-                ? startCam.yaw
-                : 0;
-          const railPitch =
-            args.pitch !== undefined && Number.isFinite(Number(args.pitch))
-              ? Math.max(5, Math.min(82, Number(args.pitch) * radToDeg))
-              : Number.isFinite(startCam.pitch)
-                ? startCam.pitch
-                : 42;
-          const railRoll =
-            args.roll !== undefined && Number.isFinite(Number(args.roll))
-              ? Number(args.roll)
-              : Number.isFinite(startCam.roll)
-                ? startCam.roll
-                : 0;
-
-          const steps = Math.max(6, Math.min(180, Math.round(railDur / 32)));
-          const stepMs = Math.max(16, Math.round(railDur / steps));
-          for (let s = 0; s <= steps; s++) {
-            if (stopFlag.current) break;
-            const pt = sampleMovementPath(pts, s / steps, 'smoothstep');
-            setBaseCamera(prev => ({
-              ...prev,
-              focusX: pt.x,
-              focusY: pt.y,
-              focusZ: Number.isFinite(pt.z) ? pt.z : (prev.focusZ ?? 0),
-              distance: railDist,
-              scale: Math.max(0.5, Math.min(2.5, 16.5 / Math.max(1, railDist))),
-              yaw: railYaw,
-              pitch: railPitch,
-              roll: railRoll,
-              rotate: railRoll,
-              x: Math.max(-180, Math.min(180, (pt.x - mapWidth / 2) * 6)),
-              y: Math.max(-120, Math.min(120, -(pt.y - mapHeight / 2) * 6)),
-            }));
-            if (s < steps) await waitMs(stepMs);
-          }
+    function applyStageCamera(subcmd, params = [], args = {}) {
+      return applyCutsceneStageCamera(
+        { subcmd, params, args },
+        {
+          baseCameraRef,
+          shakeIntervalRef,
+          stopFlag,
+          mapWidth,
+          mapHeight,
+          setBaseCamera,
+          setShakeOffset,
+          setCameraRail,
+          setSceneMode,
+          scheduleTimer,
+          waitMs,
         }
-        return;
-      }
-      if (cmd === 'bind' || cmd === 'follow') {
-        setSceneMode('live');
-        return;
-      }
-      const targetCam = reduceCameraCommand(baseCameraRef.current, cmd, params, args);
-      await animateCameraTween(targetCam, durationMs);
+      );
     }
 
     function buildStageCallbacks(options = {}) {
@@ -1739,112 +1478,17 @@ const CutscenePlayer = forwardRef(
               {liveMapName && <div className="cutscene-player__map-badge">Map: {liveMapName}</div>}
             </div>
           )}
-          {/* In 3D WebGL mode, actors render natively inside the 3D scene; only floating speech bubbles project over their 3D heads */}
-          {hasWebGLMap && Object.keys(liveBubbles).length > 0 && (
-            <div className="cutscene-player__actors-layer">
-              {Object.entries(liveBubbles).map(([actorId, text]) => {
-                const actor = liveActors[actorId];
-                if (!actor || actor.visible === false) return null;
-                const pos = projectWorldPoint3D(
-                  actor.mapX ?? mapWidth / 2,
-                  actor.mapY ?? mapHeight / 2,
-                  (actor.mapZ ?? 0) + 1.35
-                ) || { x: actor.x, y: actor.y };
-                return (
-                  <div
-                    key={`bubble-${actorId}`}
-                    className="cutscene-player__actor"
-                    style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                  >
-                    <div className="cutscene-player__bubble">{text}</div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {/* 2D fallback actors layer only when no 3D WebGL2 map is loaded */}
-          {sceneMode === 'live' &&
-            !backdropSrc &&
-            !hasWebGLMap &&
-            Object.keys(liveActors).length > 0 && (
-              <div className="cutscene-player__actors-layer">
-                {Object.values(liveActors)
-                  .filter(a => a.visible !== false)
-                  .map(actor => {
-                    const spriteEntry = actorSprites[actor.id];
-                    const spriteUrl =
-                      typeof spriteEntry === 'string' ? spriteEntry : spriteEntry?.url;
-                    const spriteDef = typeof spriteEntry === 'object' ? spriteEntry?.def : null;
-                    const isWalking = actor.anim === 'walk';
-                    let sliceStyle = null;
-                    let isFlipped = actor.facing === 'W';
-                    if (spriteUrl && spriteDef?.tileSize && spriteDef?.sheetSize) {
-                      const slice = resolvePreviewSpriteFrame(
-                        spriteDef,
-                        actor.facing || 'S',
-                        actor.anim || 'idle',
-                        0
-                      );
-                      const tw = Math.max(1, slice.sw);
-                      const th = Math.max(1, slice.sh);
-                      const sheetW = Math.max(tw, Number(spriteDef.sheetSize[0]) || tw);
-                      const sheetH = Math.max(th, Number(spriteDef.sheetSize[1]) || th);
-                      const displayH = 72;
-                      const scale = displayH / th;
-                      const displayW = Math.round(tw * scale);
-                      isFlipped = Boolean(slice.mirrorX);
-                      sliceStyle = {
-                        width: `${displayW}px`,
-                        height: `${displayH}px`,
-                        backgroundImage: `url("${spriteUrl}")`,
-                        backgroundSize: `${Math.round(sheetW * scale)}px ${Math.round(sheetH * scale)}px`,
-                        backgroundPosition: `${-Math.round(slice.sx * scale)}px ${-Math.round(slice.sy * scale)}px`,
-                        backgroundRepeat: 'no-repeat',
-                      };
-                    }
-                    return (
-                      <div
-                        key={actor.id}
-                        className={`cutscene-player__actor${spriteUrl ? ' cutscene-player__actor--sprite' : ''}${isWalking ? ' is-walking' : ''}`}
-                        style={{ left: `${actor.x}%`, top: `${actor.y}%` }}
-                      >
-                        {liveBubbles[actor.id] && (
-                          <div className="cutscene-player__bubble">{liveBubbles[actor.id]}</div>
-                        )}
-                        {spriteUrl ? (
-                          <div className="cutscene-player__sprite-wrap">
-                            {sliceStyle ? (
-                              <div
-                                role="img"
-                                aria-label={actor.id}
-                                className={`cutscene-player__sprite-img${isFlipped ? ' is-flipped' : ''}`}
-                                style={sliceStyle}
-                              />
-                            ) : (
-                              <img
-                                src={spriteUrl}
-                                alt={actor.id}
-                                className={`cutscene-player__sprite-img${isFlipped ? ' is-flipped' : ''}`}
-                              />
-                            )}
-                            <div className="cutscene-player__sprite-shadow" aria-hidden="true" />
-                            <div className="cutscene-player__sprite-tag">{actor.id}</div>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="cutscene-player__actor-name">
-                              <User size={11} aria-hidden="true" /> {actor.id}
-                            </div>
-                            <div className="cutscene-player__actor-meta">
-                              {actor.facing} · {actor.anim}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-              </div>
-            )}
+          <CutsceneSpeechAndFallbackActors
+            hasWebGLMap={hasWebGLMap}
+            sceneMode={sceneMode}
+            backdropSrc={backdropSrc}
+            liveBubbles={liveBubbles}
+            liveActors={liveActors}
+            actorSprites={actorSprites}
+            mapWidth={mapWidth}
+            mapHeight={mapHeight}
+            projectWorldPoint3D={projectWorldPoint3D}
+          />
 
           {/* Focal Shift (tilt-shift DoF) visual preview band */}
           {livePostProcessing?.focal?.enabled && (
@@ -1895,32 +1539,11 @@ const CutscenePlayer = forwardRef(
             aria-label="VFX preview layer"
             className="cutscene-player__vfx-canvas"
           />
-          {damagePopups.length > 0 && (
-            <div className="cutscene-player__damage-layer">
-              {damagePopups.map(dp => {
-                const pos =
-                  hasWebGLMap && Number.isFinite(dp.mapX) && Number.isFinite(dp.mapY)
-                    ? projectWorldPoint3D(dp.mapX, dp.mapY, dp.mapZ ?? 1.4) || {
-                        x: dp.x || 50,
-                        y: dp.y || 30,
-                      }
-                    : { x: dp.x || 50, y: dp.y || 30 };
-                return (
-                  <div
-                    key={dp.id}
-                    className="cutscene-player__damage-popup"
-                    style={{
-                      left: `${pos.x}%`,
-                      top: `${pos.y}%`,
-                      color: dp.color || '#ffffff',
-                    }}
-                  >
-                    {dp.amount}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <CutsceneDamagePopupsLayer
+            damagePopups={damagePopups}
+            hasWebGLMap={hasWebGLMap}
+            projectWorldPoint3D={projectWorldPoint3D}
+          />
         </div>
 
         {/* Interactive Director Gizmo Overlay (Diorama/Game View Switch, 3D Camera Frustum, Quick Camera & Transition Controls, Actor Drag, Splines) */}

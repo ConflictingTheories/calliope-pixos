@@ -19,36 +19,29 @@ import {
   Camera,
   CheckCircle2,
   Download,
-  Film,
   FolderUp,
   Image as ImageIcon,
-  Layers,
-  Pause,
   Play,
   Sparkles,
   Terminal,
   Upload,
 } from 'lucide-react';
-import { Button, Input, InputNumber } from '@pixospritz/ui';
+import { Button, Input } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 import {
-  BAKER_SIZE_PRESETS,
   bakeFromGltfViewer,
   bakeModularLayerSet,
   buildBakedSpriteDefinition,
   buildBlenderCommand,
   buildSpritePixoscriptDeclaration,
   getDirectionList,
-  mapClipToCanonicalAction,
   sanitizeSpriteId,
   selectCoreRpgClips,
 } from './spriteBakerEngine.js';
-import {
-  SpriteBakerBlenderPanel,
-  SpriteBakerImportCard,
-  SpriteBakerModularControls,
-} from './SpriteBakerPanels.jsx';
+import { SpriteBakerImportCard, SpriteBakerModularControls } from './SpriteBakerPanels.jsx';
+import { SpriteBakerSettingsCards } from './SpriteBakerSettingsCards.jsx';
+import { SpriteBakerStage } from './SpriteBakerStage.jsx';
 import './SpriteBaker.css';
 import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 
@@ -956,157 +949,34 @@ export default function SpriteBaker({
             />
           )}
 
-          <section className="sprite-baker__card">
-            <h3>2. Resolution &amp; Turntable</h3>
-            <div className="sprite-baker__presets">
-              {BAKER_SIZE_PRESETS.map(p => (
-                <button
-                  key={p.label}
-                  type="button"
-                  className={`sprite-baker__pill${
-                    cellWidth === p.w && cellHeight === p.h ? ' is-active' : ''
-                  }`}
-                  onClick={() => {
-                    setCellWidth(p.w);
-                    setCellHeight(p.h);
-                  }}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-            <div className="sprite-baker__grid-2">
-              <label className="sprite-baker__field">
-                <span>Cell Width (px)</span>
-                <InputNumber min={16} max={512} value={cellWidth} onChange={setCellWidth} />
-              </label>
-              <label className="sprite-baker__field">
-                <span>Cell Height (px)</span>
-                <InputNumber min={16} max={512} value={cellHeight} onChange={setCellHeight} />
-              </label>
-              <label className="sprite-baker__field">
-                <span>Directions</span>
-                <select
-                  className="ps-input"
-                  value={dirCount}
-                  onChange={e => setDirCount(Number(e.target.value))}
-                >
-                  <option value={4}>4 Directions (S/W/E/N)</option>
-                  <option value={8}>8 Directions (45° turntable)</option>
-                </select>
-              </label>
-              <label className="sprite-baker__field">
-                <span>Frames / Clip (N)</span>
-                <InputNumber min={1} max={16} value={framesPerClip} onChange={setFramesPerClip} />
-              </label>
-              <label className="sprite-baker__field">
-                <span>Playback FPS</span>
-                <InputNumber min={1} max={30} value={fps} onChange={setFps} />
-              </label>
-              <label className="sprite-baker__field">
-                <span>Camera Pitch (°)</span>
-                <InputNumber min={0} max={75} value={pitchDeg} onChange={setPitchDeg} />
-              </label>
-            </div>
-          </section>
-
-          {activeTab === 'browser' && availableClips.length > 0 && (
-            <section className="sprite-baker__card">
-              <h3>
-                <Film size={13} /> Animations ({selectedClips.length}/{availableClips.length})
-              </h3>
-              <div className="sprite-baker__presets">
-                <button
-                  type="button"
-                  className="sprite-baker__pill"
-                  onClick={() => setSelectedClips(selectCoreRpgClips(availableClips, 6))}
-                >
-                  Core RPG
-                </button>
-                <button
-                  type="button"
-                  className="sprite-baker__pill"
-                  onClick={() => setSelectedClips([...availableClips])}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  className="sprite-baker__pill"
-                  onClick={() => setSelectedClips([])}
-                >
-                  None
-                </button>
-              </div>
-              <div className="sprite-baker__clips">
-                {availableClips.map(clip => {
-                  const checked = selectedClips.includes(clip);
-                  const mapped = mapClipToCanonicalAction(clip);
-                  return (
-                    <label
-                      key={clip}
-                      className="sprite-baker__check"
-                      onClick={() => setPreviewClip(clip)}
-                    >
-                      <input type="checkbox" checked={checked} onChange={() => toggleClip(clip)} />
-                      <span>
-                        {clip}
-                        {mapped && mapped.action !== clip.toLowerCase() ? (
-                          <em className="sprite-baker__clip-alias">→ {mapped.action}</em>
-                        ) : null}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          <section className="sprite-baker__card">
-            <h3>
-              <Layers size={13} /> 3. 2.5HD Pixelation &amp; Outline Filter
-            </h3>
-            <div className="sprite-baker__checks">
-              <label className="sprite-baker__check">
-                <input
-                  type="checkbox"
-                  checked={pixelate}
-                  onChange={e => setPixelate(e.target.checked)}
-                />
-                <span>Crisp Pixelation (nearest-neighbor + sharp alpha)</span>
-              </label>
-              <label className="sprite-baker__check">
-                <input
-                  type="checkbox"
-                  checked={outline}
-                  onChange={e => setOutline(e.target.checked)}
-                />
-                <span>1px Dark Ink Silhouette Outline</span>
-              </label>
-              <label className="sprite-baker__check">
-                <input
-                  type="checkbox"
-                  checked={groundShadow}
-                  onChange={e => setGroundShadow(e.target.checked)}
-                />
-                <span>Ambient Ground Shadow</span>
-              </label>
-            </div>
-            <label className="sprite-baker__field">
-              <span>Cel / Palette Quantization</span>
-              <select
-                className="ps-input"
-                value={posterizeLevels}
-                onChange={e => setPosterizeLevels(Number(e.target.value))}
-              >
-                <option value={0}>Off (Full 24-bit color)</option>
-                <option value={8}>8 levels (Retro PS1)</option>
-                <option value={12}>12 levels (Stylized 2.5HD)</option>
-                <option value={16}>16 levels (Painterly 2.5HD)</option>
-                <option value={24}>24 levels (Subtle Cel)</option>
-              </select>
-            </label>
-          </section>
+          <SpriteBakerSettingsCards
+            activeTab={activeTab}
+            cellWidth={cellWidth}
+            setCellWidth={setCellWidth}
+            cellHeight={cellHeight}
+            setCellHeight={setCellHeight}
+            dirCount={dirCount}
+            setDirCount={setDirCount}
+            framesPerClip={framesPerClip}
+            setFramesPerClip={setFramesPerClip}
+            fps={fps}
+            setFps={setFps}
+            pitchDeg={pitchDeg}
+            setPitchDeg={setPitchDeg}
+            availableClips={availableClips}
+            selectedClips={selectedClips}
+            setSelectedClips={setSelectedClips}
+            setPreviewClip={setPreviewClip}
+            toggleClip={toggleClip}
+            pixelate={pixelate}
+            setPixelate={setPixelate}
+            outline={outline}
+            setOutline={setOutline}
+            groundShadow={groundShadow}
+            setGroundShadow={setGroundShadow}
+            posterizeLevels={posterizeLevels}
+            setPosterizeLevels={setPosterizeLevels}
+          />
 
           {activeTab === 'browser' && (
             <div className="sprite-baker__actions">
@@ -1150,117 +1020,33 @@ export default function SpriteBaker({
         </aside>
 
         {/* Right Live Stage */}
-        <main className="sprite-baker__stage">
-          {activeTab === 'blender' && (
-            <SpriteBakerBlenderPanel
-              blenderCmd={blenderCmd}
-              sheetSummary={sheetSummary}
-              cellWidth={cellWidth}
-              cellHeight={cellHeight}
-              onCopy={() => {
-                navigator.clipboard?.writeText(blenderCmd);
-                toast.success('Copied Blender CLI command');
-              }}
-              onSwitchToImport={() => setActiveTab('import')}
-            />
-          )}
-          <div
-            className={`sprite-baker__stage-contents${activeTab === 'blender' ? ' is-hidden' : ''}`}
-          >
-            <div className="sprite-baker__viewport ps-rel">
-              {parsedAsset ? (
-                <>
-                  <canvas
-                    ref={canvasRef}
-                    className="sprite-baker__canvas"
-                    aria-label={`3D preview of ${modelName || spriteId}`}
-                  />
-                  <div className="sprite-baker__hud">
-                    <div className="sprite-baker__hud-controls">
-                      {availableClips.length > 0 && (
-                        <>
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            onClick={() => setPreviewPlaying(p => !p)}
-                          >
-                            {previewPlaying ? <Pause size={12} /> : <Play size={12} />}
-                          </Button>
-                          <select
-                            className="ps-input sprite-baker__clip-select"
-                            aria-label="Preview animation clip"
-                            value={previewClip}
-                            onChange={e => setPreviewClip(e.target.value)}
-                          >
-                            {availableClips.map(c => (
-                              <option key={c} value={c}>
-                                {c}
-                              </option>
-                            ))}
-                          </select>
-                        </>
-                      )}
-                    </div>
-                    <span className="sprite-baker__hud-hint">
-                      Drag to orbit · Scroll to zoom · WebGL2 Offline
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <div className="sprite-baker__empty">
-                  <Camera size={32} opacity={0.45} />
-                  <strong>Load a 3D Character (.glb / .gltf)</strong>
-                  <span>
-                    Drop or select any rigged 3D character (e.g. Kenney Mini Characters GLB +
-                    colormap.png) to preview and bake offline into an 2.5HD sprite sheet.
-                  </span>
-                  {loadError && <span className="sprite-baker__error">{loadError}</span>}
-                  <Button variant="primary" size="sm" onClick={() => modelFileRef.current?.click()}>
-                    <Upload size={13} /> Choose 3D Model
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            {bakedDataUrl && (
-              <section className="sprite-baker__result" aria-label="Baked sprite sheet preview">
-                <div className="sprite-baker__result-header">
-                  <strong>
-                    Baked Sheet · {bakedCanvas?.width}×{bakedCanvas?.height}px ({sheetSummary.dirs}{' '}
-                    dirs × {sheetSummary.cols} frames)
-                  </strong>
-                  <span>
-                    {cellWidth}×{cellHeight}px cells · actions:{' '}
-                    {Object.keys(bakedJson?.actions || bakedJson?.animations || {}).join(', ')}
-                  </span>
-                </div>
-                <div className="sprite-baker__result-canvas px-checkerboard">
-                  <img
-                    src={bakedDataUrl}
-                    alt={`Baked sprite sheet for ${spriteId}`}
-                    className="sprite-baker__pixelated"
-                  />
-                </div>
-                {bakedLayerResults.length > 1 && (
-                  <div className="sprite-baker__layer-strip">
-                    {bakedLayerResults.map(layer => (
-                      <div key={`${layer.slot}-${layer.id}`} className="sprite-baker__layer-thumb">
-                        <span>
-                          {layer.slot}: {layer.id}
-                        </span>
-                        <img
-                          src={layer.dataUrl}
-                          alt={`Layer ${layer.slot}`}
-                          className="sprite-baker__pixelated"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
-          </div>
-        </main>
+        <SpriteBakerStage
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          blenderCmd={blenderCmd}
+          sheetSummary={sheetSummary}
+          cellWidth={cellWidth}
+          cellHeight={cellHeight}
+          parsedAsset={parsedAsset}
+          canvasRef={canvasRef}
+          modelName={modelName}
+          spriteId={spriteId}
+          availableClips={availableClips}
+          previewPlaying={previewPlaying}
+          setPreviewPlaying={setPreviewPlaying}
+          previewClip={previewClip}
+          setPreviewClip={setPreviewClip}
+          loadError={loadError}
+          modelFileRef={modelFileRef}
+          bakedDataUrl={bakedDataUrl}
+          bakedCanvas={bakedCanvas}
+          bakedJson={bakedJson}
+          bakedLayerResults={bakedLayerResults}
+          onCopyBlenderCmd={() => {
+            navigator.clipboard?.writeText(blenderCmd);
+            toast.success('Copied Blender CLI command');
+          }}
+        />
       </div>
     </div>
   );
