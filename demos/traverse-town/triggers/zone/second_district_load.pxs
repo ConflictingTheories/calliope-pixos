@@ -1,6 +1,11 @@
 pixos.play_bgm('audio/music/bgm_traverse_town.wav')
 pixos.show_banner('Traverse Town — Second District (Gizmo Fountain Plaza)', '#38bdf8', 2200)
 if pixos.get_flag('kh_guard_armor_defeated') and pixos.get_sprite_pos('guard_armor') then
-  pixos.hide_sprite('guard_armor')
+  if pixos.destroy_sprite then pixos.destroy_sprite('guard_armor') else pixos.hide_sprite('guard_armor') end
+end
+for _, sid in ipairs({ 'soldier_second_w', 'nocturne_second_e' }) do
+  if pixos.get_flag('kh_defeated_' .. sid) and pixos.get_sprite_pos(sid) then
+    if pixos.destroy_sprite then pixos.destroy_sprite(sid) else pixos.hide_sprite(sid) end
+  end
 end
 

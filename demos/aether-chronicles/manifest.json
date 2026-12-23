@@ -73,7 +73,8 @@
     "textures/sprites/orange_tabby_cat.png",
     "textures/sprites/tuxedo_cat.png",
     "textures/portraits/orange_tabby_cat.png",
-    "textures/portraits/tuxedo_cat.png"
+    "textures/portraits/tuxedo_cat.png",
+    "textures/skybox.png"
   ],
   "audio": [
     "audio/music/sanctuary_theme.ogg",
@@ -192,10 +193,10 @@
   "controls": {
     "Move": "WASD / Arrows",
     "Interact": "Space / E",
-    "Camera": "Q / E \u00b7 V",
+    "Camera": "Q / E · V",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Star Ocean 3 \u00b7 Rogue Galaxy \u00b7 Jak & Daxter \u00b7 Disgaea 2",
+  "aestheticLineage": "Star Ocean 3 · Rogue Galaxy · Jak & Daxter · Disgaea 2",
   "id": "aether-chronicles",
   "universe": {
     "id": "aether",

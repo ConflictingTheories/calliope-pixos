@@ -5,6 +5,6 @@ pixos.log(pixos.as_obj({ msg = 'trigger:: room_load', zone = _this }));
 pixos.set_mode('explore');
 
 if not pixos.has_flag('intro_played') then
-    pixos.play_cutscene('cutscenes/game-intro.pxc');
     pixos.set_flag('intro_played', true);
+    pixos.play_cutscene('cutscenes/game-intro.pxc');
 end;

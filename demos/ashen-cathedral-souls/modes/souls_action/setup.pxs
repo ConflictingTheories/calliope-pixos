@@ -25,6 +25,12 @@ pixos.register_mode('souls_action', {
   setup = function()
     pixos.camera_hd2d_preset()
     pixos.bind_camera('ashen_knight')
+    if pixos.get_flag('hollow_prelate_defeated') then
+      Souls.boss.alive = false
+      Souls.boss.hp = 0
+      if pixos.destroy_sprite then pixos.destroy_sprite('hollow_prelate') end
+      if pixos.remove_health_bar then pixos.remove_health_bar('Hollow Prelate') end
+    end
     pixos.play_bgm('audio/music/cathedral_boss.ogg', { volume = 0.62 })
     souls_hud()
     return {}

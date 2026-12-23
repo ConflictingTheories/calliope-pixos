@@ -127,7 +127,8 @@
     "textures/sprites/orange_tabby_cat.png",
     "textures/sprites/tuxedo_cat.png",
     "textures/portraits/orange_tabby_cat.png",
-    "textures/portraits/tuxedo_cat.png"
+    "textures/portraits/tuxedo_cat.png",
+    "textures/skybox.png"
   ],
   "fonts": [],
   "audio": [
@@ -268,7 +269,7 @@
       "description": "Vanquish the Boss Arena guardian."
     }
   ],
-  "aestheticLineage": "Final Fantasy IV \u00b7 VI \u00b7 Dragon Warrior VII \u00b7 Chrono Trigger",
+  "aestheticLineage": "Final Fantasy IV · VI · Dragon Warrior VII · Chrono Trigger",
   "id": "example-spritz",
   "universe": {
     "id": "standalone",

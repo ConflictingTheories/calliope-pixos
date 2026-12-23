@@ -57,7 +57,10 @@ return function(time, params)
           pixos.hit_stop(heavy and 75 or 40); pixos.screen_shake(heavy and 0.35 or 0.18, 180)
           if Souls.boss.hp <= 0 then
             Souls.boss.alive = false; Souls.souls = Souls.souls + 5000
+            pixos.set_flag('hollow_prelate_defeated', true)
             pixos.play_pixel_vfx('supernova', { targetId = 'hollow_prelate' })
+            if pixos.destroy_sprite then pixos.destroy_sprite('hollow_prelate') end
+            if pixos.remove_health_bar then pixos.remove_health_bar('Hollow Prelate') end
             pixos.show_banner('HEIR OF ASH FELLED! +5000 SOULS', '#fde047', 2600)
           end
           souls_hud()
@@ -90,8 +93,11 @@ return function(time, params)
       if b.cool > 0 then b.cool = b.cool - dt end
       if dist > 2.2 and dist < 10.5 then
         local step = 0.044
-        b.x = bx + ((px - bx) / dist) * step; b.y = by + ((py - by) / dist) * step
-        pixos.set_sprite_pos('hollow_prelate', b.x, b.y, 0)
+        local mx = ((px - bx) / dist) * step
+        local my = ((py - by) / dist) * step
+        pixos.move_sprite('hollow_prelate', mx, my)
+        local bp = pixos.get_sprite_pos('hollow_prelate')
+        if bp then b.x, b.y = bp[1], bp[2] else b.x, b.y = bx + mx, by + my end
       elseif dist <= 2.4 and b.cool <= 0 then
         b.windup = 650
         pixos.play_pixel_vfx('vfx/boss_telegraph.pxfx', { targetId = 'hollow_prelate' })

@@ -234,6 +234,12 @@ export async function openMapEditorEntry({
       entryName={entry.name}
       manifest={manifestDataRef?.current || manifestData}
       onOpenAsset={assetPath => {
+        if (assetPath === 'skybox-editor') {
+          document.dispatchEvent(
+            new CustomEvent('px:open-tool', { detail: { toolId: 'skybox-editor' } })
+          );
+          return;
+        }
         const targetEntry = findEntryByPath(assetPath);
         if (targetEntry && openFileRef.current) {
           openFileRef.current(targetEntry);

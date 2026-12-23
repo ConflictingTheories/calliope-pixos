@@ -6,7 +6,7 @@
  * 3D/2D objects, lights, or map cells.
  */
 
-import { Fragment } from 'react';
+import { Fragment, memo } from 'react';
 import { useMapEditorContext } from '../MapEditorContext.jsx';
 import { ExternalLink } from 'lucide-react';
 import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui';
@@ -29,7 +29,7 @@ import { MapEntityObjectFields } from './MapEntityObjectFields.jsx';
 /**
  * @param {{ editorMode: string, cells: Array<any>, heights: Array<any>, attributes: Array<any>, [key: string]: any }} props - Component props.
  */
-export function MapEntityInspector(propOverrides = {}) {
+function MapEntityInspectorImpl(propOverrides = {}) {
   const ctx = useMapEditorContext();
   const {
     editorMode,
@@ -692,3 +692,6 @@ export function MapEntityInspector(propOverrides = {}) {
 
   return activeInspectorNode;
 }
+
+export const MapEntityInspector = memo(MapEntityInspectorImpl);
+MapEntityInspector.displayName = 'MapEntityInspector';

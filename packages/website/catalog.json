@@ -35,14 +35,14 @@
       "zones": 2,
       "modes": ["explore", "tactics"],
       "manifestUrl": "/demos/aether-chronicles/manifest.json",
-      "manifestSha256": "ebd22cb5cbf10b76394b86f8f5e0abe40265350eabe070cca6aa0d901fc552c4",
-      "uncompressedMB": 6.53,
+      "manifestSha256": "32c7ffc862705d1b7edbb123a54a78ccff4b026f41719458e570071afd573e4f",
+      "uncompressedMB": 7.26,
       "armReady": true,
       "pocketReady": true,
       "archiveUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
-      "archiveBytes": 5743372,
-      "archiveSha256": "5340a39d38340a94eba853c0cda622227524cca4a8afa6588b50c32cdbf72330",
+      "archiveBytes": 6514004,
+      "archiveSha256": "e65c25cb162149a76b734517d4b814e52f8c5dfd5cd7396fbcc891444a279f98",
       "sourcePath": "demos/aether-chronicles"
     },
     {
@@ -76,8 +76,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
       "pxzUrl": "/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
-      "archiveBytes": 4905922,
-      "archiveSha256": "3b4ef9fbcaa487e47d8fbdfefecbf607aa67606feb2218a49ed5ba0516b71f48",
+      "archiveBytes": 4906107,
+      "archiveSha256": "885e550dda2c6d2e426554e544430686996bb9aa04c0ef68879e802e18641839",
       "sourcePath": "demos/ashen-cathedral-souls"
     },
     {
@@ -120,8 +120,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
       "pxzUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
-      "archiveBytes": 7720338,
-      "archiveSha256": "163410f943d6b1193eda8da66b0c139fc1f95b378229b7af1d2f794b85a8a33d",
+      "archiveBytes": 7720333,
+      "archiveSha256": "86d55d6f1580da010fb9787810dfe18e343e1c021445b51931ab868673127f55",
       "sourcePath": "demos/astral-sanctum"
     },
     {
@@ -156,7 +156,7 @@
       "archiveUrl": "/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
       "pxzUrl": "/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
       "archiveBytes": 2100185,
-      "archiveSha256": "ee3137fa9483f165bef7afd766b12e87b1bf91dba5888f7bcdcfd3aa6c2e22d9",
+      "archiveSha256": "cb2447bdd731403e01ffd51fcdaad035e6e467fe915b9c5c87ab249f15c9ece0",
       "sourcePath": "demos/blackwood-asylum-horror"
     },
     {
@@ -201,7 +201,7 @@
       "archiveUrl": "/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
       "pxzUrl": "/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
       "archiveBytes": 4927300,
-      "archiveSha256": "683508c85ac962e80949f58fa952b83d9aca4726f0cbafc4c8784092171952e9",
+      "archiveSha256": "bc9c026a8acc31116aa15593f6e4945333c4b7085b91cf445211820968e57b92",
       "sourcePath": "demos/clockwork-elegy-cinema"
     },
     {
@@ -244,7 +244,7 @@
       "archiveUrl": "/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
       "pxzUrl": "/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
       "archiveBytes": 4423535,
-      "archiveSha256": "caf3a4266c57ce37efee0a6f772c7d4afa865bc78e5cfb42869db3e37100234c",
+      "archiveSha256": "2144b0974082a984ef610744fffcc95d18d7c51bcf40280bd7d092d664296bb4",
       "sourcePath": "demos/clockwork-manor-pnc"
     },
     {
@@ -279,7 +279,7 @@
       "archiveUrl": "/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/demos/emberfall-haven/emberfall-haven.pxz",
       "archiveBytes": 9083759,
-      "archiveSha256": "e6134d9746c5ef210a5826bd7cb6aec1479fb0aa53f15690f04e81511e30086f",
+      "archiveSha256": "df8e020a44d4c5be7d58cab88044c11633c1012de365900a23cb8703c3d13f4f",
       "sourcePath": "demos/emberfall-haven"
     },
     {
@@ -314,14 +314,14 @@
       "zones": 15,
       "modes": ["explore", "fight", "tactics"],
       "manifestUrl": "/demos/example-spritz/manifest.json",
-      "manifestSha256": "c38ff47117bd65ce981a5cf703cc3f6e4cd5ce0e4d38d30d4aab3e61e025bce9",
-      "uncompressedMB": 16.09,
+      "manifestSha256": "3ae7f28cb98c1c5b2d6cf2adc186554dabe4351f70be4f008ea6bdc13fd667c6",
+      "uncompressedMB": 16.82,
       "armReady": true,
       "pocketReady": true,
       "archiveUrl": "/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/demos/example-spritz/elemental-trials.pxz",
-      "archiveBytes": 13690971,
-      "archiveSha256": "fcaf0020c4912b1a0717a3f62ebb3eef5fcb64fa5c381cd811518598406c82c9",
+      "archiveBytes": 14457493,
+      "archiveSha256": "db232d848442351355c26c24a3c1cf9d82084bf0fb1b1bf537d632ebc68babb1",
       "sourcePath": "demos/example-spritz"
     },
     {
@@ -355,8 +355,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/harborcrest-builder/harborcrest-builder.pxz",
       "pxzUrl": "/demos/harborcrest-builder/harborcrest-builder.pxz",
-      "archiveBytes": 5116524,
-      "archiveSha256": "bca6c289e02bd89b0f888f2124803dc92174e061c5d1f8a757be92a45a155bd4",
+      "archiveBytes": 5116461,
+      "archiveSha256": "0c6d8a6dcc2b4b54ffc49a984e860dabc9ce48c2fca0c44868116d796215304c",
       "sourcePath": "demos/harborcrest-builder"
     },
     {
@@ -390,8 +390,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
       "pxzUrl": "/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
-      "archiveBytes": 4624917,
-      "archiveSha256": "988e9eca8d8d78ceef1e5ea35cd71a5a340a820cbc4561a938950b545dc2c433",
+      "archiveBytes": 4624857,
+      "archiveSha256": "31a7c02d2ecb5970dcdd749b63cc85fbbfd1484b04b67712e31731617ae35c0b",
       "sourcePath": "demos/horizon-drift-infinite"
     },
     {
@@ -426,14 +426,14 @@
       "zones": 2,
       "modes": ["multiplayer"],
       "manifestUrl": "/demos/lantern-plaza-mp/manifest.json",
-      "manifestSha256": "8e7ae244c839d2154f8a2859ad4b615f4bfc704b003880de57ce55ab3c934bdc",
-      "uncompressedMB": 5.73,
+      "manifestSha256": "0ecd66d220adcac5fe43e6be941b081cb6ab4fa67d20b3bde209ed00386292a9",
+      "uncompressedMB": 6.38,
       "armReady": true,
       "pocketReady": true,
       "archiveUrl": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
-      "archiveBytes": 4996604,
-      "archiveSha256": "f4766728fe32e463d3220b59aa972c561774f66f773c084b100558ffa9e28346",
+      "archiveBytes": 5680126,
+      "archiveSha256": "8b0909437f8a190ad2d59e20446160bb99689265932f5b63b518980f62ce8568",
       "sourcePath": "demos/lantern-plaza-mp"
     },
     {
@@ -467,8 +467,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/maple-hearth-life/maple-hearth-life.pxz",
       "pxzUrl": "/demos/maple-hearth-life/maple-hearth-life.pxz",
-      "archiveBytes": 4602633,
-      "archiveSha256": "bdf9c24775f1b6f361032523ef8656c36e951fce38cb6c11d99c5bd96d4c8001",
+      "archiveBytes": 4602558,
+      "archiveSha256": "90c5b99af348eeaecfc2d1d491894aec45d6a576cb5f3b4d789685f058eb882e",
       "sourcePath": "demos/maple-hearth-life"
     },
     {
@@ -510,8 +510,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
       "pxzUrl": "/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
-      "archiveBytes": 5281893,
-      "archiveSha256": "b7c5de6d160ed5489760befd749af03f6d48fd2a07f24a470c09916797d63658",
+      "archiveBytes": 5281827,
+      "archiveSha256": "43d7e9d21af912f5ce8c5578a98e8ce3d5b25fbee0c5a31aa1434a953a71ec3b",
       "sourcePath": "demos/midnight-frequency-podcast"
     },
     {
@@ -554,8 +554,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
       "pxzUrl": "/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
-      "archiveBytes": 6643206,
-      "archiveSha256": "d8d7b7232200ad8ad3d1690f2e188e61f99932336d8b1dcc36876809066c0d85",
+      "archiveBytes": 6643148,
+      "archiveSha256": "bbcebb0a62b22d449e0009342a78b29780fd9a3967684de14f72e7ed672839a4",
       "sourcePath": "demos/moonlit-conservatory-vn"
     },
     {
@@ -590,7 +590,7 @@
       "archiveUrl": "/demos/neon-breach-fps/neon-breach-fps.pxz",
       "pxzUrl": "/demos/neon-breach-fps/neon-breach-fps.pxz",
       "archiveBytes": 2575985,
-      "archiveSha256": "53c187ee72cbb1d1264bee656a18ed6d2086832bcb64282794577097df1dbcbe",
+      "archiveSha256": "3f05a2ab9982f203645efa2c448617d37a539a3676dcf172b8b0c71707c6dd62",
       "sourcePath": "demos/neon-breach-fps"
     },
     {
@@ -625,7 +625,7 @@
       "archiveUrl": "/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
       "pxzUrl": "/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
       "archiveBytes": 4970356,
-      "archiveSha256": "463fd6aa5400550fcc0b7cd15f51f19861ea57a1222d21a53db1f99c85ee0832",
+      "archiveSha256": "43d6652584b8148d76f3fdda4146c61ddb2aeadf8e155475ae397f50b99d6354",
       "sourcePath": "demos/prism-sanctuary-puzzle"
     },
     {
@@ -659,8 +659,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/demos/skyward-citadel/skyward-citadel.pxz",
-      "archiveBytes": 6392656,
-      "archiveSha256": "2e9b9450fd0f4e0f025a722f4f9da0acae74a3c56c66825c262d0be11ae7abc5",
+      "archiveBytes": 6392645,
+      "archiveSha256": "33fe3e1c3da4e9e69c4d78faa6974b5200e8075929d0c91ef31c29ecbf7df6ad",
       "sourcePath": "demos/skyward-citadel"
     },
     {
@@ -694,8 +694,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
       "pxzUrl": "/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
-      "archiveBytes": 1407240,
-      "archiveSha256": "d319087ee3c75f337c80705a7bfc9635e8598aa6caf0a48c4023a53ca542690c",
+      "archiveBytes": 1407177,
+      "archiveSha256": "ea241a4232d41d0b81ec75905d872c779a8447e3e1fd114c1b94ea348c90bf80",
       "sourcePath": "demos/starwing-corridor-rail"
     },
     {
@@ -730,7 +730,7 @@
       "archiveUrl": "/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
       "pxzUrl": "/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
       "archiveBytes": 5413774,
-      "archiveSha256": "bd36d2c02c10a73c10ea4dc6a57917c2c43171cf37d4c1319c33a69fe0b8da61",
+      "archiveSha256": "98c09d2518b392f93a6bb0b759e6e61e87904c40736b05be7bbf280048f99482",
       "sourcePath": "demos/velvet-heist-stealth"
     },
     {
@@ -771,8 +771,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "archiveBytes": 8096604,
-      "archiveSha256": "bcba30bfd77747a33cec55ab3cdcf89c4cc0033c6f016e8789ab1c68e8e5280f",
+      "archiveBytes": 8096595,
+      "archiveSha256": "0437ccf73f5b464f64d0ff1701a6c12e579349d1589ca5c6db44e8b5cdc9eebe",
       "sourcePath": "demos/verdant-sanctum"
     },
     {
@@ -818,7 +818,7 @@
       "archiveUrl": "/demos/warden/warden.pxz",
       "pxzUrl": "/demos/warden/warden.pxz",
       "archiveBytes": 14208547,
-      "archiveSha256": "b7b6f867234e79518dcfca46eea2b6a9e69dbb7f92ef2457114df7230533a0bc",
+      "archiveSha256": "8dd7353f4f99eca3a7b6f3a32aaad1722367b2ab2434600d61b9aec3dc3c386a",
       "sourcePath": "demos/warden"
     },
     {
@@ -852,8 +852,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "pxzUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "archiveBytes": 8573132,
-      "archiveSha256": "db029692697bbf57f37a743136371e794cae25a554b73d0c92393dd626c37362",
+      "archiveBytes": 8573134,
+      "archiveSha256": "516256d45c5bdd2f78357485797ff5f9c301c5a3243d9b6ae451e2a8314e8ede",
       "sourcePath": "demos/yuletide-nocturne"
     }
   ],

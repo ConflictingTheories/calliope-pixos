@@ -1,3 +1,8 @@
 pixos.play_bgm('audio/music/bgm_traverse_town.wav')
 pixos.show_banner('Traverse Town — Third District (Mystic Courtyard)', '#c084fc', 2200)
+for _, sid in ipairs({ 'shadow_third', 'soldier_third' }) do
+  if pixos.get_flag('kh_defeated_' .. sid) and pixos.get_sprite_pos(sid) then
+    if pixos.destroy_sprite then pixos.destroy_sprite(sid) else pixos.hide_sprite(sid) end
+  end
+end
 

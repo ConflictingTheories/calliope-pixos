@@ -719,6 +719,15 @@ export function useToolOpeners({
   handleRailToolSelectRef.current = handleRailToolSelect;
   handleAssetSelectRef.current = handleAssetSelect;
 
+  useEffect(() => {
+    const onOpenTool = event => {
+      const toolId = event?.detail?.toolId;
+      if (toolId) handleRailToolSelectRef.current?.(toolId, event.detail.opts || {});
+    };
+    document.addEventListener('px:open-tool', onOpenTool);
+    return () => document.removeEventListener('px:open-tool', onOpenTool);
+  }, []);
+
   const handleSelectWorkspace = useCallback(
     workspaceId => {
       const ws = getWorkspaceById(workspaceId);

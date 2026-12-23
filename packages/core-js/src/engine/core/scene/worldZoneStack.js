@@ -222,13 +222,15 @@ export function pushWorldZone(world, zoneId, opts = {}) {
         : typeof world.modeManager?.currentMode === 'string'
           ? world.modeManager.currentMode
           : world.modeManager?.currentMode?.name || parentZone?.mode || null;
+    const cam = world.engine?.renderManager?.camera;
     const snapshot = {
       zoneId: parentZoneId,
       mode: activeModeName,
       avatarPos,
       avatarFacing: avatar?.facing || null,
-      cameraTarget:
-        world._cameraTarget || world.engine?.renderManager?.camera?.boundTargetId || null,
+      cameraTarget: world._cameraTarget || cam?.boundTargetId || null,
+      cameraSnap: typeof cam?.snapshot === 'function' ? cam.snapshot() : null,
+      bgmSrc: world.engine?.audioSystem?._currentMusicKey || parentZone?.audioSrc || null,
       payload: opts.payload ?? null,
     };
     if (!Array.isArray(world._zoneStack)) world._zoneStack = [];
@@ -299,7 +301,30 @@ export function popWorldZone(world, opts = {}) {
         world.avatarManager?.avatar ||
         null;
       if (avatar && Array.isArray(snapshot.avatarPos)) {
-        const [ax, ay, az] = snapshot.avatarPos;
+        let [ax, ay, az] = snapshot.avatarPos;
+        if (
+          typeof parentZone.isWalkable === 'function' &&
+          !parentZone.isWalkable(ax, ay, undefined, 'avatar', { z: az })
+        ) {
+          const bx = Math.round(ax);
+          const by = Math.round(ay);
+          outer: for (let r = 1; r <= 2; r++) {
+            for (let dy = -r; dy <= r; dy++) {
+              for (let dx = -r; dx <= r; dx++) {
+                if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+                const tx = bx + dx;
+                const ty = by + dy;
+                if (parentZone.isWalkable(tx, ty, undefined, 'avatar', { z: az })) {
+                  ax = tx;
+                  ay = ty;
+                  const h = parentZone.getHeight?.(tx, ty, az);
+                  if (typeof h === 'number' && !Number.isNaN(h)) az = h;
+                  break outer;
+                }
+              }
+            }
+          }
+        }
         if (Array.isArray(avatar.pos)) {
           avatar.pos[0] = ax;
           avatar.pos[1] = ay;
@@ -318,6 +343,20 @@ export function popWorldZone(world, opts = {}) {
         world._cameraTarget = snapshot.cameraTarget;
       }
       world._bindCameraForZone(parentZone);
+      const cam = world.engine?.renderManager?.camera;
+      if (cam) {
+        cam.clearCutaways?.(0);
+        if (snapshot.cameraSnap && typeof cam.restore === 'function') {
+          cam.restore(snapshot.cameraSnap, { durationMs: 220, clearEffects: true });
+        }
+      }
+      const restoreBgm = snapshot.bgmSrc || parentZone.audioSrc || null;
+      const audio = world.engine?.audioSystem;
+      if (restoreBgm && audio && typeof audio.playMusic === 'function') {
+        if (audio._currentMusicKey !== restoreBgm) {
+          audio.playMusic(restoreBgm, { fadeIn: 0.45, fadeOut: 0.3, loop: true }).catch(() => {});
+        }
+      }
     }
 
     if (subZoneId && subZoneId !== snapshot.zoneId && opts.disposeSubZone !== false) {

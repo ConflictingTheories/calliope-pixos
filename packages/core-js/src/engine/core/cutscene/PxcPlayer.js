@@ -282,6 +282,10 @@ export default class PxcPlayer {
     this._cutsceneChangedCamera = false;
     this._cutsceneReboundCamera = false;
     this._cutsceneChangedZone = false;
+    this._cutsceneChangedBgm = false;
+    const activeZone = this.engine?.spritz?.world?.currentZone || this.engine?.world?.currentZone;
+    this._preCutsceneBgm =
+      this.engine?.audioSystem?._currentMusicKey || activeZone?.audioSrc || null;
     const cam = this.engine?.renderManager?.camera;
     this._cameraSnapshot = typeof cam?.snapshot === 'function' ? cam.snapshot() : null;
     this._focusId = `cutscene:pxc:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -802,7 +806,20 @@ export default class PxcPlayer {
   /** Cleanup resources */
   cleanup() {
     this._cancelPendingWaiters();
+    const hadCutsceneBgm = Boolean(this._cutsceneChangedBgm || this._bgmAudioSystem);
+    const preBgm = this._preCutsceneBgm;
+    const changedZone = this._cutsceneChangedZone;
     this.stopAll();
+    if (hadCutsceneBgm && !changedZone) {
+      const activeZone = this.engine?.spritz?.world?.currentZone || this.engine?.world?.currentZone;
+      const restoreBgm = preBgm || activeZone?.audioSrc || null;
+      const audio = this.engine?.audioSystem;
+      if (restoreBgm && audio && typeof audio.playMusic === 'function') {
+        audio.playMusic(restoreBgm, { fadeIn: 0.45, fadeOut: 0.25, loop: true }).catch(() => {});
+      }
+    }
+    this._preCutsceneBgm = null;
+    this._cutsceneChangedBgm = false;
     if (this._prevTimeScale !== null) {
       this.engine?.setTimeScale?.(this._prevTimeScale, 0);
       this._prevTimeScale = null;

@@ -41,6 +41,8 @@ import {
 } from './perspectives.js';
 import { resolveToolForFile } from './toolRegistry.js';
 
+const EMPTY_ISSUES = [];
+
 /**
  * @param {{ children: React.ReactNode, className?: string, project: Record<string, any>, onSave: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
@@ -270,6 +272,14 @@ function EditorShellInner({
 
   const handleExport = useCallback(() => onExport?.(), [onExport]);
   const handlePlay = useCallback(() => onPlay?.(), [onPlay]);
+  const handleSwitchToAssets = useCallback(
+    () => handleAssetsVisibility(true),
+    [handleAssetsVisibility]
+  );
+  const handleCloseInspector = useCallback(
+    () => handleInspectorVisibility(false),
+    [handleInspectorVisibility]
+  );
 
   const openProblemsDock = useCallback(() => {
     if (validationState === 'pending') {
@@ -348,12 +358,19 @@ function EditorShellInner({
         : 'Valid';
 
   const selectedAsset = project?.selectedAsset || null;
-  const selectedThumb =
-    selectedAsset &&
-    (thumbnails?.get(selectedAsset.path) ||
-      (selectedAsset.links || []).map(l => thumbnails?.get(l.target)).find(Boolean) ||
-      null);
-  const selectedAssetIssues = selectedAsset ? issuesByPath?.get(selectedAsset.path) || [] : [];
+  const selectedThumb = useMemo(
+    () =>
+      selectedAsset
+        ? thumbnails?.get(selectedAsset.path) ||
+          (selectedAsset.links || []).map(l => thumbnails?.get(l.target)).find(Boolean) ||
+          null
+        : null,
+    [selectedAsset, thumbnails]
+  );
+  const selectedAssetIssues = useMemo(
+    () => (selectedAsset ? issuesByPath?.get(selectedAsset.path) || EMPTY_ISSUES : EMPTY_ISSUES),
+    [selectedAsset, issuesByPath]
+  );
   const lastWorkspaceRef = useRef(STUDIO_WORKSPACES[0]);
   const matchedWorkspace = getWorkspaceForTool(activeTool);
   if (matchedWorkspace) {
@@ -647,8 +664,8 @@ function EditorShellInner({
             selectedAsset={selectedAsset}
             selectedThumb={selectedThumb}
             selectedAssetIssues={selectedAssetIssues}
-            onSwitchToAssets={() => handleAssetsVisibility(true)}
-            onClose={() => handleInspectorVisibility(false)}
+            onSwitchToAssets={handleSwitchToAssets}
+            onClose={handleCloseInspector}
             onPlay={onPlay ? handlePlay : undefined}
             onOpenAsset={onAssetSelect}
             onOpenAsText={onOpenAsText}
@@ -680,8 +697,8 @@ function EditorShellInner({
                 selectedAsset={selectedAsset}
                 selectedThumb={selectedThumb}
                 selectedAssetIssues={selectedAssetIssues}
-                onSwitchToAssets={() => handleAssetsVisibility(true)}
-                onClose={() => handleInspectorVisibility(false)}
+                onSwitchToAssets={handleSwitchToAssets}
+                onClose={handleCloseInspector}
                 onPlay={onPlay ? handlePlay : undefined}
                 onOpenAsset={onAssetSelect}
                 onOpenAsText={onOpenAsText}

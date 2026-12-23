@@ -15,7 +15,7 @@
     "manifest": "../demos/aether-chronicles/manifest.json",
     "pxzUrl": "../demos/aether-chronicles/aether-chronicles.pxz",
     "zones": 2,
-    "uncompressedMB": 6.53,
+    "uncompressedMB": 7.26,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -196,7 +196,7 @@
     "manifest": "../demos/example-spritz/manifest.json",
     "pxzUrl": "../demos/example-spritz/elemental-trials.pxz",
     "zones": 15,
-    "uncompressedMB": 16.09,
+    "uncompressedMB": 16.82,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -266,7 +266,7 @@
     "manifest": "../demos/lantern-plaza-mp/manifest.json",
     "pxzUrl": "../demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
     "zones": 2,
-    "uncompressedMB": 5.73,
+    "uncompressedMB": 6.38,
     "armReady": true,
     "pocketReady": true,
     "tags": [

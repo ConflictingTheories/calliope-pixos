@@ -85,16 +85,22 @@ function EditorShellInspectorImpl({
     return () => document.removeEventListener('px:package-file-saved', onSaved);
   }, [selectedAsset?.path]);
 
-  // Lightweight, cached async text preview for code/DSL/JSON assets (never blocks selection)
+  const effectiveMode = hasToolInspector ? mode : 'asset';
+
+  // Lightweight, cached async text preview for code/DSL/JSON assets.
+  // Only reads from JSZip when the Asset tab is actually visible so Tool tab switching stays instant.
   useEffect(() => {
     const path = selectedAsset?.path || '';
     if (
+      effectiveMode !== 'asset' ||
       !path ||
       selectedThumb ||
       !TEXT_PREVIEW_RE.test(path) ||
       typeof onReadAssetText !== 'function'
     ) {
-      setTextSnippet(null);
+      if (!path || selectedThumb || !TEXT_PREVIEW_RE.test(path)) {
+        setTextSnippet(null);
+      }
       return undefined;
     }
     const cached = snippetCacheRef.current.get(path);
@@ -107,23 +113,28 @@ function EditorShellInspectorImpl({
       try {
         const raw = await onReadAssetText(path);
         if (cancelled) return;
-        const lines = String(raw || '')
-          .split(/\r?\n/)
-          .slice(0, 14);
+        const head = String(raw || '').slice(0, 2048);
+        const lines = head.split(/\r?\n/).slice(0, 14);
         const snippet = lines.join('\n').slice(0, 650);
         snippetCacheRef.current.set(path, snippet);
         setTextSnippet(snippet);
       } catch {
         if (!cancelled) setTextSnippet(null);
       }
-    }, 40);
+    }, 16);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [selectedAsset?.path, selectedAsset?.sync, selectedThumb, onReadAssetText, snippetEpoch]);
+  }, [
+    effectiveMode,
+    selectedAsset?.path,
+    selectedAsset?.sync,
+    selectedThumb,
+    onReadAssetText,
+    snippetEpoch,
+  ]);
 
-  const effectiveMode = hasToolInspector ? mode : 'asset';
   const heading =
     effectiveMode === 'tool'
       ? toolInspectorTitle || 'Tool inspector'

@@ -1,9 +1,9 @@
 {
-  "title": "Balamb Garden \u2014 SeeD Exam",
+  "title": "Balamb Garden — SeeD Exam",
   "version": "1.0.0",
   "format": "spritz",
   "formatVersion": "1.2.0",
-  "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake featuring concentric main halls, 3D architectural landmarks, card-duel side games, summon spirits, and integrated Studio RPG assets. Non-commercial fan tribute \u2014 not affiliated with any existing game franchise.",
+  "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake featuring concentric main halls, 3D architectural landmarks, card-duel side games, summon spirits, and integrated Studio RPG assets. Non-commercial fan tribute — not affiliated with any existing game franchise.",
   "author": "PixoSpritz",
   "initialZones": ["balamb_garden"],
   "maps": ["balamb_garden", "balamb_overworld", "balamb_town", "fire_cavern"],
@@ -111,7 +111,8 @@
     "textures/balamb_town_ext_tex.png",
     "textures/fire_cavern_arch_tex.png",
     "textures/world_pine_tex.png",
-    "textures/balamb_harbor_ship_tex.png"
+    "textures/balamb_harbor_ship_tex.png",
+    "textures/skybox.png"
   ],
   "audio": [
     "audio/music/bgm_balamb_garden.wav",
@@ -213,7 +214,7 @@
     "cornerOrnament": "filigree",
     "headerDecoration": "flourish",
     "bgPattern": "weave",
-    "cursorSymbol": "\u25c6",
+    "cursorSymbol": "◆",
     "portraitStyle": "smooth",
     "portraitShape": "rounded"
   },
@@ -248,7 +249,7 @@
   "genre": "Classic JRPG Academy & Trial",
   "menus": {
     "start": {
-      "title": "BALAMB GARDEN \u2014 SeeD EXAM",
+      "title": "BALAMB GARDEN — SeeD EXAM",
       "items": [
         {
           "label": "Begin SeeD Field Exam",
@@ -297,7 +298,7 @@
   "controls": {
     "Move": "WASD / Arrows",
     "Interact": "Space / E",
-    "Camera": "Q / E \u00b7 V",
+    "Camera": "Q / E · V",
     "Menu": "Esc / M"
   },
   "aestheticLineage": "Classic JRPG academies (fan tribute)",

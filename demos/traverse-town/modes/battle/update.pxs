@@ -203,8 +203,12 @@ return function(time, params)
       pixos.show_banner('GUARD ARMOR VANQUISHED! Ring the Gizmo Bell to reveal the Keyhole!', '#fbbf24', 2400)
       kh_exit_battle({ removeSpriteIds = { 'guard_armor' } })
     else
+      local enemySpriteId = kh_flag('kh_enemy_sprite_id', nil)
+      if enemySpriteId then
+        pixos.set_flag('kh_defeated_' .. tostring(enemySpriteId), true)
+      end
       pixos.show_banner(KHBattle.enemyName .. ' DEFEATED! +' .. tostring(munnyGain) .. ' Munny & +1 Potion!', '#4ade80', 1500)
-      kh_exit_battle()
+      kh_exit_battle(enemySpriteId and { removeSpriteIds = { enemySpriteId } } or nil)
     end
     return
   end

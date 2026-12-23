@@ -105,6 +105,7 @@ export default class ModeManager {
    * @returns {Promise<void>}
    */
   async _applySet(name, params = {}) {
+    const prevModeName = this.currentMode?.name || null;
     // Teardown previous mode
     if (this.currentMode && this.currentMode.handlers?.teardown) {
       try {
@@ -128,6 +129,24 @@ export default class ModeManager {
     if (world) world._selectedMenuAction = null;
     if (ctx) ctx.selectedMenuAction = null;
     this.engine?.inputManager?.flushTransientInput?.();
+
+    // Leaving a battle mode -> restore camera cutaways, clear lingering battle overlays, and restore zone BGM
+    if (prevModeName && /battle/i.test(prevModeName) && !/battle/i.test(name)) {
+      const cam = this.engine?.renderManager?.camera;
+      cam?.clearCutaways?.(220);
+      this.engine?.renderManager?.cameraEffects?.stopShake?.();
+      this.engine?.uiFocus?.pop?.('hud:battle-results');
+      this.engine?.uiFocus?.pop?.('hud:action-menu');
+      const zone = world?.currentZone;
+      const audio = this.engine?.audioSystem;
+      if (zone?.audioSrc && audio && typeof audio.playMusic === 'function') {
+        if (audio._currentMusicKey !== zone.audioSrc) {
+          audio
+            .playMusic(zone.audioSrc, { fadeIn: 0.45, fadeOut: 0.3, loop: true })
+            .catch(() => {});
+        }
+      }
+    }
     debug('ModeManager', 'set mode ->', name, params, handlers);
 
     if (handlers.setup) {
@@ -202,6 +221,9 @@ export default class ModeManager {
       clearSnapshot();
       return;
     }
+    const cam = this.engine?.renderManager?.camera;
+    const yawBefore = cam ? (cam._yawTargetDeg ?? cam.getYawDeg?.()) : null;
+    const pitchBefore = cam ? (cam._pitchTargetDeg ?? cam.getPitchDeg?.()) : null;
     const h = this.currentMode.handlers;
     if (h && h.update) {
       this._isUpdating = true;
@@ -217,6 +239,27 @@ export default class ModeManager {
       } finally {
         this._isUpdating = false;
       }
+    }
+    // Universal camera-control fallback for demos whose mode scripts don't handle camera keys
+    const modeName = String(this.currentMode?.name || '');
+    const allowDefaultCam = cam && !/fps|rail|cinema/i.test(modeName);
+    if (allowDefaultCam && !this.engine?.isGameplayLocked?.()) {
+      const im = this.engine?.inputManager;
+      const yawAfter = cam._yawTargetDeg ?? cam.getYawDeg?.();
+      const pitchAfter = cam._pitchTargetDeg ?? cam.getPitchDeg?.();
+      const scriptHandledYaw = yawBefore !== null && yawAfter !== yawBefore;
+      const scriptHandledPitch = pitchBefore !== null && pitchAfter !== pitchBefore;
+      if (!scriptHandledYaw && im) {
+        if (im.isActionPressed?.('cam_left')) cam.snapYaw?.(-90);
+        else if (im.isActionPressed?.('cam_right') && !im.isActionPressed?.('interact')) {
+          cam.snapYaw?.(90);
+        }
+      }
+      if (!scriptHandledPitch && im?.isActionPressed?.('cam_pitch')) {
+        cam.cyclePitchPreset?.();
+      }
+      if (im?.isActionPressed?.('camera_zoom_in')) cam.zoom?.(-2.0);
+      else if (im?.isActionPressed?.('camera_zoom_out')) cam.zoom?.(2.0);
     }
     // The mode's update has consumed this frame's input snapshot.
     clearSnapshot();

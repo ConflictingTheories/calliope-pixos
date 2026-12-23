@@ -29,7 +29,8 @@
     "textures/sprites/orange_tabby_cat.png",
     "textures/sprites/tuxedo_cat.png",
     "textures/portraits/orange_tabby_cat.png",
-    "textures/portraits/tuxedo_cat.png"
+    "textures/portraits/tuxedo_cat.png",
+    "textures/skybox.png"
   ],
   "audio": [
     "audio/music/haven_base.ogg",
@@ -168,7 +169,7 @@
     "Interact": "Space / E",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Warcraft 3 \u00b7 Diablo 2 \u00b7 StarCraft 2",
+  "aestheticLineage": "Warcraft 3 · Diablo 2 · StarCraft 2",
   "models": [
     "models/plaza-lantern.obj",
     "models/guild-banner.obj",

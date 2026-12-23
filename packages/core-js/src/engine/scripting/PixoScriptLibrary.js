@@ -264,6 +264,8 @@ export default class PixoScriptLibrary {
               sprite === world?.avatar ||
               Boolean(sprite.bindCamera);
 
+            const walkOpts = prevZ !== null ? { z: prevZ } : null;
+
             // SNAP-TO-TILE MODE: discrete tile-to-tile grid stepping with smooth interpolation
             if (hasMovementCfg && moveMode === 'snap-to-tile' && isPlayerSprite) {
               const nowMs =
@@ -294,31 +296,62 @@ export default class PixoScriptLibrary {
 
               const baseX = Math.round(prevX);
               const baseY = Math.round(prevY);
+              const clampToBounds = (tx, ty) => {
+                if (!zone?.bounds || zone.bounds.length < 4) return [tx, ty];
+                const minX = zone.bounds[0];
+                const minY = zone.bounds[1];
+                const maxX = zone.bounds[2] - 1;
+                const maxY = zone.bounds[3] - 1;
+                return [Math.max(minX, Math.min(maxX, tx)), Math.max(minY, Math.min(maxY, ty))];
+              };
               const canStep = (tx, ty) =>
                 !zone ||
                 typeof zone.isWalkable !== 'function' ||
-                zone.isWalkable(tx, ty, undefined, spriteId);
+                Boolean(zone.isWalkable(tx, ty, undefined, spriteId, walkOpts));
 
-              let toX = baseX + stepX;
-              let toY = baseY + stepY;
-              let walkable = canStep(toX, toY);
+              let [toX, toY] = clampToBounds(baseX + stepX, baseY + stepY);
+              let walkable = (toX !== baseX || toY !== baseY) && canStep(toX, toY);
 
               // Prevent diagonal corner clipping through two adjacent solid walls
-              if (walkable && stepX !== 0 && stepY !== 0) {
+              // (unless the sprite is currently stuck on a non-walkable tile and escaping)
+              const currentlyBlocked = !canStep(baseX, baseY);
+              if (walkable && !currentlyBlocked && stepX !== 0 && stepY !== 0) {
                 if (!canStep(baseX + stepX, baseY) && !canStep(baseX, baseY + stepY)) {
                   walkable = false;
                 }
               }
               // Diagonal wall-slide fallback onto an open adjacent cardinal tile
               if (!walkable && stepX !== 0 && stepY !== 0) {
-                if (canStep(baseX + stepX, baseY)) {
-                  toX = baseX + stepX;
-                  toY = baseY;
+                const [cx, cy] = clampToBounds(baseX + stepX, baseY);
+                const [dx2, dy2] = clampToBounds(baseX, baseY + stepY);
+                if ((cx !== baseX || cy !== baseY) && canStep(cx, cy)) {
+                  toX = cx;
+                  toY = cy;
                   walkable = true;
-                } else if (canStep(baseX, baseY + stepY)) {
-                  toX = baseX;
-                  toY = baseY + stepY;
+                } else if ((dx2 !== baseX || dy2 !== baseY) && canStep(dx2, dy2)) {
+                  toX = dx2;
+                  toY = dy2;
                   walkable = true;
+                }
+              }
+              // Emergency unstick: if sprite is trapped on a non-walkable tile, allow stepping to any open neighbor
+              if (!walkable && currentlyBlocked) {
+                const candidates = [
+                  [baseX + stepX, baseY],
+                  [baseX, baseY + stepY],
+                  [baseX + 1, baseY],
+                  [baseX - 1, baseY],
+                  [baseX, baseY + 1],
+                  [baseX, baseY - 1],
+                ];
+                for (const [ex, ey] of candidates) {
+                  const [clx, cly] = clampToBounds(ex, ey);
+                  if ((clx !== baseX || cly !== baseY) && canStep(clx, cly)) {
+                    toX = clx;
+                    toY = cly;
+                    walkable = true;
+                    break;
+                  }
                 }
               }
               if (!walkable) return false;
@@ -360,23 +393,60 @@ export default class PixoScriptLibrary {
               return true;
             }
 
-            // FREE-ROAM MODE: continuous sub-tile movement
-            const nx = prevX + dx;
-            const ny = prevY + dy;
-            if (
+            // FREE-ROAM MODE: continuous sub-tile movement with automatic wall-sliding & corner unstick
+            const checkFreeWalk = (tx, ty) =>
               !zone ||
               typeof zone.isWalkable !== 'function' ||
-              zone.isWalkable(nx, ny, undefined, spriteId)
-            ) {
-              sprite.pos.x = nx;
-              sprite.pos.y = ny;
+              Boolean(zone.isWalkable(tx, ty, undefined, spriteId, walkOpts));
+
+            let destX = prevX + dx;
+            let destY = prevY + dy;
+            let moved = false;
+            if (checkFreeWalk(destX, destY)) {
+              moved = true;
+            } else if (Math.abs(dx) > 1e-5 && checkFreeWalk(destX, prevY)) {
+              destY = prevY;
+              moved = true;
+            } else if (Math.abs(dy) > 1e-5 && checkFreeWalk(prevX, destY)) {
+              destX = prevX;
+              moved = true;
+            } else if (!checkFreeWalk(prevX, prevY)) {
+              const bx = Math.floor(prevX);
+              const by = Math.floor(prevY);
+              const offsets = [
+                [0, -1],
+                [0, 1],
+                [-1, 0],
+                [1, 0],
+                [-1, -1],
+                [1, -1],
+                [-1, 1],
+                [1, 1],
+              ];
+              for (const [ox, oy] of offsets) {
+                const cx = bx + ox + 0.5;
+                const cy = by + oy + 0.5;
+                if (checkFreeWalk(cx, cy)) {
+                  const mag = Math.hypot(cx - prevX, cy - prevY) || 1;
+                  const step = Math.min(mag, Math.max(0.18, Math.hypot(dx, dy)));
+                  destX = prevX + ((cx - prevX) / mag) * step;
+                  destY = prevY + ((cy - prevY) / mag) * step;
+                  moved = true;
+                  break;
+                }
+              }
+            }
+
+            if (moved) {
+              sprite.pos.x = destX;
+              sprite.pos.y = destY;
               if (zone && typeof zone.getHeight === 'function') {
                 let refZ = prevZ;
                 if (typeof zone.getCellAttribute === 'function' && zone.bounds) {
                   const prevCellX = Math.floor(prevX);
                   const prevCellY = Math.floor(prevY);
-                  const nextCellX = Math.floor(nx);
-                  const nextCellY = Math.floor(ny);
+                  const nextCellX = Math.floor(destX);
+                  const nextCellY = Math.floor(destY);
                   if (prevCellX !== nextCellX || prevCellY !== nextCellY) {
                     const fromAttr = zone.getCellAttribute(
                       prevCellX - zone.bounds[0],
@@ -399,7 +469,7 @@ export default class PixoScriptLibrary {
                     }
                   }
                 }
-                const h = zone.getHeight(nx, ny, refZ);
+                const h = zone.getHeight(destX, destY, refZ);
                 if (typeof h === 'number' && !Number.isNaN(h)) sprite.pos.z = h;
               }
             }
@@ -421,7 +491,7 @@ export default class PixoScriptLibrary {
                 typeof performance !== 'undefined' ? performance.now() : (engine.time ?? 0);
               sprite.playAnimation?.('walk');
             }
-            return true;
+            return moved;
           } catch (e) {
             debugWarn('PixoScriptLibrary', 'move_sprite step failed', e);
             return false;

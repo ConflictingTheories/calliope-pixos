@@ -11,8 +11,10 @@ export async function handleAudioCommand(player, subcmd, target, args = {}) {
   const audio = player.engine?.audioSystem;
   if (!audio) return;
   if (subcmd === 'play' || subcmd === 'crossfade') {
+    player._cutsceneChangedBgm = true;
     await audio.playMusic(target, { fadeIn: subcmd === 'crossfade' ? 1.5 : 0.2, ...args });
   } else if (subcmd === 'stop') {
+    player._cutsceneChangedBgm = true;
     audio.stopMusic(Number(args.fadeOut ?? 1.0));
   } else if (subcmd === 'sfx' && audio.play) {
     await audio.play(target, args);
@@ -27,6 +29,7 @@ export async function handleAudioCommand(player, subcmd, target, args = {}) {
  */
 export async function playBgm(player, audioPath) {
   player.stopBgm();
+  player._cutsceneChangedBgm = true;
   debug('PxcPlayer', 'Playing BGM:', audioPath);
 
   const audio = player.engine?.audioSystem;

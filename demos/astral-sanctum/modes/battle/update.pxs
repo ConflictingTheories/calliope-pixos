@@ -95,6 +95,9 @@ return function(time, params)
     astral_open_battle_menu(member.id)
     return
   elseif chosen == 'Retreat to Sanctum' then
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
     pixos.set_mode('explore')
     return
   elseif string.find(chosen, 'Dimension Sever', 1, true) then
