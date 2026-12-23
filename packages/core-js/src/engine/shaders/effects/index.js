@@ -223,7 +223,7 @@ export const radialBlur = {
 
         vec3 color = accum / max(0.0001, weightSum);
         color *= 1.0 - uEdgeDarken * smoothstep(0.25, 0.85, dist);
-        gl_FragColor = vec4(color, 1.0);
+        gl_FragColor = vec4(color, texture2D(uTexture, vUV).a);
     }
   `,
 };

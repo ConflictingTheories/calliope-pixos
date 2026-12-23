@@ -238,6 +238,7 @@ export default class ShaderManager {
     shaderProgram.aTextureCoord = gl.getAttribLocation(shaderProgram, 'aTextureCoord');
     shaderProgram.aVertexAO = gl.getAttribLocation(shaderProgram, 'aVertexAO');
     shaderProgram.aVertexEmissive = gl.getAttribLocation(shaderProgram, 'aVertexEmissive');
+    shaderProgram.aVertexSurface = gl.getAttribLocation(shaderProgram, 'aVertexSurface');
     // Optional per-instance sprite batching attributes (mat4 consumes 4 slots).
     shaderProgram.aInstanceMatrix = gl.getAttribLocation(shaderProgram, 'aInstanceMatrix');
     shaderProgram.aInstanceUV = gl.getAttribLocation(shaderProgram, 'aInstanceUV');
@@ -246,6 +247,9 @@ export default class ShaderManager {
     if (shaderProgram.aVertexNormal !== -1) gl.vertexAttrib3f(shaderProgram.aVertexNormal, 0, 0, 1);
     if (shaderProgram.aVertexAO !== -1) gl.vertexAttrib1f(shaderProgram.aVertexAO, 1.0);
     if (shaderProgram.aVertexEmissive !== -1) gl.vertexAttrib1f(shaderProgram.aVertexEmissive, 0.0);
+    if (shaderProgram.aVertexSurface !== -1) {
+      gl.vertexAttrib2f?.(shaderProgram.aVertexSurface, 0.0, 0.0);
+    }
 
     // Get uniform locations
     shaderProgram.uDiffuse = gl.getUniformLocation(shaderProgram, 'uDiffuse');

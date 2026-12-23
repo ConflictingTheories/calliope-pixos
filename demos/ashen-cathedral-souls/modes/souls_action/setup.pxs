@@ -29,7 +29,6 @@ pixos.register_mode('souls_action', {
       Souls.boss.alive = false
       Souls.boss.hp = 0
       if pixos.destroy_sprite then pixos.destroy_sprite('hollow_prelate') end
-      if pixos.remove_health_bar then pixos.remove_health_bar('Hollow Prelate') end
     end
     pixos.play_bgm('audio/music/cathedral_boss.ogg', { volume = 0.62 })
     souls_hud()

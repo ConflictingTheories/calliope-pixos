@@ -236,6 +236,8 @@ export function AtlasMaterialsTab({
   const flags = ts?.tileMetadata?.[selectedTexture]?.flags || {};
   const sideTex = ts?.sideTextures?.[selectedTexture] || '';
   const emissiveVal = Number(ts?.emissive?.[selectedTexture] || 0);
+  const wetnessVal = Number(ts?.wetness?.[selectedTexture] || 0);
+  const reflectivenessVal = Number(ts?.reflectiveness?.[selectedTexture] || 0);
   const emitterPreset = ts?.tileEmitters?.[selectedTexture]?.preset || '';
   const isLocalTexture = Boolean(selectedTexture && bundle.tileset?.textures?.[selectedTexture]);
 
@@ -296,6 +298,10 @@ export function AtlasMaterialsTab({
       }
       const nextEmissive = { ...(cur.emissive || {}) };
       delete nextEmissive[selectedTexture];
+      const nextWetness = { ...(cur.wetness || {}) };
+      delete nextWetness[selectedTexture];
+      const nextReflectiveness = { ...(cur.reflectiveness || {}) };
+      delete nextReflectiveness[selectedTexture];
       const nextLights = { ...(cur.tileLights || {}) };
       delete nextLights[selectedTexture];
       const nextEmitters = { ...(cur.tileEmitters || {}) };
@@ -307,6 +313,8 @@ export function AtlasMaterialsTab({
         textures: nextTextures,
         sideTextures: nextSide,
         emissive: nextEmissive,
+        wetness: nextWetness,
+        reflectiveness: nextReflectiveness,
         tileLights: nextLights,
         tileEmitters: nextEmitters,
         tileMetadata: nextMeta,
@@ -528,6 +536,16 @@ export function AtlasMaterialsTab({
                       Glow {emissiveVal.toFixed(1)}
                     </span>
                   )}
+                  {wetnessVal > 0 && (
+                    <span className="px-ts-pill px-ts-pill--override">
+                      Wet {wetnessVal.toFixed(2)}
+                    </span>
+                  )}
+                  {reflectivenessVal > 0 && (
+                    <span className="px-ts-pill px-ts-pill--override">
+                      Refl {reflectivenessVal.toFixed(2)}
+                    </span>
+                  )}
                 </div>
                 <Tile3DPreview
                   image={atlasImage}
@@ -662,6 +680,46 @@ export function AtlasMaterialsTab({
                       if (v > 0) next[selectedTexture] = v;
                       else delete next[selectedTexture];
                       return { ...cur, emissive: next };
+                    });
+                  }}
+                />
+              </label>
+
+              <label className="px-ts-field">
+                <span>Wetness: {wetnessVal.toFixed(2)}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={wetnessVal}
+                  onChange={e => {
+                    const v = Number(e.target.value);
+                    bundle.updateTileset(`Set wetness for ${selectedTexture}`, cur => {
+                      const next = { ...(cur.wetness || {}) };
+                      if (v > 0) next[selectedTexture] = v;
+                      else delete next[selectedTexture];
+                      return { ...cur, wetness: next };
+                    });
+                  }}
+                />
+              </label>
+
+              <label className="px-ts-field">
+                <span>Reflectiveness: {reflectivenessVal.toFixed(2)}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={reflectivenessVal}
+                  onChange={e => {
+                    const v = Number(e.target.value);
+                    bundle.updateTileset(`Set reflectiveness for ${selectedTexture}`, cur => {
+                      const next = { ...(cur.reflectiveness || {}) };
+                      if (v > 0) next[selectedTexture] = v;
+                      else delete next[selectedTexture];
+                      return { ...cur, reflectiveness: next };
                     });
                   }}
                 />

@@ -24,13 +24,13 @@ function isMobileWebKitOrCoarse() {
   return /iPhone|iPad|iPod|Android|Mobile|Silk/i.test(ua) || (platform === 'MacIntel' && touch > 1);
 }
 
-export function initWebGL2(canvas) {
+export function initWebGL2(canvas, options = {}) {
   const isTauriWebView =
     typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
   const isMobile = isMobileWebKitOrCoarse();
   const gl = canvas.getContext('webgl2', {
     antialias: !(isTauriWebView || isMobile),
-    alpha: false,
+    alpha: options.alpha !== false,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: false,
     premultipliedAlpha: false,

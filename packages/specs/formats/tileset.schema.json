@@ -45,6 +45,16 @@
       "description": "Map of texture name to emissive glow multiplier (>= 0)",
       "additionalProperties": { "type": "number", "minimum": 0 }
     },
+    "wetness": {
+      "type": "object",
+      "description": "Map of texture name to surface wetness factor (0..1)",
+      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+    },
+    "reflectiveness": {
+      "type": "object",
+      "description": "Map of texture name to surface reflectiveness factor (0..1)",
+      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+    },
     "tileLights": {
       "type": "object",
       "description": "Per-texture dynamic point light descriptors",

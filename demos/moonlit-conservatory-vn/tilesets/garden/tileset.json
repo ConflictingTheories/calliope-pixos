@@ -202,5 +202,34 @@
         "stairs": true
       }
     }
+  },
+  "wetness": {
+    "KOI_WATER_1": 0.9,
+    "KOI_WATER_2": 0.9,
+    "KOI_WATER_3": 0.9,
+    "KOI_WATER_4": 0.9,
+    "FOUNTAIN_1": 0.9,
+    "FOUNTAIN_2": 0.9,
+    "FOUNTAIN_3": 0.9,
+    "FOUNTAIN_4": 0.9,
+    "RUNE_POOL_1": 0.9,
+    "RUNE_POOL_2": 0.9,
+    "RUNE_POOL_3": 0.9,
+    "RUNE_POOL_4": 0.9
+  },
+  "reflectiveness": {
+    "MARBLE_PLAZA": 0.55,
+    "KOI_WATER_1": 0.9,
+    "KOI_WATER_2": 0.9,
+    "KOI_WATER_3": 0.9,
+    "KOI_WATER_4": 0.9,
+    "FOUNTAIN_1": 0.9,
+    "FOUNTAIN_2": 0.9,
+    "FOUNTAIN_3": 0.9,
+    "FOUNTAIN_4": 0.9,
+    "RUNE_POOL_1": 0.9,
+    "RUNE_POOL_2": 0.9,
+    "RUNE_POOL_3": 0.9,
+    "RUNE_POOL_4": 0.9
   }
 }

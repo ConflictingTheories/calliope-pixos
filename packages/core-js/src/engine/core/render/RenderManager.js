@@ -726,10 +726,14 @@ export default class RenderManager {
    * direct buffer binding for animated/WebGL1 chunks). Returns true if a VAO was bound.
    * @param {Record<string, any>} chunk
    * @param {Record<string, any>} shaderProgram
-   * @param {{ hasNorm?: boolean, hasAO?: boolean, hasEm?: boolean }} [flags]
+   * @param {{ hasNorm?: boolean, hasAO?: boolean, hasEm?: boolean, hasSurface?: boolean }} [flags]
    * @returns {boolean}
    */
-  bindChunkVao = (chunk, shaderProgram, { hasNorm = false, hasAO = false, hasEm = false } = {}) => {
+  bindChunkVao = (
+    chunk,
+    shaderProgram,
+    { hasNorm = false, hasAO = false, hasEm = false, hasSurface = false } = {}
+  ) => {
     const gl = this.engine?.gl;
     if (!gl || !chunk) return false;
     const canUseVao =
@@ -740,12 +744,15 @@ export default class RenderManager {
       if (chunk.vNorm && hasNorm) this.bindBuffer(chunk.vNorm, shaderProgram.aVertexNormal);
       if (chunk.vAO && hasAO) this.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
       if (chunk.vEmissive && hasEm) this.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
+      if (chunk.vSurface && hasSurface) {
+        this.bindBuffer(chunk.vSurface, shaderProgram.aVertexSurface);
+      }
     };
     if (!canUseVao) {
       bindAttrs();
       return false;
     }
-    const key = `${shaderProgram.aVertexPosition}:${shaderProgram.aTextureCoord}:${hasNorm ? shaderProgram.aVertexNormal : -1}:${hasAO ? shaderProgram.aVertexAO : -1}:${hasEm ? shaderProgram.aVertexEmissive : -1}`;
+    const key = `${shaderProgram.aVertexPosition}:${shaderProgram.aTextureCoord}:${hasNorm ? shaderProgram.aVertexNormal : -1}:${hasAO ? shaderProgram.aVertexAO : -1}:${hasEm ? shaderProgram.aVertexEmissive : -1}:${hasSurface ? shaderProgram.aVertexSurface : -1}`;
     if (!chunk._vaoCache) chunk._vaoCache = new Map();
     let vao = chunk._vaoCache.get(key);
     if (!vao) {

@@ -443,12 +443,15 @@ export function drawZone(zone) {
     const hasAO = shaderProgram.aVertexAO !== -1 && shaderProgram.aVertexAO !== undefined;
     const hasEm =
       shaderProgram.aVertexEmissive !== -1 && shaderProgram.aVertexEmissive !== undefined;
+    const hasSurface =
+      shaderProgram.aVertexSurface !== -1 && shaderProgram.aVertexSurface !== undefined;
     const attrFlags =
       zone._chunkAttrFlags ||
-      (zone._chunkAttrFlags = { hasNorm: false, hasAO: false, hasEm: false });
+      (zone._chunkAttrFlags = { hasNorm: false, hasAO: false, hasEm: false, hasSurface: false });
     attrFlags.hasNorm = hasNorm;
     attrFlags.hasAO = hasAO;
     attrFlags.hasEm = hasEm;
+    attrFlags.hasSurface = hasSurface;
     const terrainUniformOpts =
       zone._terrainUniformOpts ||
       (zone._terrainUniformOpts = {
@@ -457,6 +460,7 @@ export function drawZone(zone) {
         sampler: 1.0,
         colorMultiplier: [1, 1, 1, 1],
         isIdentityModel: true,
+        wetness: 0.0,
       });
     // Opaque terrain chunks never need alpha blending — disabling BLEND unlocks Apple TBDR HSR!
     const wasBlending = Boolean(gl.BLEND !== undefined && !zone.tileset?.hasTranslucentTiles);
@@ -489,6 +493,8 @@ export function drawZone(zone) {
         if (chunk.vNorm && hasNorm) rm.bindBuffer(chunk.vNorm, shaderProgram.aVertexNormal);
         if (chunk.vAO && hasAO) rm.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
         if (chunk.vEmissive && hasEm) rm.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
+        if (chunk.vSurface && hasSurface)
+          rm.bindBuffer(chunk.vSurface, shaderProgram.aVertexSurface);
       }
       if (!terrainUniformsUploaded) {
         shaderProgram.setMatrixUniforms(terrainUniformOpts);
@@ -513,6 +519,10 @@ export function drawZone(zone) {
     if (hasEm) {
       gl.disableVertexAttribArray(shaderProgram.aVertexEmissive);
       gl.vertexAttrib1f(shaderProgram.aVertexEmissive, 0.0);
+    }
+    if (hasSurface) {
+      gl.disableVertexAttribArray(shaderProgram.aVertexSurface);
+      gl.vertexAttrib2f?.(shaderProgram.aVertexSurface, 0.0, 0.0);
     }
     if (shaderProgram.uUseTileOverlay) gl.uniform1f(shaderProgram.uUseTileOverlay, 0.0);
     const isLayerVisible =

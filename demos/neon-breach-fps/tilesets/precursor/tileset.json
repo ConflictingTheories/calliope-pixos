@@ -21,5 +21,13 @@
     "LAVA": [13, 0],
     "RUNE_PAD": [14, 0],
     "GOLD_TRIM": [15, 0]
+  },
+  "wetness": {
+    "WATER": 0.9
+  },
+  "reflectiveness": {
+    "WATER": 0.9,
+    "MARBLE": 0.55,
+    "LAVA": 0.35
   }
 }

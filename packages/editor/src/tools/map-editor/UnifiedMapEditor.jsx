@@ -596,45 +596,6 @@ function UnifiedMapEditor({
     toast,
   });
 
-  if (!cells.length) {
-    const createDefaultGrid = () => {
-      const g = createEmptyMapGrid(newMapWidth, newMapHeight, Object.keys(tiles || {})[0]);
-      setCells(g.cells);
-      setHeights(g.heights);
-      setAttributes(g.attributes);
-      setMap(prev => ({ ...(prev || {}), bounds: [0, 0, g.width, g.height] }));
-      pushHistory(g.cells, g.heights, g.attributes);
-    };
-    return (
-      <MapNoGridState
-        rootRef={rootRef}
-        newMapWidth={newMapWidth}
-        newMapHeight={newMapHeight}
-        onCreateDefaultGrid={createDefaultGrid}
-      />
-    );
-  }
-
-  if (!tiles || Object.keys(tiles).length === 0) {
-    return (
-      <MapMissingTilesetState rootRef={rootRef} map={map} cells={cells} onOpenAsset={onOpenAsset} />
-    );
-  }
-
-  const hasActiveInspector = Boolean(
-    ((editorMode === 'sprites' || editorMode === 'portals') &&
-      entities.selectedSprite != null &&
-      sprites[entities.selectedSprite]) ||
-    (editorMode === 'objects' &&
-      entities.selectedObject != null &&
-      objects[entities.selectedObject]) ||
-    (editorMode === 'animatedTiles' &&
-      entities.selectedAnimatedTile != null &&
-      animatedTiles[entities.selectedAnimatedTile]) ||
-    (editorMode === 'lights' && entities.selectedLight != null && lights[entities.selectedLight]) ||
-    (selectedCell && inBounds(cells, selectedCell.x, selectedCell.y))
-  );
-
   const mapEditorContextValue = useMemo(
     () => ({
       ...entities,
@@ -735,6 +696,45 @@ function UnifiedMapEditor({
       onNewNpc,
       onNewPortal,
     ]
+  );
+
+  if (!cells.length) {
+    const createDefaultGrid = () => {
+      const g = createEmptyMapGrid(newMapWidth, newMapHeight, Object.keys(tiles || {})[0]);
+      setCells(g.cells);
+      setHeights(g.heights);
+      setAttributes(g.attributes);
+      setMap(prev => ({ ...(prev || {}), bounds: [0, 0, g.width, g.height] }));
+      pushHistory(g.cells, g.heights, g.attributes);
+    };
+    return (
+      <MapNoGridState
+        rootRef={rootRef}
+        newMapWidth={newMapWidth}
+        newMapHeight={newMapHeight}
+        onCreateDefaultGrid={createDefaultGrid}
+      />
+    );
+  }
+
+  if (!tiles || Object.keys(tiles).length === 0) {
+    return (
+      <MapMissingTilesetState rootRef={rootRef} map={map} cells={cells} onOpenAsset={onOpenAsset} />
+    );
+  }
+
+  const hasActiveInspector = Boolean(
+    ((editorMode === 'sprites' || editorMode === 'portals') &&
+      entities.selectedSprite != null &&
+      sprites[entities.selectedSprite]) ||
+    (editorMode === 'objects' &&
+      entities.selectedObject != null &&
+      objects[entities.selectedObject]) ||
+    (editorMode === 'animatedTiles' &&
+      entities.selectedAnimatedTile != null &&
+      animatedTiles[entities.selectedAnimatedTile]) ||
+    (editorMode === 'lights' && entities.selectedLight != null && lights[entities.selectedLight]) ||
+    (selectedCell && inBounds(cells, selectedCell.x, selectedCell.y))
   );
 
   return (

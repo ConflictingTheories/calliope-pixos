@@ -130,5 +130,10 @@
         "stairs": true
       }
     }
+  },
+  "reflectiveness": {
+    "ASTRAL_MARBLE": 0.55,
+    "ASTRAL_MARBLE_ALT": 0.55,
+    "ASTRAL_STAINED_GLASS": 0.7
   }
 }

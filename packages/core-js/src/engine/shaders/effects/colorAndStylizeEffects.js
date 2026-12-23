@@ -163,10 +163,10 @@ export const chromaticAberration = {
         float offset = uAmount * dist * dist;
 
         float r = texture2D(uTexture, clamp(vUV + dir * offset, 0.0, 1.0)).r;
-        float g = texture2D(uTexture, vUV).g;
+        vec4 center = texture2D(uTexture, vUV);
         float b = texture2D(uTexture, clamp(vUV - dir * offset, 0.0, 1.0)).b;
 
-        gl_FragColor = vec4(r, g, b, 1.0);
+        gl_FragColor = vec4(r, center.g, b, center.a);
     }
   `,
 };

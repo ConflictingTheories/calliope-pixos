@@ -222,6 +222,8 @@ export class TilesetLoader {
       lowerSideTextures: tilesetJson.lowerSideTextures || null,
       animations: tilesetJson.animations || null,
       emissive: tilesetJson.emissive || null,
+      wetness: tilesetJson.wetness || null,
+      reflectiveness: tilesetJson.reflectiveness || null,
       tileLights: tilesetJson.tileLights || null,
       tileEmitters: tilesetJson.tileEmitters || null,
       tileMetadata: mergedTileMetadata,

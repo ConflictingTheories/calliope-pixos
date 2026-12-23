@@ -109,6 +109,8 @@ export function renameTextureInTileset(current, from, clean) {
 
   const nextTileMetadata = migrateKeyedMap(current.tileMetadata);
   const nextEmissive = migrateKeyedMap(current.emissive);
+  const nextWetness = migrateKeyedMap(current.wetness);
+  const nextReflectiveness = migrateKeyedMap(current.reflectiveness);
   const nextTileLights = migrateKeyedMap(current.tileLights);
   const nextTileEmitters = migrateKeyedMap(current.tileEmitters);
 
@@ -119,6 +121,8 @@ export function renameTextureInTileset(current, from, clean) {
     ...(nextSideTextures !== undefined ? { sideTextures: nextSideTextures } : {}),
     ...(nextTileMetadata !== undefined ? { tileMetadata: nextTileMetadata } : {}),
     ...(nextEmissive !== undefined ? { emissive: nextEmissive } : {}),
+    ...(nextWetness !== undefined ? { wetness: nextWetness } : {}),
+    ...(nextReflectiveness !== undefined ? { reflectiveness: nextReflectiveness } : {}),
     ...(nextTileLights !== undefined ? { tileLights: nextTileLights } : {}),
     ...(nextTileEmitters !== undefined ? { tileEmitters: nextTileEmitters } : {}),
   };

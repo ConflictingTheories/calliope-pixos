@@ -214,5 +214,8 @@
         "stairs": true
       }
     }
+  },
+  "reflectiveness": {
+    "RUINS_CRYSTAL": 0.8
   }
 }

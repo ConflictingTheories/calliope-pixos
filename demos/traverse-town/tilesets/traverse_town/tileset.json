@@ -139,5 +139,18 @@
         "stairs": true
       }
     }
+  },
+  "wetness": {
+    "WATER_1": 0.9,
+    "WATER_2": 0.9,
+    "WATER_3": 0.9,
+    "WATER_4": 0.9
+  },
+  "reflectiveness": {
+    "KEYHOLE_SEAL": 0.7,
+    "WATER_1": 0.9,
+    "WATER_2": 0.9,
+    "WATER_3": 0.9,
+    "WATER_4": 0.9
   }
 }

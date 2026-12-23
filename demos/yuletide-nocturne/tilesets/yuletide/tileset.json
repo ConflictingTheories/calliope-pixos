@@ -156,5 +156,31 @@
         "stairs": true
       }
     }
+  },
+  "wetness": {
+    "FROST_CLIFF": 0.2,
+    "ICE_CAVERN_WALL": 0.2,
+    "ICE_CAVERN_FLOOR": 0.25,
+    "AURORA_WATER_1": 0.9,
+    "AURORA_WATER_2": 0.9,
+    "AURORA_WATER_3": 0.9,
+    "AURORA_WATER_4": 0.9,
+    "ICE_CRYSTAL_1": 0.25,
+    "ICE_CRYSTAL_2": 0.25,
+    "ICE_CRYSTAL_3": 0.25,
+    "ICE_CRYSTAL_4": 0.25
+  },
+  "reflectiveness": {
+    "FROST_CLIFF": 0.65,
+    "ICE_CAVERN_WALL": 0.65,
+    "ICE_CAVERN_FLOOR": 0.85,
+    "AURORA_WATER_1": 0.9,
+    "AURORA_WATER_2": 0.9,
+    "AURORA_WATER_3": 0.9,
+    "AURORA_WATER_4": 0.9,
+    "ICE_CRYSTAL_1": 0.85,
+    "ICE_CRYSTAL_2": 0.85,
+    "ICE_CRYSTAL_3": 0.85,
+    "ICE_CRYSTAL_4": 0.85
   }
 }

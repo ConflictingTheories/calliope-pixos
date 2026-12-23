@@ -162,6 +162,29 @@ function resolveEmissive(tileset, tileId, texId) {
 }
 
 /**
+ * Resolves per-tile surface wetness & reflectiveness [0..1] for a tile or texture variant.
+ * @param {Record<string, any>} tileset - Tileset.
+ * @param {string} tileId - Tile ID.
+ * @param {string} texId - Tex ID.
+ * @returns {{ wetness: number, reflectiveness: number }}
+ */
+export function resolveSurface(tileset, tileId, texId) {
+  const clamp01 = v => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
+  const rawWet =
+    tileset?.tileMetadata?.[tileId]?.wetness ??
+    tileset?.tileMetadata?.[texId]?.wetness ??
+    tileset?.wetness?.[texId];
+  const rawRefl =
+    tileset?.tileMetadata?.[tileId]?.reflectiveness ??
+    tileset?.tileMetadata?.[texId]?.reflectiveness ??
+    tileset?.reflectiveness?.[texId];
+  return {
+    wetness: typeof rawWet === 'number' ? clamp01(rawWet) : 0.0,
+    reflectiveness: typeof rawRefl === 'number' ? clamp01(rawRefl) : 0.0,
+  };
+}
+
+/**
  * Builds 16x16 chunked vertex, normal, UV, AO & emissive buffers for a Zone.
  * @param {object} zone
  * @returns {Array<object>}
@@ -193,6 +216,7 @@ export function buildZoneChunks(zone) {
       const chunkNorms = [];
       const chunkAO = [];
       const chunkEmissive = [];
+      const chunkSurface = [];
       const animatedCells = [];
 
       for (let j = startY; j < endY; j++) {
@@ -228,6 +252,7 @@ export function buildZoneChunks(zone) {
             const tcoords = zone.tileset.getTileTexCoords(tileId, tileVariant);
             const norms = computeTriangleNormals(verts, [wx, wy]);
             const emissiveVal = resolveEmissive(zone.tileset, tileId, tileVariant);
+            const surfaceVal = resolveSurface(zone.tileset, tileId, tileVariant);
 
             const animSpec =
               zone.tileset?.animations?.[tileVariant] || zone.tileset?.animations?.[tileId];
@@ -265,6 +290,7 @@ export function buildZoneChunks(zone) {
               }
               chunkAO.push(ao);
               chunkEmissive.push(emissiveVal);
+              chunkSurface.push(surfaceVal.wetness, surfaceVal.reflectiveness);
             }
           }
 
@@ -308,6 +334,7 @@ export function buildZoneChunks(zone) {
             chunkAO,
             chunkEmissive,
           });
+          while (chunkSurface.length < chunkEmissive.length * 2) chunkSurface.push(0.0, 0.0);
         }
       }
 
@@ -320,6 +347,7 @@ export function buildZoneChunks(zone) {
         const vNorm = rm.createBuffer(new Float32Array(chunkNorms), gl.STATIC_DRAW, 3);
         const vAO = rm.createBuffer(new Float32Array(chunkAO), gl.STATIC_DRAW, 1);
         const vEmissive = rm.createBuffer(new Float32Array(chunkEmissive), gl.STATIC_DRAW, 1);
+        const vSurface = rm.createBuffer(new Float32Array(chunkSurface), gl.STATIC_DRAW, 2);
         const bx = zone.bounds?.[0] || 0;
         const by = zone.bounds?.[1] || 0;
         chunks.push({
@@ -333,6 +361,7 @@ export function buildZoneChunks(zone) {
           vNorm,
           vAO,
           vEmissive,
+          vSurface,
           animatedCells,
           uw,
           vh,

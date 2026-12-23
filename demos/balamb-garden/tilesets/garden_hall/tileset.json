@@ -125,5 +125,20 @@
         "stairs": true
       }
     }
+  },
+  "wetness": {
+    "GARDEN_WATER_1": 0.9,
+    "GARDEN_WATER_2": 0.9,
+    "GARDEN_WATER_3": 0.9,
+    "GARDEN_WATER_4": 0.9
+  },
+  "reflectiveness": {
+    "GARDEN_MARBLE": 0.55,
+    "GARDEN_MARBLE_ALT": 0.55,
+    "GARDEN_STEEL_WALL": 0.6,
+    "GARDEN_WATER_1": 0.9,
+    "GARDEN_WATER_2": 0.9,
+    "GARDEN_WATER_3": 0.9,
+    "GARDEN_WATER_4": 0.9
   }
 }

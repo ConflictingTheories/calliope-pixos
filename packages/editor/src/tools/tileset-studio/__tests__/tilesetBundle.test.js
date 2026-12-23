@@ -63,6 +63,8 @@ describe('TilesetBundle — atomic cross-file operations & single undo stack', (
         sheetSize: [64, 64],
         textures: { LAVA: [0, 0] },
         emissive: { LAVA: 1.0 },
+        wetness: { LAVA: 0.2 },
+        reflectiveness: { LAVA: 0.35 },
         tileLights: { LAVA: { color: '#ff6600', intensity: 1.5 } },
       },
       tiles: { LAVA_POOL: ['FLAT_ALL', 'LAVA', 0] },
@@ -74,11 +76,15 @@ describe('TilesetBundle — atomic cross-file operations & single undo stack', (
     expect(res.touchedTiles).toEqual(['LAVA_POOL']);
     expect(bundle.tileset.textures.MAGMA).toEqual([0, 0]);
     expect(bundle.tileset.emissive.MAGMA).toBe(1.0);
+    expect(bundle.tileset.wetness.MAGMA).toBe(0.2);
+    expect(bundle.tileset.reflectiveness.MAGMA).toBe(0.35);
     expect(bundle.tileset.tileLights.MAGMA).toEqual({ color: '#ff6600', intensity: 1.5 });
     expect(bundle.tileDefs.LAVA_POOL).toEqual(['FLAT_ALL', 'MAGMA', 0]);
 
     bundle.undo();
     expect(bundle.tileset.textures.LAVA).toEqual([0, 0]);
+    expect(bundle.tileset.wetness.LAVA).toBe(0.2);
+    expect(bundle.tileset.reflectiveness.LAVA).toBe(0.35);
     expect(bundle.tileDefs.LAVA_POOL).toEqual(['FLAT_ALL', 'LAVA', 0]);
   });
 

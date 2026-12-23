@@ -60,7 +60,7 @@ return function(time, params)
             pixos.set_flag('hollow_prelate_defeated', true)
             pixos.play_pixel_vfx('supernova', { targetId = 'hollow_prelate' })
             if pixos.destroy_sprite then pixos.destroy_sprite('hollow_prelate') end
-            if pixos.remove_health_bar then pixos.remove_health_bar('Hollow Prelate') end
+            pixos.update_health_bar('Hollow Prelate', 0, Souls.boss.maxHp)
             pixos.show_banner('HEIR OF ASH FELLED! +5000 SOULS', '#fde047', 2600)
           end
           souls_hud()

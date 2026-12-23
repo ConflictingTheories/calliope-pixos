@@ -214,5 +214,8 @@
         "stairs": true
       }
     }
+  },
+  "reflectiveness": {
+    "CITADEL_CRYSTAL": 0.8
   }
 }

@@ -84,5 +84,17 @@
         "solid": true
       }
     }
+  },
+  "wetness": {
+    "OW_OCEAN_1": 0.9,
+    "OW_OCEAN_2": 0.9,
+    "OW_OCEAN_3": 0.9,
+    "OW_OCEAN_4": 0.9
+  },
+  "reflectiveness": {
+    "OW_OCEAN_1": 0.9,
+    "OW_OCEAN_2": 0.9,
+    "OW_OCEAN_3": 0.9,
+    "OW_OCEAN_4": 0.9
   }
 }

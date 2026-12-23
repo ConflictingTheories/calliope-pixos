@@ -130,5 +130,11 @@
         "stairs": true
       }
     }
+  },
+  "reflectiveness": {
+    "FC_LAVA_1": 0.35,
+    "FC_LAVA_2": 0.35,
+    "FC_LAVA_3": 0.35,
+    "FC_LAVA_4": 0.35
   }
 }

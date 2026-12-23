@@ -116,5 +116,22 @@
         "stairs": true
       }
     }
+  },
+  "wetness": {
+    "WATER_1": 0.9,
+    "WATER_2": 0.9,
+    "WATER_3": 0.9,
+    "WATER_4": 0.9,
+    "COBBLESTONE_WET": 0.75,
+    "WATER_CUTAWAY": 0.9
+  },
+  "reflectiveness": {
+    "MARBLE_PLAZA": 0.55,
+    "WATER_1": 0.9,
+    "WATER_2": 0.9,
+    "WATER_3": 0.9,
+    "WATER_4": 0.9,
+    "COBBLESTONE_WET": 0.45,
+    "WATER_CUTAWAY": 0.9
   }
 }

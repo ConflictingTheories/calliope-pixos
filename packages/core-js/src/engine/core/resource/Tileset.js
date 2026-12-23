@@ -30,6 +30,8 @@ const TILESET_DATA_KEYS = new Set([
   'tileProperties',
   'animations',
   'emissive',
+  'wetness',
+  'reflectiveness',
   'tileLights',
   'tileEmitters',
   'materials',
@@ -55,6 +57,8 @@ export default class Tileset extends Loadable {
     this.sideTextures = {};
     this.animations = {};
     this.emissive = {};
+    this.wetness = {};
+    this.reflectiveness = {};
     this.tileLights = {};
     this.tileEmitters = {};
     this.loaded = false;

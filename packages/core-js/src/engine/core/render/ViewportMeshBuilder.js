@@ -89,7 +89,8 @@ export function ensureScratchCapacity(state, requiredVerts) {
   const currentCap = scratch.positions.length / 3;
   const needsAoInit = !scratch.ao || scratch.ao.length < currentCap;
   const needsEmInit = !scratch.emissive || scratch.emissive.length < currentCap;
-  if (requiredVerts <= currentCap && !needsAoInit && !needsEmInit) return;
+  const needsSurfInit = !scratch.surface || scratch.surface.length < currentCap * 2;
+  if (requiredVerts <= currentCap && !needsAoInit && !needsEmInit && !needsSurfInit) return;
   let nextCap = Math.max(currentCap || 36, 256);
   while (nextCap < requiredVerts) nextCap *= 2;
   const nextPositions = new Float32Array(nextCap * 3);
@@ -98,6 +99,7 @@ export function ensureScratchCapacity(state, requiredVerts) {
   const nextAo = new Float32Array(nextCap);
   nextAo.fill(1.0);
   const nextEmissive = new Float32Array(nextCap);
+  const nextSurface = new Float32Array(nextCap * 2);
   const used = scratch.vertexCount || 0;
   if (used > 0) {
     nextPositions.set(scratch.positions.subarray(0, used * 3));
@@ -107,12 +109,16 @@ export function ensureScratchCapacity(state, requiredVerts) {
     if (scratch.emissive) {
       nextEmissive.set(scratch.emissive.subarray(0, Math.min(used, scratch.emissive.length)));
     }
+    if (scratch.surface) {
+      nextSurface.set(scratch.surface.subarray(0, Math.min(used * 2, scratch.surface.length)));
+    }
   }
   scratch.positions = nextPositions;
   scratch.normals = nextNormals;
   scratch.uvs = nextUvs;
   scratch.ao = nextAo;
   scratch.emissive = nextEmissive;
+  scratch.surface = nextSurface;
 }
 
 /**
@@ -160,6 +166,25 @@ function resolveViewportEmissive(tileset, tileId, texId) {
     tileset?.tiles?.tileProperties?.[tileId]?.emissiveMapSrc
   );
   return hasEmissiveMap ? 1.0 : 0.0;
+}
+
+/**
+ * Resolves per-tile surface wetness & reflectiveness [0..1] matching `ZoneMeshBuilder.resolveSurface()`.
+ */
+export function resolveViewportSurface(tileset, tileId, texId) {
+  const clamp01 = v => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
+  const rawWet =
+    tileset?.tileMetadata?.[tileId]?.wetness ??
+    tileset?.tileMetadata?.[texId]?.wetness ??
+    tileset?.wetness?.[texId];
+  const rawRefl =
+    tileset?.tileMetadata?.[tileId]?.reflectiveness ??
+    tileset?.tileMetadata?.[texId]?.reflectiveness ??
+    tileset?.reflectiveness?.[texId];
+  return {
+    wetness: typeof rawWet === 'number' ? clamp01(rawWet) : 0.0,
+    reflectiveness: typeof rawRefl === 'number' ? clamp01(rawRefl) : 0.0,
+  };
 }
 
 const GEOM_MAX_Z_CACHE = new WeakMap();
@@ -346,6 +371,8 @@ function emitSkirtSide(state, x, y, zTop, zBottom, side, uv, coveredRanges = nul
         scratch.uvs[vi * 2 + 1] = quadUvs[k][1];
         scratch.ao[vi] = quadAO[k];
         scratch.emissive[vi] = 0.0;
+        scratch.surface[vi * 2] = 0.0;
+        scratch.surface[vi * 2 + 1] = 0.0;
       }
     }
   }
@@ -402,6 +429,7 @@ export function emitTile(state, scene, x, y, tileType, cellHeight) {
     const matchedTexKey = lookupTilesetTexKey(tileset?.textures, textureName);
     const texOffset = matchedTexKey ? tileset.textures[matchedTexKey] : null;
     const emissiveVal = resolveViewportEmissive(tileset, tileType, textureName);
+    const surfaceVal = resolveViewportSurface(tileset, tileType, textureName);
 
     for (let t = 0; t < geom.vertices.length; t++) {
       const tri = geom.vertices[t];
@@ -468,6 +496,8 @@ export function emitTile(state, scene, x, y, tileType, cellHeight) {
                 : aoCorners.sw
             : 1.0;
         scratch.emissive[vi] = emissiveVal;
+        scratch.surface[vi * 2] = surfaceVal.wetness;
+        scratch.surface[vi * 2 + 1] = surfaceVal.reflectiveness;
 
         if (Array.isArray(texOffset)) {
           const [su, sv] = texTri[j];
@@ -598,6 +628,8 @@ function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {
       scratch.uvs[vi * 2 + 1] = quadUvs[k][1];
       scratch.ao[vi] = faceAO;
       scratch.emissive[vi] = 0.0;
+      scratch.surface[vi * 2] = 0.0;
+      scratch.surface[vi * 2 + 1] = 0.0;
     }
   }
 }
@@ -726,13 +758,19 @@ export function buildStaticTerrainMesh(state, scene) {
   const { cells = [], heights = [], attributes = [], tiles, geometry } = scene;
   const scratch = state.scratch;
   const maxVerts = Math.max(36, cells.length * (cells[0]?.length || 0) * 3 * 4);
-  if (scratch.positions.length < maxVerts * 3 || !scratch.ao || !scratch.emissive) {
+  if (
+    scratch.positions.length < maxVerts * 3 ||
+    !scratch.ao ||
+    !scratch.emissive ||
+    !scratch.surface
+  ) {
     scratch.positions = new Float32Array(maxVerts * 3);
     scratch.normals = new Float32Array(maxVerts * 3);
     scratch.uvs = new Float32Array(maxVerts * 2);
     scratch.ao = new Float32Array(maxVerts);
     scratch.ao.fill(1.0);
     scratch.emissive = new Float32Array(maxVerts);
+    scratch.surface = new Float32Array(maxVerts * 2);
   }
   scratch.vertexCount = 0;
 

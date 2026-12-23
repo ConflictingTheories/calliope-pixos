@@ -124,6 +124,7 @@ export function createViewportState() {
       uvs: new Float32Array(2 * 6 * 6),
       ao: new Float32Array(6 * 6).fill(1.0),
       emissive: new Float32Array(6 * 6),
+      surface: new Float32Array(2 * 6 * 6),
       buffers: null,
       gl: null,
       vertexCount: 0,
@@ -212,6 +213,7 @@ export function disposeViewportState(state) {
       if (sb.uv) gl.deleteBuffer(sb.uv);
       if (sb.ao) gl.deleteBuffer(sb.ao);
       if (sb.emissive) gl.deleteBuffer(sb.emissive);
+      if (sb.surface) gl.deleteBuffer(sb.surface);
       state.staticMesh.buffers = null;
     }
     if (state.staticMesh?.wireframeBuffer) {
@@ -507,6 +509,7 @@ export function getCanonicalProgramInfo(state, gl, program) {
     aTextureCoord: gl.getAttribLocation(program, 'aTextureCoord'),
     aVertexAO: gl.getAttribLocation(program, 'aVertexAO'),
     aVertexEmissive: gl.getAttribLocation(program, 'aVertexEmissive'),
+    aVertexSurface: gl.getAttribLocation(program, 'aVertexSurface'),
     uModelMatrix: gl.getUniformLocation(program, 'uModelMatrix'),
     uViewMatrix: gl.getUniformLocation(program, 'uViewMatrix'),
     uProjectionMatrix: gl.getUniformLocation(program, 'uProjectionMatrix'),
@@ -591,6 +594,7 @@ function ensureStaticBuffers(state, gl) {
     uv: gl.createBuffer(),
     ao: gl.createBuffer(),
     emissive: gl.createBuffer(),
+    surface: gl.createBuffer(),
   };
   return sm.buffers;
 }
@@ -620,6 +624,11 @@ function bindStaticBufferSet(gl, info, buffers) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.emissive);
     gl.enableVertexAttribArray(info.aVertexEmissive);
     gl.vertexAttribPointer(info.aVertexEmissive, 1, gl.FLOAT, false, 0, 0);
+  }
+  if (buffers.surface && info.aVertexSurface !== -1 && info.aVertexSurface !== undefined) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.surface);
+    gl.enableVertexAttribArray(info.aVertexSurface);
+    gl.vertexAttribPointer(info.aVertexSurface, 2, gl.FLOAT, false, 0, 0);
   }
 }
 
@@ -726,6 +735,14 @@ export function renderViewportFrame(
           gl.STATIC_DRAW
         );
       }
+      if (sBufs.surface && scratch.surface) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.surface);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          scratch.surface.subarray(0, built.vertexCount * 2),
+          gl.STATIC_DRAW
+        );
+      }
       if (typeof gl.createVertexArray === 'function' && typeof gl.bindVertexArray === 'function') {
         if (!sm.vao) sm.vao = gl.createVertexArray();
         const vaoInfo = getCanonicalProgramInfo(state, gl, state.program);
@@ -797,6 +814,10 @@ export function renderViewportFrame(
     gl.disableVertexAttribArray?.(info.aVertexEmissive);
     gl.vertexAttrib1f?.(info.aVertexEmissive, 0.0);
   }
+  if (info.aVertexSurface !== -1 && info.aVertexSurface !== undefined) {
+    gl.disableVertexAttribArray?.(info.aVertexSurface);
+    gl.vertexAttrib2f?.(info.aVertexSurface, 0.0, 0.0);
+  }
 
   // Matrices & base shader state
   if (info.uProjectionMatrix) gl.uniformMatrix4fv(info.uProjectionMatrix, false, projectionMatrix);
@@ -839,7 +860,7 @@ export function renderViewportFrame(
   if (info.uUsePbr) gl.uniform1f(info.uUsePbr, 0.0);
   if (info.uMetallic) gl.uniform1f(info.uMetallic, 0.0);
   if (info.uRoughness) gl.uniform1f(info.uRoughness, 0.55);
-  if (info.uWetness) gl.uniform1f(info.uWetness, resolvedAtmo.wetness ?? 0.0);
+  if (info.uWetness) gl.uniform1f(info.uWetness, 0.0);
   if (info.uWindTime) gl.uniform1f(info.uWindTime, (performance.now?.() || 0) * 0.001);
   if (info.uWindStrength) gl.uniform1f(info.uWindStrength, resolvedAtmo.windStrength ?? 0.0);
   if (info.uWindDirection && gl.uniform2f) {
@@ -1098,7 +1119,7 @@ export function renderViewportFrame(
         gl.bindVertexArray(null);
       }
     }
-    // Reset terrain-only per-vertex AO & emissive attributes before drawing 3D objects/overlays
+    // Reset terrain-only per-vertex AO, emissive & surface attributes before drawing 3D objects/overlays
     if (info.aVertexAO !== -1 && info.aVertexAO !== undefined) {
       gl.disableVertexAttribArray?.(info.aVertexAO);
       gl.vertexAttrib1f?.(info.aVertexAO, 1.0);
@@ -1106,6 +1127,10 @@ export function renderViewportFrame(
     if (info.aVertexEmissive !== -1 && info.aVertexEmissive !== undefined) {
       gl.disableVertexAttribArray?.(info.aVertexEmissive);
       gl.vertexAttrib1f?.(info.aVertexEmissive, 0.0);
+    }
+    if (info.aVertexSurface !== -1 && info.aVertexSurface !== undefined) {
+      gl.disableVertexAttribArray?.(info.aVertexSurface);
+      gl.vertexAttrib2f?.(info.aVertexSurface, 0.0, 0.0);
     }
   }
 

@@ -37,6 +37,7 @@ export default function vs({ glsl300 = false } = {}) {
   ${attr} vec2 aTextureCoord;
   ${attr} float aVertexAO;
   ${attr} float aVertexEmissive;
+  ${attr} vec2 aVertexSurface;
 
   // Optional per-instance attributes for batched sprite draws. When
   // uUseInstancing is 0 (the default for every non-batched draw) these are
@@ -57,6 +58,7 @@ export default function vs({ glsl300 = false } = {}) {
   ${vary} vec2 vTextureCoord;
   ${vary} float vVertexAO;
   ${vary} float vVertexEmissive;
+  ${vary} vec2 vVertexSurface;
 
   uniform vec3 u_scale;
   uniform float uDepthBias;
@@ -104,6 +106,7 @@ export default function vs({ glsl300 = false } = {}) {
     vWorldNormal = mat3(uModelMatrix) * instanceRotation * invScaledNormal;
     vVertexAO = aVertexAO > 0.01 ? aVertexAO : 1.0;
     vVertexEmissive = aVertexEmissive;
+    vVertexSurface = aVertexSurface;
 
     // Pass fragment position to fragment shader
     vFragPos = vec3(worldPos);

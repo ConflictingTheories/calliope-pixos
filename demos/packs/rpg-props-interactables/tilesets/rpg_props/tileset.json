@@ -214,5 +214,8 @@
         "stairs": true
       }
     }
+  },
+  "reflectiveness": {
+    "PROP_CRYSTAL": 0.8
   }
 }

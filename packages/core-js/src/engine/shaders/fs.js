@@ -43,6 +43,7 @@ export default function fs({ glsl300 = false, opaque = false } = {}) {
   varying PIXOS_HIGHP vec2 vTextureCoord;
   varying float vVertexAO;
   varying float vVertexEmissive;
+  varying vec2 vVertexSurface;
 
   uniform int uLightCount;
   uniform PointLight uLights[32];
@@ -280,16 +281,20 @@ export default function fs({ glsl300 = false, opaque = false } = {}) {
     vec3 scatteredTotal = vec3(0.0);
     vec3 viewRay = -to_camera;
 
-    float wetness = clamp(uWetness, 0.0, 1.0);
-    // Porous wet surfaces darken slightly while becoming smoother and more reflective
+    float wetness = clamp(max(uWetness, vVertexSurface.x), 0.0, 1.0);
+    float reflectiveness = clamp(vVertexSurface.y, 0.0, 1.0);
+    // Porous wet surfaces darken slightly while becoming smoother and more reflective;
+    // dry reflective materials (marble, crystal, glass, metal) gain gloss without darkening albedo.
     float wetTopMask = uIsBillboard > 0.5 ? 0.25 : smoothstep(-0.1, 0.75, normal.z);
     float effWet = wetness * wetTopMask;
+    float effRefl = reflectiveness * (uIsBillboard > 0.5 ? 0.2 : 1.0);
+    float surfaceGloss = max(effWet, effRefl);
     vec3 albedo = color * mix(1.0, 0.72, effWet);
-    bool pbrMode = (uUsePbr > 0.5 || effWet > 0.01) && uIsBillboard < 0.5;
+    bool pbrMode = (uUsePbr > 0.5 || surfaceGloss > 0.01) && uIsBillboard < 0.5;
     float metallic = clamp(uMetallic, 0.0, 1.0);
     float baseRough = uRoughness > 0.01 ? clamp(uRoughness, 0.05, 1.0) : 0.55;
-    float roughness = mix(baseRough, min(baseRough, 0.14), effWet);
-    vec3 F0 = mix(vec3(0.04 + 0.04 * effWet), albedo, metallic);
+    float roughness = mix(baseRough, min(baseRough, 0.08 + 0.08 * (1.0 - effRefl)), surfaceGloss);
+    vec3 F0 = mix(vec3(0.04 + 0.06 * effWet + 0.14 * effRefl), albedo, metallic);
     float diffuseEnergy = pbrMode ? (1.0 - metallic * 0.85) : 1.0;
 
     // Directional key light (sun / moon) modulated by directional shadow map
