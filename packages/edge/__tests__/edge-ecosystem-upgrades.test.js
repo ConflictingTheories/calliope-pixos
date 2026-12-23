@@ -8,6 +8,7 @@ import worker, { ZoneRoomDO } from '../src/index.js';
 import { signJwt } from '../src/lib/crypto.js';
 import { isSafeArchivePath, validatePxzBinary } from '../src/lib/archiveValidator.js';
 import { checkDistributedRateLimit, resetIsolateRateBuckets } from '../src/lib/rateLimit.js';
+import { completeEdgeOAuthCallback } from '../src/lib/oauth.js';
 
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require('node:sqlite');
@@ -361,5 +362,42 @@ describe('Cloudflare Edge + Durable Objects Ecosystem Upgrades', () => {
       )
     ).json();
     expect(portalsList.portals[0].uri).toBe('pxz://emberverse/game-ember-village-winter#snow_gate');
+  });
+
+  it('completes OAuth 2.0 callback exchange, upserts D1 user, and signs JWT', async () => {
+    const oauthEnv = {
+      ...env,
+      OAUTH_DISCORD_CLIENT_ID: 'cid_test',
+      OAUTH_DISCORD_CLIENT_SECRET: 'csec_test',
+      OAUTH_DISCORD_TOKEN_URL: 'mock://oauth/token',
+      OAUTH_DISCORD_USERINFO_URL: 'mock://oauth/userinfo',
+    };
+    const mockFetch = async url => {
+      if (url === 'mock://oauth/token') {
+        return new Response(JSON.stringify({ access_token: 'tok_abc' }), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({
+          id: '99123',
+          username: 'LanternDev',
+          global_name: 'Lantern Dev',
+          email: 'lantern@example.com',
+          verified: true,
+        }),
+        { status: 200 }
+      );
+    };
+    const res = await completeEdgeOAuthCallback(
+      'discord',
+      'code_xyz',
+      'mock://callback',
+      oauthEnv,
+      mockFetch
+    );
+    expect(res.status).toBe(200);
+    expect(res.token).toBeTruthy();
+    expect(res.user.email).toBe('lantern@example.com');
+    expect(res.user.emailVerified).toBe(true);
+    expect(res.user.username).toBe('lanterndev');
   });
 });

@@ -414,12 +414,27 @@ function App() {
   ]);
 
   useEffect(() => {
+    let raf1 = null;
+    let raf2 = null;
+    const cancelPending = () => {
+      if (typeof cancelAnimationFrame === 'function') {
+        if (raf1 !== null) cancelAnimationFrame(raf1);
+        if (raf2 !== null) cancelAnimationFrame(raf2);
+      }
+      raf1 = null;
+      raf2 = null;
+    };
     const syncResize = () => {
       const run = () => engineRef.current?.handleResize?.();
+      cancelPending();
       if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => {
+        raf1 = requestAnimationFrame(() => {
+          raf1 = null;
           run();
-          requestAnimationFrame(run);
+          raf2 = requestAnimationFrame(() => {
+            raf2 = null;
+            run();
+          });
         });
       } else {
         run();
@@ -440,6 +455,7 @@ function App() {
         })
       : null;
     return () => {
+      cancelPending();
       document.removeEventListener('fullscreenchange', onFsChange);
       document.removeEventListener('webkitfullscreenchange', onFsChange);
       window.removeEventListener('orientationchange', syncResize);
