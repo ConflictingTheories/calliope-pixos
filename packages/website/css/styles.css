@@ -1706,6 +1706,20 @@ pre code {
     box-shadow: var(--shadow-card);
   }
 
+  .site-header.is-open .nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    position: absolute;
+    top: calc(var(--nav-h) + 210px);
+    left: 0;
+    right: 0;
+    padding: 12px 20px 16px;
+    background: var(--px-web-white);
+    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+  }
+
   .chapter,
   .section {
     padding: 64px 0;

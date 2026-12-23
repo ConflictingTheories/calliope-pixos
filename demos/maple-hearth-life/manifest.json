@@ -24,7 +24,9 @@
     "models/diorama-bench.obj",
     "models/diorama-fence.obj",
     "models/diorama-bush.obj",
-    "models/diorama-fountain.obj"
+    "models/diorama-fountain.obj",
+    "models/hearth-stone-fireplace.obj",
+    "models/hearth-garden-trellis.obj"
   ],
   "textures": [
     "textures/garden_tiles.png",

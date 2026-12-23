@@ -12,7 +12,7 @@
 import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import { clamp } from 'pixospritz-math';
 import { buildViewportCameraMatrices } from 'pixospritz-core/engine/core/render/ViewportMeshBuilder.js';
-import { initWebGL2, resizeCanvas } from './webglUtils.js';
+import { initWebGL2, resizeCanvas, releaseWebGLContext } from './webglUtils.js';
 
 const MIN_DISTANCE = 3;
 const MAX_DISTANCE = 160;
@@ -214,6 +214,7 @@ export default function WebGL3DCanvas({
       observer?.disconnect();
       window.removeEventListener('resize', observe);
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      if (glRef.current) releaseWebGLContext(glRef.current);
       glRef.current = null;
     };
   }, [onInit]);

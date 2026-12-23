@@ -20,7 +20,8 @@
     "models/diorama-oak-tree.obj",
     "models/diorama-rock-crag.obj",
     "models/diorama-stone-arch.obj",
-    "models/diorama-bush.obj"
+    "models/diorama-bush.obj",
+    "models/frontier-waystone-monolith.obj"
   ],
   "textures": [
     "textures/garden_tiles.png",

@@ -64,7 +64,7 @@
     "manifest": "../demos/astral-sanctum/manifest.json",
     "pxzUrl": "../demos/astral-sanctum/astral-sanctum.pxz",
     "zones": 2,
-    "uncompressedMB": 7.68,
+    "uncompressedMB": 8.46,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -224,7 +224,7 @@
     "manifest": "../demos/harborcrest-builder/manifest.json",
     "pxzUrl": "../demos/harborcrest-builder/harborcrest-builder.pxz",
     "zones": 1,
-    "uncompressedMB": 5.74,
+    "uncompressedMB": 5.91,
     "armReady": true,
     "pocketReady": true,
     "tags": ["City Builder", "Strategy", "Economy", "Isometric", "Diorama", "Pixel VFX"]
@@ -245,7 +245,7 @@
     "manifest": "../demos/horizon-drift-infinite/manifest.json",
     "pxzUrl": "../demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
     "zones": 1,
-    "uncompressedMB": 4.61,
+    "uncompressedMB": 4.72,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless", "Pixel VFX"]
@@ -294,7 +294,7 @@
     "manifest": "../demos/maple-hearth-life/manifest.json",
     "pxzUrl": "../demos/maple-hearth-life/maple-hearth-life.pxz",
     "zones": 1,
-    "uncompressedMB": 4.73,
+    "uncompressedMB": 4.81,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD", "Pixel VFX"]
@@ -315,7 +315,7 @@
     "manifest": "../demos/midnight-frequency-podcast/manifest.json",
     "pxzUrl": "../demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
     "zones": 1,
-    "uncompressedMB": 5.22,
+    "uncompressedMB": 5.27,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Podcast", "Audio Drama", "Subtitles", "2.5HD", "9:16 Ready", "Cutscenes", "Pixel VFX"]
@@ -336,7 +336,7 @@
     "manifest": "../demos/moonlit-conservatory-vn/manifest.json",
     "pxzUrl": "../demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
     "zones": 3,
-    "uncompressedMB": 6.84,
+    "uncompressedMB": 6.93,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -408,7 +408,7 @@
     "manifest": "../demos/skyward-citadel/manifest.json",
     "pxzUrl": "../demos/skyward-citadel/skyward-citadel.pxz",
     "zones": 2,
-    "uncompressedMB": 6.98,
+    "uncompressedMB": 7.65,
     "armReady": true,
     "pocketReady": true,
     "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
@@ -429,7 +429,7 @@
     "manifest": "../demos/starwing-corridor-rail/manifest.json",
     "pxzUrl": "../demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
     "zones": 1,
-    "uncompressedMB": 1.43,
+    "uncompressedMB": 1.48,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Rail Shooter", "Arcade", "Sci-Fi", "Action", "VFX", "Pixel VFX"]
@@ -471,7 +471,7 @@
     "manifest": "../demos/verdant-sanctum/manifest.json",
     "pxzUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
     "zones": 3,
-    "uncompressedMB": 8.32,
+    "uncompressedMB": 9.1,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
@@ -524,7 +524,7 @@
     "manifest": "../demos/yuletide-nocturne/manifest.json",
     "pxzUrl": "../demos/yuletide-nocturne/yuletide-nocturne.pxz",
     "zones": 4,
-    "uncompressedMB": 9.45,
+    "uncompressedMB": 10.2,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]

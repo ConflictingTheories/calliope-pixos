@@ -217,6 +217,19 @@ export default function ConsoleHudBar({
               >
                 {showMediaBar ? 'Hide Media Controls' : 'Media Controls (VN / Movie)'}
               </button>
+              {onOpenClipShare && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="console-more-item"
+                  onClick={() => {
+                    setShowMoreMenu(false);
+                    onOpenClipShare();
+                  }}
+                >
+                  Clip &amp; Share
+                </button>
+              )}
               {remixUrl &&
                 (typeof window !== 'undefined' && window.pixosDesktop?.openStudioWindow ? (
                   <button

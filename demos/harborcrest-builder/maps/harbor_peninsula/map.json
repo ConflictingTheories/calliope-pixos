@@ -184,7 +184,7 @@
     },
     {
       "id": "lighthouse_ne",
-      "type": "diorama-lantern-tower",
+      "type": "harbor-lighthouse",
       "pos": [12.5, 3, 1],
       "scale": 1.05
     },
@@ -217,6 +217,13 @@
       "type": "diorama-bush",
       "pos": [9.5, 10.5, 1],
       "scale": 1
+    },
+    {
+      "id": "harbor_crane_se",
+      "type": "harbor-cargo-crane",
+      "pos": [12.2, 8.2, 1],
+      "scale": 1,
+      "rot": [0, -1.57, 0]
     }
   ]
 }

@@ -76,7 +76,8 @@
     "textures/sprites/orange_tabby_cat.png",
     "textures/sprites/tuxedo_cat.png",
     "textures/portraits/orange_tabby_cat.png",
-    "textures/portraits/tuxedo_cat.png"
+    "textures/portraits/tuxedo_cat.png",
+    "textures/skybox.png"
   ],
   "audio": [
     "audio/music/skyward_theme.ogg",
@@ -226,7 +227,7 @@
     "Combo": "J / F (Air Plunge)",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Jak & Daxter \u00b7 Sly Cooper 2 \u00b7 Prince of Persia \u00b7 Ratchet & Clank",
+  "aestheticLineage": "Jak & Daxter · Sly Cooper 2 · Prince of Persia · Ratchet & Clank",
   "id": "skyward-citadel",
   "universe": {
     "id": "pixospritz-festival",

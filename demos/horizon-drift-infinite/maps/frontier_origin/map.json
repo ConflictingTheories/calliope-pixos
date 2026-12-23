@@ -139,9 +139,9 @@
   "objects": [
     {
       "id": "origin_shrine",
-      "type": "altar-stone",
+      "type": "frontier-waystone-monolith",
       "pos": [8, 8, 1],
-      "scale": 1.05
+      "scale": 1.15
     },
     {
       "id": "arch_n",

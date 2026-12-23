@@ -21,7 +21,8 @@
     "models/bookcaseClosed.obj",
     "models/bookcaseOpen.obj",
     "models/lampRoundTable.obj",
-    "models/diorama-bush.obj"
+    "models/diorama-bush.obj",
+    "models/studio-broadcast-desk.obj"
   ],
   "textures": [
     "textures/emberfall_tiles.png",

@@ -1,0 +1,16 @@
+newmtl starwing_mat
+Ka 0.20 0.20 0.20
+Kd 1.00 1.00 1.00
+Ks 0.18 0.18 0.18
+Ns 32.0
+d 1.0
+map_Kd Textures/starwing_props.png
+
+newmtl starwing_glow
+Ka 0.25 0.88 1.00
+Kd 0.25 0.88 1.00
+Ke 0.21 0.75 0.85
+Ks 0.40 0.40 0.40
+Ns 64.0
+d 1.0
+map_Kd Textures/starwing_props.png

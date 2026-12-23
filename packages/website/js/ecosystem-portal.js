@@ -272,7 +272,7 @@
       renderCreatorDashboard: renderDash,
     } = ctx;
 
-    document.getElementById('assetStoreGrid')?.addEventListener('click', async e => {
+    const handleCheckoutClick = async e => {
       const checkoutBtn = e.target.closest('[data-checkout-item]');
       if (!checkoutBtn || !state.apiAvailable) return;
       const id = checkoutBtn.getAttribute('data-checkout-item');
@@ -320,6 +320,34 @@
         await showPortalDialog({
           title: 'Checkout Error',
           message: err.message || 'Unable to process checkout.',
+        });
+      }
+    };
+    document.getElementById('assetStoreGrid')?.addEventListener('click', handleCheckoutClick);
+    document.getElementById('gameStoreGrid')?.addEventListener('click', handleCheckoutClick);
+
+    document.getElementById('creatorConnectStripeBtn')?.addEventListener('click', async () => {
+      if (!state.apiAvailable || !isLiveSession()) {
+        await showPortalDialog({
+          title: 'Sign In Required',
+          message: 'Sign in to a live PixoSpritz Creator account to connect Stripe payouts.',
+        });
+        return;
+      }
+      try {
+        const res = await apiFetch('/creator/stripe-connect', { method: 'POST', body: '{}' });
+        if (res.onboardingUrl && /^https:\/\//i.test(String(res.onboardingUrl).trim())) {
+          window.location.href = String(res.onboardingUrl).trim();
+          return;
+        }
+        await showPortalDialog({
+          title: 'Stripe Payouts',
+          message: res.message || 'Stripe Connect onboarding status updated.',
+        });
+      } catch (err) {
+        await showPortalDialog({
+          title: 'Stripe Payouts Error',
+          message: err.message || 'Unable to start Stripe Connect onboarding.',
         });
       }
     });

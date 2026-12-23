@@ -164,9 +164,9 @@
   "objects": [
     {
       "id": "studio_desk",
-      "type": "desk",
+      "type": "studio-broadcast-desk",
       "pos": [6.8, 5.4, 0],
-      "scale": 1.3
+      "scale": 1.15
     },
     {
       "id": "chair_w",

@@ -115,7 +115,8 @@
     "textures/sprites/orange_tabby_cat.png",
     "textures/sprites/tuxedo_cat.png",
     "textures/portraits/orange_tabby_cat.png",
-    "textures/portraits/tuxedo_cat.png"
+    "textures/portraits/tuxedo_cat.png",
+    "textures/skybox.png"
   ],
   "audio": [
     "audio/music/north_pole_theme.ogg",
@@ -290,12 +291,12 @@
     {
       "id": "yuletide_sleuth",
       "title": "North Pole Sleuth",
-      "description": "Solve all 3 clues across North Pole Square and Santa\u2019s Workshop."
+      "description": "Solve all 3 clues across North Pole Square and Santa’s Workshop."
     },
     {
       "id": "yuletide_sleigh",
       "title": "Aurora Sleigh Rider",
-      "description": "Ride Santa\u2019s Enchanted Sleigh to Frostfang Glacier."
+      "description": "Ride Santa’s Enchanted Sleigh to Frostfang Glacier."
     },
     {
       "id": "yuletide_first_gift",

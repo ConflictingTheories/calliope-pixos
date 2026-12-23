@@ -77,7 +77,8 @@
     "textures/sprites/orange_tabby_cat.png",
     "textures/sprites/tuxedo_cat.png",
     "textures/portraits/orange_tabby_cat.png",
-    "textures/portraits/tuxedo_cat.png"
+    "textures/portraits/tuxedo_cat.png",
+    "textures/skybox.png"
   ],
   "audio": [
     "audio/music/garden_serenade.ogg",
@@ -222,7 +223,7 @@
     "Tactics": "Click / Enter",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Final Fantasy Tactics \u00b7 Sword of Mana \u00b7 Chrono Trigger \u00b7 Growlanser",
+  "aestheticLineage": "Final Fantasy Tactics · Sword of Mana · Chrono Trigger · Growlanser",
   "id": "verdant-sanctum",
   "universe": {
     "id": "pixospritz-festival",

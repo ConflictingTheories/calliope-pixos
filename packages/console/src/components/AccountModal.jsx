@@ -91,7 +91,10 @@ export default function AccountModal({
                 setError('Enter your email/username and password (min 6 chars).');
                 return;
               }
-              const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+              const apiBase =
+                (typeof window !== 'undefined' &&
+                  (window.PixoSpritzConfig?.current?.apiBase || window.PIXOS_API_BASE)) ||
+                '/api';
               const endpoint = mode === 'register' ? '/auth/register' : '/auth/login';
               const payload =
                 mode === 'register'
@@ -104,6 +107,7 @@ export default function AccountModal({
               try {
                 const res = await fetch(`${apiBase}${endpoint}`, {
                   method: 'POST',
+                  credentials: 'same-origin',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(payload),
                 });

@@ -156,21 +156,25 @@
   }
 
   /**
-   * @param {{ id?: string }} item - Item.
+   * @param {{ id?: string, thumbnail?: string, cover?: string, image?: string }} item - Item.
    * @returns {string}
    */
   function worldArtworkUrl(item) {
     if (!item) return 'assets/worlds/placeholder.svg';
+    const custom = resolveSitePath(item.thumbnail || item.cover || item.image);
+    if (custom) return custom;
     return WORLD_ART_BY_ID[item.id] || 'assets/worlds/placeholder.svg';
   }
 
   /**
    * Packs artwork URL.
-   * @param {{ id?: string }} item - Item.
+   * @param {{ id?: string, thumbnail?: string, cover?: string, image?: string }} item - Item.
    * @returns {string}
    */
   function packArtworkUrl(item) {
     if (!item) return 'assets/packs/placeholder.svg';
+    const custom = resolveSitePath(item.thumbnail || item.cover || item.image);
+    if (custom) return custom;
     return PACK_ART_BY_ID[item.id] || 'assets/packs/placeholder.svg';
   }
 

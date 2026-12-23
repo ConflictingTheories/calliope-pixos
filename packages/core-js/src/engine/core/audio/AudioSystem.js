@@ -89,6 +89,12 @@ export default class AudioSystem {
     /** @type {Map<string, Promise<AudioBuffer|null>>} */
     this._inFlightDecodes = new Map();
 
+    /** @type {number} LRU cache cap to bound uncompressed PCM memory on mobile/handhelds */
+    this.maxCachedBuffers = 64;
+
+    /** @type {Function|null} */
+    this._visibilityFn = null;
+
     /** @type {Set<ReturnType<typeof setTimeout>>} */
     this._fadeTimeouts = new Set();
 
@@ -343,23 +349,53 @@ export default class AudioSystem {
   }
 
   /**
-   * Binds a one-time user gesture listener to unlock suspended AudioContext.
+   * Binds persistent user gesture listeners to unlock a suspended/interrupted AudioContext,
+   * removing them only after the context actually transitions to `'running'`.
    */
   _bindUnlockGesture() {
     if (typeof window === 'undefined' || this._unlockBound) return;
     this._unlockBound = true;
-    const unlock = () => {
-      if (this.context && this.context.state === 'suspended') {
-        this.resume().catch(() => {});
+    const events = ['pointerdown', 'touchend', 'click', 'keydown'];
+    const detach = () => {
+      for (const evt of events) {
+        window.removeEventListener(evt, unlock, true);
       }
-      window.removeEventListener('pointerdown', unlock, true);
-      window.removeEventListener('keydown', unlock, true);
       this._unlockFn = null;
       this._unlockBound = false;
     };
+    const unlock = async () => {
+      if (!this.context) return;
+      if (this.context.state === 'suspended' || this.context.state === 'interrupted') {
+        try {
+          if (this.lifecycle.canSend('RESUME')) {
+            await this.resume();
+          } else if (typeof this.context.resume === 'function') {
+            await this.context.resume();
+          }
+        } catch {
+          /* keep listeners bound for next gesture */
+        }
+      }
+      if (this.context?.state === 'running') {
+        detach();
+      }
+    };
     this._unlockFn = unlock;
-    window.addEventListener('pointerdown', unlock, true);
-    window.addEventListener('keydown', unlock, true);
+    for (const evt of events) {
+      window.addEventListener(evt, unlock, true);
+    }
+    if (typeof document !== 'undefined' && !this._visibilityFn) {
+      this._visibilityFn = () => {
+        if (
+          document.visibilityState === 'visible' &&
+          this.context &&
+          (this.context.state === 'suspended' || this.context.state === 'interrupted')
+        ) {
+          this.resume().catch(() => {});
+        }
+      };
+      document.addEventListener('visibilitychange', this._visibilityFn);
+    }
   }
 
   /**
@@ -369,56 +405,80 @@ export default class AudioSystem {
   async loadBuffer(url) {
     if (!url || typeof url !== 'string') return null;
     if (this.bufferCache.has(url)) {
-      return this.bufferCache.get(url);
+      const cached = this.bufferCache.get(url);
+      this.bufferCache.delete(url);
+      this.bufferCache.set(url, cached);
+      return cached;
+    }
+
+    if (this._inFlightDecodes.has(url)) {
+      return this._inFlightDecodes.get(url);
     }
 
     if (!this.context) await this.init();
     if (!this.context) return null;
 
-    try {
-      let arrayBuffer = null;
-      const clean = url.replace(/^\/+/, '');
-      const zip = this.engine?.spritz?.zip;
+    const decodePromise = (async () => {
+      try {
+        let arrayBuffer = null;
+        const clean = url.replace(/^\/+/, '');
+        const zip = this.engine?.spritz?.zip;
 
-      if (zip && typeof zip.file === 'function') {
-        const candidates = [url, clean];
-        if (!clean.startsWith('audio/')) {
-          candidates.push(`audio/${clean}`);
-        } else {
-          candidates.push(clean.replace(/^audio\//, ''));
-        }
-        const uniqueCandidates = [...new Set(candidates)];
-        for (const candidate of uniqueCandidates) {
-          const entry = zip.file(candidate);
-          if (entry && typeof entry.async === 'function') {
-            arrayBuffer = await entry.async('arrayBuffer');
-            break;
+        if (zip && typeof zip.file === 'function') {
+          const candidates = [url, clean];
+          if (!clean.startsWith('audio/')) {
+            candidates.push(`audio/${clean}`);
+          } else {
+            candidates.push(clean.replace(/^audio\//, ''));
+          }
+          const uniqueCandidates = [...new Set(candidates)];
+          for (const candidate of uniqueCandidates) {
+            const entry = zip.file(candidate);
+            if (entry && typeof entry.async === 'function') {
+              arrayBuffer = await entry.async('arrayBuffer');
+              break;
+            }
           }
         }
-      }
 
-      if (!arrayBuffer) {
-        const fetchUrl = this.engine?.spritz?.resources?.audioRequestUrl?.(url) || url;
-        const response = await fetch(fetchUrl);
-        if (!response || response.ok === false) {
-          return null;
+        if (!arrayBuffer) {
+          const fetchUrl = this.engine?.spritz?.resources?.audioRequestUrl?.(url) || url;
+          const response = await fetch(fetchUrl);
+          if (!response || response.ok === false) {
+            return null;
+          }
+          arrayBuffer = await response.arrayBuffer();
         }
-        arrayBuffer = await response.arrayBuffer();
+
+        if (!arrayBuffer || arrayBuffer.byteLength === 0) return null;
+        const audioBuffer = await this.context.decodeAudioData(arrayBuffer);
+
+        const maxCap = Math.max(1, Number(this.maxCachedBuffers) || 64);
+        if (this.bufferCache.has(url)) {
+          this.bufferCache.delete(url);
+        } else {
+          while (this.bufferCache.size >= maxCap) {
+            const oldestKey = this.bufferCache.keys().next().value;
+            if (oldestKey === undefined) break;
+            this.bufferCache.delete(oldestKey);
+          }
+        }
+        this.bufferCache.set(url, audioBuffer);
+        return audioBuffer;
+      } catch (e) {
+        emitEngineTelemetry('AudioSystem', 'audio-load-failed', {
+          url,
+          message: e?.message || String(e),
+        });
+        if (this.engine?.debug) debugWarn('AudioSystem', 'AudioSystem.loadBuffer failed:', url, e);
+        return null;
+      } finally {
+        this._inFlightDecodes.delete(url);
       }
+    })();
 
-      if (!arrayBuffer || arrayBuffer.byteLength === 0) return null;
-      const audioBuffer = await this.context.decodeAudioData(arrayBuffer);
-
-      this.bufferCache.set(url, audioBuffer);
-      return audioBuffer;
-    } catch (e) {
-      emitEngineTelemetry('AudioSystem', 'audio-load-failed', {
-        url,
-        message: e?.message || String(e),
-      });
-      if (this.engine?.debug) debugWarn('AudioSystem', 'AudioSystem.loadBuffer failed:', url, e);
-      return null;
-    }
+    this._inFlightDecodes.set(url, decodePromise);
+    return decodePromise;
   }
 
   /**
@@ -990,10 +1050,15 @@ export default class AudioSystem {
    */
   dispose() {
     if (typeof window !== 'undefined' && this._unlockFn) {
-      window.removeEventListener('pointerdown', this._unlockFn, true);
-      window.removeEventListener('keydown', this._unlockFn, true);
+      for (const evt of ['pointerdown', 'touchend', 'click', 'keydown']) {
+        window.removeEventListener(evt, this._unlockFn, true);
+      }
       this._unlockFn = null;
       this._unlockBound = false;
+    }
+    if (typeof document !== 'undefined' && this._visibilityFn) {
+      document.removeEventListener('visibilitychange', this._visibilityFn);
+      this._visibilityFn = null;
     }
 
     this.stopAll();

@@ -28,7 +28,8 @@
     "models/diorama-parapet.obj",
     "models/diorama-bush.obj",
     "models/diorama-oak-tree.obj",
-    "models/diorama-streetlamp.obj"
+    "models/diorama-streetlamp.obj",
+    "models/conservatory-brass-telescope.obj"
   ],
   "textures": [
     "textures/garden_tiles.png",

@@ -287,6 +287,13 @@
                 : '<span class="badge">Local Preview Only</span>'
             }
             ${
+              (item.priceCents > 0 || item.pricingMode === 'pwyw') && state.apiAvailable
+                ? `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">
+              ${item.pricingMode === 'pwyw' ? 'Support / Buy' : `Buy ${esc(formatPrice(item.priceCents))}`}
+            </button>`
+                : ''
+            }
+            ${
               item.downloadPath
                 ? `<a class="btn btn-ghost btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>.pxz</a>`
                 : ''
@@ -345,6 +352,13 @@
                 ? `<a class="btn btn-teal btn-sm" href="${esc(studioPackImportUrl(item.downloadPath))}">
                     Import in Studio
                   </a>`
+                : ''
+            }
+            ${
+              (item.priceCents > 0 || item.pricingMode === 'pwyw') && state.apiAvailable
+                ? `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">
+              ${item.pricingMode === 'pwyw' ? 'Support / Buy' : `Buy ${esc(formatPrice(item.priceCents))}`}
+            </button>`
                 : ''
             }
             ${
@@ -812,8 +826,10 @@
         priceCents,
         Math.round((Number(document.getElementById('publishSuggestedDollars')?.value) || 0) * 100)
       );
+      const publishType =
+        document.getElementById('publishType')?.value === 'asset' ? 'asset' : 'game';
       const payload = {
-        type: 'game',
+        type: publishType,
         title: document.getElementById('publishTitle')?.value || '',
         category: document.getElementById('publishCategory')?.value || 'Adventure Spritz',
         pricingMode,

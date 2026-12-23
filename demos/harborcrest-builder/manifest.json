@@ -24,7 +24,9 @@
     "models/diorama-lantern-tower.obj",
     "models/diorama-stall.obj",
     "models/diorama-oak-tree.obj",
-    "models/diorama-bush.obj"
+    "models/diorama-bush.obj",
+    "models/harbor-lighthouse.obj",
+    "models/harbor-cargo-crane.obj"
   ],
   "textures": [
     "textures/garden_tiles.png",

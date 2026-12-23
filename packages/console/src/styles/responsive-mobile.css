@@ -92,10 +92,8 @@
     background-attachment: scroll;
   }
 
-  .launcher-brand-cube,
-  .launcher-brand-icon,
-  .deck-hero-card,
-  .cart-card {
+  .ps2-cartridge,
+  .memcard-save-block__icon {
     animation: none !important;
   }
 

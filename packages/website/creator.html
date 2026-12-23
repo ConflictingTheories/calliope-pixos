@@ -17,6 +17,8 @@
     <meta property="og:image" content="assets/og-card.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="assets/og-card.png" />
+    <link rel="canonical" href="https://pixospritz.com/creator.html" />
+    <meta name="theme-color" content="#f6faff" />
     <title>Creator Portal — PixoSpritz</title>
     <link rel="stylesheet" href="css/styles.css" />
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
@@ -24,6 +26,7 @@
   </head>
 
   <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="index.html" class="brand">
@@ -70,7 +73,7 @@
       </div>
     </header>
 
-    <main>
+    <main id="main-content">
       <section class="page-hero">
         <div class="container page-hero__top">
           <div>
@@ -215,6 +218,9 @@
                   >Open Studio</a
                 >
                 <a href="console/index.html" class="btn btn-secondary btn-sm">Open Console</a>
+                <button type="button" id="creatorConnectStripeBtn" class="btn btn-teal btn-sm">
+                  Connect Stripe Payouts
+                </button>
                 <button type="button" id="creatorLogoutBtn" class="btn btn-ghost btn-sm">
                   Sign Out
                 </button>
@@ -229,6 +235,10 @@
                   Cartridges with semantic versioning and changelogs.
                 </p>
                 <form id="creatorPublishForm" class="form-stack">
+                  <select id="publishType" class="select" aria-label="Listing type">
+                    <option value="game">Cartridge (.pxz)</option>
+                    <option value="asset">Remix Kit (.pxpack)</option>
+                  </select>
                   <input
                     type="text"
                     id="publishTitle"
@@ -297,10 +307,10 @@
                     placeholder="Release notes / changelog (optional)"
                   />
                   <label class="portal-file-label">
-                    <span>Cartridge File (<code>.pxz</code>) — required for live uploads</span>
-                    <input type="file" id="publishPxzFile" accept=".pxz,.zip" class="input" />
+                    <span>Package File (<code>.pxz</code> or <code>.pxpack</code>) — required for live uploads</span>
+                    <input type="file" id="publishPxzFile" accept=".pxz,.pxpack,.zip" class="input" />
                   </label>
-                  <button type="submit" class="btn btn-primary">Publish .pxz Cartridge</button>
+                  <button type="submit" class="btn btn-primary">Publish Listing</button>
                   <p id="publishStatus" class="form-status"></p>
                 </form>
               </div>

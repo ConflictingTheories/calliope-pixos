@@ -266,3 +266,71 @@ describe('Demo battle mode mappings prevent accidental exit', () => {
     });
   }
 });
+
+describe('AudioSystem unlock persistence, decode dedup, and LRU eviction', () => {
+  it('deduplicates concurrent loadBuffer decodes and evicts oldest entries past maxCachedBuffers', async () => {
+    let decodeCount = 0;
+    const audio = new AudioSystem(null);
+    audio.maxCachedBuffers = 2;
+    audio.initialized = true;
+    audio.context = {
+      state: 'running',
+      decodeAudioData: vi.fn(async buf => {
+        decodeCount += 1;
+        await new Promise(r => setTimeout(r, 5));
+        return { len: buf.byteLength, id: decodeCount };
+      }),
+      close: vi.fn(async () => {}),
+    };
+    audio.engine = {
+      spritz: {
+        zip: {
+          file: p => ({ async: async () => new ArrayBuffer(p.length) }),
+        },
+      },
+    };
+
+    const [a, b] = await Promise.all([
+      audio.loadBuffer('sfx/hit.ogg'),
+      audio.loadBuffer('sfx/hit.ogg'),
+    ]);
+    expect(decodeCount).toBe(1);
+    expect(a).toBe(b);
+
+    await audio.loadBuffer('sfx/jump.ogg');
+    // Touch hit.ogg so jump.ogg becomes LRU oldest
+    await audio.loadBuffer('sfx/hit.ogg');
+    await audio.loadBuffer('sfx/coin.ogg');
+    expect(audio.bufferCache.size).toBe(2);
+    expect(audio.bufferCache.has('sfx/hit.ogg')).toBe(true);
+    expect(audio.bufferCache.has('sfx/coin.ogg')).toBe(true);
+    expect(audio.bufferCache.has('sfx/jump.ogg')).toBe(false);
+    audio.dispose();
+  });
+
+  it('keeps unlock listeners attached until AudioContext reaches running state', async () => {
+    const audio = new AudioSystem(null);
+    let resumes = 0;
+    audio.context = {
+      state: 'suspended',
+      resume: vi.fn(async () => {
+        resumes += 1;
+        if (resumes >= 2) audio.context.state = 'running';
+      }),
+      close: vi.fn(async () => {}),
+    };
+    audio._bindUnlockGesture();
+    expect(audio._unlockBound).toBe(true);
+
+    // First gesture stays suspended -> listeners remain attached
+    await audio._unlockFn();
+    expect(resumes).toBe(1);
+    expect(audio._unlockBound).toBe(true);
+
+    // Second gesture reaches running -> listeners detach
+    await audio._unlockFn();
+    expect(resumes).toBe(2);
+    expect(audio._unlockBound).toBe(false);
+    audio.dispose();
+  });
+});

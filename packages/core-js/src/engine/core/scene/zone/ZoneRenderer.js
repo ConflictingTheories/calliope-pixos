@@ -2,42 +2,18 @@ import { drawZoneSpritesBatched } from './ZoneSpriteBatcher.js';
 import { getCellTopZ, updateAnimatedChunks, ensureZoneCellBuffers } from '../ZoneMeshBuilder.js';
 import { resolveAtmosphereConfig } from '../atmospherePresets.js';
 import { applyPostEffects } from './ZonePostEffects.js';
+import {
+  SORT_LAYERS,
+  resolveSortLayer,
+  ensureSortedByLayerAndY,
+  ensureSortedByLayerAndDepth,
+} from './zoneSorting.js';
+
+export { SORT_LAYERS, resolveSortLayer, ensureSortedByLayerAndDepth };
 
 const HIGHLIGHT_RED = [1, 0, 0, 1];
 const HIGHLIGHT_YELLOW = [1, 1, 0, 1];
 const alwaysVisible = () => true;
-
-/** Canonical explicit sort layers for 2.5D HD depth ordering. */
-export const SORT_LAYERS = {
-  background: 0,
-  ground: 1,
-  default: 2,
-  character: 3,
-  foreground: 4,
-  overlay: 5,
-};
-
-/** Resolves a named or numeric sort layer to a deterministic rank. @param {string|number|undefined} layer @returns {number} */
-export function resolveSortLayer(layer) {
-  if (typeof layer === 'number' && Number.isFinite(layer)) return layer;
-  if (typeof layer === 'string' && layer in SORT_LAYERS) return SORT_LAYERS[layer];
-  return SORT_LAYERS.default;
-}
-
-/** Ensures entities are sorted by (sortLayer, pos.y) for deterministic 2.5D layering. @param {Array} arr - Arr. */
-function ensureSortedByLayerAndY(arr) {
-  for (let i = 1; i < arr.length; i++) {
-    const prevL = resolveSortLayer(arr[i - 1].sortLayer);
-    const currL = resolveSortLayer(arr[i].sortLayer);
-    if (prevL > currL || (prevL === currL && arr[i - 1].pos.y > arr[i].pos.y)) {
-      arr.sort((a, b) => {
-        const dl = resolveSortLayer(a.sortLayer) - resolveSortLayer(b.sortLayer);
-        return dl !== 0 ? dl : a.pos.y - b.pos.y;
-      });
-      break;
-    }
-  }
-}
 
 /** Applies atmosphere. @param {Zone} zone - Zone. @param {*} [atmOverride] - Atm override. */
 export function applyAtmosphere(zone, atmOverride = null) {
@@ -369,11 +345,9 @@ export function drawZone(zone) {
         ? HIGHLIGHT_RED || [1, 0, 0, 1]
         : HIGHLIGHT_YELLOW || [1, 1, 0, 1];
   }
-  ensureSortedByLayerAndY(zone.spriteList);
-  ensureSortedByLayerAndY(zone.objectList);
-  // Update the live camera view matrix BEFORE pushing the matrix stack so
-  // mvPopMatrix() does not revert camera.uViewMat to a stale matrix before
-  // ParticleManager.render() and HUD/VFX world-to-screen projection run.
+  // Update the live camera view matrix BEFORE sorting & pushing the matrix stack so
+  // view-space depth sorting uses the current yaw and mvPopMatrix() does not revert
+  // camera.uViewMat to a stale matrix before ParticleManager/HUD projection runs.
   if (
     !rm.isShadowPass &&
     !zone.engine._freecamActive &&
@@ -381,6 +355,13 @@ export function drawZone(zone) {
     rm._cameraUpdatedFrame !== zone.engine?.frameCount
   )
     rm.camera.setCamera();
+  if (!rm.isPickerPass && zone.chunks && zone.chunks.length > 0) {
+    ensureSortedByLayerAndDepth(zone.spriteList, rm.camera?.uViewMat);
+    ensureSortedByLayerAndDepth(zone.objectList, rm.camera?.uViewMat);
+  } else {
+    ensureSortedByLayerAndY(zone.spriteList);
+    ensureSortedByLayerAndY(zone.objectList);
+  }
   rm.mvPushMatrix();
   if (!rm.isPickerPass && zone.chunks && zone.chunks.length > 0) {
     const streamRadius = Number.isFinite(zone.chunkStreamRadius)

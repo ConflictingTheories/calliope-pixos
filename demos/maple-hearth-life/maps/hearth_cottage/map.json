@@ -291,6 +291,18 @@
       "type": "lampRoundTable",
       "pos": [8, 1.8, 0],
       "scale": 1
+    },
+    {
+      "id": "cottage_fireplace",
+      "type": "hearth-stone-fireplace",
+      "pos": [5.2, 1.9, 0],
+      "scale": 1
+    },
+    {
+      "id": "garden_trellis",
+      "type": "hearth-garden-trellis",
+      "pos": [11.5, 4.8, 0],
+      "scale": 1.05
     }
   ]
 }

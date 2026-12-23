@@ -21,7 +21,7 @@ cmake --build packages/core-c/build-arm-sdl2 --parallel
 ├── pixospritz.sh               # Launcher script (this directory)
 └── pixospritz/
     ├── pixos_engine            # Compiled aarch64 binary
-    └── games/                  # Drop any .pxz Pixozine cartridges here
+    └── games/                  # Drop any .pxz PixoSpritz cartridges here
 ```
 
 Portable save slots are stored under `~/.local/share/pixospritz/saves/<gameId>/` using the same JSON v1 schema as the Web Console and Desktop Player.

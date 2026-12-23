@@ -227,4 +227,37 @@ describe('Wave 2 Engine Performance & Cleanup Regressions', () => {
     expect(ctx1).toBeTruthy();
     expect(ctx2).toBe(ctx1);
   });
+
+  it('sorts entities back-to-front by view-space depth across camera yaw 0/90/180 while respecting sortLayer', async () => {
+    const { ensureSortedByLayerAndDepth } =
+      await import('../src/engine/core/scene/zone/ZoneRenderer.js');
+    const makeItems = () => [
+      { id: 'north', sortLayer: 'character', pos: { x: 0, y: 1, z: 0 } },
+      { id: 'south', sortLayer: 'character', pos: { x: 0, y: 5, z: 0 } },
+      { id: 'bg', sortLayer: 'background', pos: { x: 0, y: 100, z: 0 } },
+    ];
+    // View Z axis pointing +Y (camera looking north -> +Y is closer)
+    const matNorth = new Float32Array(16);
+    matNorth[6] = 1;
+    const listN = makeItems();
+    ensureSortedByLayerAndDepth(listN, matNorth);
+    expect(listN.map(i => i.id)).toEqual(['bg', 'north', 'south']);
+
+    // View Z axis pointing -Y (camera rotated 180 deg -> +Y is farther)
+    const matSouth = new Float32Array(16);
+    matSouth[6] = -1;
+    const listS = makeItems();
+    ensureSortedByLayerAndDepth(listS, matSouth);
+    expect(listS.map(i => i.id)).toEqual(['bg', 'south', 'north']);
+
+    // View Z axis pointing +X (camera rotated 90 deg)
+    const matEast = new Float32Array(16);
+    matEast[2] = 1;
+    const listE = [
+      { id: 'west', sortLayer: 'default', pos: { x: 2, y: 0, z: 0 } },
+      { id: 'east', sortLayer: 'default', pos: { x: 8, y: 0, z: 0 } },
+    ];
+    ensureSortedByLayerAndDepth(listE, matEast);
+    expect(listE.map(i => i.id)).toEqual(['west', 'east']);
+  });
 });

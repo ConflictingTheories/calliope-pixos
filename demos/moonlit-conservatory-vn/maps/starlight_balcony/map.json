@@ -234,6 +234,12 @@
       "type": "diorama-bush",
       "pos": [10.8, 8.6, 1],
       "scale": 1
+    },
+    {
+      "id": "balc_telescope",
+      "type": "conservatory-brass-telescope",
+      "pos": [8.2, 3.8, 1],
+      "scale": 1.1
     }
   ]
 }
