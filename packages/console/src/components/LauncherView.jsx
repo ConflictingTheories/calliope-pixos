@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Badge, Button, Input } from '@pixospritz/ui';
 import EmbedModal from './EmbedModal.jsx';
 import AccountModal from './AccountModal.jsx';
+import MemoryCardBay from './MemoryCardBay.jsx';
 import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifestUrl.js';
 import {
   isPlayableCartridgeUrl,
@@ -639,116 +640,17 @@ export default function LauncherView({
         {/* RIGHT HARDWARE DOCK: .pxa Crystal Memory Card Bay + Local .pxz Cartridge Slot */}
         <aside className="console-hardware-dock" aria-label="Memory Card & Cartridge Bay">
           {/* 1. Crystal .pxa Memory Card Bay */}
-          <section
-            className={`memcard-bay${activeAvatarName ? ' is-active' : ''}`}
-            aria-label="Memory Card Bay"
-          >
-            <div className="memcard-bay__head">
-              <div className="memcard-tray__title">
-                <span className="memcard-crystal" aria-hidden="true" />
-                <div>
-                  <span className="console-stage-kicker">MEMORY CARD SLOT A</span>
-                  <h2>
-                    {activeAvatarName ? cardName || activeAvatarName : 'No .pxa Card Inserted'}
-                  </h2>
-                  <span className="memcard-bay__meta">
-                    {activeAvatarName
-                      ? `${cardAvatars.length || 1} hero${(cardAvatars.length || 1) === 1 ? '' : 'es'} · ${cardSaves.length} save${cardSaves.length === 1 ? '' : 's'}`
-                      : 'Portable saves & BYOC heroes'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {activeAvatarName ? (
-              <>
-                {cardSaves.length > 0 ? (
-                  <div
-                    className="memcard-saves-list"
-                    role="list"
-                    aria-label="Saved games on Memory Card"
-                  >
-                    {cardSaves.map(save => {
-                      const matchedGame =
-                        recentCartridges.find(
-                          c =>
-                            String(c.id || '').toLowerCase() ===
-                            String(save.gameId || '').toLowerCase()
-                        ) ||
-                        demoCatalog.find(
-                          d =>
-                            String(d.id || '').toLowerCase() ===
-                              String(save.gameId || '').toLowerCase() ||
-                            String(d.slug || '').toLowerCase() ===
-                              String(save.gameId || '').toLowerCase()
-                        );
-                      return (
-                        <div key={save.key} className="memcard-save-block" role="listitem">
-                          <div className="memcard-save-block__icon" aria-hidden="true" />
-                          <div className="memcard-save-block__meta">
-                            <strong>{matchedGame?.title || save.gameId}</strong>
-                            <span>
-                              {save.label}
-                              {save.zone ? ` · ${save.zone}` : ''}
-                              {save.savedAt ? ` · ${formatRelativeDate(save.savedAt)}` : ''}
-                            </span>
-                          </div>
-                          {matchedGame && (
-                            <Button
-                              variant="primary"
-                              size="small"
-                              className="launcher-button compact"
-                              onClick={() => launchSaveGame(save)}
-                            >
-                              Resume
-                            </Button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="memcard-tray__empty">
-                    No saves on this <code>.pxa</code> card yet. Launch any cartridge and save
-                    in-game to write directly to your Memory Card.
-                  </p>
-                )}
-                <div className="memcard-bay__actions">
-                  <Button
-                    variant="secondary"
-                    size="small"
-                    className="launcher-button secondary compact"
-                    onClick={onTriggerAvatarPicker}
-                  >
-                    Swap .pxa Card
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="small"
-                    className="launcher-button secondary compact"
-                    onClick={onEjectAvatar}
-                  >
-                    Eject
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <div className="memcard-bay__empty-cta">
-                <p>
-                  Insert a <code>.pxa</code> Memory Card to view saved worlds, carry your hero
-                  across cartridges, and resume progress offline.
-                </p>
-                <Button
-                  variant="primary"
-                  size="small"
-                  className="launcher-button compact"
-                  onClick={onTriggerAvatarPicker}
-                >
-                  Insert .pxa Memory Card
-                </Button>
-              </div>
-            )}
-          </section>
+          <MemoryCardBay
+            activeAvatarName={activeAvatarName}
+            cardName={cardName}
+            cardAvatars={cardAvatars}
+            cardSaves={cardSaves}
+            recentCartridges={recentCartridges}
+            demoCatalog={demoCatalog}
+            onLaunchSaveGame={launchSaveGame}
+            onTriggerAvatarPicker={onTriggerAvatarPicker}
+            onEjectAvatar={onEjectAvatar}
+          />
 
           {/* 2. Cartridge Drop Slot & URL Loader */}
           <section className="cartridge-slot-bay" aria-label="Insert Cartridge">

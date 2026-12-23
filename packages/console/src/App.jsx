@@ -14,6 +14,7 @@ import {
 import { useDemoCatalog, DEMO_CATALOG_URLS } from './hooks/useDemoCatalog.js';
 import { useAccountSession } from './hooks/useAccountSession.js';
 import { useMemoryCardVault } from './hooks/useMemoryCardVault.js';
+import { useConsoleSettings } from './hooks/useConsoleSettings.js';
 import { resolveManifestUrl, resolvePxzUrl, resolveEmbedMode } from './manifestUrl.js';
 import pkg from '../package.json';
 import { loadMountedCardFromVault } from './memoryCardVault.js';
@@ -31,7 +32,7 @@ function getStudioUrl() {
     return window.PixoSpritzConfig.current.editor;
   }
   if (typeof window !== 'undefined' && window.pixosDesktop) {
-    return '../studio/index.html';
+    return '../editor/index.html';
   }
   return '../editor/index.html';
 }
@@ -49,66 +50,28 @@ function getApiBase() {
  * @returns {JSX.Element}
  */
 function App() {
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem('pixospritz_theme') || 'light';
-    } catch {
-      return 'light';
-    }
-  });
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    try {
-      localStorage.setItem('pixospritz_theme', theme);
-    } catch {
-      // ignore storage errors
-    }
-  }, [theme]);
-  const handleToggleTheme = useCallback(() => {
-    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
-  }, []);
-
-  const [recentCartridges, setRecentCartridges] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('pixospritz_recent_cartridges') || '[]');
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  });
-  const recordRecentCartridge = useCallback(entry => {
-    if (!entry || (!entry.pxzUrl && !entry.manifest)) return;
-    setRecentCartridges(prev => {
-      const key = entry.pxzUrl || entry.manifest;
-      const next = [
-        {
-          id: entry.id || key,
-          title: entry.title || entry.label || entry.id || 'Cartridge',
-          genre: entry.genre || '2.5HD Cartridge',
-          pxzUrl: entry.pxzUrl || null,
-          manifest: entry.manifest || null,
-          lastPlayedAt: Date.now(),
-        },
-        ...prev.filter(item => (item.pxzUrl || item.manifest) !== key),
-      ].slice(0, 8);
-      try {
-        localStorage.setItem('pixospritz_recent_cartridges', JSON.stringify(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  }, []);
+  const engineRef = useRef(null);
+  const frameRef = useRef(null);
+  const {
+    theme,
+    handleToggleTheme,
+    recentCartridges,
+    recordRecentCartridge,
+    muted,
+    mutedRef,
+    toggleMute,
+    touchPadMode,
+    cycleTouchPadMode,
+    isFullscreen,
+    toggleFullscreen,
+  } = useConsoleSettings({ engineRef, frameRef });
 
   const [manifestInput, setManifestInput] = useState('');
   const [standaloneMode, setStandaloneMode] = useState(false);
   const [embedMode] = useState(() =>
     typeof window !== 'undefined' ? resolveEmbedMode(window.location.search) : false
   );
-  const [muted, setMuted] = useState(false);
   const [showControls, setShowControls] = useState(false);
-  const [touchPadMode, setTouchPadMode] = useState('auto');
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const {
     accountSession,
@@ -150,7 +113,6 @@ function App() {
   const [showSaveDrawer, setShowSaveDrawer] = useState(false);
   const [launcherNotice, setLauncherNotice] = useState(null);
   const [hubAvailable, setHubAvailable] = useState(false);
-  const engineRef = useRef(null);
   const {
     activeAvatarName,
     setActiveAvatarName,
@@ -186,11 +148,7 @@ function App() {
     setShowSaveDrawer,
   });
   const saveCompletedUnsubRef = useRef(null);
-  const mutedRef = useRef(muted);
   const dragDepthRef = useRef(0);
-  const frameRef = useRef(null);
-
-  mutedRef.current = muted;
 
   const {
     phase,
@@ -436,56 +394,6 @@ function App() {
   ]);
 
   useEffect(() => {
-    let raf1 = null;
-    let raf2 = null;
-    const cancelPending = () => {
-      if (typeof cancelAnimationFrame === 'function') {
-        if (raf1 !== null) cancelAnimationFrame(raf1);
-        if (raf2 !== null) cancelAnimationFrame(raf2);
-      }
-      raf1 = null;
-      raf2 = null;
-    };
-    const syncResize = () => {
-      const run = () => engineRef.current?.handleResize?.();
-      cancelPending();
-      if (typeof requestAnimationFrame === 'function') {
-        raf1 = requestAnimationFrame(() => {
-          raf1 = null;
-          run();
-          raf2 = requestAnimationFrame(() => {
-            raf2 = null;
-            run();
-          });
-        });
-      } else {
-        run();
-      }
-    };
-    const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
-      syncResize();
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    document.addEventListener('webkitfullscreenchange', onFsChange);
-    window.addEventListener('orientationchange', syncResize);
-    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
-    const unsubDesktopFs = desktop?.onFullscreenChange
-      ? desktop.onFullscreenChange(next => {
-          setIsFullscreen(Boolean(next));
-          syncResize();
-        })
-      : null;
-    return () => {
-      cancelPending();
-      document.removeEventListener('fullscreenchange', onFsChange);
-      document.removeEventListener('webkitfullscreenchange', onFsChange);
-      window.removeEventListener('orientationchange', syncResize);
-      if (typeof unsubDesktopFs === 'function') unsubDesktopFs();
-    };
-  }, []);
-
-  useEffect(() => {
     if (!showControls) return undefined;
     const onKeyDown = e => {
       if (e.key === 'Escape') setShowControls(false);
@@ -533,40 +441,6 @@ function App() {
     setActiveAvatarName,
     setSaveNotice,
   ]);
-
-  const toggleMute = () => {
-    const next = !muted;
-    setMuted(next);
-    const sys = engineRef.current?.audioSystem;
-    if (sys?.setChannelMuted) {
-      sys.setChannelMuted('master', next);
-      sys.setChannelMuted('music', next);
-      sys.setChannelMuted('sfx', next);
-    }
-  };
-
-  const toggleFullscreen = async () => {
-    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
-    if (desktop?.toggleFullscreen) {
-      const next = await desktop.toggleFullscreen();
-      setIsFullscreen(Boolean(next));
-      engineRef.current?.handleResize?.();
-      return;
-    }
-    const target = frameRef.current || document.documentElement;
-    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-    if (!fsEl) {
-      const requestFs = target?.requestFullscreen || target?.webkitRequestFullscreen;
-      if (requestFs) {
-        await Promise.resolve(requestFs.call(target)).catch(() => {});
-      }
-    } else {
-      const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
-      if (exitFs) {
-        await Promise.resolve(exitFs.call(document)).catch(() => {});
-      }
-    }
-  };
 
   const handleCopyEmbed = async (text, kind = 'iframe') => {
     try {
@@ -841,9 +715,7 @@ function App() {
             muted={muted}
             onToggleMute={toggleMute}
             touchPadMode={touchPadMode}
-            onToggleTouchPad={() =>
-              setTouchPadMode(v => (v === 'auto' ? true : v === true ? false : 'auto'))
-            }
+            onToggleTouchPad={cycleTouchPadMode}
             isFullscreen={isFullscreen}
             onToggleFullscreen={toggleFullscreen}
             showSaveDrawer={showSaveDrawer}

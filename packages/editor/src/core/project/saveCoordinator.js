@@ -204,6 +204,22 @@ export class SaveCoordinator {
             this.emit('save-error', { path, error, direct: true });
             return { ok: false, error };
           }
+        } else {
+          const adapter =
+            typeof this.registry.adapterFor === 'function'
+              ? this.registry.adapterFor(kind)
+              : this.registry.adapters?.get?.(kind);
+          if (adapter && typeof adapter.load === 'function') {
+            try {
+              parsed = adapter.load(content, path);
+            } catch (parseErr) {
+              const error = new Error(`validation failed: ${parseErr.message}`);
+              this._setStatus(path, SaveStatus.ERROR, { error });
+              this.store.markSaveError(path, error);
+              this.emit('save-error', { path, error, direct: true });
+              return { ok: false, error };
+            }
+          }
         }
         const issues = this.registry.validateDocument(kind, parsed, path) || [];
         const errors = issues.filter(i => i.severity === 'error');

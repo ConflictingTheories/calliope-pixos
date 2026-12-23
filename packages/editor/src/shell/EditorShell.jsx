@@ -168,11 +168,19 @@ function EditorShellInner({
     }
   }, [onToolChange]);
   useEffect(() => {
-    const manifestFormat = manifest?.format;
-    if (manifestFormat && FORMAT_MODES.some(m => m.id === manifestFormat)) {
-      setFormatMode(manifestFormat);
+    const kind = String(manifest?.kind || '').toLowerCase();
+    const kindToMode = {
+      'visual-novel': 'visual-novel',
+      movie: 'cinema',
+      cinema: 'cinema',
+      podcast: 'podcast',
+      game: 'game',
+    };
+    const resolved = kindToMode[kind] || manifest?.format;
+    if (resolved && FORMAT_MODES.some(m => m.id === resolved)) {
+      setFormatMode(resolved);
     }
-  }, [manifest?.format]);
+  }, [manifest?.kind, manifest?.format]);
   useEffect(() => {
     const onSetFormat = event => {
       const nextId = event?.detail?.modeId;

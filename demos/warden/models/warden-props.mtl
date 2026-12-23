@@ -1,0 +1,18 @@
+# PixoSpritz Bespoke Material Library
+newmtl warden_iron
+Ka 0.200 0.200 0.200
+Kd 0.850 0.880 0.920
+map_Kd Textures/warden_props.png
+newmtl warden_brass
+Ka 0.200 0.200 0.200
+Kd 0.950 0.880 0.720
+map_Kd Textures/warden_props.png
+newmtl warden_cloth
+Ka 0.200 0.200 0.200
+Kd 0.950 0.820 0.720
+map_Kd Textures/warden_props.png
+newmtl warden_glow
+Ka 0.200 0.200 0.200
+Kd 1.000 0.920 0.700
+Ke 0.900 0.650 0.250
+map_Kd Textures/warden_props.png

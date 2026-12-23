@@ -5,9 +5,9 @@
   "identifier": "com.pixospritz.studio",
   "build": {
     "beforeDevCommand": "npm --prefix ../.. run dev:editor",
-    "beforeBuildCommand": "npm --prefix ../.. run build:site-bundle",
+    "beforeBuildCommand": "npm --prefix ../.. run build:desktop-bundle",
     "devUrl": "http://localhost:3001",
-    "frontendDist": "../../website/dist"
+    "frontendDist": "../dist-desktop"
   },
   "app": {
     "withGlobalTauri": true,

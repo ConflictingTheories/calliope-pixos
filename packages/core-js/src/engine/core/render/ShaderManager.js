@@ -547,7 +547,7 @@ export default class ShaderManager {
       const frame = self.engine?.frameCount ?? -1;
       if (frame < 0 || self._frameUniformsUploadedFrame !== frame) {
         self._frameUniformsUploadedFrame = frame;
-        const cp = self.camera.cameraPosition;
+        const cp = self.camera.eyePosition || self.camera.cameraPosition;
         const nowSec =
           typeof performance !== 'undefined' ? (performance.now() * 0.001) % 10000 : 0.0;
         const fogOn = Boolean(self.fogEnabled || self.fogConfig?.enabled);

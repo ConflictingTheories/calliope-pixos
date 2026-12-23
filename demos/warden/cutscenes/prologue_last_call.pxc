@@ -1,84 +1,108 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # WARDEN · PROLOGUE · "Last Call"
 # The Governor's balcony, the Palace of Warden, after the evening curfew.
-# Adapted from the Warden short story.
+# Shot plan: city establish -> reveal Celenia -> Governor arrives ->
+# two-shot power exchange -> orbit on the report -> push-in "subterfuge" ->
+# wide on "heal my city".
 # ─────────────────────────────────────────────────────────────────────────────
 @char BRACTON portrait=textures/portraits/bracton.png
 @char CELENIA portrait=textures/portraits/celenia.png
 @mode live
 @music play audio/music/elegy_score.ogg [volume=0.7]
 @transition fade_in [duration=1800]
-@sprite bracton teleport 17.2 4.4 0
-@sprite celenia teleport 9.4 4.2 0
-@sprite bracton face W
-@sprite celenia face E
+@sprite bracton teleport 15.2 4.4 0
+@sprite celenia teleport 11.0 12.4 0
+@sprite bracton face S
+@sprite celenia face S
 @sprite bracton animate idle
 @sprite celenia animate idle
 
+# ── 1. Establish: the city below, then the balcony ──────────────────────────
 @parallel
-@camera rail (6.4,10.2,3.4) (9.6,8.6,2.8) [duration=9000,distance=14.2,yaw=-18,pitch=30]
-@subtitle "WARDEN" [duration=3200]
+@camera rail (11,16.8,7.2) (11,13.4,4.6) [duration=9000,distance=16,yaw=0,pitch=38]
+@subtitle "WARDEN" [duration=3000]
 @endparallel
 @parallel
-@camera rail (9.6,8.6,2.8) (13.4,6.4,2.2) [duration=9000,distance=12.4,yaw=8,pitch=26]
+@camera rail (11,13.4,4.6) (11,10.6,3.2) [duration=8000,distance=13.2,yaw=-6,pitch=32]
 @subtitle "A city that is also a cage." [duration=4200]
 @endparallel
-@wait 600
+@wait 500
 @subtitle clear
 
-@camera focus 10.4,5.0,1.0 [duration=1400,distance=10.2,yaw=-24,pitch=32]
-@wait 500
+# ── 2. Reveal: Celenia alone at the balustrade ──────────────────────────────
+@camera focus 11.0,12.4,1.2 [duration=1500,distance=6.8,yaw=24,pitch=26]
+@wait 400
+@sprite celenia animate talk
+CELENIA: Governor Bracton. I have an update regarding our little problem. I reasoned it should not wait until morning.
+
+# ── 3. The Governor arrives ─────────────────────────────────────────────────
 @sfx audio/sfx/clock_pulse.ogg
-@camera shake 0.18 400
+@camera shake 0.16 380
+@parallel
+@sprite bracton walk 12.4 8.2 [duration=4200,anim=walk]
+@camera rail (13.6,6.2,2.8) (12.0,8.6,2.2) [duration=4200,distance=9.8,yaw=-22,pitch=30]
+@endparallel
+@sprite bracton face W
+@camera focus 11.6,10.2,1.2 [duration=900,distance=7.2,yaw=-18,pitch=32]
 
 BRACTON: Every evening, after Last Call, the whole city knows to leave me alone.
 
-BRACTON: And yet here you are, Celenia. Standing on my balcony. Before I have even had the courtesy of arriving.
-
-CELENIA: Governor Bracton.
-
-CELENIA: I have an update regarding our little problem. I reasoned it should not wait until morning.
+BRACTON: And yet here you are, Celenia. On my balcony. Before I have even had the courtesy of arriving.
 
 @emotion BRACTON annoyed
-BRACTON: It had better be important. You may be free of my wrath. You should not toy with my patience.
+BRACTON: It had better be important. You may be free of my wrath, but you should not toy with my patience.
 
-CELENIA: Of course. But as your Chief of Staff, is it not my place to ensure everything runs smoothly, according to your wishes?
+CELENIA: Of course. But as your Chief of Staff, is it not my place to ensure everything runs smoothly?
 
 CELENIA: Which, from time to time, requires your input.
 
-@emotion CELENIA smirk
+@sprite celenia animate talk
 CELENIA: It concerns the Resistance. There are developments you asked to be kept informed of.
+@sprite celenia animate idle
 
 @emotion BRACTON neutral
 BRACTON: Of course. What is our little "Resistance" doing now?
 
-@camera pan 22 [duration=2200]
-CELENIA: They are expanding in the western slums. New banners, posters and flyers were found this evening along the weekly march.
+# ── 5. The report: slow orbit while she speaks ──────────────────────────────
+@camera focus 12.0,9.8,1.2 [duration=1200,distance=9.2,yaw=18,pitch=28]
+@parallel
+@camera rail (12.0,10.4,2.2) (12.0,8.8,2.6) [duration=9000,distance=9.6,yaw=22,pitch=26]
+@subtitle "The Western Slums · A banner march burned" [duration=3600]
+@endparallel
 
-CELENIA: We torched the worst offenders. We burned every material we found. But they grow bolder.
+CELENIA: They are expanding in the western slums. New banners and flyers along the weekly march.
 
+CELENIA: We torched the worst offenders. Burned every material we found. But they grow bolder.
+
+@camera focus 11.6,10.0,1.2 [duration=900,distance=8.0,yaw=-14,pitch=30]
 @emotion CELENIA neutral
 CELENIA: We captured a few of them last week. After some... persuasion, they proved talkative.
 
-CELENIA: Their recruits are drawn through underground networks. The banners exist only to make the gossip circulate. They are not the recruiting tool.
+CELENIA: Their recruits come through underground networks. The banners exist to make gossip, not recruits.
 
 CELENIA: If we keep chasing banner brigades, we may be missing the mark entirely.
 
+# ── 6. "Subterfuge" - push in on Celenia ────────────────────────────────────
 @emotion BRACTON annoyed
 BRACTON: What are you suggesting, Celenia?
 
-@camera zoom 9.2 [yaw=-12,pitch=30,duration=2000]
+@camera zoom 6.6 [yaw=8,pitch=28,duration=1800]
+@emotion CELENIA smirk
 CELENIA: We put our people inside theirs. We destroy them from within, like a disease.
 
 CELENIA: No more bravado. Subterfuge.
 
-@wait 900
+@wait 700
 
+# ── 7. The turn: he walks to the edge, the city wide below ──────────────────
+@emotion BRACTON neutral
 @parallel
-@sprite bracton walk 16.2 7.8 [duration=3600,anim=walk]
-@camera focus 14.6,8.6,1.0 [duration=3400,distance=12.2,yaw=14,pitch=24]
+@sprite bracton walk 12.0 12.0 [duration=3800,anim=walk]
+@camera rail (11.4,9.2,2.4) (11.4,12.4,2.0) [duration=3800,distance=12.8,yaw=-2,pitch=22]
 @endparallel
-@wait 400
+@wait 300
+@sprite bracton face S
+@camera focus 11.6,13.0,1.4 [duration=900,distance=9.6,yaw=4,pitch=20]
 
 BRACTON: My city is diseased.
 
@@ -86,11 +110,15 @@ BRACTON: My empire has taken ill. A fever is rising on my land. I will not have 
 
 @vfx embers [target=bracton]
 @emotion BRACTON angry
-@camera zoom 10.4 [yaw=-6,pitch=32,duration=1600]
+@camera zoom 8.2 [yaw=-4,pitch=26,duration=1600]
 BRACTON: See that it is done.
 
 BRACTON: It is time to heal my city.
 
+@parallel
+@camera rail (11.6,12.4,2.2) (11.6,15.6,3.4) [duration=5200,distance=15.0,yaw=0,pitch=30]
+@subtitle "The Palace of Warden · Night" [duration=4000]
+@endparallel
 @transition fade_out [duration=1600]
 @set prologue_done true
 @end

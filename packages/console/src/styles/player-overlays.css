@@ -75,7 +75,7 @@
   padding: 10px 22px;
   border-radius: 6px;
   background: linear-gradient(180deg, rgba(6, 9, 18, 0.72), rgba(6, 9, 18, 0.88));
-  color: var(--px-web-white);
+  color: var(--px-text-on-accent, #ffffff);
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 16px;
   letter-spacing: 0.04em;

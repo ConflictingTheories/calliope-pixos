@@ -1,6 +1,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # WARDEN · CHAPTER II · "Thirty Credits"
 # Reed haggles for cutlery at the West Slum Market. Nassit's stall.
+# Shot plan: stall detail -> shopkeeper reveal -> Reed enters -> OTS price
+# exchange -> close on the fork -> choice -> exit toward the alley.
 # ─────────────────────────────────────────────────────────────────────────────
 @char REED portrait=textures/portraits/reed.png
 @char NASSIT portrait=textures/portraits/nassit.png
@@ -8,26 +10,38 @@
 @music play audio/lonely-mountain.mp3 [volume=0.55]
 @subtitle "CHAPTER II · THIRTY CREDITS" [duration=2600]
 @wait 1400
-@sprite avatar teleport 17.2 11.6 0
-@sprite avatar face E
-@sprite nassit teleport 18.4 12.2 0
-@sprite nassit face W
+@sprite avatar teleport 13.6 5.4 0
+@sprite avatar face N
+@sprite nassit teleport 15.8 3.8 0
+@sprite nassit face S
 @sprite nassit animate idle
-@camera focus 18.0,12.0,1.0 [duration=1300,distance=7.8,yaw=-16,pitch=36]
-@wait 500
+@transition fade_in [duration=1000]
 
+# ── 1. Stall detail -> shopkeeper ──────────────────────────────────────────
+@camera focus 15.5,3.2,1.0 [duration=1400,distance=6.2,yaw=-24,pitch=34]
+@wait 600
+@sfx audio/sfx/page.ogg
 NASSIT: You are in luck, friend. My last set nearly went out this morning. The buyer changed his mind. Said he may return.
+
+# ── 2. Reed enters ─────────────────────────────────────────────────────────
+@parallel
+@sprite avatar walk 14.6 4.9 [duration=1800,anim=walk]
+@camera rail (14.0,6.0,1.2) (15.0,5.0,1.1) [duration=1800,distance=7.2,yaw=-12,pitch=32]
+@endparallel
+@sprite avatar face N
+@sprite nassit face S
+@wait 200
 
 @emotion NASSIT smile
 NASSIT: So lucky for you. And perhaps not so much for him. What you are looking for is right here.
-
 NASSIT: For a great price. Thirty credits.
 
+# ── 3. Price shock: OTS reverses ──────────────────────────────────────────
+@camera focus 15.2,4.4,1.2 [duration=800,distance=6.8,yaw=20,pitch=30]
 @emotion REED shocked
 REED: Thirty credits! Are they made of silver? I need a knife, a fork and a spoon. Not a drawer of them.
 
-REED: You cannot be telling me that is the cost. That is nearly two weeks of work.
-
+@camera focus 15.2,4.4,1.2 [duration=800,distance=6.8,yaw=-20,pitch=30]
 @emotion NASSIT annoyed
 NASSIT: Supply is hard to come by. That is the cost of one knife, fork and spoon.
 
@@ -35,14 +49,16 @@ NASSIT: You think I can afford a drawer of cutlery myself? I need to replenish s
 
 NASSIT: Do you think I am making thirty credits of profit? I will be lucky to walk away with five. I need to eat too.
 
-@wait 700
+@wait 500
 @emotion NASSIT tired
 NASSIT: Take it or leave it. But I cannot go lower.
 
-@wait 500
+# ── 4. Close on the fork ──────────────────────────────────────────────────
+@camera focus 14.8,5.0,0.9 [duration=700,distance=4.6,yaw=-8,pitch=36]
 @emotion REED worried
 REED: One prong. That is all my fork has left. One lonely prong.
 
+# ── 5. Choice ─────────────────────────────────────────────────────────────
 @text "What does Reed do?"
 ? Pay a deposit and come back with the rest -> deal_deposit
 ? Haggle for a lower price -> deal_haggle
@@ -84,6 +100,7 @@ NASSIT: Fine. But be quick. I do not want to linger, and I have important busine
 
 @wait 500
 @sfx audio/sfx/pickup.ogg
+@vfx sparkle [target=nassit]
 @set warden_deal_kind paid
 @goto deal_end
 
@@ -92,9 +109,11 @@ NASSIT: Fine. But be quick. I do not want to linger, and I have important busine
 @emotion REED neutral
 @text "Reed turned back into the crowd. Something about the stallkeeper had been odd. Or perhaps the slums had simply taught him to trust nothing."
 @wait 1400
+
+# ── 6. Exit toward the alley ──────────────────────────────────────────────
 @parallel
-@sprite avatar walk 14.4 10.2 [duration=2400,anim=walk]
-@camera rail (17.6,11.8,1.0) (15.0,10.6,1.0) [duration=2400,distance=8.4,yaw=-10,pitch=34]
+@sprite avatar walk 17.6 8.2 [duration=2800,anim=walk]
+@camera rail (15.0,5.0,1.1) (17.2,8.4,1.0) [duration=2800,distance=8.4,yaw=-8,pitch=32]
 @endparallel
 @transition fade_out [duration=1100]
 @set market_deal_done true

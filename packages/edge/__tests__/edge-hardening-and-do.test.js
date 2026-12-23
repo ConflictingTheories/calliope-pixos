@@ -408,4 +408,148 @@ describe('Edge Security Hardening & ZoneRoomDO Hibernation / Portal Teleports', 
     expect(wokenRoom.clients.get('guest_2').avatar.x).toBe(42);
     expect(wokenRoom.clients.get('guest_2').avatar.y).toBe(18);
   });
+
+  it('rejects forged/revoked JWTs and extracts director role on ZoneRoomDO WebSocket upgrade', async () => {
+    const { signJwt } = await import('../src/lib/crypto.js');
+    const prevWsPair = globalThis.WebSocketPair;
+    const prevResponse = globalThis.Response;
+    class FakeSocket {
+      accept() {}
+      send() {}
+      close() {}
+      addEventListener() {}
+    }
+    globalThis.WebSocketPair = class {
+      constructor() {
+        this[0] = new FakeSocket();
+        this[1] = new FakeSocket();
+      }
+    };
+    globalThis.Response = class extends prevResponse {
+      constructor(body, init) {
+        if (init?.status === 101) {
+          super(body, { ...init, status: 200 });
+          Object.defineProperty(this, 'status', { value: 101 });
+          Object.defineProperty(this, 'webSocket', { value: init.webSocket });
+          return;
+        }
+        super(body, init);
+      }
+    };
+    try {
+      const secret = 'do-jwt-test-secret-0123456789abcdef';
+      const revokedJtis = new Set(['jti_revoked']);
+      const roomEnv = {
+        JWT_SECRET: secret,
+        REQUIRE_WS_AUTH: '1',
+        DB: {
+          prepare: () => ({
+            bind: jti => ({
+              first: async () => (revokedJtis.has(jti) ? { jti } : null),
+            }),
+          }),
+        },
+      };
+      const room = new ZoneRoomDO({}, roomEnv);
+
+      // 1. Forged token -> 401
+      const badRes = await room.fetch(
+        new Request('http://do/zone/ws?token=forged.bad.token', {
+          headers: { upgrade: 'websocket' },
+        })
+      );
+      expect(badRes.status).toBe(401);
+
+      // 2. Revoked token -> 401
+      const revokedTok = await signJwt(
+        { sub: 'u_revoked', username: 'RevokedUser', role: 'player', jti: 'jti_revoked' },
+        secret
+      );
+      const revRes = await room.fetch(
+        new Request(`http://do/zone/ws?token=${revokedTok}`, {
+          headers: { upgrade: 'websocket' },
+        })
+      );
+      expect(revRes.status).toBe(401);
+
+      // 3. Valid director JWT -> 101 with role & username extracted from payload
+      const validTok = await signJwt(
+        { sub: 'u_dir', username: 'DirectorOne', role: 'director', jti: 'jti_ok' },
+        secret
+      );
+      const okRes = await room.fetch(
+        new Request(`http://do/zone/ws?token=${validTok}`, {
+          headers: { upgrade: 'websocket' },
+        })
+      );
+      expect(okRes.status).toBe(101);
+      const [entry] = [...room.clients.values()];
+      expect(entry.userId).toBe('u_dir');
+      expect(entry.username).toBe('DirectorOne');
+      expect(entry.role).toBe('director');
+    } finally {
+      globalThis.WebSocketPair = prevWsPair;
+      globalThis.Response = prevResponse;
+    }
+  });
+
+  it('soft-archives items with active buyer entitlements and preserves buyer access while hiding from public', async () => {
+    const { deleteCatalogItem } = await import('../src/lib/catalogPublish.js');
+    const { streamCatalogItem } = await import('../src/lib/catalog.js');
+    const now = new Date().toISOString();
+    const cartR2 = new Map([['cartridges/game-perm.pxz', new Uint8Array([1, 2, 3, 4])]]);
+    const buckets = {
+      CARTRIDGES: {
+        get: async k =>
+          cartR2.has(k)
+            ? { arrayBuffer: async () => cartR2.get(k).buffer, body: cartR2.get(k) }
+            : null,
+        delete: async k => cartR2.delete(k),
+      },
+    };
+    const db = createMockD1();
+    await db
+      .prepare(
+        `INSERT INTO catalog_items (
+          id, slug, item_type, title, category, creator_id, creator_name, price_cents, pricing_mode,
+          min_price_cents, r2_key, format, status, created_at, updated_at
+        ) VALUES ('item_perm', 'game-perm', 'game', 'Perm Game', 'RPG', 'creator_1', 'Creator', 500, 'fixed', 500, 'cartridges/game-perm.pxz', '.pxz', 'published', ?, ?)`
+      )
+      .bind(now, now)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO user_entitlements (id, user_id, item_id, source, paid_cents, status, granted_at)
+         VALUES ('ent_perm', 'buyer_1', 'item_perm', 'purchase', 500, 'active', ?)`
+      )
+      .bind(now)
+      .run();
+
+    const delRes = await deleteCatalogItem({
+      db,
+      cartridgesBucket: buckets.CARTRIDGES,
+      creatorId: 'creator_1',
+      id: 'item_perm',
+    });
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.archived).toBe(true);
+    expect(delRes.body.deleted).toBe(false);
+    expect(cartR2.has('cartridges/game-perm.pxz')).toBe(true);
+
+    // Unentitled anonymous user gets 404
+    const anonStream = await streamCatalogItem({
+      env: { DB: db, CARTRIDGES: buckets.CARTRIDGES },
+      idOrSlug: 'item_perm',
+      user: null,
+    });
+    expect(anonStream.status).toBe(404);
+
+    // Entitled buyer still streams 200
+    const buyerStream = await streamCatalogItem({
+      env: { DB: db, CARTRIDGES: buckets.CARTRIDGES },
+      idOrSlug: 'item_perm',
+      user: { id: 'buyer_1' },
+    });
+    expect(buyerStream.status).toBe(200);
+  });
 });

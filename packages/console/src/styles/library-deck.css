@@ -819,8 +819,8 @@
     --pixos-panel-surface,
     linear-gradient(168deg, rgba(243, 233, 208, 0.96), rgba(222, 206, 171, 0.96))
   );
-  --sm-text: var(--pixos-text, var(--px-web-text-hero));
-  --sm-text-muted: var(--pixos-text-muted, var(--px-web-text-secondary));
+  --sm-text: var(--pixos-text, var(--px-text-primary));
+  --sm-text-muted: var(--pixos-text-muted, var(--px-text-secondary));
   --sm-selection-bg: var(--pixos-selection-bg, rgba(158, 42, 43, 0.14));
   --sm-glow: rgba(158, 42, 43, 0.16);
 }

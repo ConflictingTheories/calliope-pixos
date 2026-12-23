@@ -1,0 +1,14 @@
+# PixoSpritz Bespoke Material Library
+newmtl bw_steel
+Ka 0.200 0.200 0.200
+Kd 0.800 0.850 0.820
+map_Kd Textures/blackwood_props.png
+newmtl bw_rust
+Ka 0.200 0.200 0.200
+Kd 0.780 0.650 0.550
+map_Kd Textures/blackwood_props.png
+newmtl bw_glass
+Ka 0.200 0.200 0.200
+Kd 0.780 0.920 0.880
+Ke 0.120 0.280 0.240
+map_Kd Textures/blackwood_props.png

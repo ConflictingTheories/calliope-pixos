@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Assembles a self-contained static publish bundle in `packages/website/dist/`
- * suitable for deployment to any static host (Netlify, Cloudflare Pages, GitHub Pages, S3)
- * or serving directly via `PIXOS_SITE_DIR=packages/website/dist npm start`.
+ * for Cloudflare Workers Static Assets (`wrangler.toml`) or any static host
+ * (Cloudflare Pages, GitHub Pages, S3), or serving directly via `PIXOS_SITE_DIR=packages/website/dist npm start`.
  *
  * Bundle layout:
  *   dist/
@@ -94,7 +94,11 @@ for (const bundle of APP_BUNDLES) {
   if (bundle.name === 'demos') {
     mkdirSync(bundle.dest, { recursive: true });
     for (const entry of readdirSync(bundle.src, { withFileTypes: true })) {
-      if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === '__tests__') {
+      if (
+        entry.name.startsWith('.') ||
+        entry.name === 'node_modules' ||
+        entry.name === '__tests__'
+      ) {
         continue;
       }
       const entrySrc = resolve(bundle.src, entry.name);
@@ -114,10 +118,14 @@ for (const bundle of APP_BUNDLES) {
     }
     continue;
   }
+  const editorDemosSrc = resolve(repoRoot, 'packages', 'editor', 'build', 'demos');
   cpSync(bundle.src, bundle.dest, {
     recursive: true,
     filter: src =>
-      !src.includes(`${resolve(bundle.src, 'node_modules')}`) && !src.endsWith('.DS_Store'),
+      !src.includes(`${resolve(bundle.src, 'node_modules')}`) &&
+      !src.endsWith('.DS_Store') &&
+      (bundle.name !== 'editor' ||
+        (src !== editorDemosSrc && !src.startsWith(`${editorDemosSrc}/`))),
   });
 }
 
@@ -187,11 +195,14 @@ const cfHeaders = [
   '  X-Frame-Options: SAMEORIGIN',
   '  Referrer-Policy: strict-origin-when-cross-origin',
   '  Strict-Transport-Security: max-age=31536000; includeSubDomains',
-  "  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: http://localhost:* ws://localhost:*; worker-src 'self' blob:; frame-ancestors 'self';",
+  "  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self';",
+  '',
+  '/editor/*',
+  "  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: http://localhost:* ws://localhost:* blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self';",
   '',
   '/console/*',
   '  ! X-Frame-Options',
-  '  Content-Security-Policy: frame-ancestors *',
+  "  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'self';",
   '',
   '/*.html',
   '  Cache-Control: public, max-age=0, must-revalidate',

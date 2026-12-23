@@ -4,27 +4,27 @@
   "description": "The highest balcony of the Palace, above the smog and the slums. Governor Bracton takes his evening air here after Last Call, and no one is permitted to disturb him. Tonight, someone is already waiting.",
   "mode": "cinema",
   "tileset": "emberfall",
-  "bounds": [0, 0, 20, 14],
+  "bounds": [0, 0, 22, 17],
   "voidZ": -1.2,
   "skyboxShader": "sunset",
   "audioSrc": "audio/music/elegy_score.ogg",
   "atmosphere": {
     "fogNear": 26,
-    "fogFar": 96,
+    "fogFar": 104,
     "fogHeightFalloff": 0.24,
     "bounceStrength": 0.14,
-    "windStrength": 0.38,
+    "windStrength": 0.42,
     "windDirection": [0.8, 0.2],
     "sunDirection": [-0.42, 0.38, 0.62],
     "sunColor": [0.98, 0.52, 0.28],
-    "sunIntensity": 0.28,
+    "sunIntensity": 0.26,
     "skyAmbient": [0.14, 0.13, 0.2],
     "groundAmbient": [0.08, 0.06, 0.08],
     "fogColor": [0.12, 0.09, 0.14],
-    "fogDensity": 0.02,
+    "fogDensity": 0.018,
     "rimLightColor": [1, 0.62, 0.3],
-    "rimLightStrength": 0.62,
-    "wetness": 0.12,
+    "rimLightStrength": 0.64,
+    "wetness": 0.1,
     "shadows": {
       "enabled": true,
       "softness": 0.62,
@@ -33,8 +33,19 @@
     }
   },
   "postProcessing": {
-    "bloom": { "enabled": true, "threshold": 0.42, "intensity": 0.88, "radius": 3.2 },
-    "ssao": { "enabled": true, "intensity": 0.55, "radius": 2.4, "bias": 0.08, "maxDistance": 5.2 },
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.42,
+      "intensity": 0.9,
+      "radius": 3.4
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.55,
+      "radius": 2.4,
+      "bias": 0.08,
+      "maxDistance": 5.2
+    },
     "toneMap": {
       "enabled": true,
       "mode": "aces",
@@ -42,27 +53,32 @@
       "contrast": 1.26,
       "saturation": 1.16
     },
-    "vignette": { "enabled": true, "intensity": 0.56, "softness": 0.46 }
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.58,
+      "softness": 0.44
+    }
   },
   "sprites": [
     {
       "id": "bracton",
       "type": "bracton",
-      "pos": [9.5, 4.5, 0],
-      "facing": "S",
-      "blocking": false
+      "name": "Governor Bracton",
+      "pos": [10.5, 6.5, 0],
+      "facing": "S"
     },
     {
       "id": "celenia",
       "type": "celenia",
-      "pos": [11.2, 5.6, 0],
-      "facing": "W",
-      "blocking": false
+      "name": "Celenia Veneer",
+      "pos": [12.4, 8.4, 0],
+      "facing": "N"
     },
     {
       "id": "palace_guard",
       "type": "guard",
-      "pos": [17, 2.5, 0],
+      "name": "Palace Guard",
+      "pos": [19.5, 2.5, 0],
       "facing": "S",
       "blocking": false
     }
@@ -70,107 +86,193 @@
   "lights": [
     {
       "id": "brazier_w",
-      "pos": [3.5, 9.5, 2.4],
+      "pos": [4.5, 12.8, 3.4],
       "color": [1, 0.6, 0.22],
-      "range": 11,
-      "intensity": 1.65,
-      "flicker": { "speed": 0.12, "amount": 0.08 }
+      "range": 12,
+      "intensity": 1.7,
+      "flicker": {
+        "speed": 0.12,
+        "amount": 0.08
+      }
     },
     {
       "id": "brazier_e",
-      "pos": [16.5, 9.5, 2.4],
+      "pos": [17.5, 12.8, 3.4],
       "color": [1, 0.6, 0.22],
-      "range": 11,
-      "intensity": 1.65,
-      "flicker": { "speed": 0.12, "amount": 0.08 }
+      "range": 12,
+      "intensity": 1.7,
+      "flicker": {
+        "speed": 0.12,
+        "amount": 0.08
+      }
     },
     {
       "id": "moon_rim",
-      "pos": [10, 1.4, 6.2],
+      "pos": [11, 1.5, 7],
       "color": [0.5, 0.62, 1],
-      "range": 22,
-      "intensity": 0.95
+      "range": 26,
+      "intensity": 1
     },
     {
       "id": "city_glow",
-      "pos": [10, 13.2, 0.6],
+      "pos": [11, 16, 0],
       "color": [1, 0.48, 0.2],
-      "range": 18,
-      "intensity": 0.55,
-      "flicker": { "speed": 0.05, "amount": 0.04 }
+      "range": 20,
+      "intensity": 0.6,
+      "flicker": {
+        "speed": 0.05,
+        "amount": 0.04
+      }
     },
     {
       "id": "governor_spot",
-      "pos": [9.5, 6.5, 4.2],
+      "pos": [10.5, 8, 5],
       "color": [1, 0.78, 0.4],
-      "range": 9,
-      "intensity": 1.2
+      "range": 10,
+      "intensity": 1.25
     }
   ],
   "emitters": [
-    { "id": "brazier_embers_w", "pos": [3.5, 9.5, 2.6], "preset": "embers", "rate": 8 },
-    { "id": "brazier_embers_e", "pos": [16.5, 9.5, 2.6], "preset": "embers", "rate": 8 },
-    { "id": "city_mist", "pos": [10, 13.4, -0.4], "preset": "mist", "rate": 14, "size": 2.4 }
+    {
+      "id": "brazier_embers_w",
+      "pos": [4.5, 12.8, 3.6],
+      "preset": "embers",
+      "rate": 9
+    },
+    {
+      "id": "brazier_embers_e",
+      "pos": [17.5, 12.8, 3.6],
+      "preset": "embers",
+      "rate": 9
+    },
+    {
+      "id": "city_mist",
+      "pos": [11, 16, -0.6],
+      "preset": "mist",
+      "rate": 16,
+      "size": 2.6
+    }
   ],
   "decals": [
     {
       "id": "balcony_wear",
-      "pos": [10, 7.5, 0.02],
+      "pos": [11, 7.5, 0.02],
       "shape": "crack",
       "size": 2.8,
       "color": [0.1, 0.08, 0.1],
-      "opacity": 0.35
+      "opacity": 0.32
     }
   ],
   "objects": [
-    { "id": "col_w1", "type": "column-large", "pos": [4, 3.4, 0], "scale": 1.15 },
-    { "id": "col_w2", "type": "column-large", "pos": [4, 6.6, 0], "scale": 1.15 },
-    { "id": "col_e1", "type": "column-large", "pos": [16, 3.4, 0], "scale": 1.15 },
-    { "id": "col_e2", "type": "column-large", "pos": [16, 6.6, 0], "scale": 1.15 },
-    { "id": "plinth", "type": "altar-stone", "pos": [10, 4.2, 0], "scale": 1.1 },
+    {
+      "id": "col_w1",
+      "type": "column-large",
+      "pos": [5.5, 2.5, 0],
+      "scale": 2.6
+    },
+    {
+      "id": "col_w2",
+      "type": "column-large",
+      "pos": [5.5, 11.5, 0],
+      "scale": 2.6
+    },
+    {
+      "id": "col_e1",
+      "type": "column-large",
+      "pos": [16.5, 2.5, 0],
+      "scale": 2.6
+    },
+    {
+      "id": "col_e2",
+      "type": "column-large",
+      "pos": [16.5, 11.5, 0],
+      "scale": 2.6
+    },
+    {
+      "id": "plinth",
+      "type": "altar-stone",
+      "pos": [8, 5.2, 0],
+      "scale": 1.1
+    },
     {
       "id": "tower_w",
       "type": "diorama-lantern-tower",
-      "pos": [2.2, 11.2, 0],
-      "scale": 1.2,
+      "pos": [2.5, 12.5, 0],
+      "scale": 0.55,
       "emissiveStrength": 1.2
     },
     {
       "id": "tower_e",
       "type": "diorama-lantern-tower",
-      "pos": [17.8, 11.2, 0],
-      "scale": 1.2,
+      "pos": [19.5, 12.5, 0],
+      "scale": 0.55,
       "emissiveStrength": 1.2
     },
-    { "id": "parapet_w", "type": "diorama-parapet", "pos": [6.4, 11.4, 0], "scale": 1.05 },
-    { "id": "parapet_e", "type": "diorama-parapet", "pos": [13.6, 11.4, 0], "scale": 1.05 },
+    {
+      "id": "lamp_w",
+      "type": "diorama-streetlamp",
+      "pos": [4.5, 12.8, 0],
+      "scale": 1.35,
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "lamp_e",
+      "type": "diorama-streetlamp",
+      "pos": [17.5, 12.8, 0],
+      "scale": 1.35,
+      "emissiveStrength": 1.2
+    },
     {
       "id": "city_cottage_1",
       "type": "diorama-cottage-slate",
-      "pos": [4.5, 13.2, -2.2],
-      "scale": 0.9,
+      "pos": [4, 16, -2.4],
+      "scale": 0.5,
       "emissiveStrength": 1.3
     },
     {
       "id": "city_cottage_2",
       "type": "diorama-cottage-mid",
-      "pos": [9, 13.4, -2.6],
-      "scale": 0.8,
+      "pos": [9, 16.4, -2.8],
+      "scale": 0.46,
       "emissiveStrength": 1.25
     },
     {
       "id": "city_cottage_3",
       "type": "diorama-cottage-slate",
-      "pos": [14.5, 13.2, -2.3],
-      "scale": 0.86,
+      "pos": [14, 16, -2.5],
+      "scale": 0.48,
       "emissiveStrength": 1.3
     },
     {
       "id": "city_tower",
       "type": "diorama-lantern-tower",
-      "pos": [19, 13.6, -2.8],
-      "scale": 0.9,
+      "pos": [19, 16.2, -2.9],
+      "scale": 0.42,
       "emissiveStrength": 1.1
+    },
+    {
+      "id": "ps_brazier_nw",
+      "type": "warden-brazier-pedestal",
+      "pos": [5.5, 4.5, 1],
+      "scale": 1
+    },
+    {
+      "id": "ps_brazier_ne",
+      "type": "warden-brazier-pedestal",
+      "pos": [16.5, 4.5, 1],
+      "scale": 1
+    },
+    {
+      "id": "ps_brazier_sw",
+      "type": "warden-brazier-pedestal",
+      "pos": [5.5, 12.5, 1],
+      "scale": 1
+    },
+    {
+      "id": "ps_brazier_se",
+      "type": "warden-brazier-pedestal",
+      "pos": [16.5, 12.5, 1],
+      "scale": 1
     }
   ]
 }

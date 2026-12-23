@@ -27,11 +27,16 @@ run('npm run build:editor');
 fs.rmSync(OUT_DIR, { recursive: true, force: true });
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-fs.cpSync(path.join(REPO_ROOT, 'packages', 'console', 'dist'), path.join(OUT_DIR, 'console'), {
+const consoleBuildDir = path.join(REPO_ROOT, 'packages', 'console', 'build');
+const editorBuildDir = path.join(REPO_ROOT, 'packages', 'editor', 'build');
+const editorDemosDir = path.join(editorBuildDir, 'demos');
+
+fs.cpSync(consoleBuildDir, path.join(OUT_DIR, 'console'), {
   recursive: true,
 });
-fs.cpSync(path.join(REPO_ROOT, 'packages', 'editor', 'dist'), path.join(OUT_DIR, 'editor'), {
+fs.cpSync(editorBuildDir, path.join(OUT_DIR, 'editor'), {
   recursive: true,
+  filter: src => src !== editorDemosDir && !src.startsWith(`${editorDemosDir}${path.sep}`),
 });
 
 console.log(`[build-desktop-bundle] Slim desktop bundle ready at ${OUT_DIR}`);

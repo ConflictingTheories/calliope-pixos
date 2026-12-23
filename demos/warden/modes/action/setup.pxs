@@ -13,6 +13,7 @@ Action = Action or {
   faceY = -1,
   lastPrompt = nil,
   sentinelDown = false,
+  sentinelIntro = false,
 }
 
 Action.enemies = {

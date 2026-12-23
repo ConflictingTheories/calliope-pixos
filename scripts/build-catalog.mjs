@@ -53,6 +53,7 @@ const GENRE_BY_DEMO = {
   'horizon-drift-infinite': 'Infinite World',
   'starwing-corridor-rail': 'Rail Shooter',
   'neon-breach-fps': 'First-Person Shooter',
+  warden: 'Cinematic Action-Adventure',
 };
 
 const MEDIUM_BY_DEMO = {
@@ -72,6 +73,7 @@ const FLAGSHIP_TIER_DEMOS = new Set([
   'moonlit-conservatory-vn',
   'clockwork-elegy-cinema',
   'midnight-frequency-podcast',
+  'warden',
 ]);
 
 const FEATURED_DEMOS = new Set([
@@ -95,6 +97,7 @@ const FEATURED_DEMOS = new Set([
   'horizon-drift-infinite',
   'starwing-corridor-rail',
   'neon-breach-fps',
+  'warden',
 ]);
 
 function sha256File(filePath) {

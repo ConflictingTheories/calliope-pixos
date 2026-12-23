@@ -208,6 +208,7 @@ export function registerBuiltins(registry) {
       },
       validate(data) {
         const issues = [];
+        if (typeof data === 'string') return issues;
         if (!data || typeof data.source !== 'string')
           issues.push(issuesError('script has no source text', 'source'));
         return issues;
@@ -284,12 +285,30 @@ export function registerBuiltins(registry) {
     {
       kind: 'cutscene',
       ...jsonAdapterBase,
-      migrate: d => ({ events: [], ...d }),
+      load(raw) {
+        const text = typeof raw === 'string' ? raw : new TextDecoder().decode(raw);
+        const trimmed = text.trimStart();
+        if (trimmed.startsWith('{')) return JSON.parse(text);
+        return { source: text, format: 'pxc' };
+      },
+      migrate(data) {
+        if (typeof data === 'string') return { source: data, format: 'pxc' };
+        if (data && typeof data.source === 'string') return data;
+        return { events: [], ...data };
+      },
       validate(data) {
         const issues = [];
+        if (typeof data === 'string') return issues;
+        if (data && typeof data.source === 'string') return issues;
         if (!Array.isArray(data?.events))
-          issues.push(issuesError('cutscene has no events array', 'events'));
+          issues.push(issuesError('cutscene has no source text or events array', 'events'));
         return issues;
+      },
+      serialize(data) {
+        if (data && typeof data.source === 'string' && data.format === 'pxc') {
+          return data.source.endsWith('\n') ? data.source : `${data.source}\n`;
+        }
+        return `${JSON.stringify(data, null, 2)}\n`;
       },
     },
     ['.pxc', '.cutscene.json']

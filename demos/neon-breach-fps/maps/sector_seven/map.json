@@ -185,6 +185,30 @@
       "type": "blaster-a",
       "pos": [7, 9.5, 0.5],
       "scale": 1.4
+    },
+    {
+      "id": "s7_server_nw",
+      "type": "neon-server-monolith",
+      "pos": [2.2, 2.2, 0],
+      "scale": 1
+    },
+    {
+      "id": "s7_server_ne",
+      "type": "neon-server-monolith",
+      "pos": [11.8, 2.2, 0],
+      "scale": 1
+    },
+    {
+      "id": "s7_server_sw",
+      "type": "neon-server-monolith",
+      "pos": [2.2, 11.8, 0],
+      "scale": 1
+    },
+    {
+      "id": "s7_server_se",
+      "type": "neon-server-monolith",
+      "pos": [11.8, 11.8, 0],
+      "scale": 1
     }
   ]
 }

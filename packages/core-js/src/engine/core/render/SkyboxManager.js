@@ -9,6 +9,7 @@ import { debugWarn } from '../../utils/debugLogger.js';
 
 const SKYBOX_IDENTITY_MAT4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const DEFAULT_SKYBOX_TINT = new Float32Array([1.0, 1.0, 1.0]);
+const SKYBOX_UV_QUAD = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
 
 export const SKYBOX_PRESETS = Object.freeze([
   {
@@ -157,10 +158,7 @@ export default class SkyboxManager {
     this.activeShader = 'texture';
     const attach = () => {
       const nextProgram = this.createTextureSkyboxProgram();
-      if (this.shaderProgram && this.shaderProgram !== nextProgram) {
-        this.gl?.deleteProgram(this.shaderProgram);
-      }
-      this.shaderProgram = nextProgram;
+      this._replaceShaderProgram(nextProgram);
     };
     if (typeof loaded.runWhenLoaded === 'function') loaded.runWhenLoaded(attach);
     else attach();
@@ -179,12 +177,9 @@ export default class SkyboxManager {
       throw new Error('Custom skybox PXSL shader requires both @vertex and @fragment stages.');
     }
     const nextProgram = this.initSkyboxShaderProgram(vs, fs);
-    if (this.shaderProgram && this.shaderProgram !== nextProgram) {
-      this.gl.deleteProgram(this.shaderProgram);
-    }
+    this._replaceShaderProgram(nextProgram);
     this.texture = null;
     this.activeTexture = null;
-    this.shaderProgram = nextProgram;
     this.activeShader = String(label || 'custom');
   }
 
@@ -213,12 +208,9 @@ export default class SkyboxManager {
     // Use static imports via fetchSkyboxShaderFiles
     const [vs, fs] = fetchSkyboxShaderFiles(name);
     const nextProgram = this.initSkyboxShaderProgram(vs, fs);
-    if (this.shaderProgram && this.shaderProgram !== nextProgram) {
-      this.gl.deleteProgram(this.shaderProgram);
-    }
+    this._replaceShaderProgram(nextProgram);
     this.texture = null;
     this.activeTexture = null;
-    this.shaderProgram = nextProgram;
     this.activeShader = name;
   }
 
@@ -319,20 +311,14 @@ export default class SkyboxManager {
       if (this.texture) {
         this.texture.runWhenLoaded(() => {
           const nextProgram = this.createTextureSkyboxProgram();
-          if (this.shaderProgram && this.shaderProgram !== nextProgram) {
-            this.gl?.deleteProgram(this.shaderProgram);
-          }
-          this.shaderProgram = nextProgram;
+          this._replaceShaderProgram(nextProgram);
         });
       }
     } else {
       // default - cosmic (via static imports)
       const [vsCosmic, fsCosmic] = fetchSkyboxShaderFiles(shaderName);
       const nextProgram = this.initSkyboxShaderProgram(vsCosmic, fsCosmic);
-      if (this.shaderProgram && this.shaderProgram !== nextProgram) {
-        this.gl?.deleteProgram(this.shaderProgram);
-      }
-      this.shaderProgram = nextProgram;
+      this._replaceShaderProgram(nextProgram);
     }
 
     // Create cubemap and geometry buffer for skybox (delete prior handles on re-init)
@@ -553,11 +539,7 @@ export default class SkyboxManager {
         if (!this.uvBuffer) {
           this.uvBuffer = gl.createBuffer();
           gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuffer);
-          gl.bufferData(
-            gl.ARRAY_BUFFER,
-            new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
-            gl.STATIC_DRAW
-          );
+          gl.bufferData(gl.ARRAY_BUFFER, SKYBOX_UV_QUAD, gl.STATIC_DRAW);
         } else {
           gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuffer);
         }
@@ -672,6 +654,24 @@ export default class SkyboxManager {
     prog.uSkyboxTexture = this.engine.gl.getUniformLocation(prog, 'uSkyboxTexture');
     prog.uSkyboxCenter = this.engine.gl.getUniformLocation(prog, 'uSkyboxCenter');
     return prog;
+  }
+
+  /**
+   * Swaps the active skybox shader program and invalidates any cached VAO
+   * so attribute locations stay synchronized across runtime skybox changes.
+   * @param {WebGLProgram} nextProgram
+   * @private
+   */
+  _replaceShaderProgram(nextProgram) {
+    const gl = this.engine?.gl || this.gl;
+    if (this.shaderProgram && this.shaderProgram !== nextProgram) {
+      gl?.deleteProgram(this.shaderProgram);
+    }
+    if (this._vao && typeof gl?.deleteVertexArray === 'function') {
+      gl.deleteVertexArray(this._vao);
+    }
+    this._vao = null;
+    this.shaderProgram = nextProgram;
   }
 
   /**

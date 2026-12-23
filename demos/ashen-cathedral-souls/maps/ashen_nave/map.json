@@ -134,6 +134,32 @@
       "color": [0.55, 0.45, 0.85],
       "range": 12,
       "intensity": 0.7
+    },
+    {
+      "id": "nave_brazier_nw",
+      "type": "point",
+      "pos": [2, 1.8, 2.8],
+      "color": [1, 0.52, 0.22],
+      "intensity": 1.35,
+      "range": 8,
+      "flicker": true
+    },
+    {
+      "id": "nave_brazier_ne",
+      "type": "point",
+      "pos": [13.8, 1.8, 2.8],
+      "color": [1, 0.52, 0.22],
+      "intensity": 1.35,
+      "range": 8,
+      "flicker": true
+    },
+    {
+      "id": "nave_altar_moon",
+      "type": "point",
+      "pos": [7.5, 2.4, 3.6],
+      "color": [0.58, 0.62, 0.95],
+      "intensity": 1.2,
+      "range": 9
     }
   ],
   "emitters": [
@@ -149,6 +175,20 @@
       "pos": [3.2, 11.200000000000001, 0.4],
       "rate": 9,
       "size": 1.5
+    },
+    {
+      "id": "nave_ash_drift",
+      "preset": "ash",
+      "pos": [7.5, 6.5, 2.2],
+      "rate": 10,
+      "radius": 6.5
+    },
+    {
+      "id": "nave_brazier_sparks",
+      "preset": "embers",
+      "pos": [13.8, 2, 1.8],
+      "rate": 8,
+      "radius": 2.5
     }
   ],
   "objects": [
@@ -211,6 +251,48 @@
       "type": "diorama-rock-crag",
       "pos": [2, 11.8, 0],
       "scale": 1
+    },
+    {
+      "id": "nave_tower_se",
+      "type": "diorama-lantern-tower",
+      "pos": [13.8, 12, 0],
+      "scale": 0.65
+    },
+    {
+      "id": "nave_col_mid_w",
+      "type": "column-large",
+      "pos": [3.2, 6.8, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "nave_col_mid_e",
+      "type": "column-large",
+      "pos": [12.6, 6.8, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "nave_crag_nw",
+      "type": "diorama-rock-crag",
+      "pos": [4.2, 1.8, 1],
+      "scale": 0.85
+    },
+    {
+      "id": "an_brazier_w",
+      "type": "ashen-gothic-brazier",
+      "pos": [4.8, 3.6, 0],
+      "scale": 1
+    },
+    {
+      "id": "an_brazier_e",
+      "type": "ashen-gothic-brazier",
+      "pos": [10.4, 3.6, 0],
+      "scale": 1
+    },
+    {
+      "id": "an_reliquary_w",
+      "type": "ashen-broken-reliquary",
+      "pos": [2.2, 6.2, 0],
+      "scale": 0.95
     }
   ]
 }

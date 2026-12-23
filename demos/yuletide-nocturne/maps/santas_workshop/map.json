@@ -1,5 +1,5 @@
 {
-  "name": "Santa\u2019s Workshop \u2014 Clockwork Toymaker Hall",
+  "name": "Santa’s Workshop — Clockwork Toymaker Hall",
   "mode": "adventure",
   "tileset": "yuletide",
   "bounds": [0, 0, 18, 14],
@@ -16,7 +16,7 @@
     "fogNear": 42,
     "fogFar": 115,
     "fogHeightFalloff": 0.2,
-    "rimLightColor": [0.52, 0.68, 1.0],
+    "rimLightColor": [0.52, 0.68, 1],
     "rimLightStrength": 0.38,
     "bounceStrength": 0.14,
     "wetness": 0.32,
@@ -89,6 +89,60 @@
       "type": "lights-colored",
       "pos": [8.5, 1.4, 2.8],
       "scale": [1.2, 1.2, 1.2]
+    },
+    {
+      "id": "wksp_tree_nw",
+      "type": "tree-decorated-snow",
+      "pos": [1.8, 1.8, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "wksp_tree_ne",
+      "type": "tree-decorated-snow",
+      "pos": [15.8, 1.8, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "wksp_snowman_sw",
+      "type": "snowman-hat",
+      "pos": [2, 11.8, 0],
+      "scale": 0.95
+    },
+    {
+      "id": "wksp_reindeer_se",
+      "type": "reindeer",
+      "pos": [15.2, 11.6, 0],
+      "scale": 0.95
+    },
+    {
+      "id": "wksp_sled_s",
+      "type": "sled-long",
+      "pos": [12.8, 11.8, 0],
+      "scale": 0.95
+    },
+    {
+      "id": "wksp_present_w1",
+      "type": "present-a-cube",
+      "pos": [3.2, 2.4, 0],
+      "scale": 0.9
+    },
+    {
+      "id": "wksp_present_e1",
+      "type": "present-b-round",
+      "pos": [14.4, 2.4, 0],
+      "scale": 0.9
+    },
+    {
+      "id": "wksp_lights_n",
+      "type": "lights-colored",
+      "pos": [6, 1.5, 0],
+      "scale": 1
+    },
+    {
+      "id": "wksp_lights_e",
+      "type": "lights-colored",
+      "pos": [12, 1.5, 0],
+      "scale": 1
     }
   ],
   "portals": [
@@ -167,7 +221,7 @@
     {
       "id": "workshop_tuxedo_cat",
       "type": "tuxedo_cat",
-      "pos": [10.8, 8.4, 0.0],
+      "pos": [10.8, 8.4, 0],
       "facing": "S",
       "blocking": false,
       "behaviors": {
@@ -203,6 +257,39 @@
       "color": [0.36, 0.96, 0.72],
       "range": 8,
       "intensity": 0.9
+    },
+    {
+      "id": "wksp_hearth_warm",
+      "type": "point",
+      "pos": [9, 3, 2.8],
+      "color": [1, 0.76, 0.42],
+      "intensity": 1.45,
+      "range": 10,
+      "flicker": true
+    },
+    {
+      "id": "wksp_tree_glow_nw",
+      "type": "point",
+      "pos": [1.8, 1.8, 2.4],
+      "color": [1, 0.45, 0.38],
+      "intensity": 1.15,
+      "range": 7
+    },
+    {
+      "id": "wksp_tree_glow_ne",
+      "type": "point",
+      "pos": [15.8, 1.8, 2.4],
+      "color": [0.38, 0.95, 0.56],
+      "intensity": 1.15,
+      "range": 7
+    },
+    {
+      "id": "wksp_bench_lamp",
+      "type": "point",
+      "pos": [9, 10, 2.6],
+      "color": [1, 0.88, 0.62],
+      "intensity": 1.2,
+      "range": 9
     }
   ],
   "postProcessing": {
@@ -233,6 +320,28 @@
     }
   },
   "decals": [],
-  "emitters": [],
+  "emitters": [
+    {
+      "id": "wksp_hearth_sparks",
+      "preset": "embers",
+      "pos": [9, 2.4, 1.4],
+      "rate": 10,
+      "radius": 3.5
+    },
+    {
+      "id": "wksp_magic_sparkles",
+      "preset": "sparkles",
+      "pos": [9, 7, 2.2],
+      "rate": 8,
+      "radius": 6
+    },
+    {
+      "id": "wksp_window_snow",
+      "preset": "snow",
+      "pos": [9, 11.5, 3],
+      "rate": 10,
+      "radius": 6.5
+    }
+  ],
   "voidZ": -0.75
 }

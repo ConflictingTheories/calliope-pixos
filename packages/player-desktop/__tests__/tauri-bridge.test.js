@@ -67,6 +67,11 @@ describe('Tauri v2 Desktop Bridge & Scaffold', () => {
       if (cmd === 'get_bundled_game') {
         return { path: '/Applications/MyGame.app/Contents/Resources/game.pxz' };
       }
+      if (cmd === 'read_save') {
+        if (args.slot === 'missing') return null;
+        if (args.slot === 'bad') return '{not json';
+        return '{"hp":100,"zone":"haven"}';
+      }
       return true;
     });
     const listeners = new Map();
@@ -97,6 +102,10 @@ describe('Tauri v2 Desktop Bridge & Scaffold', () => {
       data: '{"hp":100}',
     });
 
+    expect(await bridge.readSave('slot1')).toEqual({ ok: true, data: { hp: 100, zone: 'haven' } });
+    expect(await bridge.readSave('missing')).toEqual({ ok: false, data: null });
+    expect(await bridge.readSave('bad')).toEqual({ ok: false, data: null });
+
     const onGame = vi.fn();
     const unsub = bridge.onLoadGame(onGame);
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -120,7 +129,8 @@ describe('Tauri v2 Desktop Bridge & Scaffold', () => {
     expect(tauriConf.identifier).toBe('com.pixospritz.desktop');
     expect(tauriConf.build.devUrl).toBe('http://localhost:3000');
     expect(tauriConf.build.beforeDevCommand).toContain('dev:console');
-    expect(tauriConf.build.beforeBuildCommand).toContain('build:site-bundle');
+    expect(tauriConf.build.beforeBuildCommand).toContain('build:desktop-bundle');
+    expect(tauriConf.build.frontendDist).toBe('../dist-desktop');
     expect(tauriConf.app.withGlobalTauri).toBe(true);
     expect(tauriConf.app.windows[0].url).toBe('console/index.html');
     expect(tauriConf.bundle.icon).toContain('icons/icon.png');

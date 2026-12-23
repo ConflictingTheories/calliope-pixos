@@ -24,7 +24,7 @@
   .console-header.console-hud-bar {
     opacity: 0.94;
     background: rgba(12, 16, 28, 0.92);
-    color: var(--px-web-white);
+    color: var(--px-text-on-accent, #ffffff);
     top: max(6px, env(safe-area-inset-top, 0px));
     right: max(6px, env(safe-area-inset-right, 0px));
     max-width: calc(100vw - max(12px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)));
@@ -32,17 +32,17 @@
   }
 
   .console-header.console-hud-bar .launcher-button {
-    color: var(--px-web-white);
+    color: var(--px-text-on-accent, #ffffff);
   }
 
   [data-theme='light'] .console-header.console-hud-bar {
     background: rgba(255, 255, 255, 0.94);
-    color: var(--px-web-text-hero);
+    color: var(--px-text-primary);
     border-color: rgba(15, 23, 42, 0.18);
   }
 
   [data-theme='light'] .console-header.console-hud-bar .launcher-button {
-    color: var(--px-web-text-hero);
+    color: var(--px-text-primary);
   }
 
   .console-hud-bar__actions {
@@ -60,28 +60,28 @@
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     background: rgba(12, 16, 28, 0.96);
-    color: var(--px-web-white);
+    color: var(--px-text-on-accent, #ffffff);
     border-color: rgba(78, 205, 196, 0.38);
   }
 
   .console-more-item {
-    color: var(--px-web-white);
+    color: var(--px-text-on-accent, #ffffff);
   }
 
   [data-theme='light'] .console-more-menu {
     background: rgba(255, 255, 255, 0.98);
-    color: var(--px-web-text-hero);
+    color: var(--px-text-primary);
     border-color: rgba(15, 23, 42, 0.18);
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
   }
 
   [data-theme='light'] .console-more-item {
-    color: var(--px-web-text-hero);
+    color: var(--px-text-primary);
   }
 
   [data-theme='light'] .console-more-item:hover {
     background: rgba(14, 165, 233, 0.12);
-    color: var(--px-web-link-hover);
+    color: var(--px-brand-primary-hover);
   }
 
   .screen-container::before {
@@ -157,19 +157,19 @@
     -webkit-overflow-scrolling: touch;
     z-index: 90 !important;
     background: rgba(12, 16, 28, 0.96);
-    color: var(--px-web-white);
+    color: var(--px-text-on-accent, #ffffff);
     margin: 0 !important;
   }
 
   [data-theme='light'] .console-controls-popover {
     background: rgba(255, 255, 255, 0.98);
-    color: var(--px-web-text-hero);
+    color: var(--px-text-primary);
     border-color: rgba(15, 23, 42, 0.18);
     box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
   }
 
   [data-theme='light'] .console-controls-popover li span:last-child {
-    color: var(--px-web-text-secondary);
+    color: var(--px-text-secondary);
   }
 }
 
@@ -211,3 +211,30 @@
     max-height: calc(100dvh - 16px);
   }
 }
+
+/* ==========================================================================
+ * 640×480 Handheld / Pocket Profile & Gamepad-First Ergonomics (RG353V / 4:3)
+ * ========================================================================== */
+
+@media (max-width: 680px) and (max-height: 500px) {
+  .console-header.console-hud-bar {
+    padding: 2px 4px;
+    gap: 2px;
+  }
+
+  .console-hud-bar__actions button,
+  .start-menu-card button,
+  .cart-card:focus-visible {
+    min-height: 32px;
+    font-size: 0.78rem;
+  }
+
+  .cart-card:focus-visible,
+  .launcher-button:focus-visible,
+  .start-menu-card button:focus-visible {
+    outline: 2px solid var(--px-prism-cyan, #00c8f0);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(0, 200, 240, 0.25);
+  }
+}
+

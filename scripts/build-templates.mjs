@@ -1370,7 +1370,7 @@ for (const gs of GENRE_STARTER_SPECS) {
         fs.readFileSync(path.join(demoDir, 'maps', z.id, 'map.json'), 'utf8')
       );
       for (const obj of zMapRaw.objects || []) {
-        const rawSrc = obj.src || obj.model;
+        const rawSrc = obj.src || obj.model || (obj.type ? `${obj.type}.obj` : null);
         if (rawSrc) usedObjNames.add(path.basename(rawSrc));
       }
     }

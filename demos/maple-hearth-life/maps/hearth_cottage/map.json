@@ -132,6 +132,31 @@
         "speed": 0.1,
         "amount": 0.05
       }
+    },
+    {
+      "id": "hearth_porch_glow",
+      "type": "point",
+      "pos": [8, 1.8, 2.2],
+      "color": [1, 0.8, 0.48],
+      "intensity": 1.25,
+      "range": 8,
+      "flicker": true
+    },
+    {
+      "id": "hearth_garden_sun",
+      "type": "point",
+      "pos": [12, 8.5, 3.5],
+      "color": [1, 0.88, 0.62],
+      "intensity": 1.1,
+      "range": 10
+    },
+    {
+      "id": "hearth_window_warm",
+      "type": "point",
+      "pos": [3.2, 3.2, 2.2],
+      "color": [1, 0.74, 0.38],
+      "intensity": 1.15,
+      "range": 7
     }
   ],
   "emitters": [
@@ -148,6 +173,20 @@
       "pos": [3.2, 9.600000000000001, 0.4],
       "rate": 9,
       "size": 1.5
+    },
+    {
+      "id": "hearth_autumn_leaves",
+      "preset": "petals",
+      "pos": [8, 6, 2.8],
+      "rate": 7,
+      "radius": 6.5
+    },
+    {
+      "id": "hearth_chimney_embers",
+      "preset": "embers",
+      "pos": [4, 2, 2.2],
+      "rate": 5,
+      "radius": 2
     }
   ],
   "objects": [
@@ -221,6 +260,36 @@
       "id": "bush_2",
       "type": "diorama-bush",
       "pos": [14, 6.5, 0],
+      "scale": 1
+    },
+    {
+      "id": "hearth_oak_nw",
+      "type": "diorama-oak-tree",
+      "pos": [1.5, 1.4, 0],
+      "scale": 0.95
+    },
+    {
+      "id": "hearth_bush_se",
+      "type": "diorama-bush",
+      "pos": [14, 10.2, 0],
+      "scale": 0.95
+    },
+    {
+      "id": "hearth_fence_s1",
+      "type": "diorama-fence",
+      "pos": [4.5, 10.4, 0],
+      "scale": 0.9
+    },
+    {
+      "id": "hearth_fence_s2",
+      "type": "diorama-fence",
+      "pos": [11.2, 10.4, 0],
+      "scale": 0.9
+    },
+    {
+      "id": "hearth_lamp_porch",
+      "type": "lampRoundTable",
+      "pos": [8, 1.8, 0],
       "scale": 1
     }
   ]

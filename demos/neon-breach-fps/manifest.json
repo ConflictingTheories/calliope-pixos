@@ -14,7 +14,12 @@
   "modes": ["fps"],
   "tilesets": ["precursor"],
   "sprites": ["fps_agent", "sec_drone_1", "sec_drone_2", "sec_drone_3"],
-  "models": ["models/corridor_detailed.obj", "models/corridor_corner.obj", "models/blaster-a.obj"],
+  "models": [
+    "models/corridor_detailed.obj",
+    "models/corridor_corner.obj",
+    "models/blaster-a.obj",
+    "models/neon-server-monolith.obj"
+  ],
   "textures": [
     "textures/precursor_tiles.png",
     "textures/skybox.png",
@@ -24,7 +29,8 @@
     "textures/sprites/sec_drone_2.png",
     "textures/sprites/sec_drone_3.png",
     "textures/portraits/sec_drone_3.png",
-    "models/Textures/colormap.png"
+    "models/Textures/colormap.png",
+    "models/Textures/neon_props.png"
   ],
   "audio": [
     "audio/music/breach_beat.ogg",

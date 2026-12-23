@@ -299,8 +299,16 @@ export function openGameDatabaseTab({
         }
         if (targetEntry) openFileRef.current?.(targetEntry);
       }}
-      onSave={async serialized => {
+      onSave={async (serialized, tableKey) => {
         await writeFile(fullPath, serialized);
+        if (tableKey === 'localization' || /(^|\/)localization\.json$/i.test(fullPath)) {
+          const { extractLocaleTablesFromRows } =
+            await import('../../tools/game-database/gameDatabaseSchemas.js');
+          const localeTables = extractLocaleTablesFromRows(serialized);
+          for (const [lang, entries] of Object.entries(localeTables)) {
+            await writeFile(`locales/${lang}.json`, `${JSON.stringify(entries, null, 2)}\n`);
+          }
+        }
         refreshPackageView();
         reportSaveOk(fullPath, `Saved ${entryName}`);
       }}

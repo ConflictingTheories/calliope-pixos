@@ -1,6 +1,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # WARDEN · CHAPTER V · "Trust Is Livelihood"
 # The interrogation beneath the slums. Reed is held by the 23rd Regiment.
+# Shot plan: shove-in -> circling interrogation -> choice -> hard cut to a
+# days-passing montage across the hideout -> the offer.
 # ─────────────────────────────────────────────────────────────────────────────
 @char REED portrait=textures/portraits/reed.png
 @char MONROE portrait=textures/portraits/monroe.png
@@ -17,9 +19,10 @@
 @sprite sarah teleport 4.4 2.4 0
 @sprite sarah face N
 @sprite monroe animate idle
-@camera focus 4.0,3.4,1.0 [duration=1200,distance=7.4,yaw=-22,pitch=40]
-@wait 600
 
+# ── 1. The room ───────────────────────────────────────────────────────────
+@camera focus 4.0,3.4,1.0 [duration=1100,distance=5.6,yaw=-22,pitch=40]
+@wait 500
 @text "They put Reed in a small room. Hours passed. The door had no handle on his side, and the lamp had no mercy."
 @wait 1400
 
@@ -28,11 +31,13 @@ MONROE: You will be held here until we can determine whether or not you are a th
 @emotion REED worried
 REED: But I am not a threat. I did not mean to cause trouble. I was curious, that is all.
 
+@camera focus 4.6,3.6,1.1 [duration=700,distance=4.8,yaw=18,pitch=38]
 MONROE: I am sorry, Reed. We cannot take chances. You remain here until we decide what you are.
 
-@emotion MONROE neutral
 MONROE: Hopefully, in time, we can find some use for you.
 
+# ── 2. Choice ────────────────────────────────────────────────────────────
+@camera focus 4.0,3.4,1.0 [duration=700,distance=5.2,yaw=-12,pitch=38]
 @text "How does Reed answer?"
 ? Tell them the truth about overhearing -> answer_truth
 ? Demand to be released -> answer_defiant
@@ -50,6 +55,7 @@ REED: But... I have thought about the Resistance for years. If you are really it
 @wait 400
 @emotion REED annoyed
 REED: You cannot keep me here. I have done nothing. Half of Warden would be in chains if wanting a better life was a crime.
+@camera focus 4.6,3.6,1.1 [duration=600,distance=4.6,yaw=16,pitch=38]
 MONROE: Half of Warden is in chains. That is rather the point.
 @set reed_stand defiant
 @goto interrogation_end
@@ -58,44 +64,66 @@ MONROE: Half of Warden is in chains. That is rather the point.
 @wait 400
 @emotion REED determined
 REED: Then use me. I know these streets. I know which guards take bribes and which alleys do not flood. I want in.
+@camera focus 4.6,3.6,1.1 [duration=600,distance=4.6,yaw=16,pitch=38]
 MONROE: You want in. You have a strange way of applying.
 @set reed_stand ambitious
 @goto interrogation_end
 
 @label interrogation_end
-@wait 800
+@wait 600
+@camera focus 4.4,2.8,1.0 [duration=700,distance=4.6,yaw=-8,pitch=40]
 @emotion SARAH smirk
 SARAH: He is either honest, reckless, or smarter than he looks. I have not decided which is worse.
 
+@camera focus 4.4,3.4,1.0 [duration=600,distance=4.8,yaw=6,pitch=38]
 MONROE: Neither have I.
 
-@wait 700
-@transition fade_out [duration=900]
-@text "Days passed. Reed was given a room, a meal, and tasks: cleaning, sorting supplies, hauling water. He listened. He learned."
-@wait 1500
-@transition fade_in [duration=900]
-@camera focus 10.0,7.2,1.0 [duration=1200,distance=9.0,yaw=-14,pitch=34]
-@music play audio/fields.mp3 [volume=0.5]
+# ── 3. Days pass: montage ────────────────────────────────────────────────
 @wait 500
+@transition fade_out [duration=800]
+@text "Days passed. Reed was given a room, a meal, and tasks: cleaning, sorting supplies, hauling water. He listened. He learned."
+@wait 1600
+@transition fade_in [duration=800]
+@music play audio/fields.mp3 [volume=0.5]
 
-@text "The resistance fighters told him their stories. The water main Tom had salvaged. The Governor's marches. The families who disappeared. The fight for something that mattered."
+@camera focus 17.0,3.0,1.0 [duration=900,distance=6.4,yaw=-16,pitch=36]
+@sprite avatar teleport 16.0 3.0 0
+@sprite avatar animate attack
+@vfx slash [target=avatar]
+@sfx audio/sfx/slash.ogg
+@wait 700
+@sprite avatar animate idle
+
+@camera focus 10.0,8.0,1.0 [duration=900,distance=7.4,yaw=12,pitch=34]
+@sprite avatar teleport 10.0 9.0 0
+@text "The fighters told him their stories. The water main Tom had salvaged. The Governor's marches. The families who disappeared."
 @wait 1500
 
+@camera focus 4.0,13.0,1.0 [duration=900,distance=6.2,yaw=-20,pitch=36]
+@sprite avatar teleport 4.8 13.0 0
+@emotion REED neutral
 REED: At first I was angry. A prisoner. Then I understood. This is not a gang. This is a blueprint for a future.
 
-@wait 600
-@parallel
-@sprite monroe walk 10.4 7.6 [duration=1600,anim=walk]
-@camera focus 10.2,8.0,1.0 [duration=1500,distance=8.2,yaw=-8,pitch=32]
-@endparallel
-@wait 300
-
+# ── 4. The offer ─────────────────────────────────────────────────────────
+@wait 500
+@transition fade_out [duration=700]
+@transition fade_in [duration=700]
+@camera focus 10.2,8.8,1.0 [duration=1000,distance=7.6,yaw=-10,pitch=32]
+@sprite avatar teleport 10.2 9.8 0
+@sprite monroe teleport 10.0 8.2 0
+@sprite monroe face S
+@wait 400
 @emotion MONROE neutral
 MONROE: You can either help, Reed. Or you can leave your fate to people you have earned no trust from.
 
 @emotion REED determined
 REED: I will help. In any way I can.
 
+@parallel
+@sprite monroe walk 10.0 7.0 [duration=1400,anim=walk]
+@camera rail (10.2,10.2,1.2) (10.2,8.6,1.6) [duration=1400,distance=7.0,yaw=0,pitch=30]
+@endparallel
+@transition fade_out [duration=900]
 @set interrogation_seen true
 @set resistance_joined true
 @end

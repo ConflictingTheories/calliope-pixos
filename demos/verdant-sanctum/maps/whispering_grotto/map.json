@@ -16,7 +16,7 @@
     "fogNear": 36,
     "fogFar": 102,
     "fogHeightFalloff": 0.24,
-    "rimLightColor": [0.68, 0.56, 1.0],
+    "rimLightColor": [0.68, 0.56, 1],
     "rimLightStrength": 0.42,
     "bounceStrength": 0.14,
     "wetness": 0.34,
@@ -36,6 +36,20 @@
       "pos": [7, 6, 1.8],
       "rate": 5,
       "radius": 5
+    },
+    {
+      "id": "grotto_spores_n",
+      "preset": "sparkles",
+      "pos": [6, 2.5, 1.5],
+      "rate": 8,
+      "radius": 3.5
+    },
+    {
+      "id": "grotto_mist_floor",
+      "preset": "mist",
+      "pos": [7, 7, 0.5],
+      "rate": 5,
+      "radius": 5.5
     }
   ],
   "sprites": [
@@ -100,9 +114,133 @@
       "intensity": 1.2,
       "flicker": false,
       "range": 6
+    },
+    {
+      "id": "grotto_lantern_nw",
+      "type": "point",
+      "pos": [4.2, 3.2, 2],
+      "color": [0.42, 0.96, 0.72],
+      "intensity": 1.25,
+      "range": 7,
+      "flicker": true
+    },
+    {
+      "id": "grotto_lantern_se",
+      "type": "point",
+      "pos": [9.2, 8.6, 2],
+      "color": [0.95, 0.78, 0.42],
+      "intensity": 1.15,
+      "range": 7,
+      "flicker": true
+    },
+    {
+      "id": "grotto_relic_halo",
+      "type": "point",
+      "pos": [6, 2, 2.4],
+      "color": [0.38, 0.88, 1],
+      "intensity": 1.35,
+      "range": 6
     }
   ],
-  "objects": [],
+  "objects": [
+    {
+      "id": "grotto_arch_entry",
+      "type": "diorama-stone-arch",
+      "pos": [11.5, 4.2, 0],
+      "scale": 0.95,
+      "rotation": 90
+    },
+    {
+      "id": "grotto_pillar_nw",
+      "type": "pillar-stone",
+      "pos": [2.2, 2.2, 0],
+      "scale": 1.15
+    },
+    {
+      "id": "grotto_pillar_ne",
+      "type": "pillar-stone",
+      "pos": [11.2, 2, 0],
+      "scale": 1.15
+    },
+    {
+      "id": "grotto_pillar_sw",
+      "type": "pillar-stone",
+      "pos": [2.2, 9.5, 0],
+      "scale": 1.15
+    },
+    {
+      "id": "grotto_pillar_se",
+      "type": "pillar-stone",
+      "pos": [11.2, 9.5, 0],
+      "scale": 1.15
+    },
+    {
+      "id": "grotto_crag_nw",
+      "type": "diorama-rock-crag",
+      "pos": [1.5, 4.5, 0],
+      "scale": 0.95
+    },
+    {
+      "id": "grotto_crag_sw",
+      "type": "diorama-rock-crag",
+      "pos": [1.8, 7.8, 0],
+      "scale": 0.85
+    },
+    {
+      "id": "grotto_crag_ne",
+      "type": "diorama-rock-crag",
+      "pos": [9, 1.5, 0],
+      "scale": 0.9
+    },
+    {
+      "id": "grotto_lantern_1",
+      "type": "lantern",
+      "pos": [4.2, 3.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "grotto_lantern_2",
+      "type": "lantern",
+      "pos": [9.2, 3.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "grotto_lantern_3",
+      "type": "lantern",
+      "pos": [4.2, 8.6, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "grotto_lantern_4",
+      "type": "lantern",
+      "pos": [9.2, 8.6, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "grotto_tree_w",
+      "type": "tree-crooked",
+      "pos": [2.8, 6, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "grotto_bush_1",
+      "type": "diorama-bush",
+      "pos": [4, 1.8, 0],
+      "scale": 0.9
+    },
+    {
+      "id": "grotto_bush_2",
+      "type": "diorama-bush",
+      "pos": [8, 9.8, 0],
+      "scale": 0.9
+    },
+    {
+      "id": "grotto_bench_s",
+      "type": "diorama-bench",
+      "pos": [6, 9.5, 0],
+      "scale": 0.9
+    }
+  ],
   "decals": [],
   "postProcessing": {
     "bloom": {

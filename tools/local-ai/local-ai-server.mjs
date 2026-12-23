@@ -92,7 +92,10 @@ function readLocalManifest(modelsDir) {
 
 function writeLocalManifest(modelsDir, manifest) {
   fs.mkdirSync(modelsDir, { recursive: true });
-  fs.writeFileSync(path.join(modelsDir, 'installed.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  fs.writeFileSync(
+    path.join(modelsDir, 'installed.json'),
+    `${JSON.stringify(manifest, null, 2)}\n`
+  );
 }
 
 function readJsonBody(req, maxBytes = MAX_JSON_BODY_BYTES) {
@@ -127,10 +130,29 @@ function readJsonBody(req, maxBytes = MAX_JSON_BODY_BYTES) {
   });
 }
 
-function sendJson(res, status, payload) {
+function resolveAllowedCorsOrigin(req) {
+  const origin = req?.headers?.origin;
+  if (!origin || typeof origin !== 'string') return null;
+  const extra = (process.env.LOCAL_AI_ALLOWED_ORIGIN || '').trim();
+  if (extra && origin === extra) return origin;
+  if (origin === 'tauri://localhost') return origin;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return origin;
+  return null;
+}
+
+function buildCorsHeaders(req) {
+  const allowed = resolveAllowedCorsOrigin(req);
+  if (!allowed) return {};
+  return {
+    'Access-Control-Allow-Origin': allowed,
+    Vary: 'Origin',
+  };
+}
+
+function sendJson(res, status, payload, req = null) {
   res.writeHead(status, {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
+    ...buildCorsHeaders(req),
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   });
@@ -139,7 +161,8 @@ function sendJson(res, status, payload) {
 
 export function createLocalAiServer(options = {}) {
   const totalSystemRamGB = Math.round((os.totalmem() / 1024 ** 3) * 10) / 10;
-  const maxRamGB = options.maxRamGB ?? Math.min(16, Math.max(4, Math.floor(totalSystemRamGB || 16)));
+  const maxRamGB =
+    options.maxRamGB ?? Math.min(16, Math.max(4, Math.floor(totalSystemRamGB || 16)));
   const modelsDir = options.modelsDir || DEFAULT_MODELS_DIR;
   const ollamaUrl = (options.ollamaUrl || DEFAULT_OLLAMA_URL).replace(/\/$/, '');
   const sdUrl = (options.sdUrl || process.env.LOCAL_SD_URL || '').replace(/\/$/, '');
@@ -194,9 +217,11 @@ export function createLocalAiServer(options = {}) {
   }
 
   const requestHandler = async (req, res) => {
+    const cors = buildCorsHeaders(req);
+    const send = (status, payload) => sendJson(res, status, payload, req);
     if (req.method === 'OPTIONS') {
       res.writeHead(204, {
-        'Access-Control-Allow-Origin': '*',
+        ...cors,
         'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       });
@@ -253,7 +278,8 @@ export function createLocalAiServer(options = {}) {
               (isConfigured && Boolean(manifest.sidecarModels?.[m.id]?.installed)),
             configured: isConfigured,
             registered: Boolean(
-              manifest.sidecarModels?.[m.id]?.registered || manifest.sidecarModels?.[m.id]?.installed
+              manifest.sidecarModels?.[m.id]?.registered ||
+              manifest.sidecarModels?.[m.id]?.installed
             ),
             fitsBudget: ramGuard.canFit(m.id),
           };
@@ -308,10 +334,10 @@ export function createLocalAiServer(options = {}) {
         manifest.sidecarModels = manifest.sidecarModels || {};
         const sidecarConfigured = Boolean(
           (entry?.category === 'image' && sdUrl) ||
-            ((entry?.id?.includes('sfx') || entry?.id?.includes('audiogen')) && sfxUrl) ||
-            (entry?.id?.includes('music') && musicUrl) ||
-            (entry?.category === 'audio' && ttsUrl) ||
-            (entry?.category === '3d' && mesh3dUrl)
+          ((entry?.id?.includes('sfx') || entry?.id?.includes('audiogen')) && sfxUrl) ||
+          (entry?.id?.includes('music') && musicUrl) ||
+          (entry?.category === 'audio' && ttsUrl) ||
+          (entry?.category === '3d' && mesh3dUrl)
         );
         manifest.sidecarModels[modelId] = {
           installed: false,
@@ -352,7 +378,7 @@ export function createLocalAiServer(options = {}) {
         const text = await r.text();
         res.writeHead(r.status, {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*',
+          ...cors,
         });
         res.end(text);
         return;
@@ -361,7 +387,7 @@ export function createLocalAiServer(options = {}) {
       if (req.method === 'POST' && urlPath === '/v1/images/generations') {
         const body = await readJsonBody(req);
         if (!sdUrl) {
-          sendJson(res, 503, {
+          send(503, {
             ok: false,
             fallback: 'procedural',
             error: 'No LOCAL_SD_URL backend configured; use procedural-pixel or 3D Baker.',
@@ -377,7 +403,7 @@ export function createLocalAiServer(options = {}) {
         const data = await r.text();
         res.writeHead(r.status, {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*',
+          ...cors,
         });
         res.end(data);
         return;
@@ -386,7 +412,7 @@ export function createLocalAiServer(options = {}) {
       if (req.method === 'POST' && urlPath === '/v1/3d/generations') {
         const body = await readJsonBody(req);
         if (!mesh3dUrl) {
-          sendJson(res, 503, {
+          send(503, {
             ok: false,
             fallback: 'procedural',
             error: 'No LOCAL_3D_URL backend configured; use procedural-glb fallback.',
@@ -402,7 +428,7 @@ export function createLocalAiServer(options = {}) {
         const buf = Buffer.from(await r.arrayBuffer());
         res.writeHead(r.status, {
           'Content-Type': r.headers.get('content-type') || 'model/gltf-binary',
-          'Access-Control-Allow-Origin': '*',
+          ...cors,
         });
         res.end(buf);
         return;
@@ -411,7 +437,7 @@ export function createLocalAiServer(options = {}) {
       if (req.method === 'POST' && (urlPath === '/v1/audio/sfx' || urlPath === '/v1/audio/music')) {
         const sfxOrMusicUrl = urlPath === '/v1/audio/music' ? musicUrl : sfxUrl;
         if (!sfxOrMusicUrl) {
-          sendJson(res, 503, {
+          send(503, {
             ok: false,
             fallback: 'procedural',
             error: `No ${urlPath === '/v1/audio/music' ? 'LOCAL_MUSIC_URL' : 'LOCAL_SFX_URL'} backend configured; use procedural WAV synthesizer.`,
@@ -428,7 +454,7 @@ export function createLocalAiServer(options = {}) {
         const buf = Buffer.from(await r.arrayBuffer());
         res.writeHead(r.status, {
           'Content-Type': r.headers.get('content-type') || 'audio/wav',
-          'Access-Control-Allow-Origin': '*',
+          ...cors,
         });
         res.end(buf);
         return;
@@ -437,7 +463,7 @@ export function createLocalAiServer(options = {}) {
       if (req.method === 'POST' && urlPath === '/v1/audio/speech') {
         const body = await readJsonBody(req);
         if (!ttsUrl) {
-          sendJson(res, 503, {
+          send(503, {
             ok: false,
             fallback: 'procedural',
             error: 'No LOCAL_TTS_URL backend configured; use procedural WAV synthesizer.',
@@ -453,15 +479,15 @@ export function createLocalAiServer(options = {}) {
         const buf = Buffer.from(await r.arrayBuffer());
         res.writeHead(r.status, {
           'Content-Type': r.headers.get('content-type') || 'audio/wav',
-          'Access-Control-Allow-Origin': '*',
+          ...cors,
         });
         res.end(buf);
         return;
       }
 
-      sendJson(res, 404, { ok: false, error: `Unknown route: ${urlPath}` });
+      send(404, { ok: false, error: `Unknown route: ${urlPath}` });
     } catch (err) {
-      sendJson(res, err?.statusCode || 500, { ok: false, error: err?.message || String(err) });
+      send(err?.statusCode || 500, { ok: false, error: err?.message || String(err) });
     }
   };
 

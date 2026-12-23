@@ -101,6 +101,37 @@ export default class LocalizationManager {
       }
     }
     if (lang) this.locale = lang;
+
+    // Fallback: load Studio Game Database table `data/localization.json` without overriding explicit locales/*.json keys
+    try {
+      const dbEntry = zip.file('data/localization.json');
+      if (dbEntry && typeof dbEntry.async === 'function') {
+        const rawDb = JSON.parse(await dbEntry.async('string'));
+        const rows = Array.isArray(rawDb)
+          ? rawDb
+          : Array.isArray(rawDb?.localization)
+            ? rawDb.localization
+            : [];
+        for (const row of rows) {
+          const key = row?.key || row?.id;
+          if (!key || typeof key !== 'string') continue;
+          const map = row.strings || row.translations || null;
+          if (map && typeof map === 'object') {
+            for (const [code, val] of Object.entries(map)) {
+              if (typeof val !== 'string' || !val) continue;
+              const existing = this.tables.get(code) || {};
+              if (resolveNestedKey(existing, key) === undefined) {
+                this.registerTable(code, { [key]: val });
+                loadedAny = true;
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // Missing or invalid data/localization.json; ignore
+    }
+
     return loadedAny;
   }
 

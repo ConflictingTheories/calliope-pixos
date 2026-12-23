@@ -347,18 +347,12 @@ export default function EditorShellHeader({
             Export
           </Button>
         )}
-        {zip && (
+        {zip && onExportVerticalClip && (
           <Button
             className="editor-shell__action--compact-secondary"
             variant="ghost"
             size="sm"
-            onClick={() => {
-              if (onExportVerticalClip) onExportVerticalClip();
-              else if (typeof document !== 'undefined') {
-                document.dispatchEvent(new CustomEvent('px:export-clip-9x16'));
-                toast.info('Opening 9:16 vertical clip capture…');
-              }
-            }}
+            onClick={onExportVerticalClip}
             title="Export a 9:16 vertical social clip directly from Studio"
             aria-label="Export 9:16 Clip"
           >
@@ -366,18 +360,12 @@ export default function EditorShellHeader({
             9:16 Clip
           </Button>
         )}
-        {zip && (
+        {zip && onPublishPixoverse && (
           <Button
             className="editor-shell__action--compact-secondary"
             variant="secondary"
             size="sm"
-            onClick={() => {
-              if (onPublishPixoverse) onPublishPixoverse();
-              else if (typeof document !== 'undefined') {
-                document.dispatchEvent(new CustomEvent('px:publish-pixoverse'));
-                toast.info('Opening Pixoverse quick publish…');
-              }
-            }}
+            onClick={onPublishPixoverse}
             title="Publish cartridge directly to Pixoverse"
             aria-label="Publish to Pixoverse"
           >

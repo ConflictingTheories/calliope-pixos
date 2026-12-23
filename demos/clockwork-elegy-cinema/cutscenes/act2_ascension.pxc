@@ -1,9 +1,26 @@
 # Clockwork Elegy — Act II: Resonance
 @mode live
-@camera zoom 14 [duration=1100]
-@subtitle "ACT II · The Brass Resonance" [duration=2000]
+@transition fade_in [duration=700]
+@camera pan [x=8,y=5.5,duration=1100]
+@camera zoom [zoom=1.28,duration=1000]
+@subtitle "ACT II · The Brass Resonance" [duration=2200]
 @subtitle clear
+@char Automaton portrait=textures/portraits/automaton.png
+@char Watchmaker portrait=textures/portraits/watchmaker.png
 @vfx lightning [target=automaton]
 @vfx vfx/clockwork_pulse.pxfx [target=watchmaker]
 Watchmaker: "Hear that chime? Every pendulum in the valley is answering yours."
+@camera pan [x=5.5,y=5.5,duration=1200]
+Automaton: "The viaduct arches are vibrating in C-minor. My escapement is syncing with the belfry."
+@camera pan [x=10.5,y=5.5,duration=1200]
+@vfx vfx/clockwork_pulse.pxfx [target=automaton]
+Watchmaker: "If you transfer your last six minutes into the Great Balance, the whole town wakes at dawn."
+@camera zoom [zoom=1.38,duration=900]
+Automaton: "And if I keep them, we watch one more sunrise—just the two of us."
+@camera pan [x=8,y=5.5,duration=1100]
+@vfx lightning [target=watchmaker]
+Watchmaker: "No, old friend. You were never built to count down alone."
+@subtitle "High above the mist, the iron counterweight slips free..." [duration=2100]
+@subtitle clear
+@camera zoom [zoom=1.0,duration=900]
 @end

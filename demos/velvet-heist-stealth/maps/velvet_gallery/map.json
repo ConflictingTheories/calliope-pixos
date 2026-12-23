@@ -136,6 +136,30 @@
         "speed": 0.1,
         "amount": 0.05
       }
+    },
+    {
+      "id": "gallery_spot_nw",
+      "type": "point",
+      "pos": [5, 2, 2.8],
+      "color": [1, 0.88, 0.62],
+      "intensity": 1.25,
+      "range": 7
+    },
+    {
+      "id": "gallery_spot_ne",
+      "type": "point",
+      "pos": [11, 2, 2.8],
+      "color": [1, 0.88, 0.62],
+      "intensity": 1.25,
+      "range": 7
+    },
+    {
+      "id": "gallery_laser_crimson",
+      "type": "point",
+      "pos": [8, 6, 1.8],
+      "color": [0.98, 0.22, 0.34],
+      "intensity": 0.95,
+      "range": 7
     }
   ],
   "emitters": [
@@ -152,6 +176,20 @@
       "pos": [3.2, 9.600000000000001, 0.4],
       "rate": 9,
       "size": 1.5
+    },
+    {
+      "id": "gallery_gold_dust",
+      "preset": "dust",
+      "pos": [8, 5.5, 2],
+      "rate": 6,
+      "radius": 5.5
+    },
+    {
+      "id": "gallery_vault_glint",
+      "preset": "sparkles",
+      "pos": [8, 2.5, 1.6],
+      "rate": 5,
+      "radius": 3
     }
   ],
   "objects": [
@@ -208,6 +246,48 @@
       "type": "detail-light-single",
       "pos": [3, 4.5, 0],
       "scale": 1
+    },
+    {
+      "id": "gallery_col_nw",
+      "type": "column-large",
+      "pos": [2.2, 2, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "gallery_col_ne",
+      "type": "column-large",
+      "pos": [13.6, 2, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "gallery_col_sw",
+      "type": "column-large",
+      "pos": [2.2, 9.8, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "gallery_col_se",
+      "type": "column-large",
+      "pos": [13.6, 9.8, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "gallery_sconce_ne",
+      "type": "detail-light-single",
+      "pos": [11, 1.6, 0],
+      "scale": 1
+    },
+    {
+      "id": "vg_vitrine_w",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [4.5, 5.5, 0],
+      "scale": 0.95
+    },
+    {
+      "id": "vg_vitrine_e",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [11.5, 5.5, 0],
+      "scale": 0.95
     }
   ]
 }

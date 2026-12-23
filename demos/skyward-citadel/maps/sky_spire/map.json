@@ -31,6 +31,62 @@
       "scale": [0.85, 0.85, 0.85],
       "blocking": false,
       "contactMode": "none"
+    },
+    {
+      "id": "skyspire_tower_nw",
+      "type": "diorama-lantern-tower",
+      "pos": [1.5, 1.5, 0],
+      "scale": 0.58
+    },
+    {
+      "id": "skyspire_tower_ne",
+      "type": "diorama-lantern-tower",
+      "pos": [10, 1.5, 0],
+      "scale": 0.58
+    },
+    {
+      "id": "skyspire_tower_sw",
+      "type": "diorama-lantern-tower",
+      "pos": [1.5, 8.2, 0],
+      "scale": 0.58
+    },
+    {
+      "id": "skyspire_tower_se",
+      "type": "diorama-lantern-tower",
+      "pos": [10, 8.2, 0],
+      "scale": 0.58
+    },
+    {
+      "id": "skyspire_banner_w",
+      "type": "castle-flag-banner-long",
+      "pos": [2.2, 4.5, 0],
+      "scale": 1
+    },
+    {
+      "id": "skyspire_banner_e",
+      "type": "castle-flag-banner-long",
+      "pos": [9.4, 4.5, 0],
+      "scale": 1
+    },
+    {
+      "id": "skyspire_parapet_w",
+      "type": "diorama-parapet",
+      "pos": [1.2, 6.2, 0],
+      "scale": 0.85,
+      "rotation": 90
+    },
+    {
+      "id": "skyspire_parapet_e",
+      "type": "diorama-parapet",
+      "pos": [10.2, 6.2, 0],
+      "scale": 0.85,
+      "rotation": 90
+    },
+    {
+      "id": "skyspire_lamp_s",
+      "type": "diorama-streetlamp",
+      "pos": [7.6, 8.2, 0],
+      "scale": 0.85
     }
   ],
   "sprites": [
@@ -62,7 +118,7 @@
     {
       "id": "spire_tuxedo_cat",
       "type": "tuxedo_cat",
-      "pos": [4.5, 6.2, 0.0],
+      "pos": [4.5, 6.2, 0],
       "facing": "S",
       "blocking": false,
       "behaviors": {
@@ -92,13 +148,59 @@
       "color": [1, 0.58, 0.32],
       "range": 12,
       "intensity": 0.85
+    },
+    {
+      "id": "skyspire_sun_glow",
+      "type": "point",
+      "pos": [5.5, 4.5, 4],
+      "color": [1, 0.92, 0.72],
+      "intensity": 1.35,
+      "range": 11
+    },
+    {
+      "id": "skyspire_beacon_w",
+      "type": "point",
+      "pos": [1.5, 1.5, 2.8],
+      "color": [0.55, 0.85, 1],
+      "intensity": 1.1,
+      "range": 7
+    },
+    {
+      "id": "skyspire_beacon_e",
+      "type": "point",
+      "pos": [10, 1.5, 2.8],
+      "color": [0.55, 0.85, 1],
+      "intensity": 1.1,
+      "range": 7
     }
   ],
   "decals": [],
-  "emitters": [],
+  "emitters": [
+    {
+      "id": "skyspire_cloud_motes",
+      "preset": "sparkles",
+      "pos": [5.5, 5, 2],
+      "rate": 8,
+      "radius": 4.5
+    },
+    {
+      "id": "skyspire_wind_dust",
+      "preset": "dust",
+      "pos": [5.5, 2.5, 1.6],
+      "rate": 6,
+      "radius": 5
+    },
+    {
+      "id": "skyspire_crest_glow",
+      "preset": "fireflies",
+      "pos": [5.5, 7.5, 1.4],
+      "rate": 5,
+      "radius": 3.5
+    }
+  ],
   "atmosphere": {
     "sunDirection": [-0.42, 0.48, 0.72],
-    "sunColor": [1.0, 0.68, 0.42],
+    "sunColor": [1, 0.68, 0.42],
     "sunIntensity": 0.52,
     "skyAmbient": [0.24, 0.2, 0.32],
     "groundAmbient": [0.12, 0.09, 0.1],
@@ -107,7 +209,7 @@
     "fogNear": 40,
     "fogFar": 110,
     "fogHeightFalloff": 0.22,
-    "rimLightColor": [1.0, 0.74, 0.48],
+    "rimLightColor": [1, 0.74, 0.48],
     "rimLightStrength": 0.42,
     "bounceStrength": 0.16,
     "wetness": 0.22,

@@ -28,7 +28,7 @@ const isDebugMode = () => {
     const queryEnabled =
       typeof window.location?.search === 'string' &&
       new URLSearchParams(window.location.search).has('debug');
-    return window.PIXOS_DEBUG === true || storageEnabled || queryEnabled;
+    return /** @type {any} */ (window).PIXOS_DEBUG === true || storageEnabled || queryEnabled;
   }
   return typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development';
 };
@@ -93,7 +93,7 @@ export function setDebugEnabled(enabled) {
   _debugEnabled = enabled;
   _logLevel = enabled ? LOG_LEVELS.debug : LOG_LEVELS.warn;
   if (typeof window !== 'undefined') {
-    window.PIXOS_DEBUG = enabled;
+    /** @type {any} */ (window).PIXOS_DEBUG = enabled;
     if (typeof localStorage !== 'undefined') {
       if (enabled) {
         localStorage.setItem('pixos_debug', 'true');
@@ -172,10 +172,10 @@ function safeFormatArg(value) {
 }
 
 /**
- * Notifies listeners of listeners.
- * @param {number} level - Level.
+ * Notifies listeners of log events.
+ * @param {string|number} level - Level.
  * @param {*} component - Component.
- * @param {{ map?: any }} args - Args.
+ * @param {any[]} args - Args.
  */
 function notifyListeners(level, component, args) {
   if (listeners.length > 0) {
@@ -304,8 +304,8 @@ if (typeof window !== 'undefined') {
     getLogLevel,
     LOG_LEVELS,
   };
-  window.pixosDebug = api;
-  window.pixospritzDebug = api;
+  /** @type {any} */ (window).pixosDebug = api;
+  /** @type {any} */ (window).pixospritzDebug = api;
 }
 
 export default {

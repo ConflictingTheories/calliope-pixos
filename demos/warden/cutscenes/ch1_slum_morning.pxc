@@ -1,75 +1,95 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # WARDEN · CHAPTER I · "The Rules of the Slums"
 # Reed Halsheath's morning in the western slums, before the market.
+# Shot plan: low reveal -> tracking walk -> fountain memory -> stall beat ->
+# wide pull-out.
 # ─────────────────────────────────────────────────────────────────────────────
 @char REED portrait=textures/portraits/reed.png
 @mode live
 @music play audio/lonely-mountain.mp3 [volume=0.62]
 @transition fade_in [duration=1400]
 @subtitle "CHAPTER I · THE RULES OF THE SLUMS" [duration=2800]
-@wait 1600
-@sprite avatar teleport 4.2 8.6 0
+@wait 1500
+@sprite avatar teleport 3.5 8.5 0
 @sprite avatar face E
 @sprite avatar animate idle
+@sprite slum_woman face W
+@sprite slum_man face N
+@sprite market_cat animate idle
 
-@camera focus 5.4,8.6,1.0 [duration=1800,distance=9.6,yaw=-20,pitch=34]
-@wait 700
-
-@text "Warden. For a thousand miles in every direction: desert. Inside the walls: everything else."
-@wait 1200
-@text "In the slums, children do not play. They survive. Every laugh is a score, a meal, or a new way to live another day."
-@wait 1200
-
-@parallel
-@sprite avatar walk 9.4 8.4 [duration=3200,anim=walk]
-@camera rail (6.0,9.4,1.2) (9.0,8.8,1.1) [duration=3200,distance=9.8,yaw=-12,pitch=32]
-@endparallel
+# ── 1. Low reveal on Reed ───────────────────────────────────────────────────
+@camera focus 4.2,8.5,0.8 [duration=1200,distance=6.4,yaw=-18,pitch=26]
 @wait 500
+@text "Warden. For a thousand miles in every direction: desert. Inside the walls: everything else."
+@wait 1400
+@text "In the slums, children do not play. They survive. Every laugh is a score, a meal, or a new way to live one more day."
+@wait 1500
+
+# ── 2. Tracking walk ────────────────────────────────────────────────────────
+@parallel
+@sprite avatar walk 9.0 8.5 [duration=4200,anim=walk]
+@camera rail (4.6,9.6,1.2) (8.8,9.2,1.1) [duration=4200,distance=8.8,yaw=-12,pitch=30]
+@endparallel
+@wait 300
 
 *REED: [expression=neutral] Nineteen years old. Strong enough. Fast enough. Still here.
 REED: My father died before my first memory. My mother lasted a few years more.
 
 @emotion REED sad
-REED: She never lied to me about the slums. She never hid the danger. She just stood between me and it, until she couldn't anymore.
+REED: She never lied to me about the slums. Never hid the danger. She just stood between me and it, until she could not stand anymore.
 
-@wait 900
+# ── 3. The fountain memory ─────────────────────────────────────────────────
+@parallel
+@sprite avatar walk 10.0 9.8 [duration=2200,anim=walk]
+@camera rail (8.8,9.2,1.1) (10.2,10.4,1.0) [duration=2200,distance=7.6,yaw=8,pitch=34]
+@endparallel
+@wait 400
+@camera focus 10.4,9.4,0.9 [duration=900,distance=5.8,yaw=14,pitch=32]
 @text "\"My love, be not afraid of the shadows... be only afraid of fear itself, and losing your true self.\""
-@wait 1400
-
+@wait 1600
 @emotion REED neutral
 REED: The slums are not a place. They are a set of rules. Money is luxury. Trust is livelihood.
 REED: And the government?
 
+# ── 4. The cat crosses the frame (life goes on) ─────────────────────────────
 @parallel
-@sprite avatar walk 12.2 9.2 [duration=2600,anim=walk]
-@camera rail (9.4,8.6,1.0) (12.6,9.4,1.0) [duration=2600,distance=9.2,yaw=6,pitch=30]
+@sprite market_cat walk 14 12.4 [duration=3600,anim=walk]
+@camera pan 12 [duration=2000]
 @endparallel
-@wait 400
+@wait 300
+
 REED: If the government knocks on your door, you do not answer. You go out the back.
+@emotion REED annoyed
 REED: Damn the Governor. Damn his whole marble tower.
 
-@wait 700
+# ── 5. Toward the stalls, the fork ──────────────────────────────────────────
 @parallel
-@sprite avatar walk 11.4 12.0 [duration=2400,anim=walk]
-@camera focus 11.4,12.6,1.0 [duration=2200,distance=8.8,yaw=12,pitch=36]
+@sprite avatar walk 14.6 7.4 [duration=3400,anim=walk]
+@camera rail (10.2,10.4,1.0) (14.2,8.2,1.0) [duration=3400,distance=8.0,yaw=-6,pitch=32]
 @endparallel
 @wait 400
-
+@camera focus 15.2,7.6,1.0 [duration=900,distance=6.2,yaw=-20,pitch=34]
 @emotion REED smirk
 REED: Today I need kitchen utensils. My fork is down to one prong. One lonely prong.
 REED: The rotten parts of this world never seem to run out of service. But a good fork does.
 
-@wait 800
+@wait 600
 @emotion REED neutral
 REED: Lately I think about the Resistance more than I should. I know it exists. I might even know people in it.
 REED: But questions like that get people killed.
 
 @wait 900
 @text "What would it take to be invited? To have the stuff they are looking for?"
-@wait 1200
+@wait 1300
 @emotion REED determined
 REED: Dreaming is what the other kids do. I want action. Let me find the market first.
 
+# ── 6. Wide pull-out ───────────────────────────────────────────────────────
+@parallel
+@camera rail (14.2,8.2,1.0) (12.0,7.2,1.8) [duration=3800,distance=11.6,yaw=10,pitch=26]
+@sprite avatar walk 16.4 8.4 [duration=3600,anim=walk]
+@subtitle "The West Slum Market · Eastermarch" [duration=3200]
+@endparallel
 @transition fade_out [duration=1200]
 @set ch1_seen true
 @transition fade_in [duration=900]

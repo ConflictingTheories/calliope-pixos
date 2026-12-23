@@ -34,7 +34,12 @@
     "nassit",
     "guard",
     "sentinel",
-    "market_cat"
+    "market_cat",
+    "slum_child",
+    "slum_elder",
+    "slum_vendor",
+    "recruit_a",
+    "recruit_b"
   ],
   "models": [
     "models/altar-stone.obj",
@@ -52,7 +57,10 @@
     "models/diorama-stall.obj",
     "models/diorama-stone-arch.obj",
     "models/diorama-stone-bridge.obj",
-    "models/diorama-streetlamp.obj"
+    "models/diorama-streetlamp.obj",
+    "models/warden-wall-searchlight.obj",
+    "models/warden-brazier-pedestal.obj",
+    "models/warden-market-awning.obj"
   ],
   "textures": [
     "textures/emberfall_tiles.png",
@@ -78,7 +86,8 @@
     "textures/portraits/nassit.png",
     "textures/portraits/guard.png",
     "textures/portraits/sentinel.png",
-    "textures/portraits/market_cat.png"
+    "textures/portraits/market_cat.png",
+    "models/Textures/warden_props.png"
   ],
   "audio": [
     "audio/brass-loop.mp3",
@@ -192,19 +201,43 @@
     "start": {
       "title": "WARDEN",
       "items": [
-        { "label": "Enter the City", "action": "new_game" },
-        { "label": "Continue / Load Save", "action": "open_saves" },
-        { "label": "The City & Its Seasons", "action": "briefing" },
-        { "label": "Trophies", "action": "open_trophies" },
-        { "label": "Controls", "action": "open_controls" }
+        {
+          "label": "Enter the City",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "The City & Its Seasons",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
       ]
     },
     "pause": {
       "title": "WARDEN · PAUSED",
       "items": [
-        { "label": "Resume", "action": "resume" },
-        { "label": "Save / Load", "action": "open_saves" },
-        { "label": "Controls", "action": "open_controls" }
+        {
+          "label": "Resume",
+          "action": "resume"
+        },
+        {
+          "label": "Save / Load",
+          "action": "open_saves"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
       ]
     }
   },

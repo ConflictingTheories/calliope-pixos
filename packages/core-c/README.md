@@ -35,4 +35,4 @@ cmake --build packages/core-c/build
 ctest --test-dir packages/core-c/build --output-on-failure
 ```
 
-Shared C constants and specs are generated from `packages/specs` via `node packages/specs/scripts/generate-c-headers.cjs`.
+Shared C constants and specs are generated from `packages/specs` via `node packages/specs/generate-c-headers.cjs`.

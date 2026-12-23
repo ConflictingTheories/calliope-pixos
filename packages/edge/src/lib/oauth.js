@@ -12,6 +12,26 @@ const SUPPORTED_PROVIDERS = new Set(['discord', 'github', 'google', 'itch']);
 export const OAUTH_STATE_COOKIE = 'pixos_oauth_ctx';
 const OAUTH_STATE_TTL_SEC = 600;
 
+export const OAUTH_PROVIDER_SCOPES = Object.freeze({
+  discord: 'identify email',
+  github: 'read:user user:email',
+  google: 'openid email profile',
+  itch: 'profile:me',
+});
+
+/**
+ * Validates that an OAuth `returnTo` path is a safe same-origin relative path.
+ * @param {string|null|undefined} raw
+ * @returns {string|null}
+ */
+export function sanitizeOAuthReturnTo(raw) {
+  const val = String(raw || '').trim();
+  if (!val || !val.startsWith('/') || val.startsWith('//') || val.includes('\\')) {
+    return null;
+  }
+  return val.slice(0, 256);
+}
+
 function toHex(bytes) {
   return Array.from(bytes)
     .map(b => b.toString(16).padStart(2, '0'))
@@ -31,21 +51,23 @@ function toBase64Url(bytes) {
  * @param {string} provider
  * @param {string} jwtSecret
  * @param {Request} request
+ * @param {{ returnTo?: string|null }} [options]
  */
-export async function createOAuthPkceContext(provider, jwtSecret, request) {
+export async function createOAuthPkceContext(provider, jwtSecret, request, options = {}) {
   const state = toHex(crypto.getRandomValues(new Uint8Array(24)));
   const codeVerifier = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codeVerifier));
   const codeChallenge = toBase64Url(new Uint8Array(digest));
+  const returnTo = sanitizeOAuthReturnTo(options.returnTo);
 
   const signedCtx = await signJwt(
-    { purpose: 'oauth_pkce', provider, state, codeVerifier },
+    { purpose: 'oauth_pkce', provider, state, codeVerifier, ...(returnTo ? { returnTo } : {}) },
     jwtSecret,
     OAUTH_STATE_TTL_SEC
   );
   const isSecure = new URL(request.url).protocol === 'https:';
   const cookie = `${OAUTH_STATE_COOKIE}=${signedCtx}; HttpOnly; SameSite=Lax; Path=/api/auth/callback; Max-Age=${OAUTH_STATE_TTL_SEC}${isSecure ? '; Secure' : ''}`;
-  return { state, codeChallenge, codeVerifier, cookie };
+  return { state, codeChallenge, codeVerifier, returnTo, cookie };
 }
 
 /**
@@ -78,7 +100,11 @@ export async function verifyOAuthCallbackState(request, provider, stateParam, jw
   if (!timingSafeEqual(String(verified.payload.state || ''), String(stateParam))) {
     return { valid: false, error: 'Invalid OAuth state parameter.' };
   }
-  return { valid: true, codeVerifier: String(verified.payload.codeVerifier || '') };
+  return {
+    valid: true,
+    codeVerifier: String(verified.payload.codeVerifier || ''),
+    returnTo: sanitizeOAuthReturnTo(verified.payload.returnTo),
+  };
 }
 
 /**

@@ -319,6 +319,41 @@ export const TABLE_SCHEMAS = {
   },
 };
 
+/**
+ * Converts `data/localization.json` rows into canonical `locales/<lang>.json` string maps
+ * so Studio edits stay aligned with `LocalizationManager` and `SPRITZ_FORMAT.md`.
+ * @param {string|Array<object>|object} serializedOrRows
+ * @returns {Record<string, Record<string, string>>}
+ */
+export function extractLocaleTablesFromRows(serializedOrRows) {
+  let parsed = serializedOrRows;
+  if (typeof serializedOrRows === 'string') {
+    try {
+      parsed = JSON.parse(serializedOrRows);
+    } catch {
+      return {};
+    }
+  }
+  const rows = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(parsed?.localization)
+      ? parsed.localization
+      : [];
+  const tables = {};
+  for (const row of rows) {
+    const key = row?.key || row?.id;
+    if (!key || typeof key !== 'string') continue;
+    const map = row?.strings || row?.translations || null;
+    if (!map || typeof map !== 'object') continue;
+    for (const [code, val] of Object.entries(map)) {
+      if (typeof val !== 'string' || !val) continue;
+      if (!tables[code]) tables[code] = {};
+      tables[code][key] = val;
+    }
+  }
+  return tables;
+}
+
 export const FIELD_LABELS = {
   id: 'ID',
   name: 'Display Name',

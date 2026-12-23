@@ -327,4 +327,45 @@ wait 800`);
     fakeWorld.processBehaviorHooks(16.67);
     expect(triggerHook).not.toHaveBeenCalled();
   });
+
+  it('allows Enter to skip typewriter text while PxcPlayer holds its own uiFocus lock, but blocks when a higher overlay sits on top', async () => {
+    const { typeText } = await import('../src/engine/core/cutscene/handlers/dialogueHandlers.js');
+    const { default: UiFocusManager } = await import('../src/engine/core/ui/UiFocusManager.js');
+
+    const prevDoc = globalThis.document;
+    const listeners = new Map();
+    globalThis.document = {
+      addEventListener: (type, fn) => listeners.set(type, fn),
+      removeEventListener: type => listeners.delete(type),
+    };
+
+    try {
+      const uiFocus = new UiFocusManager(null);
+      const focusId = 'cutscene:pxc:test';
+      uiFocus.push(focusId, { blocksGameplay: true, blocksPicker: true });
+
+      const player = new PxcPlayer({ uiFocus });
+      player._focusId = focusId;
+      player.typewriterSpeed = 100;
+      player.playbackMachine.send({ type: 'PLAY' });
+
+      const full = 'A very long dramatic line of dialogue that should skip immediately.';
+      const p1 = typeText(player, full);
+      const onKey = listeners.get('keydown');
+      expect(typeof onKey).toBe('function');
+
+      // Higher overlay on top blocks skip
+      uiFocus.push('menu:pause', { blocksGameplay: true, blocksPicker: true });
+      onKey({ type: 'keydown', key: 'Enter', preventDefault: vi.fn(), stopPropagation: vi.fn() });
+      expect(player.displayedText).not.toBe(full);
+
+      // Popping higher overlay restores skip even though cutscene still owns top lock
+      uiFocus.pop('menu:pause');
+      onKey({ type: 'keydown', key: 'Enter', preventDefault: vi.fn(), stopPropagation: vi.fn() });
+      await p1;
+      expect(player.displayedText).toBe(full);
+    } finally {
+      globalThis.document = prevDoc;
+    }
+  });
 });

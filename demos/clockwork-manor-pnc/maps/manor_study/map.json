@@ -138,6 +138,32 @@
       "color": [0.42, 0.78, 1],
       "range": 8,
       "intensity": 0.9
+    },
+    {
+      "id": "study_candle_nw",
+      "type": "point",
+      "pos": [3.8, 9.4, 2],
+      "color": [1, 0.76, 0.42],
+      "intensity": 1.25,
+      "range": 7,
+      "flicker": true
+    },
+    {
+      "id": "study_candle_ne",
+      "type": "point",
+      "pos": [10.4, 2.2, 2],
+      "color": [1, 0.76, 0.42],
+      "intensity": 1.25,
+      "range": 7,
+      "flicker": true
+    },
+    {
+      "id": "study_moon_window",
+      "type": "point",
+      "pos": [7, 1.6, 3],
+      "color": [0.58, 0.72, 1],
+      "intensity": 0.95,
+      "range": 8
     }
   ],
   "emitters": [
@@ -154,6 +180,20 @@
       "pos": [2.8000000000000003, 9.600000000000001, 0.4],
       "rate": 9,
       "size": 1.5
+    },
+    {
+      "id": "study_motes",
+      "preset": "dust",
+      "pos": [7, 6, 1.8],
+      "rate": 6,
+      "radius": 5
+    },
+    {
+      "id": "study_candle_sparks",
+      "preset": "embers",
+      "pos": [3.8, 9.4, 1.4],
+      "rate": 4,
+      "radius": 1.5
     }
   ],
   "objects": [
@@ -210,6 +250,36 @@
       "type": "diorama-barrel",
       "pos": [11.5, 8.8, 0],
       "scale": 1
+    },
+    {
+      "id": "study_bookcase_nw",
+      "type": "bookcaseClosed",
+      "pos": [2, 1.8, 1],
+      "scale": 1.05
+    },
+    {
+      "id": "study_bookcase_ne",
+      "type": "bookcaseOpen",
+      "pos": [11.8, 1.8, 1],
+      "scale": 1.05
+    },
+    {
+      "id": "study_chair_sw",
+      "type": "chairCushion",
+      "pos": [2.4, 9.2, 0],
+      "scale": 1
+    },
+    {
+      "id": "study_lamp_sw",
+      "type": "lampRoundTable",
+      "pos": [3.8, 9.4, 0],
+      "scale": 1
+    },
+    {
+      "id": "ms_orrery_center_n",
+      "type": "clockwork-pendulum-orrery",
+      "pos": [7, 2.4, 0],
+      "scale": 0.95
     }
   ]
 }

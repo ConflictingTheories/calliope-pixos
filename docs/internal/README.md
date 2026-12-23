@@ -1,6 +1,6 @@
 # PixoSpritz Internal Engineering Documentation
 
-Developer-facing architecture, subsystem internals, cross-platform parity, and contribution guides for maintainers of the `calliope-pixos` monorepo.
+Developer-facing architecture, subsystem internals, cross-platform parity, and contribution guides for maintainers of the PixoSpritz monorepo.
 
 ## Guides
 

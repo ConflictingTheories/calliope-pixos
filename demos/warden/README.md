@@ -252,23 +252,46 @@ of dialogue in the prologue and the poem in Chapter 6.
 
 ### Zones
 
-- **`palace_spire`** - the Governor's balcony (`cinema` mode). The prologue
-  plays automatically, then the demo hands control to the slums.
-- **`slum_market`** - the West Slum Market and back alley (`explore` mode).
-  Talk to Nassit, then walk into the alley to trigger the storeroom.
-- **`resistance_hideout`** - the 23rd's hideout (`explore` mode). The
+- **`palace_spire`** - the Governor's balcony (`cinema` mode): a marble terrace
+  with reflecting pools, a central dais, colonnades and a balustrade over the
+  drop to the city. The prologue plays automatically, then the demo hands
+  control to the slums.
+- **`slum_market`** - the West Slum Market and back alley (`explore` mode): an
+  open bazaar ringed by tenements, with a rain-fed drainage channel and a
+  single bridge leading to the storerooms behind Nassit's stall. Talk to
+  Nassit, then walk into the storeroom.
+- **`resistance_hideout`** - the 23rd's hideout (`explore` mode): interrogation
+  room, marble planning hall, training floor, bunks and armory. The
   interrogation plays on entry; talk to Monroe to begin the Wall mission.
-- **`east_wall`** - the industrial margin beneath the Wall (`action` mode).
-  Fight guards and the Gate Sentinel, then reach the breach rune.
+- **`east_wall`** - the industrial margin beneath the Wall (`action` mode):
+  a towering six-tile Wall with a recessed gate, flooded low ground,
+  warehouses and searchlights. Fight the guards and the Gate Sentinel, then
+  reach the breach rune.
 
 ### Modes
 
 - **`cinema`** - staged prologue with director controls. Replay the prologue
   with Space.
-- **`explore`** - 8-way movement, NPC prompts, field guide (M), story
-  director.
+- **`explore`** - 8-way movement, NPC prompts, field guide (M), ambient NPC
+  wandering/patrols, facing and chatter, and the story director.
 - **`action`** - melee strikes, dodge with i-frames, telegraphed enemy windups,
-  HP/respawn, breach objective.
+  a Gate Sentinel reveal, HP/respawn, and the breach objective.
+
+### Craft notes
+
+- **Scaling.** Prop scales are chosen from measured OBJ bounds, not guessed:
+  columns at 2.6-2.8 (about 3 world units tall), cottages at 0.85-0.9 (about
+  3 tiles wide), lantern towers at 0.55, the fountain at 0.9, characters at
+  1.15-1.2 x 1.55-1.6.
+- **Placement.** Sprites are checked onto walkable tiles; large props are kept
+  on walls or the perimeter so the play lines stay open; storefronts sit on
+  the border walls as a skyline.
+- **Behaviours.** Market folk wander their home radius, face the player when
+  near, and exchange whispered chatter; a guard patrols the north gate; the
+  alley cat roams; Tom tinkers, Sarah paces, Rae holds her corner.
+- **Cinematics.** Every chapter cutscene is shot-listed: establishing rails,
+  reverse-shot dialogue, push-ins for revelations, hard cuts for violence,
+  and VFX/shake/hitstop accents, with transitions between location beats.
 
 ### Trophies
 
@@ -293,6 +316,9 @@ of dialogue in the prologue and the poem in Chapter 6.
 - `tools/gen_sprites.mjs` and `tools/gen_maps.mjs` regenerate the sprite
   descriptors and the `cells.json` / `heights.json` map sidecars from their
   ASCII sources. They are excluded from the built archive.
+- `tools/qa.mjs` validates every manifest, map, sprite, character and tileset
+  against the specs schemas, then cross-checks placements, animation names,
+  audio, portraits and VFX references. Run it after any content edit.
 - Every cutscene parses with `parsePxcScript`; every map is grid-checked by
   the generator.
 

@@ -22,7 +22,8 @@
     "models/chairDesk.obj",
     "models/lampRoundTable.obj",
     "models/diorama-stone-arch.obj",
-    "models/diorama-barrel.obj"
+    "models/diorama-barrel.obj",
+    "models/clockwork-pendulum-orrery.obj"
   ],
   "textures": [
     "textures/emberfall_tiles.png",
@@ -34,7 +35,8 @@
     "textures/sprites/secret_shelf.png",
     "models/Textures/diorama_buildings.png",
     "models/Textures/diorama_foliage.png",
-    "models/Textures/diorama_props.png"
+    "models/Textures/diorama_props.png",
+    "models/Textures/clockwork_props.png"
   ],
   "audio": [
     "audio/music/manor_mystery.ogg",

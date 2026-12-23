@@ -5,6 +5,7 @@
  * and hashed single-use `auth_tokens` for password resets and email verification.
  */
 import { sha256Hex, signJwt, timingSafeEqual, verifyJwt } from './crypto.js';
+import { runAtomicBatch } from './db.js';
 
 const PBKDF2_ITERATIONS = 100_000;
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -95,18 +96,44 @@ function randomTokenHex(byteLen = 24) {
 }
 
 /**
- * Dispatches a transactional auth email via Cloudflare `env.EMAIL` binding when configured.
- * Never throws into auth flows if email delivery is unavailable in dev/test environments.
+ * Dispatches a transactional auth email via Resend API when `RESEND_API_KEY` is configured,
+ * or falls back to the Cloudflare `env.EMAIL` binding (RFC 5322 `EmailMessage` in Workers,
+ * plain object in unit-test mocks). Logs delivery errors instead of swallowing them silently.
  * @param {Record<string, any>} env
  * @param {{ to: string, subject: string, text: string }} msg
  */
 async function dispatchAuthEmail(env, { to, subject, text }) {
+  const from = String(env?.EMAIL_FROM || 'no-reply@pixospritz.com').trim();
+  const fetchImpl = env?.FETCH_IMPL || (typeof fetch === 'function' ? fetch : null);
+
+  if (env?.RESEND_API_KEY && fetchImpl) {
+    try {
+      const res = await fetchImpl('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ from, to: [to], subject, text }),
+      });
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '');
+        console.error('[auth] Resend email delivery failed:', res.status, detail.slice(0, 200));
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.error('[auth] Resend email delivery threw:', err?.message || err);
+      return false;
+    }
+  }
+
   if (!env?.EMAIL || typeof env.EMAIL.send !== 'function') return false;
-  const from = String(env.EMAIL_FROM || 'no-reply@pixospritz.com').trim();
   try {
     await env.EMAIL.send({ from, to, subject, text });
     return true;
-  } catch {
+  } catch (err) {
+    console.error('[auth] env.EMAIL.send failed:', err?.message || err);
     return false;
   }
 }
@@ -154,28 +181,25 @@ export async function registerEdgeUser(env, body) {
   const passwordHash = await hashPasswordWebCrypto(password);
   const now = new Date().toISOString();
 
-  await env.DB.prepare(
-    `INSERT INTO users (id, email, username, display_name, password_hash, role, email_verified, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'creator', 0, ?, ?)`
-  )
-    .bind(userId, email, username, displayName, passwordHash, now, now)
-    .run();
-
   const verifyRaw = randomTokenHex(24);
   const verifyHash = await sha256Hex(verifyRaw);
   const verifyExpires = new Date(Date.now() + VERIFY_TOKEN_TTL_MS).toISOString();
-  await env.DB.prepare(
-    `INSERT INTO auth_tokens (id, user_id, token_type, token_hash, expires_at, created_at)
-     VALUES (?, ?, 'email_verify', ?, ?, ?)`
-  )
-    .bind(
+  await runAtomicBatch(env.DB, [
+    env.DB.prepare(
+      `INSERT INTO users (id, email, username, display_name, password_hash, role, email_verified, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'creator', 0, ?, ?)`
+    ).bind(userId, email, username, displayName, passwordHash, now, now),
+    env.DB.prepare(
+      `INSERT INTO auth_tokens (id, user_id, token_type, token_hash, expires_at, created_at)
+       VALUES (?, ?, 'email_verify', ?, ?, ?)`
+    ).bind(
       `tok_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`,
       userId,
       verifyHash,
       verifyExpires,
       now
-    )
-    .run();
+    ),
+  ]);
 
   const baseUrl = String(env.PUBLIC_ORIGIN || 'https://pixospritz.com').replace(/\/+$/, '');
   await dispatchAuthEmail(env, {
@@ -333,12 +357,14 @@ export async function completeEdgePasswordReset(env, body) {
 
   const now = new Date().toISOString();
   const nextHash = await hashPasswordWebCrypto(newPassword);
-  await env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
-    .bind(nextHash, now, tokenRow.user_id)
-    .run();
-  await env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?')
-    .bind(now, tokenRow.id)
-    .run();
+  await runAtomicBatch(env.DB, [
+    env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').bind(
+      nextHash,
+      now,
+      tokenRow.user_id
+    ),
+    env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?').bind(now, tokenRow.id),
+  ]);
 
   return { status: 200, body: { ok: true, message: 'Password updated successfully.' } };
 }
@@ -362,12 +388,13 @@ export async function verifyEdgeEmail(env, body) {
   }
 
   const now = new Date().toISOString();
-  await env.DB.prepare('UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?')
-    .bind(now, tokenRow.user_id)
-    .run();
-  await env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?')
-    .bind(now, tokenRow.id)
-    .run();
+  await runAtomicBatch(env.DB, [
+    env.DB.prepare('UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?').bind(
+      now,
+      tokenRow.user_id
+    ),
+    env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?').bind(now, tokenRow.id),
+  ]);
 
   return { status: 200, body: { ok: true, emailVerified: true } };
 }
@@ -383,27 +410,24 @@ export async function resendEdgeVerificationEmail(env, userId) {
   }
 
   const now = new Date().toISOString();
-  await env.DB.prepare(
-    "UPDATE auth_tokens SET used_at = ? WHERE user_id = ? AND token_type = 'email_verify' AND used_at IS NULL"
-  )
-    .bind(now, row.id)
-    .run();
-
   const verifyRaw = randomTokenHex(24);
   const verifyHash = await sha256Hex(verifyRaw);
   const verifyExpires = new Date(Date.now() + VERIFY_TOKEN_TTL_MS).toISOString();
-  await env.DB.prepare(
-    `INSERT INTO auth_tokens (id, user_id, token_type, token_hash, expires_at, created_at)
-     VALUES (?, ?, 'email_verify', ?, ?, ?)`
-  )
-    .bind(
+  await runAtomicBatch(env.DB, [
+    env.DB.prepare(
+      "UPDATE auth_tokens SET used_at = ? WHERE user_id = ? AND token_type = 'email_verify' AND used_at IS NULL"
+    ).bind(now, row.id),
+    env.DB.prepare(
+      `INSERT INTO auth_tokens (id, user_id, token_type, token_hash, expires_at, created_at)
+       VALUES (?, ?, 'email_verify', ?, ?, ?)`
+    ).bind(
       `tok_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`,
       row.id,
       verifyHash,
       verifyExpires,
       now
-    )
-    .run();
+    ),
+  ]);
 
   const baseUrl = String(env.PUBLIC_ORIGIN || 'https://pixospritz.com').replace(/\/+$/, '');
   await dispatchAuthEmail(env, {
@@ -584,16 +608,16 @@ export async function deleteEdgeAccount(env, userId, authHeader) {
   }
 
   const now = new Date().toISOString();
-  await env.DB.prepare(
-    "UPDATE catalog_items SET status = 'archived', featured = 0, updated_at = ? WHERE creator_id = ?"
-  )
-    .bind(now, userId)
-    .run();
-  await env.DB.prepare('DELETE FROM cloud_saves WHERE user_id = ?').bind(userId).run();
-  await env.DB.prepare('DELETE FROM memory_cards WHERE user_id = ?').bind(userId).run();
-  await env.DB.prepare('DELETE FROM challenge_runs WHERE user_id = ?').bind(userId).run();
-  await env.DB.prepare('DELETE FROM auth_tokens WHERE user_id = ?').bind(userId).run();
-  await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
+  await runAtomicBatch(env.DB, [
+    env.DB.prepare(
+      "UPDATE catalog_items SET status = 'archived', featured = 0, updated_at = ? WHERE creator_id = ?"
+    ).bind(now, userId),
+    env.DB.prepare('DELETE FROM cloud_saves WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM memory_cards WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM challenge_runs WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM auth_tokens WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId),
+  ]);
 
   await logoutEdgeUser(env, authHeader);
   return { status: 200, body: { ok: true, deleted: true, catalogArchived: true } };

@@ -1,0 +1,15 @@
+# PixoSpritz Bespoke Material Library
+newmtl neon_chassis
+Ka 0.200 0.200 0.200
+Kd 0.850 0.900 0.950
+map_Kd Textures/neon_props.png
+newmtl neon_cyan
+Ka 0.200 0.200 0.200
+Kd 0.200 0.950 1.000
+Ke 0.150 0.850 1.000
+map_Kd Textures/neon_props.png
+newmtl neon_magenta
+Ka 0.200 0.200 0.200
+Kd 1.000 0.250 0.720
+Ke 0.950 0.200 0.650
+map_Kd Textures/neon_props.png

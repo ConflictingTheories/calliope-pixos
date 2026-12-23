@@ -1,5 +1,5 @@
 {
-  "name": "Frostfang Glacier \u2014 Sleigh Landing Ridge",
+  "name": "Frostfang Glacier — Sleigh Landing Ridge",
   "mode": "adventure",
   "tileset": "yuletide",
   "bounds": [0, 0, 20, 12],
@@ -7,7 +7,7 @@
   "audioSrc": "audio/music/frostfang_lair.ogg",
   "atmosphere": {
     "sunDirection": [-0.28, 0.5, 0.8],
-    "sunColor": [0.68, 0.8, 1.0],
+    "sunColor": [0.68, 0.8, 1],
     "sunIntensity": 0.32,
     "skyAmbient": [0.18, 0.24, 0.38],
     "groundAmbient": [0.1, 0.13, 0.2],
@@ -16,7 +16,7 @@
     "fogNear": 38,
     "fogFar": 108,
     "fogHeightFalloff": 0.22,
-    "rimLightColor": [0.72, 0.86, 1.0],
+    "rimLightColor": [0.72, 0.86, 1],
     "rimLightStrength": 0.4,
     "bounceStrength": 0.18,
     "wetness": 0.28,
@@ -35,6 +35,20 @@
       "pos": [10, 6, 7],
       "rate": 36,
       "spread": 14
+    },
+    {
+      "id": "frost_snowfall",
+      "preset": "snow",
+      "pos": [10, 6, 3.5],
+      "rate": 16,
+      "radius": 8.5
+    },
+    {
+      "id": "frost_drift_mist",
+      "preset": "mist",
+      "pos": [10, 6, 0.5],
+      "rate": 6,
+      "radius": 7
     }
   ],
   "objects": [
@@ -79,6 +93,60 @@
       "type": "tree-snow-b",
       "pos": [15, 3.2, 2],
       "scale": [1.2, 1.2, 1.2]
+    },
+    {
+      "id": "frost_tree_nw",
+      "type": "tree-snow-a",
+      "pos": [2, 1.8, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "frost_tree_n2",
+      "type": "tree-snow-b",
+      "pos": [7.5, 1.6, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "frost_tree_n3",
+      "type": "tree-snow-a",
+      "pos": [13.5, 1.6, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "frost_tree_ne",
+      "type": "tree-snow-b",
+      "pos": [18, 1.8, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "frost_tree_sw",
+      "type": "tree-snow-b",
+      "pos": [2, 10, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "frost_tree_se",
+      "type": "tree-snow-a",
+      "pos": [18, 10, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "frost_lantern_1",
+      "type": "diorama-lantern-tower",
+      "pos": [5, 9.8, 0],
+      "scale": 0.62
+    },
+    {
+      "id": "frost_lantern_2",
+      "type": "diorama-lantern-tower",
+      "pos": [11, 9.8, 0],
+      "scale": 0.62
+    },
+    {
+      "id": "frost_lantern_3",
+      "type": "diorama-lantern-tower",
+      "pos": [15.5, 9.8, 0],
+      "scale": 0.62
     }
   ],
   "portals": [
@@ -146,6 +214,32 @@
       "color": [0.58, 0.46, 1],
       "range": 11,
       "intensity": 1.1
+    },
+    {
+      "id": "frost_lamp_1",
+      "type": "point",
+      "pos": [5, 9.8, 2.6],
+      "color": [1, 0.78, 0.42],
+      "intensity": 1.25,
+      "range": 8,
+      "flicker": true
+    },
+    {
+      "id": "frost_lamp_2",
+      "type": "point",
+      "pos": [11, 9.8, 2.6],
+      "color": [1, 0.78, 0.42],
+      "intensity": 1.25,
+      "range": 8,
+      "flicker": true
+    },
+    {
+      "id": "frost_moon_glaze",
+      "type": "point",
+      "pos": [10, 5.5, 4.5],
+      "color": [0.55, 0.8, 1],
+      "intensity": 1.1,
+      "range": 14
     }
   ],
   "postProcessing": {

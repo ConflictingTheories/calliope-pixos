@@ -47,7 +47,16 @@ describe('Warden Cinematic Action-Adventure Demo', () => {
     }
 
     // Every cast sheet is packaged with 8-direction animation data.
-    for (const spriteId of ['reed', 'rae', 'tom', 'sarah', 'monroe', 'bracton', 'celenia', 'nassit']) {
+    for (const spriteId of [
+      'reed',
+      'rae',
+      'tom',
+      'sarah',
+      'monroe',
+      'bracton',
+      'celenia',
+      'nassit',
+    ]) {
       const sprite = JSON.parse(await zip.file(`sprites/${spriteId}.json`).async('string'));
       expect(sprite.animations.idle, spriteId).toBeDefined();
       expect(sprite.animations.walk, spriteId).toBeDefined();

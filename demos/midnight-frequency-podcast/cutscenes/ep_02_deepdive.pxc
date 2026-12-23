@@ -1,8 +1,25 @@
 # Midnight Frequency — Segment 2: Guest Deep Dive
 @mode live
+@transition fade_in [duration=500]
 @camera pan [x=6.8,y=4.0,duration=650]
-@subtitle "DEEP DIVE · Lighting & Camera Framing in 2.5HD"
+@camera zoom [zoom=1.18,duration=500]
+@subtitle "DEEP DIVE · Lighting & Camera Framing in 2.5HD" [duration=2000]
+@subtitle clear
 @char Kairo portrait=textures/portraits/guest_kairo.png
+@char Maya portrait=textures/portraits/host_maya.png
+@char Devon portrait=textures/portraits/host_devon.png
 @vfx vfx/soundwave_pulse.pxfx [target=guest_kairo]
 Kairo: "Treat every diorama like a miniature film set—one warm key light, one cool rim, and let the fog carry the depth."
+@camera pan [x=4.8,y=5.5,duration=550]
+@vfx vfx/soundwave_pulse.pxfx [target=host_maya]
+Maya: "Wait—so you're not lighting every single tile? You let shadows stay dark?"
+@camera pan [x=6.8,y=4.0,duration=550]
+@vfx vfx/soundwave_pulse.pxfx [target=guest_kairo]
+Kairo: "Exactly. Contrast is what makes a 32-pixel sprite pop off a terraced cliff at 42 degrees."
+@camera pan [x=8.8,y=5.5,duration=550]
+@vfx vfx/soundwave_pulse.pxfx [target=host_devon]
+Devon: "And because the shadows are baked into the tile elevation, it still holds 60 FPS on a pocket handheld."
+@camera pan [x=6.8,y=4.0,duration=600]
+Kairo: "Two lights, one rim color, and a subtle bloom pass—that's 90 percent of the magic."
+@camera zoom [zoom=1.0,duration=550]
 @end

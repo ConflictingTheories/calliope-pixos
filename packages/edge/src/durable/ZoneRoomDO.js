@@ -21,6 +21,7 @@ const CHAT_WINDOW_MS = 5000;
 const MAX_STEP_DISTANCE = 12;
 const PORTAL_TELEPORT_COOLDOWN_MS = 1500;
 const MAX_FRAME_BYTES = 4096;
+const MAX_ROOM_PLAYERS = 64;
 
 export class ZoneRoomDO {
   /**
@@ -40,6 +41,9 @@ export class ZoneRoomDO {
     this.version = 0;
     /** @type {string} */
     this.zoneId = 'default';
+    /** @type {{ lastCue: object|null, lastCommentary: object|null }} */
+    this.roomMeta = { lastCue: null, lastCommentary: null };
+    this._metaLoaded = false;
 
     // Rehydrate hibernated WebSockets if the DO woke from hibernation
     if (typeof this.state?.getWebSockets === 'function') {
@@ -85,16 +89,32 @@ export class ZoneRoomDO {
       let identity = { userId: null, username: null, role: 'player' };
       if (bearer && this.env?.JWT_SECRET) {
         const verified = await verifyJwt(bearer, this.env.JWT_SECRET).catch(() => null);
-        if (!verified) {
+        if (!verified?.valid || !verified.payload?.sub) {
           return Response.json({ error: 'Invalid or expired room token.' }, { status: 401 });
         }
+        const claims = verified.payload;
+        if (claims.jti && this.env?.DB) {
+          const revoked = await this.env.DB.prepare(
+            'SELECT jti FROM revoked_tokens WHERE jti = ? LIMIT 1'
+          )
+            .bind(claims.jti)
+            .first()
+            .catch(() => null);
+          if (revoked) {
+            return Response.json({ error: 'Room token has been revoked.' }, { status: 401 });
+          }
+        }
         identity = {
-          userId: verified.sub || null,
-          username: verified.username || verified.email || null,
-          role: verified.role === 'director' || verified.role === 'admin' ? 'director' : 'player',
+          userId: claims.sub || null,
+          username: claims.username || claims.email || null,
+          role: claims.role === 'director' || claims.role === 'admin' ? 'director' : 'player',
         };
       } else if (this.env?.REQUIRE_WS_AUTH === '1') {
         return Response.json({ error: 'Authentication required to join zone.' }, { status: 401 });
+      }
+
+      if (this.clients.size >= MAX_ROOM_PLAYERS) {
+        return Response.json({ error: 'Zone room is at maximum capacity.' }, { status: 503 });
       }
 
       const pair = new WsPair();
@@ -105,11 +125,15 @@ export class ZoneRoomDO {
     }
 
     if (url.pathname.endsWith('/status')) {
+      await this._ensureRoomMetaLoaded();
       return Response.json({
         zoneId: this.zoneId,
         playerCount: this.clients.size,
+        maxPlayers: MAX_ROOM_PLAYERS,
         hostId: this.hostId,
         version: this.version,
+        sessionActive: Boolean(this.roomMeta.lastCue || this.roomMeta.lastCommentary),
+        lastCue: this.roomMeta.lastCue,
       });
     }
 
@@ -442,6 +466,12 @@ export class ZoneRoomDO {
           this._send(client.ws, 'error', { message: 'Action rate limit exceeded.' });
           return;
         }
+        if (type === 'session-cue') {
+          this.roomMeta.lastCue = { ...payload, clientId, timestamp: nowMs };
+        } else {
+          this.roomMeta.lastCommentary = { ...payload, clientId, timestamp: nowMs };
+        }
+        this._persistRoomMeta();
         this._broadcast(type, { ...payload, clientId }, null);
         break;
       }
@@ -460,6 +490,38 @@ export class ZoneRoomDO {
       default:
         break;
     }
+  }
+
+  /**
+   * Loads persisted room-level premiere metadata from Durable Object storage once per wake.
+   * @private
+   */
+  async _ensureRoomMetaLoaded() {
+    if (this._metaLoaded || typeof this.state?.storage?.get !== 'function') {
+      this._metaLoaded = true;
+      return;
+    }
+    try {
+      const saved = await this.state.storage.get('roomMeta');
+      if (saved && typeof saved === 'object') {
+        this.roomMeta = {
+          lastCue: saved.lastCue || null,
+          lastCommentary: saved.lastCommentary || null,
+        };
+      }
+    } catch {
+      // Ignore storage read errors in mock environments
+    }
+    this._metaLoaded = true;
+  }
+
+  /**
+   * Persists room-level premiere cues to Durable Object storage so they survive hibernation.
+   * @private
+   */
+  _persistRoomMeta() {
+    if (typeof this.state?.storage?.put !== 'function') return;
+    Promise.resolve(this.state.storage.put('roomMeta', this.roomMeta)).catch(() => {});
   }
 
   /**

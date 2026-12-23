@@ -19,7 +19,8 @@
     "models/column-large.obj",
     "models/diorama-stone-arch.obj",
     "models/diorama-fountain.obj",
-    "models/diorama-bush.obj"
+    "models/diorama-bush.obj",
+    "models/prism-crystal-obelisk.obj"
   ],
   "textures": [
     "textures/garden_tiles.png",
@@ -31,7 +32,8 @@
     "models/Textures/colormap.png",
     "models/Textures/diorama_buildings.png",
     "models/Textures/diorama_foliage.png",
-    "models/Textures/diorama_props.png"
+    "models/Textures/diorama_props.png",
+    "models/Textures/prism_props.png"
   ],
   "audio": ["audio/music/sanctuary.ogg", "audio/sfx/push.ogg", "audio/sfx/lock.ogg"],
   "cutscenes": [],

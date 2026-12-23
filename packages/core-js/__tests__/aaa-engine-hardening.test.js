@@ -119,6 +119,76 @@ describe('AAA Engine Hardening & Performance Upgrades', () => {
       // Original order preserved.
       expect(sprites.map(s => s.draw.mock.calls.length)).toEqual([1, 1, 1]);
     });
+
+    it('applies billboard flag, billboard normal, and rimLightColor on instanced sprite batches', async () => {
+      const { drawSpriteBatchForRenderManager } =
+        await import('../src/engine/core/render/RenderSpriteBatcher.js');
+      const gl = {
+        ARRAY_BUFFER: 0x8892,
+        TRIANGLES: 0x0004,
+        LEQUAL: 0x0203,
+        GREATER: 0x0204,
+        FLOAT: 0x1406,
+        STATIC_DRAW: 0x88e4,
+        DYNAMIC_DRAW: 0x88e8,
+        createVertexArray: vi.fn(() => ({})),
+        bindVertexArray: vi.fn(),
+        createBuffer: vi.fn(() => ({})),
+        bindBuffer: vi.fn(),
+        bufferData: vi.fn(),
+        bufferSubData: vi.fn(),
+        enableVertexAttribArray: vi.fn(),
+        disableVertexAttribArray: vi.fn(),
+        vertexAttribPointer: vi.fn(),
+        vertexAttribDivisor: vi.fn(),
+        vertexAttrib3f: vi.fn(),
+        depthFunc: vi.fn(),
+        depthMask: vi.fn(),
+        drawArraysInstanced: vi.fn(),
+        uniform1f: vi.fn(),
+      };
+      const setMatrixUniforms = vi.fn();
+      const rm = {
+        engine: { gl },
+        atmosphere: { rimLightColor: [0.2, 0.5, 1.0] },
+        shaderProgram: {
+          aVertexPosition: 0,
+          aTextureCoord: 1,
+          aVertexNormal: 2,
+          aInstanceMatrix: 4,
+          aInstanceUV: 8,
+          uUseInstancing: {},
+          setMatrixUniforms,
+        },
+        _spriteBatch: {
+          vao: {},
+          quadBuffer: {},
+          transformBuffer: {},
+          uvBuffer: {},
+          maxInstances: 16,
+        },
+      };
+      const ok = drawSpriteBatchForRenderManager(
+        rm,
+        {
+          transformData: new Float32Array(16),
+          uvData: new Float32Array(4),
+          instanceCount: 1,
+          vertexCount: 6,
+          enableSilhouette: false,
+        },
+        { attach: vi.fn() }
+      );
+      expect(ok).toBe(true);
+      expect(gl.disableVertexAttribArray).toHaveBeenCalledWith(2);
+      expect(gl.vertexAttrib3f).toHaveBeenCalledWith(2, 0.0, -0.944, 0.33);
+      expect(setMatrixUniforms).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isBillboard: true,
+          rimLightColor: [0.2, 0.5, 1.0],
+        })
+      );
+    });
   });
 
   describe('2. Physics SpatialHash Split, Spatial DDA Raycast & Swept AABB CCD', () => {
@@ -384,6 +454,25 @@ describe('AAA Engine Hardening & Performance Upgrades', () => {
       expect(nm._pendingInputs.length).toBe(0);
       expect(nm._reconcileBlend).not.toBeNull();
       expect(avatar.pos.x).toBe(4.5);
+    });
+
+    it('extracts string clientId from both Node server string and Edge ZoneRoomDO object handshakes', () => {
+      const store = { set: vi.fn() };
+      const nm = new NetworkManager({ store });
+
+      nm.handleMessage(JSON.stringify({ type: 'connected', payload: 'c_node_1' }));
+      expect(nm.clientId).toBe('c_node_1');
+      expect(store.set).toHaveBeenCalledWith('clientId', 'c_node_1');
+
+      nm.handleMessage(
+        JSON.stringify({
+          type: 'connected',
+          payload: { clientId: 'c_do_42', zoneId: 'plaza', hostId: 'c_do_42', role: 'player' },
+        })
+      );
+      expect(nm.clientId).toBe('c_do_42');
+      expect(nm.zoneId).toBe('plaza');
+      expect(store.set).toHaveBeenCalledWith('clientId', 'c_do_42');
     });
   });
 

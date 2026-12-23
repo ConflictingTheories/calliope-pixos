@@ -1,6 +1,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # WARDEN · CHAPTER III · "The Long Game"
 # Monroe crosses the market on the way to his informant. The first rain falls.
+# Shot plan: overhead of the market -> Monroe tracking -> the beating (hard
+# cut, no glamour) -> Monroe turns away -> rain close-up -> bridge.
 # ─────────────────────────────────────────────────────────────────────────────
 @char MONROE portrait=textures/portraits/monroe.png
 @char GUARD portrait=textures/portraits/guard.png
@@ -9,59 +11,84 @@
 @subtitle "CHAPTER III · THE LONG GAME" [duration=2600]
 @wait 1400
 @sprite avatar hide
-@sprite monroe teleport 6.4 9.0 0
+@sprite monroe teleport 3.2 4.2 0
 @sprite monroe face E
 @sprite monroe animate walk
-@sprite market_guard teleport 12.6 10.4 0
+@sprite market_guard teleport 9.0 6.2 0
 @sprite market_guard face W
-@camera focus 8.4,9.4,1.0 [duration=1400,distance=9.4,yaw=-14,pitch=34]
-@wait 500
+@sprite slum_man teleport 9.8 6.8 0
+@sprite slum_man face W
+@sprite slum_woman teleport 9.2 7.5 0
+@sprite slum_woman face W
+@sprite slum_man animate slump
+@sprite slum_woman animate slump
+@transition fade_in [duration=900]
 
+# ── 1. Monroe walks and thinks ─────────────────────────────────────────────
+@camera focus 4.4,4.6,1.0 [duration=1200,distance=9.2,yaw=-16,pitch=34]
+@wait 400
 MONROE: Two battalions gone in a month. My best people among them. The 23rd is bleeding.
 
 @parallel
-@sprite monroe walk 10.6 9.4 [duration=3200,anim=walk]
-@camera rail (7.2,9.8,1.2) (10.8,9.6,1.1) [duration=3200,distance=9.0,yaw=-8,pitch=32]
+@sprite monroe walk 7.4 5.8 [duration=3400,anim=walk]
+@camera rail (4.8,5.4,1.2) (7.8,6.2,1.1) [duration=3400,distance=9.0,yaw=-8,pitch=32]
 @endparallel
 
 MONROE: Supplies running dry. The usual channels have gone quiet since the Governor's marches. Fear is doing his recruiting for him.
 
 MONROE: But I have a meeting. A merchant who has been with the cause longer than most of my captains. If he has what he says he has, it could change things.
 
-@wait 600
-@camera focus 12.8,10.2,1.0 [duration=1200,distance=8.4,yaw=-20,pitch=36]
+# ── 2. The beating: hard cut ───────────────────────────────────────────────
+@camera focus 9.4,6.8,1.0 [duration=700,distance=7.0,yaw=14,pitch=32]
 @sfx audio/sfx/slash.ogg
-@camera shake 0.22 320
-
+@camera shake 0.26 320
+@hitstop 90
 GUARD: We have been patient with you. Very patient. And this is how you repay us?
 
+@sfx audio/sfx/slash.ogg
+@camera shake 0.22 260
+@sprite slum_man animate hit
 GUARD: Perhaps we should make an example of them. They do not seem to understand.
 
+@camera focus 7.6,6.2,1.1 [duration=800,distance=6.4,yaw=-18,pitch=30]
 @emotion MONROE annoyed
 MONROE: Guards. Always after their shift, looking for something small to break.
 
 @wait 500
-@text "A father on the ground. A mother and two children, held back and made to watch. The children were not yet three."
-@wait 1400
+@text "A father on the ground. A mother and children, held back and made to watch. The children were not yet three."
+@wait 1500
 
 @emotion MONROE sad
 MONROE: Not yet. A direct fight draws retaliation. Innocent people would be slaughtered for it.
 
 MONROE: The Resistance is not a militia. It is a blueprint. Infrastructure. Trust. Hope.
 
+# ── 3. He turns away ──────────────────────────────────────────────────────
 @parallel
-@sprite monroe walk 15.8 11.8 [duration=3000,anim=walk]
-@camera rail (12.4,10.6,1.1) (16.0,11.4,1.0) [duration=3000,distance=8.6,yaw=6,pitch=30]
+@sprite monroe walk 8.0 10.4 [duration=3000,anim=walk]
+@camera rail (7.8,7.2,1.1) (8.2,10.2,1.0) [duration=3000,distance=8.2,yaw=-2,pitch=30]
 @endparallel
-@wait 400
+@sprite monroe face S
+@wait 300
 
+# ── 4. First rain ─────────────────────────────────────────────────────────
 @vfx rain [target=monroe]
+@camera zoom 5.6 [yaw=10,pitch=28,duration=1400]
 @text "The first drops of Thornhall fell as Captain Monroe walked on toward the market."
-@wait 1200
+@wait 1400
 @emotion MONROE determined
 MONROE: The future will not be this way.
 
-@wait 500
+# ── 5. Across the market to the bridge ────────────────────────────────────
+@parallel
+@sprite monroe walk 18.4 10.0 [duration=5200,anim=walk]
+@camera rail (8.4,10.6,1.0) (18.0,10.4,1.0) [duration=5200,distance=11.2,yaw=-4,pitch=28]
+@endparallel
+@wait 300
+@parallel
+@sprite monroe walk 20.6 10.0 [duration=1800,anim=walk]
+@camera focus 20.0,10.0,1.0 [duration=1600,distance=7.2,yaw=-20,pitch=30]
+@endparallel
 @sprite avatar show
 @transition fade_out [duration=1000]
 @end

@@ -1,0 +1,17 @@
+# PixoSpritz Bespoke Material Library
+newmtl velvet_marble
+Ka 0.200 0.200 0.200
+Kd 0.850 0.880 0.940
+map_Kd Textures/velvet_props.png
+newmtl velvet_gold
+Ka 0.200 0.200 0.200
+Kd 0.980 0.860 0.550
+map_Kd Textures/velvet_props.png
+newmtl velvet_cloth
+Ka 0.200 0.200 0.200
+Kd 0.900 0.250 0.380
+map_Kd Textures/velvet_props.png
+newmtl velvet_glass
+Ka 0.200 0.200 0.200
+Kd 0.780 0.920 1.000
+map_Kd Textures/velvet_props.png

@@ -1,6 +1,6 @@
 # pixospritz-server
 
-Dedicated **Networked Game Orchestration, Zone Synchronization & Lobby Gateway Server** for PixoSpritz.
+Dedicated **Networked Game Orchestration, Zone Synchronization & Lobby Gateway Server** for PixoSpritz. (Designed for hosting multiplayer and LAN by creators looking to self host)
 
 Each networked PixoSpritz game points its `manifest.network.serverUrl` at a gateway host running an instance of `pixospritz-server`. All platform, community, store, marketplace, account, creator, and Stripe commerce functionality lives exclusively in [`packages/edge`](../edge) (Cloudflare Workers + D1 + R2).
 

@@ -20,7 +20,8 @@
     "models/detail-light-single.obj",
     "models/column-large.obj",
     "models/diorama-stone-arch.obj",
-    "models/diorama-bench.obj"
+    "models/diorama-bench.obj",
+    "models/velvet-vitrine-pedestal.obj"
   ],
   "textures": [
     "textures/emberfall_tiles.png",
@@ -36,7 +37,8 @@
     "models/Textures/diorama_buildings.png",
     "models/Textures/diorama_foliage.png",
     "models/Textures/diorama_props.png",
-    "models/Textures/metal.png"
+    "models/Textures/metal.png",
+    "models/Textures/velvet_props.png"
   ],
   "audio": ["audio/music/heist.ogg", "audio/sfx/coin.ogg", "audio/sfx/alarm.ogg"],
   "cutscenes": [],

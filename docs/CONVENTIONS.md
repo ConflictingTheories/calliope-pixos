@@ -1,6 +1,6 @@
 # Calliope / PixoSpritz Naming, Composition & Architecture Conventions
 
-This document defines the canonical file naming, module structure, dependency injection, and documentation conventions across all packages in the `calliope-pixos` monorepo. Automated enforcement lives in `eslint.config.js` (`pixos-conventions/*`) and `scripts/check-contracts.mjs`.
+This document defines the canonical file naming, module structure, dependency injection, and documentation conventions across all packages in the PixoSpritz monorepo. Automated enforcement lives in `eslint.config.js` (`pixos-conventions/*`) and `scripts/check-contracts.mjs`.
 
 ## 1. File & Directory Naming
 

@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="PixoSpritz Creator Portal — Manage your developer profile, stage .pxz releases for the Game Gallery, and launch PixoSpritz Studio or Console."
+      content="PixoSpritz Creator Portal — Manage your creator profile, publish .pxz Cartridges to the Pixoverse, and launch PixoSpritz Studio or Console."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PixoSpritz" />
     <meta property="og:title" content="Creator Portal — PixoSpritz" />
     <meta
       property="og:description"
-      content="Manage your developer profile, stage .pxz releases for the Game Gallery, and launch PixoSpritz Studio or Console."
+      content="Manage your creator profile, publish .pxz Cartridges to the Pixoverse, and launch PixoSpritz Studio or Console."
     />
     <meta property="og:image" content="assets/og-card.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -45,12 +45,8 @@
         </nav>
 
         <div class="nav-actions">
-          <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
-            >Console</a
-          >
-          <a href="editor/index.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm"
-            >Open Studio</a
-          >
+          <a href="console/index.html" class="btn btn-ghost btn-sm">Console</a>
+          <a href="editor/index.html?mode=demo" class="btn btn-primary btn-sm">Open Studio</a>
         </div>
 
         <button
@@ -81,21 +77,21 @@
             <div class="eyebrow eyebrow--gold">Workshop &amp; Publishing</div>
             <h1>Creator Portal</h1>
             <p>
-              Sign in when connected to the <code>PixoSpritz Edge</code> API, or explore the
-              local preview dashboard to test creator profiles and Game Gallery submissions. No
-              account is required to build in PixoSpritz Studio — the Pixoverse runs offline first.
+              Sign in with your PixoSpritz account to publish Cartridges, sync Memory Cards, and
+              manage releases—or explore the local preview dashboard offline. No account is required
+              to build in PixoSpritz Studio.
             </p>
           </div>
         </div>
       </section>
 
-      <section id="creator" class="section" style="padding-top: 32px; min-height: 60vh">
+      <section id="creator" class="section section--compact-top section--min-tall">
         <div class="container">
           <div class="notice-bar" role="note">
             <span
               ><strong>Offline-first &amp; Creator-First Economy:</strong> PixoSpritz Studio and
-              Console work without signing in. You keep <strong>100% of your original work</strong>
-              — and when publishing to a live PixoSpritz hub, creators retain
+              Console work without signing in. You own <strong>100% of every Cartridge</strong> you
+              create—and when publishing to the Pixoverse, creators keep
               <strong>90% of every sale</strong> on paid <code>.pxz</code> Cartridges and
               <code>.pxpack</code> Remix Kits, plus optional supporter tips and Remix
               attribution.</span
@@ -105,7 +101,7 @@
           <div id="creatorAuthView" class="auth-grid">
             <div class="panel">
               <h2>Sign In</h2>
-              <form id="creatorLoginForm" class="form-stack" style="margin-bottom: 16px">
+              <form id="creatorLoginForm" class="form-stack portal-stack-gap">
                 <input
                   type="text"
                   id="loginEmail"
@@ -121,12 +117,47 @@
                   required
                 />
                 <button type="submit" class="btn btn-primary">Sign In</button>
+                <button type="button" id="creatorForgotToggle" class="portal-forgot-toggle">
+                  Forgot password?
+                </button>
                 <p id="creatorLoginStatus" class="form-status"></p>
               </form>
-              <hr style="border: 0; border-top: 1px solid var(--border-subtle); margin: 16px 0" />
-              <p class="section-lead" style="font-size: 0.86rem; margin-bottom: 12px">
-                Running without a live server? Preview the creator workspace locally in this
-                browser.
+
+              <form id="creatorForgotForm" class="form-stack portal-stack-gap is-hidden">
+                <input
+                  type="email"
+                  id="forgotEmail"
+                  class="input"
+                  placeholder="Account email for reset link"
+                  required
+                />
+                <button type="submit" class="btn btn-secondary btn-sm">Send Reset Link</button>
+                <p id="creatorForgotStatus" class="form-status"></p>
+              </form>
+
+              <div class="portal-oauth-row" aria-label="Single sign-on providers">
+                <button type="button" class="btn btn-secondary btn-xs" data-oauth-provider="github">
+                  GitHub
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-xs"
+                  data-oauth-provider="discord"
+                >
+                  Discord
+                </button>
+                <button type="button" class="btn btn-secondary btn-xs" data-oauth-provider="google">
+                  Google
+                </button>
+                <button type="button" class="btn btn-secondary btn-xs" data-oauth-provider="itch">
+                  itch.io
+                </button>
+              </div>
+
+              <hr class="portal-divider" />
+              <p class="section-lead portal-note">
+                Running offline or without a live account server? Preview the creator workspace
+                locally in this browser.
               </p>
               <button type="button" id="demoCreatorLoginBtn" class="btn btn-secondary btn-sm">
                 Open Local Preview Dashboard
@@ -134,7 +165,7 @@
             </div>
 
             <div class="panel">
-              <h2>Create Developer Account</h2>
+              <h2>Create Creator Account</h2>
               <form id="creatorRegisterForm" class="form-stack">
                 <input
                   type="text"
@@ -169,8 +200,8 @@
             </div>
           </div>
 
-          <div id="creatorDashboardView" style="display: none">
-            <div id="creatorVerifyBanner" class="notice-bar" role="status" style="display: none">
+          <div id="creatorDashboardView" class="is-hidden">
+            <div id="creatorVerifyBanner" class="notice-bar is-hidden" role="status">
               <span
                 ><strong>Verify your email to monetize:</strong> Free releases work immediately,
                 while paid/PWYW pricing and Stripe Connect payouts require a verified email
@@ -179,21 +210,11 @@
             </div>
             <div class="dash-bar">
               <div id="creatorGreeting"></div>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap">
-                <a
-                  href="editor/index.html"
-                  target="_blank"
-                  rel="noopener"
-                  class="btn btn-primary btn-sm"
+              <div class="portal-inline-row">
+                <a href="editor/index.html?mode=demo" class="btn btn-primary btn-sm"
                   >Open Studio</a
                 >
-                <a
-                  href="console/index.html"
-                  target="_blank"
-                  rel="noopener"
-                  class="btn btn-secondary btn-sm"
-                  >Open Console</a
-                >
+                <a href="console/index.html" class="btn btn-secondary btn-sm">Open Console</a>
                 <button type="button" id="creatorLogoutBtn" class="btn btn-ghost btn-sm">
                   Sign Out
                 </button>
@@ -202,24 +223,24 @@
 
             <div class="dash-grid">
               <div class="panel">
-                <h3>Publish a World or Pack</h3>
-                <p class="section-lead" style="font-size: 0.86rem; margin-bottom: 14px">
-                  Publish free, fixed-price, or Pay-What-You-Want (PWYW) <code>.pxz</code> releases
-                  with semantic versioning and changelogs.
+                <h3>Publish a Cartridge or Remix Kit</h3>
+                <p class="section-lead portal-note">
+                  Publish free, fixed-price, or Pay-What-You-Want (PWYW) <code>.pxz</code>
+                  Cartridges with semantic versioning and changelogs.
                 </p>
                 <form id="creatorPublishForm" class="form-stack">
                   <input
                     type="text"
                     id="publishTitle"
                     class="input"
-                    placeholder="World / Spritz Title"
+                    placeholder="Cartridge Title"
                     required
                   />
                   <input
                     type="text"
                     id="publishCategory"
                     class="input"
-                    placeholder="Category (e.g. Fantasy RPG Spritz, Visual Novel, Cinema)"
+                    placeholder="Category (e.g. 2.5HD RPG, Visual Novel, Cinema, Podcast)"
                     required
                   />
                   <select id="publishUniverse" class="select"></select>
@@ -228,7 +249,7 @@
                     <option value="pwyw">Pay What You Want (PWYW)</option>
                     <option value="fixed">Fixed Price</option>
                   </select>
-                  <div id="publishPricingFields" style="display: none; gap: 8px">
+                  <div id="publishPricingFields" class="portal-inline-row is-hidden">
                     <input
                       type="number"
                       id="publishPriceDollars"
@@ -248,7 +269,7 @@
                       placeholder="Suggested Tip ($)"
                     />
                   </div>
-                  <div style="display: flex; gap: 8px">
+                  <div class="portal-inline-row">
                     <input
                       type="text"
                       id="publishVersion"
@@ -275,24 +296,18 @@
                     class="input"
                     placeholder="Release notes / changelog (optional)"
                   />
-                  <label style="font-size: 0.82rem; color: var(--text-muted)">
-                    Spritz File (<code>.pxz</code>) — required for live server uploads
-                    <input
-                      type="file"
-                      id="publishPxzFile"
-                      accept=".pxz,.zip"
-                      class="input"
-                      style="margin-top: 6px"
-                    />
+                  <label class="portal-file-label">
+                    <span>Cartridge File (<code>.pxz</code>) — required for live uploads</span>
+                    <input type="file" id="publishPxzFile" accept=".pxz,.zip" class="input" />
                   </label>
-                  <button type="submit" class="btn btn-primary">Publish .pxz Release</button>
+                  <button type="submit" class="btn btn-primary">Publish .pxz Cartridge</button>
                   <p id="publishStatus" class="form-status"></p>
                 </form>
               </div>
 
               <div class="panel">
-                <h3>Developer Profile</h3>
-                <form id="creatorProfileForm" class="form-stack" style="margin-bottom: 18px">
+                <h3>Creator Profile</h3>
+                <form id="creatorProfileForm" class="form-stack portal-stack-gap--lg">
                   <input
                     type="text"
                     id="profileDisplayName"
@@ -312,26 +327,26 @@
                     rows="2"
                     placeholder="Creator bio…"
                   ></textarea>
-                  <div style="display: flex; align-items: center; gap: 12px">
+                  <div class="portal-inline-row--wide">
                     <button type="submit" class="btn btn-secondary btn-sm">Save Profile</button>
                     <span id="profileSaveStatus" class="form-status form-status--ok"></span>
                   </div>
                 </form>
                 <h3>My Published Listings</h3>
-                <div id="creatorStatsBar" class="badge-row" style="margin-bottom: 12px"></div>
+                <div id="creatorStatsBar" class="badge-row portal-stack-gap--sm"></div>
                 <div id="creatorListingsList" class="list-stack"></div>
               </div>
             </div>
 
-            <div class="panel" style="margin-top: 20px">
+            <div class="panel portal-section-gap">
               <h3>Saved Library</h3>
               <div id="creatorPurchasesList" class="list-stack"></div>
             </div>
 
-            <div class="dash-grid" style="margin-top: 20px">
+            <div class="dash-grid portal-section-gap">
               <div class="panel">
                 <h3>Cloud Memory Cards (.pxa)</h3>
-                <p class="section-lead" style="font-size: 0.86rem; margin-bottom: 12px">
+                <p class="section-lead portal-note">
                   Portable avatars and cross-world saves synced from PixoSpritz Console.
                 </p>
                 <div id="creatorCloudCardsList" class="list-stack"></div>
@@ -339,7 +354,7 @@
 
               <div class="panel">
                 <h3>Account Security &amp; Data</h3>
-                <form id="creatorChangePasswordForm" class="form-stack" style="margin-bottom: 16px">
+                <form id="creatorChangePasswordForm" class="form-stack portal-stack-gap">
                   <input
                     type="password"
                     id="currentPasswordInput"
@@ -354,28 +369,19 @@
                     placeholder="New password (min 6 chars)"
                     required
                   />
-                  <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+                  <div class="portal-inline-row--wide">
                     <button type="submit" class="btn btn-secondary btn-sm">Update Password</button>
                     <span id="passwordChangeStatus" class="form-status"></span>
                   </div>
                 </form>
-                <div
-                  style="
-                    display: flex;
-                    gap: 10px;
-                    flex-wrap: wrap;
-                    padding-top: 12px;
-                    border-top: 1px solid var(--border-subtle);
-                  "
-                >
+                <div class="portal-danger-zone">
                   <button type="button" id="creatorExportDataBtn" class="btn btn-ghost btn-sm">
                     Export Account Data (.json)
                   </button>
                   <button
                     type="button"
                     id="creatorDeleteAccountBtn"
-                    class="btn btn-ghost btn-sm"
-                    style="color: var(--px-error-text)"
+                    class="btn btn-ghost btn-sm portal-danger-btn"
                   >
                     Delete Account
                   </button>
@@ -389,7 +395,7 @@
 
     <footer class="site-footer">
       <div class="container">
-        <div class="site-footer__bottom" style="padding-top: 0; border-top: 0">
+        <div class="site-footer__bottom site-footer__bottom--flush">
           <span>© 2026 PixoSpritz Creator Portal · The Pixoverse awaits</span>
           <a href="index.html">← Back to PixoSpritz Home</a>
         </div>
@@ -398,6 +404,7 @@
 
     <script src="config.js"></script>
     <script src="js/site.js"></script>
-    <script src="js/ecosystem.js"></script>
+    <script src="js/ecosystem-portal.js"></script>
+  <script src="js/ecosystem.js"></script>
   </body>
 </html>

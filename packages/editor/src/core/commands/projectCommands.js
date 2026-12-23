@@ -3,6 +3,33 @@
  * (write, delete, rename, and transactional multi-file updates).
  */
 
+function unwrapDocumentValue(doc) {
+  if (doc && typeof doc === 'object' && 'data' in doc && ('path' in doc || 'kind' in doc)) {
+    return doc.data;
+  }
+  return doc;
+}
+
+function cloneValue(val) {
+  if (val === null || val === undefined || typeof val !== 'object') return val;
+  try {
+    return typeof structuredClone === 'function'
+      ? structuredClone(val)
+      : JSON.parse(JSON.stringify(val));
+  } catch {
+    return val;
+  }
+}
+
+async function restoreRepositoryContent(ctx, path, value) {
+  if (value === undefined || value === null || typeof ctx.repository?.write !== 'function') return;
+  const serialized = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  await ctx.repository.write(path, serialized);
+  if (typeof document !== 'undefined') {
+    document.dispatchEvent(new CustomEvent('px:package-file-saved', { detail: { path } }));
+  }
+}
+
 /**
  * Creates an undoable command that writes or updates a document in `ProjectStore`.
  * @param {{ path: string, content: any, label?: string }} opts
@@ -14,16 +41,19 @@ export function createWriteDocumentCommand({ path, content, label = null }) {
     undoLabel: `Undo save ${path}`,
     documentIds: [path],
     do(ctx) {
-      const previous = ctx.store.getDocument?.(path) ?? null;
+      const prevDoc = ctx.store.getDocument?.(path) ?? null;
+      const hadDoc = prevDoc !== null && prevDoc !== undefined;
+      const previous = hadDoc ? cloneValue(unwrapDocumentValue(prevDoc)) : null;
       ctx.store.setDocument(path, content);
-      return { previous };
+      return { previous, hadDoc };
     },
     undo(ctx, doResult) {
-      if (doResult?.previous === null || doResult?.previous === undefined) {
+      if (!doResult?.hadDoc) {
         ctx.store.deleteDocument?.(path);
-      } else {
-        ctx.store.setDocument(path, doResult.previous);
+        return undefined;
       }
+      ctx.store.setDocument(path, cloneValue(doResult.previous));
+      return restoreRepositoryContent(ctx, path, doResult.previous);
     },
   };
 }
@@ -39,14 +69,16 @@ export function createDeleteDocumentCommand({ path, label = null }) {
     undoLabel: `Restore ${path}`,
     documentIds: [path],
     do(ctx) {
-      const previous = ctx.store.getDocument?.(path) ?? null;
+      const prevDoc = ctx.store.getDocument?.(path) ?? null;
+      const hadDoc = prevDoc !== null && prevDoc !== undefined;
+      const previous = hadDoc ? cloneValue(unwrapDocumentValue(prevDoc)) : null;
       ctx.store.deleteDocument(path);
-      return { previous };
+      return { previous, hadDoc };
     },
     undo(ctx, doResult) {
-      if (doResult?.previous !== null && doResult?.previous !== undefined) {
-        ctx.store.setDocument(path, doResult.previous);
-      }
+      if (!doResult?.hadDoc) return undefined;
+      ctx.store.setDocument(path, cloneValue(doResult.previous));
+      return restoreRepositoryContent(ctx, path, doResult.previous);
     },
   };
 }

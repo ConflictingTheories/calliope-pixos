@@ -142,6 +142,8 @@ export default [
       '**/*.ts',
       '**/*.tsx',
       '**/*.skip',
+      'tmp_*',
+      '**/tmp_*',
     ],
   },
   js.configs.recommended,

@@ -474,6 +474,7 @@ const App = () => {
           assetCategories: lifecycle.catalogWithSync.categories,
           recentPaths: workspace.recentAssets,
           cartridgeBytes: exportPipeline.cartridgeBytes,
+          pocketProfile: validationReport?.hardwareCompatibility?.pocketProfile || null,
         }}
         onSave={async () => {
           const active = workspace.tabs.find(t => t.id === workspace.activeTabId);
@@ -510,6 +511,13 @@ const App = () => {
         }}
         onReadAssetText={lifecycle.readPackageText}
         onExport={() => void exportPipeline.openCartridgeExport()}
+        onPublishPixoverse={() => void exportPipeline.openCartridgeExport()}
+        onExportVerticalClip={() => {
+          void playtest.playActiveScene();
+          toast.info(
+            'Playtest launched — use Clip & Share in the player bar to capture a 9:16 vertical clip.'
+          );
+        }}
         onOpenPackage={() => zipFileInputRef.current?.click()}
         onOpenAssetImport={() => modals.setAssetImportOpen(true)}
         onOpenTriggerDrawer={() => modals.setTriggerDrawerOpen(true)}

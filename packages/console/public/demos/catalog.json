@@ -15,7 +15,7 @@
     "manifest": "../demos/aether-chronicles/manifest.json",
     "pxzUrl": "../demos/aether-chronicles/aether-chronicles.pxz",
     "zones": 2,
-    "uncompressedMB": 6.18,
+    "uncompressedMB": 6.53,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -43,7 +43,7 @@
     "manifest": "../demos/ashen-cathedral-souls/manifest.json",
     "pxzUrl": "../demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
     "zones": 1,
-    "uncompressedMB": 4.45,
+    "uncompressedMB": 5.09,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina", "Pixel VFX"]
@@ -64,7 +64,7 @@
     "manifest": "../demos/astral-sanctum/manifest.json",
     "pxzUrl": "../demos/astral-sanctum/astral-sanctum.pxz",
     "zones": 2,
-    "uncompressedMB": 7.35,
+    "uncompressedMB": 7.68,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -94,7 +94,7 @@
     "manifest": "../demos/blackwood-asylum-horror/manifest.json",
     "pxzUrl": "../demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
     "zones": 1,
-    "uncompressedMB": 1.31,
+    "uncompressedMB": 2.24,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Horror", "Survival", "Flashlight", "Sanity", "Fog", "Pixel VFX"]
@@ -115,7 +115,7 @@
     "manifest": "../demos/clockwork-elegy-cinema/manifest.json",
     "pxzUrl": "../demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
     "zones": 2,
-    "uncompressedMB": 5.13,
+    "uncompressedMB": 5.48,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -146,7 +146,7 @@
     "manifest": "../demos/clockwork-manor-pnc/manifest.json",
     "pxzUrl": "../demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
     "zones": 1,
-    "uncompressedMB": 4.03,
+    "uncompressedMB": 4.45,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -224,7 +224,7 @@
     "manifest": "../demos/harborcrest-builder/manifest.json",
     "pxzUrl": "../demos/harborcrest-builder/harborcrest-builder.pxz",
     "zones": 1,
-    "uncompressedMB": 5.28,
+    "uncompressedMB": 5.74,
     "armReady": true,
     "pocketReady": true,
     "tags": ["City Builder", "Strategy", "Economy", "Isometric", "Diorama", "Pixel VFX"]
@@ -245,7 +245,7 @@
     "manifest": "../demos/horizon-drift-infinite/manifest.json",
     "pxzUrl": "../demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
     "zones": 1,
-    "uncompressedMB": 4.21,
+    "uncompressedMB": 4.61,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless", "Pixel VFX"]
@@ -266,7 +266,7 @@
     "manifest": "../demos/lantern-plaza-mp/manifest.json",
     "pxzUrl": "../demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
     "zones": 2,
-    "uncompressedMB": 5.25,
+    "uncompressedMB": 5.73,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -294,7 +294,7 @@
     "manifest": "../demos/maple-hearth-life/manifest.json",
     "pxzUrl": "../demos/maple-hearth-life/maple-hearth-life.pxz",
     "zones": 1,
-    "uncompressedMB": 4.37,
+    "uncompressedMB": 4.73,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD", "Pixel VFX"]
@@ -315,7 +315,7 @@
     "manifest": "../demos/midnight-frequency-podcast/manifest.json",
     "pxzUrl": "../demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
     "zones": 1,
-    "uncompressedMB": 4.9,
+    "uncompressedMB": 5.22,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Podcast", "Audio Drama", "Subtitles", "2.5HD", "9:16 Ready", "Cutscenes", "Pixel VFX"]
@@ -336,7 +336,7 @@
     "manifest": "../demos/moonlit-conservatory-vn/manifest.json",
     "pxzUrl": "../demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
     "zones": 3,
-    "uncompressedMB": 6.14,
+    "uncompressedMB": 6.84,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -366,7 +366,7 @@
     "manifest": "../demos/neon-breach-fps/manifest.json",
     "pxzUrl": "../demos/neon-breach-fps/neon-breach-fps.pxz",
     "zones": 1,
-    "uncompressedMB": 2.12,
+    "uncompressedMB": 2.58,
     "armReady": true,
     "pocketReady": true,
     "tags": ["FPS", "First-Person", "Shooter", "Sci-Fi", "Hitscan", "Pixel VFX"]
@@ -387,7 +387,7 @@
     "manifest": "../demos/prism-sanctuary-puzzle/manifest.json",
     "pxzUrl": "../demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
     "zones": 1,
-    "uncompressedMB": 4.3,
+    "uncompressedMB": 5.07,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Puzzle", "Sokoban", "Spatial", "Undo", "VFX", "Pixel VFX"]
@@ -408,7 +408,7 @@
     "manifest": "../demos/skyward-citadel/manifest.json",
     "pxzUrl": "../demos/skyward-citadel/skyward-citadel.pxz",
     "zones": 2,
-    "uncompressedMB": 6.59,
+    "uncompressedMB": 6.98,
     "armReady": true,
     "pocketReady": true,
     "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
@@ -429,7 +429,7 @@
     "manifest": "../demos/starwing-corridor-rail/manifest.json",
     "pxzUrl": "../demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
     "zones": 1,
-    "uncompressedMB": 0.91,
+    "uncompressedMB": 1.43,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Rail Shooter", "Arcade", "Sci-Fi", "Action", "VFX", "Pixel VFX"]
@@ -450,7 +450,7 @@
     "manifest": "../demos/velvet-heist-stealth/manifest.json",
     "pxzUrl": "../demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
     "zones": 1,
-    "uncompressedMB": 4.89,
+    "uncompressedMB": 5.35,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist", "Pixel VFX"]
@@ -471,7 +471,7 @@
     "manifest": "../demos/verdant-sanctum/manifest.json",
     "pxzUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
     "zones": 3,
-    "uncompressedMB": 8,
+    "uncompressedMB": 8.32,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
@@ -481,18 +481,18 @@
     "packageKind": "spritz",
     "origin": "official_demo",
     "medium": "game",
-    "showcaseTier": "showcase",
+    "showcaseTier": "flagship",
     "title": "Warden: The Gilded Cage",
     "label": "Warden: The Gilded Cage (Cinematic Action-Adventure)",
     "author": "PixoSpritz",
     "version": "0.7.0",
     "genre": "Cinematic Action-Adventure",
-    "featured": false,
+    "featured": true,
     "description": "A cinematic action-adventure interpretation of the Warden short story: a walled desert metropolis ruled by Governor Kor Bracton, where Reed Halsheath stumbles out of the slums and into the 23rd Regiment. Features a staged prologue on the Palace balcony, the West Slum Market, the Resistance hideout, a Wall assault with melee combat, eight SpritzCut cutscenes, and a full cast of character sheets.",
     "manifest": "../demos/warden/manifest.json",
     "pxzUrl": "../demos/warden/warden.pxz",
     "zones": 4,
-    "uncompressedMB": 13.71,
+    "uncompressedMB": 14.7,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -524,7 +524,7 @@
     "manifest": "../demos/yuletide-nocturne/manifest.json",
     "pxzUrl": "../demos/yuletide-nocturne/yuletide-nocturne.pxz",
     "zones": 4,
-    "uncompressedMB": 9.1,
+    "uncompressedMB": 9.45,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]

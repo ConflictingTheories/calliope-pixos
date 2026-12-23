@@ -12,6 +12,7 @@ import { SaveCoordinator, SaveStatus } from '../saveCoordinator.js';
 import { ProjectStore } from '../projectStore.js';
 import { InMemoryProjectRepository } from '../repository.js';
 import { createDefaultRegistry } from '../../documents/registry.js';
+import { createWriteDocumentCommand } from '../../commands/projectCommands.js';
 
 function makeCoordinator({ repository, registry } = {}) {
   const repo = repository || new InMemoryProjectRepository();
@@ -147,5 +148,57 @@ describe('SaveCoordinator', () => {
     expect(writeSpy).not.toHaveBeenCalled();
     expect(conflicts).toHaveLength(1);
     expect(store.externalDirtyDocuments()).toEqual(['manifest.json']);
+  });
+
+  it('writeDirect validates .pxs, .pxsl, SpritzCut .pxc, and JSON via default DocumentRegistry', async () => {
+    const { coord, repo } = makeCoordinator({ registry: createDefaultRegistry() });
+
+    const pxsRes = await coord.writeDirect('scripts/intro.pxs', 'pixos.say("hi")');
+    expect(pxsRes.ok).toBe(true);
+    expect(await repo.read('scripts/intro.pxs')).toBe('pixos.say("hi")');
+
+    const pxslRes = await coord.writeDirect('shaders/glow.pxsl', 'shader glow {}');
+    expect(pxslRes.ok).toBe(true);
+
+    const pxcRes = await coord.writeDirect(
+      'cutscenes/opening.pxc',
+      '@mode live\nHero: Hello world\n@end\n'
+    );
+    expect(pxcRes.ok).toBe(true);
+    expect(await repo.read('cutscenes/opening.pxc')).toContain('@mode live');
+
+    const badJsonRes = await coord.writeDirect('data/broken.json', '{bad json');
+    expect(badJsonRes.ok).toBe(false);
+    expect(badJsonRes.error.message).toContain('invalid JSON');
+
+    const goodJsonRes = await coord.writeDirect('data/items.json', '[]');
+    expect(goodJsonRes.ok).toBe(true);
+  });
+
+  it('createWriteDocumentCommand undo restores unwrapped data and writes back to repository', async () => {
+    const repo = new InMemoryProjectRepository();
+    const store = new ProjectStore(repo, { registry: createDefaultRegistry() });
+    store.openDocument('scripts/hero.pxs', 'script', {
+      source: 'local x = 1',
+      language: 'pixoscript',
+    });
+
+    const cmd = createWriteDocumentCommand({
+      path: 'scripts/hero.pxs',
+      content: { source: 'local x = 2', language: 'pixoscript' },
+    });
+    const ctx = { store, repository: repo };
+    const doResult = cmd.do(ctx);
+    expect(store.getDocument('scripts/hero.pxs').data).toEqual({
+      source: 'local x = 2',
+      language: 'pixoscript',
+    });
+
+    await cmd.undo(ctx, doResult);
+    expect(store.getDocument('scripts/hero.pxs').data).toEqual({
+      source: 'local x = 1',
+      language: 'pixoscript',
+    });
+    expect(await repo.read('scripts/hero.pxs')).toContain('local x = 1');
   });
 });

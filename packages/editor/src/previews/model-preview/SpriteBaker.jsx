@@ -42,6 +42,7 @@ import {
 import { SpriteBakerImportCard, SpriteBakerModularControls } from './SpriteBakerPanels.jsx';
 import { SpriteBakerSettingsCards } from './SpriteBakerSettingsCards.jsx';
 import { SpriteBakerStage } from './SpriteBakerStage.jsx';
+import { useSpriteBakerParams } from './useSpriteBakerParams.js';
 import './SpriteBaker.css';
 import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 
@@ -102,22 +103,35 @@ export default function SpriteBaker({
   const [previewClip, setPreviewClip] = useState('');
   const [previewPlaying, setPreviewPlaying] = useState(true);
 
-  // Bake parameters
-  const [cellWidth, setCellWidth] = useState(96);
-  const [cellHeight, setCellHeight] = useState(128);
-  const [dirCount, setDirCount] = useState(8);
-  const [framesPerClip, setFramesPerClip] = useState(4);
-  const [fps, setFps] = useState(8);
-  const [pitchDeg, setPitchDeg] = useState(25);
-  const [pixelate, setPixelate] = useState(true);
-  const [outline, setOutline] = useState(true);
-  const [groundShadow, setGroundShadow] = useState(true);
-  const [posterizeLevels, setPosterizeLevels] = useState(12);
-
-  // Blender CLI helper fields
-  const [blendFile, setBlendFile] = useState('character.blend');
-  const [blenderActions, setBlenderActions] = useState('Idle,Walk,Attack');
-  const [blenderOutDir, setBlenderOutDir] = useState('./baked_sprites');
+  // Bake parameters & Blender CLI helper fields
+  const {
+    cellWidth,
+    setCellWidth,
+    cellHeight,
+    setCellHeight,
+    dirCount,
+    setDirCount,
+    framesPerClip,
+    setFramesPerClip,
+    fps,
+    setFps,
+    pitchDeg,
+    setPitchDeg,
+    pixelate,
+    setPixelate,
+    outline,
+    setOutline,
+    groundShadow,
+    setGroundShadow,
+    posterizeLevels,
+    setPosterizeLevels,
+    blendFile,
+    setBlendFile,
+    blenderActions,
+    setBlenderActions,
+    blenderOutDir,
+    setBlenderOutDir,
+  } = useSpriteBakerParams();
 
   // Baked output state
   const [baking, setBaking] = useState(false);

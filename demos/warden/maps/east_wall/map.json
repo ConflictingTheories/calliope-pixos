@@ -4,7 +4,7 @@
   "description": "The bare industrial apron beneath the Wall of Warden: warehousing, guard posts, service tunnels, and a half-mile of stone that has never once cared who was on the other side. Thornhall's first storm is breaking.",
   "mode": "action",
   "tileset": "emberfall",
-  "bounds": [0, 0, 26, 16],
+  "bounds": [0, 0, 28, 18],
   "voidZ": -0.9,
   "skyboxShader": "sky",
   "audioSrc": "audio/deep-unknown-beat.mp3",
@@ -21,15 +21,31 @@
     "skyAmbient": [0.1, 0.12, 0.18],
     "groundAmbient": [0.05, 0.05, 0.08],
     "fogColor": [0.08, 0.1, 0.16],
-    "fogDensity": 0.026,
+    "fogDensity": 0.024,
     "rimLightColor": [0.6, 0.76, 1],
     "rimLightStrength": 0.44,
-    "wetness": 0.92,
-    "shadows": { "enabled": true, "softness": 0.7, "bias": 0.004, "resolution": 1024 }
+    "wetness": 0.94,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.7,
+      "bias": 0.004,
+      "resolution": 1024
+    }
   },
   "postProcessing": {
-    "bloom": { "enabled": true, "threshold": 0.55, "intensity": 0.6, "radius": 2.6 },
-    "ssao": { "enabled": true, "intensity": 0.5, "radius": 2.2, "bias": 0.08, "maxDistance": 4.4 },
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.55,
+      "intensity": 0.6,
+      "radius": 2.6
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.5,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.4
+    },
     "toneMap": {
       "enabled": true,
       "mode": "aces",
@@ -37,90 +53,139 @@
       "contrast": 1.22,
       "saturation": 0.94
     },
-    "vignette": { "enabled": true, "intensity": 0.54, "softness": 0.5 }
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.54,
+      "softness": 0.5
+    }
   },
   "sprites": [
     {
       "id": "avatar",
       "type": "reed",
-      "pos": [13, 13, 0],
+      "pos": [14, 15, 0],
       "facing": "N",
       "bindCamera": true
     },
     {
       "id": "tom",
       "type": "tom",
-      "pos": [10.5, 13.4, 0],
+      "name": "Tom Billings",
+      "pos": [11, 15, 0],
       "facing": "N",
       "blocking": false
     },
     {
       "id": "sarah",
       "type": "sarah",
-      "pos": [15.5, 13.4, 0],
+      "name": "Sarah Jasper",
+      "pos": [17, 15, 0],
       "facing": "N",
       "blocking": false
     },
-    { "id": "wall_guard_1", "type": "guard", "pos": [7, 6, 0], "facing": "E" },
-    { "id": "wall_guard_2", "type": "guard", "pos": [18, 6.5, 0], "facing": "W" },
-    { "id": "wall_sentinel", "type": "sentinel", "pos": [12.5, 4.2, 0], "facing": "S" }
+    {
+      "id": "wall_guard_1",
+      "type": "guard",
+      "name": "Wall Guard",
+      "pos": [7, 8, 0],
+      "facing": "E"
+    },
+    {
+      "id": "wall_guard_2",
+      "type": "guard",
+      "name": "Wall Guard",
+      "pos": [21, 8, 0],
+      "facing": "W"
+    },
+    {
+      "id": "wall_sentinel",
+      "type": "sentinel",
+      "name": "Gate Sentinel",
+      "pos": [13.5, 5.5, 0],
+      "facing": "S"
+    }
   ],
   "lights": [
     {
       "id": "wall_searchlight_1",
-      "pos": [4, 3.5, 6],
+      "pos": [4, 3.5, 7],
       "color": [0.62, 0.78, 1],
-      "range": 20,
-      "intensity": 1.6
+      "range": 22,
+      "intensity": 1.7
     },
     {
       "id": "wall_searchlight_2",
-      "pos": [21, 3.5, 6],
+      "pos": [23, 3.5, 7],
       "color": [0.62, 0.78, 1],
-      "range": 20,
-      "intensity": 1.6
+      "range": 22,
+      "intensity": 1.7
     },
     {
       "id": "breach_glow",
       "pos": [13, 3.2, 2],
       "color": [0.4, 0.9, 1],
-      "range": 9,
-      "intensity": 1.2,
-      "flicker": { "speed": 0.16, "amount": 0.1 }
+      "range": 10,
+      "intensity": 1.3,
+      "flicker": {
+        "speed": 0.16,
+        "amount": 0.1
+      }
     },
     {
       "id": "yard_lantern_w",
-      "pos": [2.5, 14.2, 2.4],
+      "pos": [2.5, 16.2, 2.8],
       "color": [1, 0.62, 0.26],
-      "range": 9,
-      "intensity": 1.1,
-      "flicker": { "speed": 0.1, "amount": 0.06 }
+      "range": 10,
+      "intensity": 1.15,
+      "flicker": {
+        "speed": 0.1,
+        "amount": 0.06
+      }
     },
     {
       "id": "yard_lantern_e",
-      "pos": [23.5, 14.2, 2.4],
+      "pos": [25.5, 16.2, 2.8],
       "color": [1, 0.62, 0.26],
-      "range": 9,
-      "intensity": 1.1,
-      "flicker": { "speed": 0.1, "amount": 0.06 }
+      "range": 10,
+      "intensity": 1.15,
+      "flicker": {
+        "speed": 0.1,
+        "amount": 0.06
+      }
     },
     {
       "id": "gate_flood",
-      "pos": [13, 2.4, 4.4],
+      "pos": [13.5, 2.6, 4.8],
       "color": [0.72, 0.84, 1],
-      "range": 14,
-      "intensity": 1.3
+      "range": 15,
+      "intensity": 1.35
     }
   ],
   "emitters": [
-    { "id": "thornhall_rain", "pos": [13, 8, 7], "preset": "rain", "rate": 48 },
-    { "id": "yard_mist", "pos": [13, 12, 0.4], "preset": "mist", "rate": 14, "size": 2 },
-    { "id": "breach_sparks", "pos": [13, 3.2, 1.2], "preset": "sparks", "rate": 4 }
+    {
+      "id": "thornhall_rain",
+      "pos": [14, 9, 8],
+      "preset": "rain",
+      "rate": 52
+    },
+    {
+      "id": "yard_mist",
+      "pos": [14, 13, 0.4],
+      "preset": "mist",
+      "rate": 14,
+      "size": 2
+    },
+    {
+      "id": "breach_sparks",
+      "pos": [13, 3.2, 1.2],
+      "preset": "sparks",
+      "rate": 4
+    }
   ],
   "decals": [
     {
       "id": "yard_puddle_1",
-      "pos": [6.5, 9.5, 0.02],
+      "pos": [8, 10, 0.02],
       "shape": "puddle",
       "size": [2.6, 1.8],
       "color": [0.55, 0.66, 0.9],
@@ -129,7 +194,7 @@
     },
     {
       "id": "yard_puddle_2",
-      "pos": [17.5, 8.4, 0.02],
+      "pos": [19, 9, 0.02],
       "shape": "puddle",
       "size": [2.2, 1.5],
       "color": [0.55, 0.66, 0.9],
@@ -138,7 +203,7 @@
     },
     {
       "id": "yard_puddle_3",
-      "pos": [13, 11.4, 0.02],
+      "pos": [14, 12, 0.02],
       "shape": "puddle",
       "size": [1.8, 1.2],
       "color": [0.55, 0.66, 0.9],
@@ -150,40 +215,102 @@
     {
       "id": "warehouse_w",
       "type": "diorama-cottage-slate",
-      "pos": [4.6, 5.2, 0],
-      "scale": 1.1,
+      "pos": [3.5, 7, 0],
+      "scale": 0.9,
       "emissiveStrength": 0.9
     },
     {
       "id": "warehouse_e",
       "type": "diorama-cottage-mid",
-      "pos": [21.2, 5.4, 0],
-      "scale": 1.1,
+      "pos": [24.5, 8, 0],
+      "scale": 0.9,
       "emissiveStrength": 0.9
     },
-    { "id": "wall_gate_arch", "type": "diorama-stone-arch", "pos": [13, 3.2, 0], "scale": 1.5 },
-    { "id": "gate_columns_w", "type": "column-large", "pos": [11.2, 3.6, 0], "scale": 1.25 },
-    { "id": "gate_columns_e", "type": "column-large", "pos": [14.8, 3.6, 0], "scale": 1.25 },
-    { "id": "yard_crate_1", "type": "diorama-crate", "pos": [8.4, 10.2, 0], "scale": 0.95 },
-    { "id": "yard_crate_2", "type": "diorama-crate", "pos": [9.2, 10.8, 0], "scale": 0.85 },
-    { "id": "yard_barrel_1", "type": "diorama-barrel", "pos": [17.6, 10.4, 0], "scale": 0.9 },
-    { "id": "yard_barrel_2", "type": "diorama-barrel", "pos": [18.4, 11.2, 0], "scale": 0.85 },
-    { "id": "yard_bench", "type": "diorama-bench", "pos": [12.4, 12.4, 0], "scale": 0.95 },
+    {
+      "id": "wall_gate_arch",
+      "type": "diorama-stone-arch",
+      "pos": [13.5, 3.2, 0],
+      "scale": 1
+    },
+    {
+      "id": "gate_columns_w",
+      "type": "column-large",
+      "pos": [10.5, 4, 0],
+      "scale": 2.8
+    },
+    {
+      "id": "gate_columns_e",
+      "type": "column-large",
+      "pos": [16.5, 4, 0],
+      "scale": 2.8
+    },
+    {
+      "id": "yard_crate_1",
+      "type": "diorama-crate",
+      "pos": [6, 12, 0],
+      "scale": 0.95
+    },
+    {
+      "id": "yard_crate_2",
+      "type": "diorama-crate",
+      "pos": [6.8, 12.6, 0],
+      "scale": 0.85
+    },
+    {
+      "id": "yard_barrel_1",
+      "type": "diorama-barrel",
+      "pos": [22, 13, 0],
+      "scale": 0.9
+    },
+    {
+      "id": "yard_barrel_2",
+      "type": "diorama-barrel",
+      "pos": [22.8, 13.8, 0],
+      "scale": 0.85
+    },
+    {
+      "id": "yard_bench",
+      "type": "diorama-bench",
+      "pos": [12.4, 14.4, 0],
+      "scale": 0.95
+    },
     {
       "id": "yard_lamp_w_obj",
       "type": "diorama-streetlamp",
-      "pos": [2.5, 14.2, 0],
-      "scale": 1.15,
+      "pos": [2.5, 16.2, 0],
+      "scale": 1.35,
       "emissiveStrength": 1.1
     },
     {
       "id": "yard_lamp_e_obj",
       "type": "diorama-streetlamp",
-      "pos": [23.5, 14.2, 0],
-      "scale": 1.15,
+      "pos": [25.5, 16.2, 0],
+      "scale": 1.35,
       "emissiveStrength": 1.1
     },
-    { "id": "yard_parapet_w", "type": "diorama-parapet", "pos": [2.4, 8.4, 0], "scale": 1.05 },
-    { "id": "yard_parapet_e", "type": "diorama-parapet", "pos": [23.6, 8.4, 0], "scale": 1.05 }
+    {
+      "id": "yard_parapet_w",
+      "type": "diorama-parapet",
+      "pos": [6, 3.6, 0],
+      "scale": 1
+    },
+    {
+      "id": "yard_parapet_e",
+      "type": "diorama-parapet",
+      "pos": [20, 3.6, 0],
+      "scale": 1
+    },
+    {
+      "id": "ew_searchlight_nw",
+      "type": "warden-wall-searchlight",
+      "pos": [4.5, 4.5, 1],
+      "scale": 1.05
+    },
+    {
+      "id": "ew_searchlight_ne",
+      "type": "warden-wall-searchlight",
+      "pos": [23.5, 4.5, 1],
+      "scale": 1.05
+    }
   ]
 }

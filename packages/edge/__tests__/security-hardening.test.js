@@ -95,4 +95,38 @@ describe('Domino 4 — Edge Security & Production Hardening', () => {
     );
     expect(executedSql.some(s => /DELETE FROM catalog_items/i.test(s))).toBe(false);
   });
+
+  it('dispatches auth emails via RESEND_API_KEY HTTP API when configured', async () => {
+    const calls = [];
+    const env = {
+      JWT_SECRET: 'test-secret-0123456789abcdef',
+      PUBLIC_ORIGIN: 'https://pixospritz.com',
+      RESEND_API_KEY: 're_test_key',
+      EMAIL_FROM: 'noreply@pixospritz.com',
+      FETCH_IMPL: vi.fn(async (url, init) => {
+        calls.push({ url, init });
+        return { ok: true, status: 200, text: async () => '{}' };
+      }),
+      DB: {
+        prepare: vi.fn(sql => ({
+          bind: vi.fn(() => ({
+            first: vi.fn(async () =>
+              sql.includes('SELECT id FROM users WHERE email = ? LIMIT 1')
+                ? { id: 'usr_resend' }
+                : null
+            ),
+            run: vi.fn(async () => ({ success: true })),
+          })),
+        })),
+      },
+    };
+
+    const res = await requestEdgePasswordReset(env, { email: 'resend@example.com' });
+    expect(res.status).toBe(200);
+    expect(calls.length).toBe(1);
+    expect(calls[0].url).toBe('https://api.resend.com/emails');
+    const body = JSON.parse(calls[0].init.body);
+    expect(body.to).toEqual(['resend@example.com']);
+    expect(body.from).toBe('noreply@pixospritz.com');
+  });
 });

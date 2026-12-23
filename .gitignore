@@ -19,3 +19,5 @@ packages/website/docs/
 *.sqlite-journal
 *.sqlite-wal
 *.sqlite-shm
+# Local scratch/QA scripts
+tmp_*

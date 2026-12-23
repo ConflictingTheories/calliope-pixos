@@ -68,6 +68,7 @@ struct OpenStudioOptions {
     file_path: Option<String>,
     pxz: Option<String>,
     demo: Option<String>,
+    manifest_url: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -170,17 +171,35 @@ fn app_sub_dir(app: &AppHandle, sub: &str) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
+fn encode_query_component(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for byte in raw.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(byte as char);
+            }
+            _ => out.push_str(&format!("%{:02X}", byte)),
+        }
+    }
+    out
+}
+
 fn build_studio_route(options: &Option<OpenStudioOptions>) -> String {
     let mut query_parts: Vec<String> = Vec::new();
     if let Some(opts) = options {
         if let Some(pxz) = &opts.pxz {
             if !pxz.is_empty() {
-                query_parts.push(format!("pxz={}", pxz));
+                query_parts.push(format!("pxz={}", encode_query_component(pxz)));
+            }
+        }
+        if let Some(manifest) = &opts.manifest_url {
+            if !manifest.is_empty() {
+                query_parts.push(format!("manifest={}", encode_query_component(manifest)));
             }
         }
         if let Some(demo) = &opts.demo {
             if !demo.is_empty() {
-                query_parts.push(format!("demo={}", demo));
+                query_parts.push(format!("demo={}", encode_query_component(demo)));
             }
         }
     }
@@ -212,7 +231,11 @@ fn switch_mode(app: AppHandle, state: State<'_, DesktopState>, mode: String) -> 
 }
 
 #[tauri::command]
-fn open_studio_window(app: AppHandle, options: Option<OpenStudioOptions>) -> Result<bool, String> {
+fn open_studio_window(
+    app: AppHandle,
+    state: State<'_, DesktopState>,
+    options: Option<OpenStudioOptions>,
+) -> Result<bool, String> {
     let route = build_studio_route(&options);
     let file_path = options.as_ref().and_then(|o| o.file_path.clone());
     if let Some(existing) = app.get_webview_window("studio") {
@@ -225,6 +248,11 @@ fn open_studio_window(app: AppHandle, options: Option<OpenStudioOptions>) -> Res
         }
         return Ok(true);
     }
+    if let Some(fp) = &file_path {
+        let p = Path::new(fp).to_path_buf();
+        state.authorized_paths.lock().unwrap().insert(p);
+        *state.pending_game.lock().unwrap() = Some(fp.clone());
+    }
     let builder = WebviewWindowBuilder::new(&app, "studio", WebviewUrl::App(route.into()))
         .title("PixoSpritz Studio")
         .inner_size(1440.0, 900.0);
@@ -236,13 +264,22 @@ fn open_studio_window(app: AppHandle, options: Option<OpenStudioOptions>) -> Res
 }
 
 #[tauri::command]
-fn open_console_window(app: AppHandle, file_path: Option<String>) -> Result<bool, String> {
+fn open_console_window(
+    app: AppHandle,
+    state: State<'_, DesktopState>,
+    file_path: Option<String>,
+) -> Result<bool, String> {
     if let Some(existing) = app.get_webview_window("console") {
         let _ = existing.set_focus();
         if let Some(fp) = file_path {
             let _ = existing.emit("load-game", fp);
         }
         return Ok(true);
+    }
+    if let Some(fp) = &file_path {
+        let p = Path::new(fp).to_path_buf();
+        state.authorized_paths.lock().unwrap().insert(p);
+        *state.pending_game.lock().unwrap() = Some(fp.clone());
     }
     let builder = WebviewWindowBuilder::new(
         &app,
@@ -648,14 +685,11 @@ fn write_avatar(
 }
 
 #[tauri::command]
-fn toggle_fullscreen(app: AppHandle) -> Result<bool, String> {
-    if let Some(win) = app.get_webview_window("main") {
-        let next = !win.is_fullscreen().unwrap_or(false);
-        win.set_fullscreen(next).map_err(|e| e.to_string())?;
-        let _ = win.emit("fullscreen-change", next);
-        return Ok(next);
-    }
-    Ok(false)
+fn toggle_fullscreen(window: tauri::WebviewWindow) -> Result<bool, String> {
+    let next = !window.is_fullscreen().unwrap_or(false);
+    window.set_fullscreen(next).map_err(|e| e.to_string())?;
+    let _ = window.emit("fullscreen-change", next);
+    Ok(next)
 }
 
 #[tauri::command]

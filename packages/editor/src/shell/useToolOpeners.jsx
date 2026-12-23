@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { getTool, resolveToolForFile, SCRIPT_EDITOR_EXTENSIONS } from './toolRegistry.js';
+import { getTool, resolveToolForFile } from './toolRegistry.js';
 import { getWorkspaceById, getWorkspaceForTool } from './perspectives.js';
-import { resolveMonacoLanguage } from '../shared/monacoLanguages.js';
 import { SIDECARS } from './useAssetCatalog.js';
-import { getZipEntries } from './zipHelpers.js';
 import { openModelPreviewEntry } from './openers/modelPreviewOpener.jsx';
 import {
   openScriptEditorEntry,
@@ -20,22 +18,10 @@ import {
   openTilesetEditorEntry,
 } from './openers/tilesetOpeners.jsx';
 import { openCutsceneToolEntry } from './openers/cutsceneOpener.jsx';
-import {
-  openTilesetWorkspaceTool,
-  openAvatarViewerWorkspaceTab,
-  openModelPreviewEmptyTab,
-  openOverviewTabEntry,
-  openMenuWorkspaceTab,
-} from './openers/workspaceOpeners.jsx';
-import { openSystemWorkspaceTab, openGameDatabaseTab } from './openers/systemOpeners.jsx';
-import {
-  openVfxFileTab,
-  openCharacterFileTab,
-  openContentRailTab,
-} from './openers/contentOpeners.jsx';
+import { openOverviewTabEntry } from './openers/workspaceOpeners.jsx';
 import { deletePackageAsset } from './openers/assetDeleteOpener.js';
-import { classifyJsonContent, pickCandidateForTool } from './openers/jsonContentRouter.js';
-import { openMapModeRailTool, notifyMissingRailToolAsset } from './openers/mapModeRailOpener.js';
+import { dispatchOpenFile } from './openers/fileDispatchOpener.jsx';
+import { dispatchRailToolSelect } from './openers/railToolRouter.js';
 
 const AudioPreview = getTool('audio-preview').component;
 const SkyboxEditor = getTool('skybox-editor').component;
@@ -433,272 +419,57 @@ export function useToolOpeners({
   );
 
   const openFile = useCallback(
-    async (entry, { openRaw = false, lineNumber = null } = {}) => {
-      if (!entry) return;
-      if (!openRaw) {
-        const parentEntry = resolveSidecarParent(entry);
-        if (parentEntry) entry = parentEntry;
-      }
-      if (!entry.directory) recordRecentAsset(getEntryFullPath(entry));
-      if (!entry.directory) {
-        const existingId = getEntryFullPath(entry);
-        if (tabsRef.current.some(t => t.id === existingId) && !lineNumber) {
-          setActiveTabId(existingId);
-          return;
-        }
-      }
-
-      if (entry.directory) {
-        const isMapDir = entry.name.includes('/maps/') || entry.name.endsWith('/maps');
-        if (isMapDir && zip) {
-          try {
-            const allEntries = getZipEntries(zip);
-            const mapJsonPath = entry.name.endsWith('/')
-              ? `${entry.name}map.json`
-              : `${entry.name}/map.json`;
-            const mapJsonEntry = allEntries.find(
-              e => (getEntryFullPath(e) || e.name) === mapJsonPath
-            );
-            if (mapJsonEntry) {
-              renderMapEditor(mapJsonEntry);
-              return;
-            }
-            toast.warning('No map.json found in this directory', { title: 'Nothing to open' });
-            return;
-          } catch (err) {
-            console.error('[App] Failed to auto-load map from directory:', err);
-          }
-        }
-        toast.info('Directory selected. Choose a file to open it.');
-        return;
-      }
-
-      const name = entry.name.toLowerCase();
-      if (openRaw) {
-        renderScriptEditor(entry, resolveMonacoLanguage(name), lineNumber);
-        return;
-      }
-      if (name.endsWith('.pxc')) {
-        renderCutsceneTool(entry);
-        return;
-      }
-      if (name.endsWith('.pxfx')) {
-        const fullPath = getEntryFullPath(entry) || name;
-        await openVfxFileTab({
-          entry,
-          fullPath,
-          getData,
-          findEntryByPath,
-          assetCatalog,
-          catalogWithSync,
-          bus,
-          writeFileRef,
-          refreshPackageViewRef,
-          openFileRef,
-          handleAssetSelectRef,
-          openTab,
-          VFXSkillEditor,
-        });
-        return;
-      }
-      if (name.endsWith('.pxa')) {
-        const rawBytes = await getData(entry, false);
-        if (rawBytes) {
-          modals.setAvatarViewerData({
-            bytes: rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes),
-            fileName: entry.name,
-          });
-          modals.setAvatarViewerOpen(true);
-        }
-        return;
-      }
-      if (['.pxsl', '.glsl', '.vert', '.frag'].some(ext => name.endsWith(ext))) {
-        const shaderPath = getEntryFullPath(entry);
-        modals.setSelectedShader?.(shaderPath);
-        handleRailToolSelectRef.current?.('shader-editor', { shader: shaderPath });
-        return;
-      }
-      if (SCRIPT_EDITOR_EXTENSIONS.some(ext => name.endsWith(ext))) {
-        renderScriptEditor(entry, resolveMonacoLanguage(name), lineNumber);
-        return;
-      }
-      if (name.endsWith('.json')) {
-        if (name.endsWith('.vfx.json')) {
-          const fullPath = getEntryFullPath(entry) || name;
-          await openVfxFileTab({
-            entry,
-            fullPath,
-            getData,
-            findEntryByPath,
-            assetCatalog,
-            catalogWithSync,
-            bus,
-            writeFileRef,
-            refreshPackageViewRef,
-            openFileRef,
-            handleAssetSelectRef,
-            openTab,
-            VFXSkillEditor,
-          });
-          return;
-        }
-
-        try {
-          const text = await getData(entry, true);
-          if (text) {
-            const obj = JSON.parse(text);
-            const kind = classifyJsonContent(obj);
-            if (kind === 'map') {
-              renderMapEditor(entry);
-              return;
-            }
-            if (kind === 'tileset') {
-              renderTilesetEditor(entry);
-              return;
-            }
-            if (kind === 'sprite') {
-              renderSpriteEditor(entry);
-              return;
-            }
-            if (kind === 'cutscene') {
-              renderCutsceneTool(entry);
-              return;
-            }
-            if (kind === 'geometry') {
-              renderGeometryEditor(entry);
-              return;
-            }
-          }
-        } catch {
-          // Fall through to filename heuristics
-        }
-
-        const fullPath = getEntryFullPath(entry) || name;
-        const fullLower = fullPath.toLowerCase();
-        const base = name.split('/').pop();
-        if (base === 'map.json' || fullLower.endsWith('/map.json')) {
-          renderMapEditor(entry);
-          return;
-        }
-        if (base === 'geometry.json' || fullLower.includes('geometry')) {
-          renderGeometryEditor(entry);
-          return;
-        }
-        if (base === 'tileset.json') {
-          renderTilesetEditor(entry);
-          return;
-        }
-        if (base === 'cells.json' || base === 'heights.json') {
-          renderScriptEditor(entry, 'json');
-          return;
-        }
-        if (base === 'tiles.json' || base === 'tiles.tile' || fullLower.includes('/tiles')) {
-          renderTileEditor(entry);
-          return;
-        }
-        if (base === 'menus.json' || base === 'menu.json') {
-          const text = await getData(entry, true);
-          openTab(
-            fullPath,
-            entry.name,
-            <MenuEditorTool
-              key={fullPath}
-              documentPath={fullPath}
-              core={toolCore}
-              text={text}
-              initialProps={{
-                theme: manifestDataRef.current?.theme || null,
-                onSaveTheme: nextTheme => {
-                  const baseManifest = manifestDataRef.current;
-                  if (!baseManifest) return;
-                  handleSaveManifestRef.current?.({ ...baseManifest, theme: nextTheme });
-                },
-                onOpenHudStudio: () => handleRailToolSelectRef.current?.('hud-editor'),
-              }}
-            />
-          );
-          return;
-        }
-        if (
-          /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
-            fullLower
-          )
-        ) {
-          const text = await getData(entry, true);
-          openGameDatabaseTab({
-            fullPath,
-            entryName: entry.name,
-            text,
-            zip,
-            assetCatalog,
-            bus,
-            findEntryByPath,
-            openFileRef,
-            writeFile,
-            writeFileRef,
-            refreshPackageView,
-            refreshPackageViewRef,
-            handleAssetSelectRef,
-            handleRailToolSelectRef,
-            modals,
-            openTab,
-            GameDatabaseEditor,
-          });
-          return;
-        }
-        if (
-          /(?:^|\/)characters\/[^/]+\.json$/i.test(fullLower) ||
-          /(?:^|\/)data\/character-schema\.json$/i.test(fullLower)
-        ) {
-          const text = await getData(entry, true);
-          openCharacterFileTab({
-            fullPath,
-            entryName: entry.name,
-            text,
-            zip,
-            setZip,
-            assetCatalog,
-            findEntryByPath,
-            writeFile,
-            writeFileRef,
-            refreshPackageViewRef,
-            buildAssetListRef,
-            handleAssetSelectRef,
-            handleRailToolSelectRef,
-            modals,
-            openTab,
-            CharacterBuilder,
-          });
-          return;
-        }
-        if (fullLower.includes('cutscene')) {
-          renderCutsceneTool(entry);
-          return;
-        }
-        if (fullLower.includes('sprite')) {
-          renderSpriteEditor(entry);
-          return;
-        }
-        renderScriptEditor(entry, 'json');
-        return;
-      }
-      if (['.png', '.gif', '.jpg', '.jpeg', '.bmp'].some(ext => name.endsWith(ext))) {
-        renderImagePreview(entry);
-        return;
-      }
-      if (['.mp3', '.wav', '.ogg'].some(ext => name.endsWith(ext))) {
-        renderAudioPreview(entry);
-        return;
-      }
-      if (['.obj', '.mtl', '.gltf', '.glb'].some(ext => name.endsWith(ext))) {
-        renderModelPreview(entry);
-        return;
-      }
-      toast.warning(`No registered viewer for ${name}`, { title: 'Cannot open' });
-    },
+    (entry, { openRaw = false, lineNumber = null } = {}) =>
+      dispatchOpenFile({
+        entry,
+        openRaw,
+        lineNumber,
+        resolveSidecarParent,
+        recordRecentAsset,
+        getEntryFullPath,
+        tabsRef,
+        setActiveTabId,
+        zip,
+        toast,
+        getData,
+        findEntryByPath,
+        assetCatalog,
+        catalogWithSync,
+        bus,
+        writeFile,
+        writeFileRef,
+        refreshPackageView,
+        refreshPackageViewRef,
+        openFileRef,
+        handleAssetSelectRef,
+        handleRailToolSelectRef,
+        handleSaveManifestRef,
+        manifestDataRef,
+        buildAssetListRef,
+        setZip,
+        modals,
+        openTab,
+        toolCore,
+        renderMapEditor,
+        renderScriptEditor,
+        renderCutsceneTool,
+        renderTilesetEditor,
+        renderSpriteEditor,
+        renderGeometryEditor,
+        renderTileEditor,
+        renderImagePreview,
+        renderAudioPreview,
+        renderModelPreview,
+        VFXSkillEditor,
+        MenuEditorTool,
+        GameDatabaseEditor,
+        CharacterBuilder,
+      }),
     [
-      assetCatalog.byPath,
+      assetCatalog,
       buildAssetListRef,
+      bus,
+      catalogWithSync,
       findEntryByPath,
       getData,
       getEntryFullPath,
@@ -722,6 +493,7 @@ export function useToolOpeners({
       renderTilesetEditor,
       resolveSidecarParent,
       setActiveTabId,
+      setZip,
       tabsRef,
       toast,
       toolCore,
@@ -827,232 +599,78 @@ export function useToolOpeners({
   );
 
   const handleRailToolSelect = useCallback(
-    (toolId, opts = {}) => {
-      setActiveTool(toolId);
-      if (toolId === 'settings') {
-        modals.setProjectSettingsOpen(true);
-        return;
-      }
-      if (toolId === 'world-overview') {
-        openOverviewTab();
-        return;
-      }
-      if (toolId === 'ai-generator') {
-        renderAIGenerator();
-        return;
-      }
-      if (toolId === 'sprite-baker') {
-        renderSpriteBaker();
-        return;
-      }
-      if (toolId === 'avatar-viewer') {
-        void openAvatarViewerWorkspaceTab({
-          zip,
-          getData,
-          getEntryFullPath,
-          manifestData: manifestDataRef.current,
-          openTab,
-          doCloseTab,
-          writeFile,
-          refreshPackageView,
-          openFileRef,
-          findEntryByPath,
-          handleRailToolSelectRef,
-          modals,
+    (toolId, opts = {}) =>
+      dispatchRailToolSelect(toolId, opts, {
+        setActiveTool,
+        modals,
+        openOverviewTab,
+        renderAIGenerator,
+        renderSpriteBaker,
+        zip,
+        setZip,
+        getData,
+        toDataUri,
+        getEntryFullPath,
+        manifestData,
+        manifestDataRef,
+        openTab,
+        doCloseTab,
+        writeFile,
+        writeFileRef,
+        refreshPackageView,
+        refreshPackageViewRef,
+        openFileRef,
+        findEntryByPath,
+        handleAssetSelectRef,
+        handleRailToolSelectRef,
+        bus,
+        assets,
+        assetCatalog,
+        updateLog,
+        setUpdateLog,
+        playtest,
+        readPackageText,
+        handleSaveManifest,
+        handleSaveManifestRef,
+        handleSaveMode,
+        handleDeleteMode,
+        handleSaveShader,
+        handleDeleteShader,
+        readMapSkybox,
+        handleApplySkybox,
+        handleApplyShaderToMap,
+        tabsRef,
+        setActiveTabId,
+        pendingMapModeRef,
+        activeTabId,
+        activeMapPath,
+        activeMapData,
+        setActiveMapData,
+        buildAssetList,
+        toolCore,
+        toast,
+        components: {
           AvatarArchiveViewer,
-        });
-        return;
-      }
-      if (
-        openSystemWorkspaceTab(toolId, {
-          opts,
-          zip,
-          bus,
-          assets,
-          assetCatalog,
-          manifestData,
-          manifestDataRef,
-          updateLog,
-          setUpdateLog,
-          modals,
-          playtest,
-          readPackageText,
-          writeFile,
-          writeFileRef,
-          refreshPackageViewRef,
-          handleSaveManifest,
-          handleSaveManifestRef,
-          handleSaveMode,
-          handleDeleteMode,
-          handleSaveShader,
-          handleDeleteShader,
-          readMapSkybox,
-          handleApplySkybox,
-          handleApplyShaderToMap,
-          handleAssetSelectRef,
-          handleRailToolSelectRef,
-          openTab,
-          doCloseTab,
           HudEditorTool,
           ModeEditor,
           SkyboxEditor,
           ShaderEditor,
           NetworkEditor,
           UpdateTracker,
-        })
-      ) {
-        return;
-      }
-      if (
-        openMapModeRailTool(toolId, {
-          zip,
-          manifestData,
-          tabsRef,
-          setActiveTabId,
-          getEntryFullPath,
-          openFileRef,
-          pendingMapModeRef,
-          modals,
-        })
-      ) {
-        return;
-      }
-
-      if (toolId === 'menu-editor') {
-        openMenuWorkspaceTab({
-          tabsRef,
-          setActiveTabId,
-          zip,
-          findEntryByPath,
-          openFileRef,
-          activeMapPath,
-          activeMapData,
-          setActiveMapData,
-          writeFileRef,
-          refreshPackageViewRef,
-          manifestData,
-          handleSaveManifest,
-          handleRailToolSelectRef,
-          openTab,
-          toolCore,
           MenuEditorTool,
-        });
-        return;
-      }
-
-      const resolvedToolId = toolId;
-      if (
-        resolvedToolId === 'tileset-editor' ||
-        resolvedToolId === 'tile-editor' ||
-        resolvedToolId === 'geometry-editor' ||
-        resolvedToolId === 'tileset-studio'
-      ) {
-        void openTilesetWorkspaceTool({
-          toolId: resolvedToolId,
-          activeTabId,
-          activeMapData,
-          zip,
-          findEntryByPath,
-          getEntryFullPath,
-          getData,
-          toDataUri,
-          openFileRef,
-          tabsRef,
-          setActiveTabId,
-          openTab,
-          bus,
-          writeFile,
-          refreshPackageView,
-          TilesetStudio: TilesetEditor,
-          modals,
-          toast,
-          skipCreatePrompt: Boolean(opts?.skipCreatePrompt),
-        });
-        return;
-      }
-      const matchingTabs = tabsRef.current.filter(tab => {
-        if (tab.id === toolId || tab.id === resolvedToolId) return true;
-        try {
-          const tool = resolveToolForFile(tab.id);
-          return tool && (tool.id === toolId || tool.id === resolvedToolId);
-        } catch {
-          return false;
-        }
-      });
-      if (matchingTabs.length > 0) {
-        setActiveTabId(matchingTabs[matchingTabs.length - 1].id);
-        return;
-      }
-
-      if (zip) {
-        const toolDef = getTool(resolvedToolId);
-        if (toolDef && toolDef.matches) {
-          const candidates = getZipEntries(zip)
-            .filter(e => !e.directory)
-            .map(e => ({
-              entry: e,
-              path: (e.fullName || getEntryFullPath(e) || e.name).toLowerCase(),
-            }))
-            .filter(c => toolDef.matches(c.path));
-          if (candidates.length > 0 && openFileRef.current) {
-            const chosen = pickCandidateForTool(toolId, candidates, manifestData);
-            openFileRef.current(chosen.entry);
-            return;
-          }
-        }
-      }
-
-      if (resolvedToolId === 'model-preview') {
-        openModelPreviewEmptyTab({
-          openTab,
-          modals,
-          handleRailToolSelectRef,
+          TilesetEditor,
           ModelPreview,
-        });
-        return;
-      }
-      if (
-        openContentRailTab(toolId, {
-          zip,
-          setZip,
-          assets,
-          assetCatalog,
-          bus,
-          getData,
-          toDataUri,
-          activeMapPath,
-          findEntryByPath,
-          openFileRef,
-          writeFile,
-          refreshPackageView,
-          buildAssetList,
-          handleAssetSelectRef,
-          handleRailToolSelectRef,
-          modals,
-          openTab,
-          toast,
           VFXSkillEditor,
           GameDatabaseEditor,
           CharacterBuilder,
           CutsceneTool,
-        })
-      ) {
-        return;
-      }
-
-      notifyMissingRailToolAsset({
-        toolId,
-        zip,
-        skipCreatePrompt: Boolean(opts?.skipCreatePrompt),
-        modals,
-        toast,
-      });
-    },
+        },
+      }),
     [
       activeMapData,
       activeMapPath,
       activeTabId,
-      assetCatalog.byPath,
+      assetCatalog,
       assets,
       buildAssetList,
       bus,
@@ -1075,20 +693,25 @@ export function useToolOpeners({
       openOverviewTab,
       openTab,
       pendingMapModeRef,
-      playtest.handlePreviewMode,
+      playtest,
       readMapSkybox,
       readPackageText,
       refreshPackageView,
+      refreshPackageViewRef,
       renderAIGenerator,
       renderSpriteBaker,
+      setActiveMapData,
       setActiveTabId,
       setActiveTool,
       setUpdateLog,
+      setZip,
       tabsRef,
       toast,
       toolCore,
+      toDataUri,
       updateLog,
       writeFile,
+      writeFileRef,
       zip,
     ]
   );

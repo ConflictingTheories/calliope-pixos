@@ -413,4 +413,14 @@ describe('Phase 1 HDR WebGL2 Post-Processing Pipeline', () => {
     expect(zone.spriteList).toHaveLength(0);
     expect(zone.spriteDict.p1).toBeUndefined();
   });
+
+  it('uploads camera.eyePosition rather than ground look-at cameraPosition in ShaderManager', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(
+      join(process.cwd(), 'packages/core-js/src/engine/core/render/ShaderManager.js'),
+      'utf8'
+    );
+    expect(src).toContain('const cp = self.camera.eyePosition || self.camera.cameraPosition;');
+  });
 });

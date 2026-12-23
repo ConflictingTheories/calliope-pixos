@@ -134,7 +134,28 @@ export function IconRail({
   formatMode = 'game',
 }) {
   const [flyoutState, setFlyoutState] = useState(null); // { workspaceId, top, left, pinned, focusFirst }
-  const [showAllTools, setShowAllTools] = useState(false);
+  const [showAllTools, setShowAllTools] = useState(() => {
+    try {
+      return (
+        typeof localStorage !== 'undefined' && localStorage.getItem('pixos_rail_show_all') === '1'
+      );
+    } catch {
+      return false;
+    }
+  });
+  const toggleShowAllTools = useCallback(() => {
+    setShowAllTools(prev => {
+      const next = !prev;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('pixos_rail_show_all', next ? '1' : '0');
+        }
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
   const openTimerRef = useRef(null);
   const closeTimerRef = useRef(null);
   const railRef = useRef(null);
@@ -389,7 +410,7 @@ export function IconRail({
             <button
               type="button"
               className={`icon-rail__button${showAllTools ? ' is-active' : ''}`}
-              onClick={() => setShowAllTools(v => !v)}
+              onClick={toggleShowAllTools}
               title={showAllTools ? 'Focused format tools' : 'Show all Studio tools'}
               aria-label={showAllTools ? 'Focused format tools' : 'Show all Studio tools'}
               aria-pressed={showAllTools}

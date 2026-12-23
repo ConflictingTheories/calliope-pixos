@@ -1,11 +1,26 @@
 # Clockwork Elegy — Act III: Dawn Over the Viaduct
 @mode live
+@transition fade_in [duration=700]
 @camera pan [x=8,y=5.5,duration=1400]
-@subtitle "ACT III · Dawn Over the Viaduct" [duration=2000]
+@subtitle "ACT III · Dawn Over the Viaduct" [duration=2200]
 @subtitle clear
+@char Automaton portrait=textures/portraits/automaton.png
+@char Watchmaker portrait=textures/portraits/watchmaker.png
+@camera zoom [zoom=1.25,duration=1000]
 @vfx vfx/dawn_flare.pxfx [target=automaton]
 @vfx holy_beam [target=automaton]
+Automaton: "Listen—the valley bells. Four hundred chimneys waking at once."
+@camera pan [x=11,y=5.5,duration=1200]
 @vfx sparkle [target=watchmaker]
+Watchmaker: "Your spring is almost spent. Let me hold the key while the sun clears the ridge."
+@camera pan [x=8,y=5.5,duration=1300]
+@vfx vfx/clockwork_pulse.pxfx [target=automaton]
+Automaton: "No need. Keep the key for whoever walks this bridge next."
+@camera zoom [zoom=1.4,duration=1000]
+@vfx vfx/dawn_flare.pxfx [target=watchmaker]
 Automaton: "The clocktower turns again. Goodbye, old friend."
-@transition fade_out [duration=1000]
+@subtitle "Golden light spills across the terraced viaduct as the final tick settles into stillness..." [duration=2400]
+@subtitle clear
+@camera zoom [zoom=1.0,duration=1100]
+@transition fade_out [duration=1200]
 @end

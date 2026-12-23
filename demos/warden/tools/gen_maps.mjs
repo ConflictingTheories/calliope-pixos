@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const LEGEND = {
-  '#': { tile: 'CASTLE_WALL', h: 2 },
+  '#': { tile: 'CASTLE_WALL', h: 2 }, // building / fortress wall
+  p: { tile: 'CASTLE_WALL', h: 1 }, // balcony balustrade / low parapet
   '.': { tile: 'COBBLESTONE', h: 0 },
   ',': { tile: 'GRASS', h: 0 },
   g: { tile: 'COBBLESTONE_MOSS', h: 0 },
@@ -32,95 +33,116 @@ const LEGEND = {
 
 const maps = {};
 
-/* ── Palace Spire · the Governor's balcony ─────────────────────────────── */
+/* ── Palace Spire · the Governor's balcony ─────────────────────────────────
+ * A marble terrace with reflecting pools, a central dais and a balustrade
+ * over the drop to the city. The Palace facade closes the north edge.
+ */
 maps.palace_spire = {
   wallHeight: 3,
   layout: [
-    '####################',
-    '#mmmmmmmmmmmmmmmmmm#',
-    '#mmmmmmmmmmmmmmmmmm#',
-    '#mmmmmmmmmmmmmmmmmm#',
-    '#mmmmllmmmmmmllmmmm#',
-    '#mmmmmmmmmmmmmmmmmm#',
-    '#mmmmmmmmmmmmmmmmmm#',
-    '#mmmmmmmmmmmmmmmmmm#',
-    '#mmmmmmmmmmmmmmmmmm#',
-    '#mmmmllmmmmmmllmmmm#',
-    '#mmmmmmmmmmmmmmmmmm#',
-    '#lmmmmmmmmmmmmmmmml#',
-    '####################',
-    'eeeeeeeeeeeeeeeeeeee',
+    '######################',
+    '#mmmmmmmmmmmmmmmmmmmm#',
+    '#mmmmmmmmmmmmmmmmmmmm#',
+    '#mm~~mmmmmmmmmmmm~~mm#',
+    '#mm~~mmmmmmmmmmmm~~mm#',
+    '#mmmmmmmmmmmmmmmmmmmm#',
+    '#mmmmmmmmmrrrrmmmmmmm#',
+    '#mmmmmmmmmrrrrmmmmmmm#',
+    '#mmmmmmmmmmmmmmmmmmmm#',
+    '#mm~~mmmmmmmmmmmm~~mm#',
+    '#mm~~mmmmmmmmmmmm~~mm#',
+    '#mmmmmmmmmmmmmmmmmmmm#',
+    '#mmmmmmmmmmmmmmmmmmmm#',
+    '#lmmmmmmmmmmmmmmmmmml#',
+    '#pppppppppppppppppppp#',
+    'eeeeeeeeeeeeeeeeeeeeee',
+    'eeeeeeeeeeeeeeeeeeeeee',
   ],
 };
 
-/* ── Slum Market · West Quadrant ───────────────────────────────────────── */
+/* ── Slum Market · West Quadrant ──────────────────────────────────────────
+ * An open bazaar ringed by tenements. A drainage channel (fed by Thornhall)
+ * cuts off the east alley; a single bridge leads over it to the storerooms
+ * behind Nassit's stall.
+ */
 maps.slum_market = {
   wallHeight: 1,
   layout: [
     '########################',
-    '#,,,,..............,,,,#',
-    '#,,..................,,#',
-    '#,,..................,,#',
-    '#,,..................,,#',
-    '#,,..................,,#',
-    '#,,..................,,#',
-    '#,,..................,,#',
-    '#,,..................,,#',
-    '#,,..................,,#',
-    '#,,..................,,#',
-    '#,,..................,,#',
-    '#,,................g.ww#',
-    '#,,................g.ww#',
-    '#,,................g.ww#',
-    '#,,................g.ww#',
-    '#,,,,..............,ww##',
+    '#......................#',
+    '#......................#',
+    '#......................#',
+    '#......................#',
+    '#..................~####',
+    '#..................~www#',
+    '#..................~www#',
+    '#.................g~www#',
+    '#.................g~www#',
+    '#.................g.bww#',
+    '#.................g~www#',
+    '#.................g~www#',
+    '#..................~#w##',
+    '#..................~www#',
+    '#..................~www#',
+    '#..................~www#',
     '########################',
   ],
 };
 
-/* ── Resistance Hideout · beneath the western slums ────────────────────── */
+/* ── Resistance Hideout · beneath the western slums ──────────────────────
+ * Interrogation room west, training floor east, planning hall in marble,
+ * bunks and armory below, and a lantern-lit entrance corridor.
+ */
 maps.resistance_hideout = {
   wallHeight: 2,
   layout: [
-    '####################',
-    '#ssssss#wwwww#sssss#',
-    '#ssssss#wwwww#sssss#',
-    '#ssssss#wwwww#sssss#',
-    '#ssssss#wwwww#sssss#',
-    '#ssssssswwwwwssssss#',
-    '#ssssss#wwwww#sssss#',
-    '#ssssss#wwwww#sssss#',
-    '#ssssss#wwwww#sssss#',
-    '#ssssss#wwwww#sssss#',
-    '#ssssss#sssss#sssss#',
-    '#ssssss#sssss#sssss#',
-    '#ssssss#sssss#sssss#',
-    '#ssssssssssssssssss#',
-    '#llllllllllllllllll#',
-    '####################',
+    '######################',
+    '#ssssss#wwwwww#rrrrrr#',
+    '#ssssss#wwwwww#rrrrrr#',
+    '#ssssss#wwwwww#rrrrrr#',
+    '#ssssss#wwwwww#rrrrrr#',
+    '#ssssssswwwwwwrrrrrrr#',
+    '#ssssssssssssssssssss#',
+    '#ssssssssssssssssssss#',
+    '#mmmmmmmmmmmmmmmmmmmm#',
+    '#mmmmmmmmmmmmmmmmmmmm#',
+    '#ssssssssssssssssssss#',
+    '#ssssss#ssssss#ssssss#',
+    '#ssssss#ssssss#ssssss#',
+    '#ssssss#ssssss#ssssss#',
+    '#ssssssssssssssssssss#',
+    '#ssssssssssssssssssss#',
+    '#llllllllllllllllllll#',
+    '######################',
   ],
 };
 
-/* ── East Wall · industrial margin under the wall ──────────────────────── */
+/* ── East Wall · industrial margin ────────────────────────────────────────
+ * The Wall dominates the north edge, six tiles tall, broken only by the
+ * recessed gate with its rune. Warehouses flank the yard; storm water
+ * floods the low ground.
+ */
 maps.east_wall = {
-  wallHeight: 5,
+  wallHeight: 6,
   layout: [
-    '##########################',
-    '##########################',
-    '############rr############',
-    '#wwwwwwwwwwwwwwwwwwwwwwww#',
-    '#wwwwwwwwwwwwwwwwwwwwwwww#',
-    '#wwww##wwwwwwwwwwww##wwww#',
-    '#wwww##wwwwwwwwwwww##wwww#',
-    '#wwwwwwwwwwwwwwwwwwwwwwww#',
-    '#wwwwwwwwwwwwwwwwwwwwwwww#',
-    '#wwwwwwwwwwwwwwwwwwwwwwww#',
-    '#wwww##wwwwwwwwwwww##wwww#',
-    '#wwww##wwwwwwwwwwww##wwww#',
-    '#wwwwwwwwwwwwwwwwwwwwwwww#',
-    '#wwwwwwwwwwwwwwwwwwwwwwww#',
-    '#llwwwwwwwwwwwwwwwwwwwwll#',
-    '##########################',
+    '############################',
+    '############################',
+    '############rr##############',
+    '####wwwwwwwwwwwwwwwwwwww####',
+    '####wwwwwwwwwwwwwwwwwwww####',
+    '#wwwwwwwwwwwwwwwwwwwwwwwwww#',
+    '#wwwwwwwwwwwwwwwwwwwwwwwwww#',
+    '#wwwwwwwwwwwwwwwwwwwwwwwwww#',
+    '#wwwwwwwwwwwwwwwwwwwwwwwwww#',
+    '#wwwwwwwwwwwwwwwwwwwwwwwwww#',
+    '#wwwwwwwwwwwwwwwwwwwwwwwwww#',
+    '#wwwwwwwwwwwwwwwwwwwwwwwwww#',
+    '#ww~~~~wwwwwwwwwwww~~~~wwww#',
+    '#ww~~~~wwwwwwwwwwww~~~~wwww#',
+    '#wwwwwwwwwwwwwwwwwwwwwwwwww#',
+    '#wwwwwwwwwwwwwwwwwwwwwwwwww#',
+    '#llwwwwwwwwwwwwwwwwwwwwllww#',
+    '############################',
   ],
 };
 

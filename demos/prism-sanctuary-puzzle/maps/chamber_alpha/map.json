@@ -198,6 +198,30 @@
       "type": "diorama-bush",
       "pos": [9, 1.4, 2],
       "scale": 0.9
+    },
+    {
+      "id": "pa_obelisk_nw",
+      "type": "prism-crystal-obelisk",
+      "pos": [2.2, 2, 0],
+      "scale": 1
+    },
+    {
+      "id": "pa_obelisk_ne",
+      "type": "prism-crystal-obelisk",
+      "pos": [10.6, 2, 0],
+      "scale": 1
+    },
+    {
+      "id": "pa_obelisk_sw",
+      "type": "prism-crystal-obelisk",
+      "pos": [2.2, 8.8, 0],
+      "scale": 1
+    },
+    {
+      "id": "pa_obelisk_se",
+      "type": "prism-crystal-obelisk",
+      "pos": [10.6, 8.8, 0],
+      "scale": 1
     }
   ]
 }

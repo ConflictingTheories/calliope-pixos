@@ -7,7 +7,7 @@ import { createMachine } from '../stateMachine.js';
 import Resources from '../../utils/resources.js';
 import { debug, debugWarn, debugError } from '../../utils/debugLogger.js';
 import { parsePxcScript, parsePxcCommand, parsePxcBracket, compileVfxToPxc } from './PxcParser.js';
-import { handleVfxEvent, handleDamageEvent } from './handlers/vfxDamageHandlers.js';
+import { dispatchPxcEvent } from './pxcEventDispatcher.js';
 // Re-exported so hosts that already depend on `PxcPlayer` can reach the pure
 // evaluator (projection/camera/state maths) without a second import path.
 export {
@@ -36,10 +36,6 @@ import {
 } from './handlers/audioHandlers.js';
 import {
   handleBubbleCommand,
-  handleEmotionCommand,
-  handleSubtitleCommand,
-  handleVoiceCommand,
-  handleBranchCommand,
   showBackdrop,
   resolveCharacterImagePath,
   showChoice,
@@ -478,182 +474,9 @@ export default class PxcPlayer {
     }
   }
 
-  /** Handle individual event @param {Event} event - Event. @returns {Promise<void>} */
+  /** Handle individual event @param {Record<string, any>} event - Event. @returns {Promise<void>} */
   async handleEvent(event) {
-    if (typeof this.callbacks.onEvent === 'function') {
-      await this.callbacks.onEvent(event);
-    }
-    switch (event.type) {
-      case 'mode':
-        this.sceneMode = event.mode;
-        if (event.mode === 'live') {
-          await this.showBackdrop('none');
-        }
-        break;
-
-      case 'zone':
-        await this.handleZoneCommand(event.zoneId, event.options);
-        break;
-
-      case 'backdrop':
-        await this.showBackdrop(event.url, event.options);
-        break;
-
-      case 'char':
-        await this.defineCharacter(event.name, event.sprite, event.portrait, event.options);
-        break;
-
-      case 'speaker': {
-        this.currentSpeaker = event.actor || '';
-        const char = this.characters[event.actor];
-        if (char?.portraitImage) {
-          this.portraitImage = char.portraitImage;
-        }
-        break;
-      }
-
-      case 'dialogue':
-        await this.showDialogue(event);
-        break;
-
-      case 'action':
-        await this.doAction(event.actor, event.verb, event.args);
-        break;
-
-      case 'hook':
-        await this.doHook(event.action, event.args);
-        break;
-
-      case 'transition':
-        await this.doTransition(event.effect, event.options);
-        break;
-
-      case 'wait':
-        await this.wait(event.duration);
-        break;
-
-      case 'waitInput':
-        await this.waitForInput();
-        break;
-
-      case 'end':
-        this.playbackMachine.send({ type: 'STOP' });
-        break;
-
-      case 'camera':
-        await this.handleCameraCommand(event.subcmd, event.params, event.args);
-        break;
-
-      case 'bubble':
-        this.handleBubbleCommand(event.spriteId, event.text, event.duration, event.args);
-        break;
-      case 'voice':
-        await handleVoiceCommand(this, event);
-        break;
-      case 'emotion':
-        handleEmotionCommand(this, event.actor, event.expression);
-        break;
-      case 'subtitle':
-        await handleSubtitleCommand(this, event.text, event.speaker, event.duration);
-        break;
-      case 'branch':
-        handleBranchCommand(this, event);
-        break;
-      case 'effect':
-        this.handleEffectCommand(event.subcmd, event.params, event.args);
-        break;
-
-      case 'atmosphere':
-        this.handleAtmosphereCommand(event.preset, event.args);
-        break;
-
-      case 'fog':
-        this.handleFogCommand(event.enabled, event.args);
-        break;
-
-      case 'bloom':
-        this.handleBloomCommand(event.enabled, event.args);
-        break;
-
-      case 'focal':
-        this.handleFocalCommand(event.enabled, event.args);
-        break;
-
-      case 'skybox':
-        await this.handleSkyboxCommand(event.shader, event.args);
-        break;
-
-      case 'light':
-        this.handleLightCommand(event.subcmd, event.id, event.args);
-        break;
-
-      case 'text':
-        await this.showDialogue({
-          actor: event.args?.actor || event.args?.speaker || '',
-          speaker: event.args?.speaker || event.args?.actor || '',
-          text: event.raw || '',
-          meta: event.args,
-        });
-        break;
-
-      case 'sprite':
-        await this.handleSpriteCommand(event.targetId, event.subcmd, event.params, event.args);
-        break;
-
-      case 'audio':
-        await this.handleAudioCommand(event.subcmd, event.target, event.args);
-        break;
-
-      case 'set': {
-        this._vars = this._vars || this.variables || {};
-        this.variables = this._vars;
-        const num = Number(event.value);
-        this._vars[event.key] = event.value !== '' && !Number.isNaN(num) ? num : event.value;
-        break;
-      }
-
-      case 'control':
-        // @if/@else/@endif/@sync structural markers
-        break;
-
-      case 'parallel':
-        // Execute multiple events concurrently, wait for all to finish
-        await this.handleParallel(event.events || []);
-        break;
-
-      case 'hitstop':
-        // Freeze gameplay for dramatic impact (hit-stop)
-        this.handleHitstop(event.duration || 150);
-        break;
-
-      case 'timescale':
-        if (this._prevTimeScale === null) {
-          this._prevTimeScale = this.engine?.timeScale ?? 1.0;
-        }
-        this.engine?.setTimeScale?.(event.scale ?? 1.0, event.durationMs ?? 0);
-        break;
-
-      case 'vfx':
-        await handleVfxEvent(this, event);
-        break;
-
-      case 'damage':
-        handleDamageEvent(this, event);
-        break;
-
-      case 'stagemode':
-        // Live 3D Stage Mode: camera zooms to unit, shows stats overlay
-        await this.handleStageMode(event.unitId, event.options);
-        break;
-
-      case 'live3d':
-        // Toggle Live 3D Stage Mode (camera orbits around battle scene)
-        this.handleLive3d(event.enabled);
-        break;
-
-      default:
-        debugWarn('PxcPlayer', '[PxcPlayer] Unknown event type:', event.type);
-    }
+    return dispatchPxcEvent(this, event);
   }
 
   /** Evaluates `@if` conditionals against cutscene variables, store flags, character stats/resources (`stat(hero, atk) >= 20`, `hero.stats.atk >= 20`, `hero.level >= 5`), inventory (`has_item(hero, iron_key)`, `item:iron_key`), and statuses (`has_status(hero, poison)`). @param {string} expr @returns {boolean} */

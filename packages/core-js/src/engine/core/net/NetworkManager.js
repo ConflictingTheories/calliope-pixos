@@ -304,11 +304,20 @@ export default class NetworkManager {
       debug('NetworkManager', 'Received message from server:', data);
 
       switch (data.type) {
-        case 'connected':
-          this.clientId = data.clientId || data.payload;
+        case 'connected': {
+          const connPayload =
+            data.payload && typeof data.payload === 'object' ? data.payload : null;
+          this.clientId =
+            data.clientId ||
+            connPayload?.clientId ||
+            (typeof data.payload === 'string' ? data.payload : null);
+          if (connPayload?.zoneId && !this.zoneId) {
+            this.zoneId = connPayload.zoneId;
+          }
           this.engine.store.set('clientId', this.clientId);
           debug('NetworkManager', `Connected to server with client ID: ${this.clientId}`);
           break;
+        }
         case 'reconnected': {
           const recPayload = data.payload || data;
           if (recPayload?.clientId) {

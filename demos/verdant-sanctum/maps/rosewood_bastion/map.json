@@ -7,7 +7,7 @@
   "audioSrc": "audio/music/bastion_tactics.ogg",
   "atmosphere": {
     "sunDirection": [-0.42, 0.48, 0.72],
-    "sunColor": [1.0, 0.68, 0.42],
+    "sunColor": [1, 0.68, 0.42],
     "sunIntensity": 0.52,
     "skyAmbient": [0.24, 0.2, 0.32],
     "groundAmbient": [0.12, 0.09, 0.1],
@@ -16,7 +16,7 @@
     "fogNear": 40,
     "fogFar": 110,
     "fogHeightFalloff": 0.22,
-    "rimLightColor": [1.0, 0.74, 0.48],
+    "rimLightColor": [1, 0.74, 0.48],
     "rimLightStrength": 0.42,
     "bounceStrength": 0.16,
     "wetness": 0.22,
@@ -53,6 +53,69 @@
       "type": "banner-green",
       "pos": [13, 5, 1],
       "scale": [0.95, 0.95, 0.95]
+    },
+    {
+      "id": "bastion_tower_nw",
+      "type": "diorama-lantern-tower",
+      "pos": [1.8, 1.8, 0],
+      "scale": 0.65
+    },
+    {
+      "id": "bastion_tower_ne",
+      "type": "diorama-lantern-tower",
+      "pos": [13.5, 1.8, 0],
+      "scale": 0.65
+    },
+    {
+      "id": "bastion_tower_sw",
+      "type": "diorama-lantern-tower",
+      "pos": [1.8, 11.8, 0],
+      "scale": 0.65
+    },
+    {
+      "id": "bastion_tower_se",
+      "type": "diorama-lantern-tower",
+      "pos": [13.5, 11.8, 0],
+      "scale": 0.65
+    },
+    {
+      "id": "bastion_parapet_w2",
+      "type": "diorama-parapet",
+      "pos": [1.5, 8.5, 0],
+      "scale": 0.9,
+      "rotation": 90
+    },
+    {
+      "id": "bastion_parapet_e1",
+      "type": "diorama-parapet",
+      "pos": [14, 5.5, 0],
+      "scale": 0.9,
+      "rotation": 90
+    },
+    {
+      "id": "bastion_parapet_e2",
+      "type": "diorama-parapet",
+      "pos": [14, 8.5, 0],
+      "scale": 0.9,
+      "rotation": 90
+    },
+    {
+      "id": "bastion_tree_ne",
+      "type": "tree-high",
+      "pos": [12.2, 2.2, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "bastion_lantern_w",
+      "type": "lantern",
+      "pos": [4.2, 6.5, 1],
+      "scale": 1.05
+    },
+    {
+      "id": "bastion_lantern_e",
+      "type": "lantern",
+      "pos": [11.2, 6.5, 1],
+      "scale": 1.05
     }
   ],
   "emitters": [
@@ -62,6 +125,13 @@
       "pos": [8, 7, 3],
       "rate": 3,
       "radius": 6
+    },
+    {
+      "id": "bastion_fireflies",
+      "preset": "fireflies",
+      "pos": [7.5, 6.5, 1.8],
+      "rate": 6,
+      "radius": 5.5
     }
   ],
   "sprites": [
@@ -103,7 +173,7 @@
     {
       "id": "bastion_tuxedo_cat",
       "type": "tuxedo_cat",
-      "pos": [10.0, 8.2, 0.0],
+      "pos": [10, 8.2, 0],
       "facing": "S",
       "blocking": false,
       "behaviors": {
@@ -143,6 +213,30 @@
       "intensity": 1.4,
       "flicker": true,
       "range": 6
+    },
+    {
+      "id": "bastion_beacon_nw",
+      "type": "point",
+      "pos": [1.8, 1.8, 3],
+      "color": [1, 0.78, 0.44],
+      "intensity": 1.25,
+      "range": 8
+    },
+    {
+      "id": "bastion_beacon_ne",
+      "type": "point",
+      "pos": [13.5, 1.8, 3],
+      "color": [1, 0.78, 0.44],
+      "intensity": 1.25,
+      "range": 8
+    },
+    {
+      "id": "bastion_sanctum_glow",
+      "type": "point",
+      "pos": [7.5, 6.8, 2.6],
+      "color": [0.48, 0.96, 0.65],
+      "intensity": 1.15,
+      "range": 9
     }
   ],
   "decals": [],

@@ -19,7 +19,9 @@
     "models/cabinetBed.obj",
     "models/bookcaseClosed.obj",
     "models/corridor-end.obj",
-    "models/column-large.obj"
+    "models/column-large.obj",
+    "models/blackwood-iv-stand.obj",
+    "models/blackwood-barred-gate.obj"
   ],
   "textures": [
     "textures/emberfall_tiles.png",
@@ -31,7 +33,8 @@
     "textures/sprites/fuse_1.png",
     "textures/sprites/fuse_2.png",
     "textures/sprites/fuse_3.png",
-    "models/Textures/colormap.png"
+    "models/Textures/colormap.png",
+    "models/Textures/blackwood_props.png"
   ],
   "audio": ["audio/music/ward_drone.ogg", "audio/sfx/stalker.ogg", "audio/sfx/click.ogg"],
   "cutscenes": [],

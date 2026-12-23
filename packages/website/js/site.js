@@ -5,12 +5,26 @@
 (function () {
   const WORLD_ART_BY_ID = {
     'game-aether-chronicles': 'assets/worlds/aether-chronicles.jpg',
+    'game-ashen-cathedral-souls': 'assets/worlds/ashen-cathedral-souls.jpg',
     'game-astral-sanctum': 'assets/worlds/astral-sanctum.jpg',
+    'game-blackwood-asylum-horror': 'assets/worlds/blackwood-asylum-horror.jpg',
+    'game-clockwork-elegy-cinema': 'assets/worlds/clockwork-elegy-cinema.jpg',
+    'game-clockwork-manor-pnc': 'assets/worlds/clockwork-manor-pnc.jpg',
     'game-emberfall-haven': 'assets/worlds/emberfall-haven.jpg',
     'game-elemental-trials': 'assets/worlds/example-spritz.jpg',
+    'game-harborcrest-builder': 'assets/worlds/harborcrest-builder.jpg',
+    'game-horizon-drift-infinite': 'assets/worlds/horizon-drift-infinite.jpg',
     'game-lantern-plaza-mp': 'assets/worlds/lantern-plaza-mp.jpg',
+    'game-maple-hearth-life': 'assets/worlds/maple-hearth-life.jpg',
+    'game-midnight-frequency-podcast': 'assets/worlds/midnight-frequency-podcast.jpg',
+    'game-moonlit-conservatory-vn': 'assets/worlds/moonlit-conservatory-vn.jpg',
+    'game-neon-breach-fps': 'assets/worlds/neon-breach-fps.jpg',
+    'game-prism-sanctuary-puzzle': 'assets/worlds/prism-sanctuary-puzzle.jpg',
     'game-skyward-citadel': 'assets/worlds/skyward-citadel.jpg',
+    'game-starwing-corridor-rail': 'assets/worlds/starwing-corridor-rail.jpg',
+    'game-velvet-heist-stealth': 'assets/worlds/velvet-heist-stealth.jpg',
     'game-verdant-sanctum': 'assets/worlds/verdant-sanctum.jpg',
+    'game-warden': 'assets/worlds/warden.jpg',
     'game-yuletide-nocturne': 'assets/worlds/yuletide-nocturne.jpg',
   };
 
@@ -189,7 +203,24 @@
     if (!cfg) return;
 
     const editorLink = document.getElementById('editor-link');
-    if (editorLink) editorLink.href = cfg.editorDemo;
+    if (editorLink && cfg.editorDemo) {
+      const existingHref = editorLink.getAttribute('href') || '';
+      const qIdx = existingHref.indexOf('?');
+      if (qIdx >= 0) {
+        try {
+          const base = new URL(cfg.editorDemo, window.location.href);
+          const extra = new URLSearchParams(existingHref.slice(qIdx + 1));
+          for (const [k, v] of extra.entries()) {
+            if (!base.searchParams.has(k)) base.searchParams.set(k, v);
+          }
+          editorLink.href = base.toString();
+        } catch {
+          editorLink.href = cfg.editorDemo;
+        }
+      } else {
+        editorLink.href = cfg.editorDemo;
+      }
+    }
 
     const consoleForm = document.getElementById('dynamic-console-form');
     if (consoleForm) {
@@ -321,12 +352,39 @@
   function initHeroShowcase() {
     const stage = document.querySelector('[data-hero-showcase]');
     if (!stage) return;
+    const mediaBox = stage.querySelector('.sky-window__media');
     const img = document.getElementById('heroShowcaseImg');
     const title = document.getElementById('heroShowcaseTitle');
     const desc = document.getElementById('heroShowcaseDesc');
     const playLink = document.getElementById('heroShowcasePlay');
+    const liveToggle = document.getElementById('heroShowcaseLiveToggle');
     const tabs = stage.querySelectorAll('[data-hero-scene]');
     if (!tabs.length) return;
+
+    let liveFrame = null;
+    const unmountLive = () => {
+      if (liveFrame) {
+        liveFrame.remove();
+        liveFrame = null;
+      }
+      if (img) img.classList.remove('is-hidden');
+      if (liveToggle) liveToggle.textContent = 'Play Live Here';
+    };
+
+    const mountLive = playHref => {
+      if (!mediaBox || !playHref || isUnsafeScheme(playHref)) return;
+      unmountLive();
+      const sep = playHref.includes('?') ? '&' : '?';
+      const iframe = document.createElement('iframe');
+      iframe.src = `${playHref}${sep}embed=1`;
+      iframe.className = 'sky-window__live-frame';
+      iframe.title = 'Interactive PixoSpritz 2.5HD Diorama';
+      iframe.allow = 'autoplay; fullscreen; gamepad';
+      if (img) img.classList.add('is-hidden');
+      mediaBox.appendChild(iframe);
+      liveFrame = iframe;
+      if (liveToggle) liveToggle.textContent = 'Exit Live';
+    };
 
     const activate = tab => {
       tabs.forEach(t => {
@@ -343,7 +401,18 @@
       if (title && nextTitle) title.textContent = nextTitle;
       if (desc && nextDesc) desc.textContent = nextDesc;
       if (playLink && nextPlay && !isUnsafeScheme(nextPlay)) playLink.href = nextPlay;
+      if (liveFrame && nextPlay) mountLive(nextPlay);
     };
+
+    liveToggle?.addEventListener('click', () => {
+      if (liveFrame) {
+        unmountLive();
+      } else {
+        const activeTab = stage.querySelector('[data-hero-scene].is-active') || tabs[0];
+        const href = activeTab?.getAttribute('data-hero-play') || playLink?.getAttribute('href');
+        mountLive(href);
+      }
+    });
 
     tabs.forEach(tab => tab.addEventListener('click', () => activate(tab)));
     wireTabKeyboard(tabs, activate);

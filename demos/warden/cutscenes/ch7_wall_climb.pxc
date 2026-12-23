@@ -2,6 +2,8 @@
 # WARDEN · CHAPTER VII · "Over the Wall"
 # The first mission. Thornhall rain, the east margin, and a door in the Wall.
 # Ends where the unfinished story ends: To be continued.
+# Shot plan: low wide -> approach -> the trio -> rune close-up -> lightning ->
+# seam opens -> white out -> title cards.
 # ─────────────────────────────────────────────────────────────────────────────
 @char REED portrait=textures/portraits/reed.png
 @char TOM portrait=textures/portraits/tom.png
@@ -11,54 +13,68 @@
 @transition fade_in [duration=1400]
 @subtitle "CHAPTER VII · OVER THE WALL" [duration=2800]
 @wait 1600
-@sprite avatar teleport 13.0 4.6 0
+@sprite avatar teleport 14.0 8.0 0
 @sprite avatar face N
-@sprite tom teleport 11.4 4.8 0
-@sprite sarah teleport 14.6 4.8 0
+@sprite tom teleport 12.0 8.4 0
+@sprite sarah teleport 16.0 8.4 0
 @sprite tom face E
 @sprite sarah face W
-@camera focus 13.0,3.8,2.2 [duration=1600,distance=11.2,yaw=-6,pitch=26]
-@wait 700
 
+# ── 1. Low wide: the Wall overwhelms the frame ──────────────────────────
+@camera focus 14.0,3.0,4.0 [duration=1800,distance=13.0,yaw=0,pitch=18]
+@wait 500
 @text "The Wall of Warden. Hundreds of feet high. Half a mile thick, if the whispers are true. No official number is ever given."
-@wait 1400
+@wait 1600
 @text "In all its centuries, nobody inside had ever been told what it was built to keep out. Or in."
-@wait 1400
+@wait 1600
 
+# ── 2. The approach ─────────────────────────────────────────────────────
+@parallel
+@sprite avatar walk 14.0 4.6 [duration=3600,anim=walk]
+@sprite tom walk 12.4 4.8 [duration=3600,anim=walk]
+@sprite sarah walk 15.4 4.8 [duration=3600,anim=walk]
+@camera rail (14.0,8.6,2.6) (14.0,4.6,3.2) [duration=3600,distance=10.6,yaw=0,pitch=22]
+@endparallel
 @sfx audio/sfx/clock_pulse.ogg
 @vfx summon_circle [target=avatar]
 @camera shake 0.2 500
 
+# ── 3. The trio, close ───────────────────────────────────────────────────
+@camera focus 13.6,4.6,1.4 [duration=1000,distance=6.2,yaw=-16,pitch=30]
+@wait 300
 TOM: There. The service recess. The guards were supposed to be thinned here.
 SARAH: They were thinned. Nobody said abandoned.
 
-@parallel
-@sprite avatar walk 13.0 3.8 [duration=2200,anim=walk]
-@camera rail (13.0,5.4,2.0) (13.0,3.4,2.4) [duration=2200,distance=9.8,yaw=0,pitch=30]
-@endparallel
-@wait 400
-
+@wait 300
 @emotion REED worried
 REED: It is... humming. The stone is humming.
 SARAH: Old machines. Older than the Governor. Maybe older than the city's name.
 TOM: Then somebody built it for a reason. Let us find out who.
 
-@wait 600
+# ── 4. Rune close-up ────────────────────────────────────────────────────
+@camera focus 12.5,2.6,1.2 [duration=1100,distance=4.4,yaw=6,pitch=34]
+@wait 500
+@vfx power_up [target=avatar]
+@sfx audio/sfx/chime_bell.ogg
+@text "The rune answered him. Not a gate. Something deeper: a passage of light and dust, exhaling air that had not moved in a very long time."
+@wait 1700
+
+# ── 5. Lightning, the seam ──────────────────────────────────────────────
 @vfx lightning [target=avatar]
 @sfx audio/sfx/chime_bell.ogg
 @effect flash [color=0.8,0.9,1,duration=380]
-@camera shake 0.36 700
+@camera shake 0.4 700
+@hitstop 120
 @wait 500
 
-@text "The seam opened. Not a gate. Something deeper - a passage of light and dust, exhaling air that had not moved in a very long time."
-@wait 1600
-
 @emotion REED determined
+@camera focus 13.6,4.0,1.6 [duration=900,distance=6.8,yaw=-4,pitch=26]
 REED: Whatever is on the other side... it has been waiting.
 
+# ── 6. Into the light ───────────────────────────────────────────────────
 @parallel
-@sprite avatar walk 13.0 3.2 [duration=1800,anim=walk]
-@camera rail (13.0,3.6,2.4) (13.0,2.8,3.0) [duration=1800,distance=8.4,yaw=0,pitch=24]
+@sprite avatar walk 13.0 3.2 [duration=2000,anim=walk]
+@camera rail (13.6,4.4,2.4) (13.2,2.8,3.4) [duration=2000,distance=7.6,yaw=0,pitch=24]
 @endparallel
 @transition white_out [duration=1400]
 @wait 800

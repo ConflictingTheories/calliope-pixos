@@ -126,6 +126,16 @@
       "speed": 8,
       "loop": true
     },
+    "run": {
+      "frames": [0, 1, 2, 3],
+      "speed": 12,
+      "loop": true
+    },
+    "talk": {
+      "frames": [0, 2, 1, 2],
+      "speed": 5,
+      "loop": true
+    },
     "attack": {
       "frames": [1, 2, 3, 0],
       "speed": 12,
@@ -136,9 +146,24 @@
       "speed": 8,
       "loop": false
     },
-    "talk": {
-      "frames": [0, 1],
-      "speed": 4,
+    "guard": {
+      "frames": [1, 2],
+      "speed": 3,
+      "loop": true
+    },
+    "point": {
+      "frames": [2, 1],
+      "speed": 5,
+      "loop": false
+    },
+    "slump": {
+      "frames": [2, 0],
+      "speed": 2,
+      "loop": true
+    },
+    "celebrate": {
+      "frames": [3, 0],
+      "speed": 6,
       "loop": true
     }
   },

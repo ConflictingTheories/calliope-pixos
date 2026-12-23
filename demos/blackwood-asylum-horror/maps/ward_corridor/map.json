@@ -146,6 +146,32 @@
         "speed": 0.28,
         "amount": 0.35
       }
+    },
+    {
+      "id": "ward_fluor_w",
+      "type": "point",
+      "pos": [3.5, 5.8, 2.8],
+      "color": [0.58, 0.92, 0.82],
+      "intensity": 1.1,
+      "range": 8,
+      "flicker": true
+    },
+    {
+      "id": "ward_fluor_e",
+      "type": "point",
+      "pos": [12.5, 5.8, 2.8],
+      "color": [0.58, 0.92, 0.82],
+      "intensity": 1,
+      "range": 8,
+      "flicker": true
+    },
+    {
+      "id": "ward_exit_red",
+      "type": "point",
+      "pos": [14, 5.8, 2.2],
+      "color": [0.95, 0.28, 0.24],
+      "intensity": 1.15,
+      "range": 6
     }
   ],
   "emitters": [
@@ -162,6 +188,20 @@
       "pos": [3.2, 9.600000000000001, 0.4],
       "rate": 9,
       "size": 1.5
+    },
+    {
+      "id": "ward_cold_mist",
+      "preset": "mist",
+      "pos": [8, 6, 0.5],
+      "rate": 7,
+      "radius": 6
+    },
+    {
+      "id": "ward_dust_beam",
+      "preset": "dust",
+      "pos": [4, 5.5, 1.8],
+      "rate": 6,
+      "radius": 4
     }
   ],
   "objects": [
@@ -206,6 +246,43 @@
       "type": "column-large",
       "pos": [10, 4.8, 0],
       "scale": 1.1
+    },
+    {
+      "id": "ward_corridor_end_e",
+      "type": "corridor-end",
+      "pos": [14.4, 5.8, 0],
+      "scale": 1,
+      "rotation": 270
+    },
+    {
+      "id": "ward_bookcase_sw",
+      "type": "bookcaseClosed",
+      "pos": [3.2, 10, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "ward_cab_se",
+      "type": "cabinetBed",
+      "pos": [13.2, 9.8, 0],
+      "scale": 1
+    },
+    {
+      "id": "bw_iv_nw",
+      "type": "blackwood-iv-stand",
+      "pos": [3.2, 2.8, 0],
+      "scale": 1
+    },
+    {
+      "id": "bw_iv_se",
+      "type": "blackwood-iv-stand",
+      "pos": [12.4, 8.8, 0],
+      "scale": 1
+    },
+    {
+      "id": "bw_gate_n",
+      "type": "blackwood-barred-gate",
+      "pos": [8, 1.5, 0],
+      "scale": 1
     }
   ]
 }

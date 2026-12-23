@@ -2,6 +2,8 @@
 # WARDEN · CHAPTER IV · "The Storeroom"
 # Monroe meets his informant Nassit behind the stall. Reed overhears.
 # Also carries the history of Warden: the republic, the famine, the faction war.
+# Shot plan: tight room establish -> documents -> history push-in ->
+# Reed's step -> catch -> interrogation reverse shots.
 # ─────────────────────────────────────────────────────────────────────────────
 @char REED portrait=textures/portraits/reed.png
 @char NASSIT portrait=textures/portraits/nassit.png
@@ -10,33 +12,19 @@
 @music play audio/opening.mp3 [volume=0.5]
 @subtitle "CHAPTER IV · THE STOREROOM" [duration=2600]
 @wait 1400
-@transition fade_in [duration=800]
+@transition fade_in [duration=900]
 @sprite avatar show
-@sprite avatar teleport 19.4 14.4 0
+@sprite avatar teleport 20.6 16.2 0
 @sprite avatar face N
-@sprite nassit teleport 21.0 15.4 0
+@sprite nassit teleport 21.8 15.8 0
 @sprite nassit face W
-@sprite monroe teleport 22.2 15.2 0
-@sprite monroe face W
+@sprite monroe teleport 21.6 14.6 0
+@sprite monroe face S
 @sprite monroe animate idle
-@camera focus 21.0,15.0,1.0 [duration=1500,distance=7.2,yaw=-26,pitch=38]
-@wait 600
 
-@text "The Wall is older than anyone inside it. Older than the Governor. Older than the name Warden itself."
-@wait 1100
-@text "Once, this city was a republic. Districts governed themselves. A council of delegates kept the peace. Then came famine, and disaster, and the slow poison of resentment."
-@wait 1400
-@text "Neighbours stopped sharing. Neighbourhoods fortified. Factions grew out of the fear: religious wings, corporate blocs, political gangs. To stay neutral was to be excised by everyone."
-@wait 1400
-@text "Out of the endless infighting came one disciplined, militaristic faction. A military council ruled it. One member of that council outlived all the others through manoeuvres nobody dares name."
-@wait 1400
-@text "That man is the Governor. And ever since, Warden has been stable the way a boot on a neck is stable."
-@wait 1200
-
-@transition fade [duration=500]
-@camera focus 21.4,15.1,1.0 [duration=900,distance=6.4,yaw=-20,pitch=40]
-@wait 400
-
+# ── 1. Establish: the storeroom, two men, one satchel ─────────────────────
+@camera focus 21.4,15.2,1.0 [duration=1300,distance=5.8,yaw=-26,pitch=40]
+@wait 500
 MONROE: My apologies, Nassit. I had a run-in with the guards on the way. I hope I have not kept you too long.
 
 NASSIT: You are late. These days it is dangerous to wait around. I would be gone already, but something came up on my end.
@@ -45,55 +33,76 @@ NASSIT: Perhaps we are both cursed. Or blessed.
 
 MONROE: Let us not waste more time. I have the money. Assuming you still have the package?
 
-NASSIT: Of course. It was not exactly on display for anyone to purchase. Follow me around back.
+NASSIT: Of course. It was not exactly on display for anyone to purchase.
 
-@wait 500
 @parallel
-@sprite monroe walk 21.2 15.4 [duration=1200,anim=walk]
-@sprite nassit face S
-@camera zoom 6.0 [yaw=-18,pitch=40,duration=1200]
+@sprite nassit walk 21.2 15.2 [duration=1200,anim=walk]
+@sprite monroe face W
+@camera focus 21.4,15.0,1.0 [duration=1200,distance=5.2,yaw=-18,pitch=42]
 @endparallel
+@sfx audio/sfx/page.ogg
 @wait 300
 
-NASSIT: In here. Quickly.
-
-@wait 400
-@sfx audio/sfx/page.ogg
 MONROE: That is the information? An old bag of books and papers?
 
 NASSIT: You had better leave the money and get out quickly. The last thing I need is for you to be seen leaving my shop with that. I would like to keep my life.
 
 MONROE: Indeed. I will be going. Thank you again. You have no idea how much we need the support.
 
-MONROE: Lately we have been bleeding on every front. The Governor has been relentless. This may give us the edge we need.
+# ── 2. History: shot-by-shot while Monroe speaks ─────────────────────────
+@camera focus 21.2,15.4,1.2 [duration=2600,distance=5.2,yaw=-14,pitch=40]
+MONROE: The Wall is older than anyone inside it. Older than the Governor. Older than the name Warden itself.
 
-NASSIT: I am tired of the decay as much as you. I look forward to seeing you succeed.
+@wait 300
+@camera focus 21.6,15.0,1.0 [duration=2400,distance=5.0,yaw=10,pitch=42]
+MONROE: Once, this city was a republic. Districts governed themselves. A council of delegates kept the peace.
 
-NASSIT: Long live the Resistance.
+@camera focus 21.2,14.8,1.2 [duration=2400,distance=5.4,yaw=-8,pitch=38]
+MONROE: Then came famine, and disaster, and the slow poison of resentment. Neighbours stopped sharing. Neighbourhoods fortified.
 
-@wait 700
+@camera focus 21.4,15.2,1.0 [duration=2400,distance=4.8,yaw=16,pitch=42]
+MONROE: Factions grew out of fear: religious wings, corporate blocs, political gangs. To stay neutral was to be excised by everyone.
+
+@wait 300
+@camera focus 21.2,15.2,1.2 [duration=2400,distance=5.2,yaw=-20,pitch=40]
+MONROE: Out of the endless infighting came one disciplined, militaristic faction. A military council ruled it.
+
+@camera focus 21.6,14.8,1.0 [duration=2400,distance=4.8,yaw=6,pitch=42]
+MONROE: One member of that council outlived all the others through manoeuvres nobody dares name.
+
+@camera focus 21.4,14.8,1.0 [duration=900,distance=4.8,yaw=8,pitch=42]
+@emotion MONROE sad
+MONROE: That man is the Governor. Ever since, Warden has been stable the way a boot on a neck is stable.
+
+# ── 3. Reed's step ───────────────────────────────────────────────────────
+@wait 500
 @sfx audio/sfx/slash.ogg
-@camera shake 0.24 260
-@text "Footsteps. Behind the curtain. Moving fast."
-@wait 800
+@camera shake 0.22 240
+@camera focus 20.8,16.0,1.0 [duration=600,distance=4.8,yaw=-10,pitch=40]
+@emotion REED shocked
+@text "Footsteps. Behind the shelves. Moving fast."
+@wait 900
 
 @emotion MONROE shocked
+@camera focus 21.6,14.8,1.0 [duration=600,distance=4.8,yaw=14,pitch=40]
 MONROE: Stop you! Do not move!
 
+# ── 4. Caught: reverse shots ─────────────────────────────────────────────
 @parallel
-@sprite avatar face S
-@camera focus 19.4,14.2,1.0 [duration=700,distance=6.0,yaw=-8,pitch=42]
+@sprite monroe walk 21.4 15.4 [duration=900,anim=walk]
+@sprite avatar face N
+@camera focus 20.9,15.9,1.0 [duration=800,distance=4.4,yaw=-18,pitch=42]
 @endparallel
-@wait 300
+@wait 200
 
-@emotion REED shocked
+@emotion REED worried
 REED: I swear I am just picking something up! I did not mean to bother anyone. I was here earlier. I came back to pay!
 
 MONROE: What is your name, kid?
 
 REED: Reed. Reed Illus.
 
-@wait 600
+@wait 400
 @emotion MONROE annoyed
 MONROE: You expect me to believe that?
 
@@ -101,7 +110,7 @@ NASSIT: He speaks the truth. Or part of it. He was here earlier. He asked me to 
 
 NASSIT: I cannot say what risk he carries. Only that he is a fool, and fools are usually honest.
 
-@wait 700
+@wait 600
 @emotion MONROE neutral
 MONROE: I do not know what to believe about you, Reed Illus.
 
@@ -110,12 +119,16 @@ MONROE: But I know we cannot take chances. You are coming with us.
 @emotion REED worried
 REED: What do you mean? Where are you taking me?
 
-MONROE: You will be held until we know what you are. Whether you are a threat, or a fool, or something else.
+MONROE: You will be held until we know what you are. A threat, a fool, or something else.
 
-@wait 600
+@wait 500
 @emotion MONROE determined
 MONROE: Move. Now.
 
+@parallel
+@camera rail (21.2,15.6,1.4) (21.2,13.4,2.2) [duration=4000,distance=7.0,yaw=-6,pitch=34]
+@subtitle "The 23rd Regiment Hideout · Below the Western Slums" [duration=3600]
+@endparallel
 @transition fade_out [duration=1500]
 @set storeroom_seen true
 @set captured true

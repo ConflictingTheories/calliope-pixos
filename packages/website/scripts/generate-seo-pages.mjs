@@ -3,8 +3,57 @@
  * Generates crawlable HTML pages with OpenGraph, Twitter Cards, and JSON-LD structured data
  * under `dist/games/<id>/index.html` and `dist/store/<id>/index.html`.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __seoDir = dirname(fileURLToPath(import.meta.url));
+const WEBSITE_ROOT = resolve(__seoDir, '..');
+
+function resolveCatalogCoverPath(item) {
+  const explicit = item.thumbnail || item.cover || item.image;
+  if (explicit && typeof explicit === 'string') return explicit;
+  const slug = toSafeSlug(String(item.id || '').replace(/^(game|asset)-/, ''));
+  const dir = item.type === 'game' ? 'worlds' : 'packs';
+  const candidates = slug === 'elemental-trials' ? ['example-spritz', slug] : [slug];
+  for (const name of candidates) {
+    for (const ext of ['jpg', 'png', 'webp']) {
+      const rel = `assets/${dir}/${name}.${ext}`;
+      if (existsSync(resolve(WEBSITE_ROOT, rel))) return rel;
+    }
+  }
+  return null;
+}
+
+function renderSiteHeader({ activeSection = '', depthPrefix = '../../' } = {}) {
+  return `<header class="site-header">
+    <div class="container site-header__inner">
+      <a href="${depthPrefix}index.html" class="brand">
+        <span class="brand__mark" aria-hidden="true"><img src="${depthPrefix}assets/brand-cube.png" alt="" class="brand__icon" /></span>
+        <span>PixoSpritz</span>
+        <span class="brand__tag">2.5HD</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-links" id="navMenu">
+          <li><a href="${depthPrefix}index.html">Home</a></li>
+          <li><a href="${depthPrefix}games.html"${activeSection === 'games' ? ' class="is-active"' : ''}>Pixoverse</a></li>
+          <li><a href="${depthPrefix}store.html"${activeSection === 'store' ? ' class="is-active"' : ''}>Remix Kits</a></li>
+          <li><a href="${depthPrefix}docs.html"${activeSection === 'docs' ? ' class="is-active"' : ''}>Docs</a></li>
+          <li><a href="${depthPrefix}creator.html"${activeSection === 'creator' ? ' class="is-active"' : ''}>Creators</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <a href="${depthPrefix}console/index.html" class="btn btn-ghost btn-sm">Console</a>
+        <a href="${depthPrefix}editor/index.html?mode=demo" class="btn btn-primary btn-sm">Open Studio</a>
+      </div>
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+    </div>
+  </header>`;
+}
 
 /**
  * Escapes text for safe insertion into HTML text nodes and attributes.
@@ -68,7 +117,8 @@ export function renderCatalogDetailHtml(item, { siteOrigin = '' } = {}) {
   const slug = toSafeSlug(item.id);
   const routePath = `/${section}/${slug}/`;
   const canonicalUrl = siteOrigin ? `${siteOrigin}${routePath}` : routePath;
-  const ogImage = resolveOgImage(siteOrigin, item.thumbnail || item.cover || item.image);
+  const coverRel = resolveCatalogCoverPath(item);
+  const ogImage = resolveOgImage(siteOrigin, coverRel);
   const title = `${item.title || slug} — PixoSpritz ${isGame ? '2.5HD Game' : 'Asset Pack'}`;
   const description =
     item.description ||
@@ -129,14 +179,11 @@ export function renderCatalogDetailHtml(item, { siteOrigin = '' } = {}) {
         },
       };
 
-  const coverHtml =
-    item.thumbnail || item.cover || item.image
-      ? `<img src="${escapeHtml(
-          /^https?:\/\//i.test(item.thumbnail || item.cover || item.image)
-            ? item.thumbnail || item.cover || item.image
-            : `../../${String(item.thumbnail || item.cover || item.image).replace(/^\/+/, '')}`
-        )}" alt="${escapeHtml(item.title || slug)} preview" />`
-      : `<img src="../../assets/og-card.png" alt="${escapeHtml(item.title || slug)} preview" />`;
+  const coverHtml = coverRel
+    ? `<img src="${escapeHtml(
+        /^https?:\/\//i.test(coverRel) ? coverRel : `../../${coverRel.replace(/^\/+/, '')}`
+      )}" alt="${escapeHtml(item.title || slug)} preview" />`
+    : `<img src="../../assets/og-card.png" alt="${escapeHtml(item.title || slug)} preview" />`;
 
   const actionHtml = isGame
     ? `<a href="${escapeHtml(consolePlayUrl)}" target="_blank" rel="noopener" class="btn btn-primary">Play in Console</a>
@@ -175,44 +222,27 @@ ${serializeJsonLd(jsonLd)}
 </head>
 
 <body>
-  <header class="site-header">
-    <div class="container site-header__inner">
-      <a href="../../index.html" class="brand">
-        <span class="brand__mark" aria-hidden="true"><img src="../../assets/apple-touch-icon.png" alt="" class="brand__icon" /></span>
-        <span>PixoSpritz</span>
-        <span class="brand__tag">.pxz</span>
-      </a>
-      <nav aria-label="Primary">
-        <ul class="nav-links">
-          <li><a href="../../index.html">Home</a></li>
-          <li><a href="../../games.html"${isGame ? ' class="is-active"' : ''}>Game Gallery</a></li>
-          <li><a href="../../store.html"${!isGame ? ' class="is-active"' : ''}>Asset Library</a></li>
-          <li><a href="../../docs.html">Docs</a></li>
-          <li><a href="../../creator.html">Creator Portal</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+  ${renderSiteHeader({ activeSection: section })}
 
   <main class="section">
     <div class="container">
-      <p><a href="../../${section}.html" class="text-link">← Back to ${isGame ? 'Game Gallery' : 'Asset Library'}</a></p>
-      <div class="hero__grid">
-        <div>
-          <div class="eyebrow">${escapeHtml(item.category || (isGame ? '2.5HD Game' : 'Asset Pack'))} · ${escapeHtml(item.format || (isGame ? '.pxz' : '.pxpack'))}</div>
-          <h1 class="hero__title">${escapeHtml(item.title || slug)}</h1>
-          <p class="hero__lead">${escapeHtml(description)}</p>
-          <div class="hero__proof">
+      <p><a href="../../${section}.html" class="text-link">← Back to ${isGame ? 'Pixoverse' : 'Remix Kits'}</a></p>
+      <div class="detail-hero">
+        <div class="detail-hero__content">
+          <div class="eyebrow">${escapeHtml(item.category || (isGame ? '2.5HD Cartridge' : 'Remix Kit'))} · ${escapeHtml(item.format || (isGame ? '.pxz' : '.pxpack'))}</div>
+          <h1 class="detail-hero__title">${escapeHtml(item.title || slug)}</h1>
+          <p class="detail-hero__lead">${escapeHtml(description)}</p>
+          <div class="detail-hero__meta">
             <span><strong>Creator:</strong> ${escapeHtml(item.creatorName || 'PixoSpritz Studio')}</span>
             <span><strong>Price:</strong> ${escapeHtml(priceLabel)}</span>
             ${tags.length ? `<span><strong>Tags:</strong> ${escapeHtml(tags.join(', '))}</span>` : ''}
           </div>
-          <div class="hero__actions">
+          <div class="detail-hero__actions">
             ${actionHtml}
           </div>
         </div>
-        <aside class="cartridge-stage">
-          <div class="cartridge-stage__cover">
+        <aside class="detail-card">
+          <div class="detail-card__cover">
             ${coverHtml}
           </div>
         </aside>
@@ -228,6 +258,7 @@ ${serializeJsonLd(jsonLd)}
       </div>
     </div>
   </footer>
+  <script src="../../js/site.js"></script>
 </body>
 
 </html>
@@ -385,47 +416,30 @@ ${serializeJsonLd(jsonLd)}
 </head>
 
 <body>
-  <header class="site-header">
-    <div class="container site-header__inner">
-      <a href="../../index.html" class="brand">
-        <span class="brand__mark" aria-hidden="true"><img src="../../assets/apple-touch-icon.png" alt="" class="brand__icon" /></span>
-        <span>PixoSpritz</span>
-        <span class="brand__tag">.pxz</span>
-      </a>
-      <nav aria-label="Primary">
-        <ul class="nav-links">
-          <li><a href="../../index.html">Home</a></li>
-          <li><a href="../../games.html">Game Gallery</a></li>
-          <li><a href="../../store.html">Asset Library</a></li>
-          <li><a href="../../docs.html">Docs</a></li>
-          <li><a href="../../creator.html">Creator Portal</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+  ${renderSiteHeader()}
 
   <main class="section">
     <div class="container">
       <p><a href="../../index.html" class="text-link">← Back to PixoSpritz Overview</a></p>
-      <div class="hero__grid">
-        <div>
+      <div class="detail-hero">
+        <div class="detail-hero__content">
           <div class="eyebrow">${escapeHtml(spec.eyebrow)}</div>
-          <h1 class="hero__title">${escapeHtml(spec.title)}</h1>
-          <p class="hero__lead">${escapeHtml(spec.description)}</p>
-          <div class="hero__proof">
+          <h1 class="detail-hero__title">${escapeHtml(spec.title)}</h1>
+          <p class="detail-hero__lead">${escapeHtml(spec.description)}</p>
+          <div class="detail-hero__meta">
             <span><strong>Targets:</strong> ${escapeHtml(spec.targets.join(' · '))}</span>
           </div>
-          <div class="hero__actions">
-            <a href="../../editor/index.html?mode=demo&amp;format=${escapeHtml(spec.formatMode)}" target="_blank" rel="noopener" class="btn btn-primary">${escapeHtml(spec.ctaLabel)}</a>
+          <div class="detail-hero__actions">
+            <a href="../../editor/index.html?mode=demo&amp;template=${escapeHtml(spec.defaultTemplate)}&amp;format=${escapeHtml(spec.formatMode)}" target="_blank" rel="noopener" class="btn btn-primary">${escapeHtml(spec.ctaLabel)}</a>
             <a href="../../console/index.html" target="_blank" rel="noopener" class="btn btn-secondary">Open Console</a>
           </div>
         </div>
-        <aside class="cartridge-stage">
-          <div class="cartridge-stage__cover">
+        <aside class="detail-card">
+          <div class="detail-card__cover">
             <img src="../../assets/worlds/emberfall-haven.jpg" alt="${escapeHtml(spec.title)} 2.5HD showcase" />
           </div>
-          <div class="cartridge-stage__body">
-            <ul class="ethos-list">
+          <div class="detail-card__body">
+            <ul class="detail-card__list">
               ${spec.highlights.map(h => `<li>${escapeHtml(h)}</li>`).join('\n              ')}
             </ul>
           </div>
@@ -442,6 +456,7 @@ ${serializeJsonLd(jsonLd)}
       </div>
     </div>
   </footer>
+  <script src="../../js/site.js"></script>
 </body>
 
 </html>

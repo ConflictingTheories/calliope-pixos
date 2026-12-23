@@ -1,0 +1,14 @@
+# PixoSpritz Bespoke Material Library
+newmtl prism_marble
+Ka 0.200 0.200 0.200
+Kd 0.950 0.960 1.000
+map_Kd Textures/prism_props.png
+newmtl prism_cobalt
+Ka 0.200 0.200 0.200
+Kd 0.550 0.720 0.980
+map_Kd Textures/prism_props.png
+newmtl prism_crystal
+Ka 0.200 0.200 0.200
+Kd 0.750 0.940 1.000
+Ke 0.280 0.620 0.920
+map_Kd Textures/prism_props.png

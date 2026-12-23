@@ -82,7 +82,7 @@ export function useProjectArchitecture({
       write: async (path, data) => {
         const s = sessionRef.current;
         const writer = s.rawWriteFile || s.writeFile;
-        await writer(path, data);
+        await writer(path, data, { emitHmr: false });
         s.refreshPackageView?.();
       },
       list: async (dir = '') => listArchivePaths(sessionRef.current.zip, dir),

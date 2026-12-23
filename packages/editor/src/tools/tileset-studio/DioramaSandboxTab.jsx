@@ -204,6 +204,11 @@ export function DioramaSandboxTab({
 
     return () => {
       disposeViewportState(state);
+      try {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        // ignore if context already lost
+      }
       glStateRef.current = null;
     };
   }, []);

@@ -5,6 +5,7 @@
  * and capped R2 download tokens (with optional historical release targeting).
  */
 import { verifyStripeWebhook } from './crypto.js';
+import { runAtomicBatch } from './db.js';
 import {
   canTransition,
   ORDER_STATUS_LABELS,
@@ -181,6 +182,15 @@ export async function createCheckoutOrder({
     };
   }
 
+  if (totalCents > 0 && !user?.id) {
+    return {
+      status: 401,
+      body: {
+        error: 'Sign in to purchase paid items so your entitlements are linked to your account.',
+      },
+    };
+  }
+
   if (!env.STRIPE_SECRET_KEY) {
     return {
       status: 503,
@@ -339,21 +349,22 @@ export async function handleStripeWebhook({ request, env }) {
           };
         }
         const items = JSON.parse(order.items_json || '[]');
-        await env.DB.prepare(
-          `UPDATE orders SET status = 'fulfilled', stripe_payment_intent = ?, customer_email = COALESCE(NULLIF(?, ''), customer_email), updated_at = ?
-           WHERE id = ?`
-        )
-          .bind(session.payment_intent || null, session.customer_details?.email || '', now, orderId)
-          .run();
+        const batchStmts = [
+          env.DB.prepare(
+            'INSERT INTO stripe_events (id, event_type, processed_at) VALUES (?, ?, ?)'
+          ).bind(event.id, event.type, now),
+          env.DB.prepare(
+            `UPDATE orders SET status = 'fulfilled', stripe_payment_intent = ?, customer_email = COALESCE(NULLIF(?, ''), customer_email), updated_at = ?
+             WHERE id = ? AND status = 'pending'`
+          ).bind(
+            session.payment_intent || null,
+            session.customer_details?.email || '',
+            now,
+            orderId
+          ),
+        ];
 
-        await grantEntitlements(env.DB, {
-          userId: order.user_id || null,
-          orderId,
-          items,
-        });
-        await issueDownloadTokens(env.DB, orderId, items);
-
-        // Record 90% creator payout ledger rows
+        // Record 90% creator payout ledger rows atomically alongside order fulfillment
         const byCreator = new Map();
         for (const item of items) {
           if (!item.creatorId || !item.priceCents) continue;
@@ -361,11 +372,11 @@ export async function handleStripeWebhook({ request, env }) {
           byCreator.set(item.creatorId, (byCreator.get(item.creatorId) || 0) + net);
         }
         for (const [creatorId, amountCents] of byCreator.entries()) {
-          await env.DB.prepare(
-            `INSERT INTO creator_payouts (id, order_id, creator_id, amount_cents, currency, status, created_at, updated_at)
-             VALUES (?, ?, ?, ?, 'usd', 'pending', ?, ?)`
-          )
-            .bind(
+          batchStmts.push(
+            env.DB.prepare(
+              `INSERT INTO creator_payouts (id, order_id, creator_id, amount_cents, currency, status, created_at, updated_at)
+               VALUES (?, ?, ?, ?, 'usd', 'pending', ?, ?)`
+            ).bind(
               `pay_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`,
               orderId,
               creatorId,
@@ -373,8 +384,24 @@ export async function handleStripeWebhook({ request, env }) {
               now,
               now
             )
-            .run();
+          );
         }
+
+        try {
+          await runAtomicBatch(env.DB, batchStmts);
+        } catch (err) {
+          if (/UNIQUE constraint|PRIMARY KEY/i.test(String(err?.message || err))) {
+            return { status: 200, body: { ok: true, duplicate: true } };
+          }
+          throw err;
+        }
+        await grantEntitlements(env.DB, {
+          userId: order.user_id || null,
+          orderId,
+          items,
+        });
+        await issueDownloadTokens(env.DB, orderId, items);
+        return { status: 200, body: { ok: true, eventId: event.id, type: event.type } };
       }
     }
   } else if (event.type === 'charge.refunded') {
@@ -386,23 +413,31 @@ export async function handleStripeWebhook({ request, env }) {
         .bind(paymentIntent)
         .first();
       if (order && canTransition(ORDER_TRANSITIONS, order.status, 'refunded')) {
-        await env.DB.prepare("UPDATE orders SET status = 'refunded', updated_at = ? WHERE id = ?")
-          .bind(now, order.id)
-          .run();
-        // Reverse pending creator payouts, revoke permanent entitlements, and revoke download tokens
-        await env.DB.prepare(
-          "UPDATE creator_payouts SET status = 'reversed', updated_at = ? WHERE order_id = ? AND status = 'pending'"
-        )
-          .bind(now, order.id)
-          .run();
-        await env.DB.prepare(
-          "UPDATE user_entitlements SET status = 'revoked', revoked_at = ? WHERE order_id = ?"
-        )
-          .bind(now, order.id)
-          .run();
-        await env.DB.prepare('UPDATE download_tokens SET max_downloads = 0 WHERE order_id = ?')
-          .bind(order.id)
-          .run();
+        try {
+          await runAtomicBatch(env.DB, [
+            env.DB.prepare(
+              'INSERT INTO stripe_events (id, event_type, processed_at) VALUES (?, ?, ?)'
+            ).bind(event.id, event.type, now),
+            env.DB.prepare(
+              "UPDATE orders SET status = 'refunded', updated_at = ? WHERE id = ? AND status != 'refunded'"
+            ).bind(now, order.id),
+            env.DB.prepare(
+              "UPDATE creator_payouts SET status = 'reversed', updated_at = ? WHERE order_id = ? AND status = 'pending'"
+            ).bind(now, order.id),
+            env.DB.prepare(
+              "UPDATE user_entitlements SET status = 'revoked', revoked_at = ? WHERE order_id = ?"
+            ).bind(now, order.id),
+            env.DB.prepare('UPDATE download_tokens SET max_downloads = 0 WHERE order_id = ?').bind(
+              order.id
+            ),
+          ]);
+        } catch (err) {
+          if (/UNIQUE constraint|PRIMARY KEY/i.test(String(err?.message || err))) {
+            return { status: 200, body: { ok: true, duplicate: true } };
+          }
+          throw err;
+        }
+        return { status: 200, body: { ok: true, eventId: event.id, type: event.type } };
       }
     }
   }
@@ -524,7 +559,7 @@ export async function refreshDownloadToken({ env, user, itemId, version = null }
   if (!safeItemId) return { status: 400, body: { error: 'itemId is required.' } };
 
   const item = await env.DB.prepare(
-    "SELECT id, price_cents, pricing_mode, min_price_cents, r2_key, version FROM catalog_items WHERE id = ? AND status = 'published' LIMIT 1"
+    "SELECT id, price_cents, pricing_mode, min_price_cents, r2_key, version, status FROM catalog_items WHERE id = ? AND status IN ('published', 'archived') LIMIT 1"
   )
     .bind(safeItemId)
     .first();

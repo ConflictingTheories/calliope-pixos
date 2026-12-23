@@ -310,6 +310,14 @@ export function openContentRailTab(toolId, ctx) {
           }
           const targetPath = `data/${tableKey || 'classes'}.json`;
           await writeFile(targetPath, serialized);
+          if (tableKey === 'localization') {
+            const { extractLocaleTablesFromRows } =
+              await import('../../tools/game-database/gameDatabaseSchemas.js');
+            const localeTables = extractLocaleTablesFromRows(serialized);
+            for (const [lang, entries] of Object.entries(localeTables)) {
+              await writeFile(`locales/${lang}.json`, `${JSON.stringify(entries, null, 2)}\n`);
+            }
+          }
           refreshPackageView();
           reportSaveOk(targetPath, `Saved ${targetPath}`);
           toast(`Saved ${targetPath}`);

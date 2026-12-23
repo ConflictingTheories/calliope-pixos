@@ -28,15 +28,22 @@ const cast = {
   nassit: { type: 'npc', world: [1.15, 1.55] },
   guard: { type: 'npc', world: [1.3, 1.7] },
   sentinel: { type: 'npc', world: [1.7, 2.1] },
+  // Shared-art ambient variants: same sheets, different scale and identity.
+  slum_child: { type: 'npc', world: [0.8, 1.0], art: 'rae' },
+  slum_elder: { type: 'npc', world: [1.1, 1.45], art: 'tom' },
+  slum_vendor: { type: 'npc', world: [1.15, 1.55], art: 'nassit' },
+  recruit_a: { type: 'npc', world: [1.15, 1.55], art: 'reed' },
+  recruit_b: { type: 'npc', world: [1.15, 1.55], art: 'sarah' },
 };
 
 mkdirSync(join(root, 'sprites'), { recursive: true });
 
 for (const [id, cfg] of Object.entries(cast)) {
+  const art = cfg.art || id;
   const doc = {
     type: cfg.type,
-    src: `sprites/${id}.png`,
-    portraitSrc: `portraits/${id}.png`,
+    src: `sprites/${art}.png`,
+    portraitSrc: `portraits/${art}.png`,
     sheetSize: [384, 1024],
     tileSize: [96, 128],
     worldSize: cfg.world,
@@ -50,9 +57,14 @@ for (const [id, cfg] of Object.entries(cast)) {
     animations: {
       idle: { frames: [0, 2], speed: 2, loop: true },
       walk: { frames: [0, 1, 2, 3], speed: 8, loop: true },
+      run: { frames: [0, 1, 2, 3], speed: 12, loop: true },
+      talk: { frames: [0, 2, 1, 2], speed: 5, loop: true },
       attack: { frames: [1, 2, 3, 0], speed: 12, loop: false },
       hit: { frames: [1, 2], speed: 8, loop: false },
-      talk: { frames: [0, 1], speed: 4, loop: true },
+      guard: { frames: [1, 2], speed: 3, loop: true },
+      point: { frames: [2, 1], speed: 5, loop: false },
+      slump: { frames: [2, 0], speed: 2, loop: true },
+      celebrate: { frames: [3, 0], speed: 6, loop: true },
     },
     mirrorDiagonals: false,
     rigProfile: {

@@ -4,27 +4,27 @@
   "description": "A condemned tenement beneath the western slums, hollowed out by the resistance and rebuilt in the dark: an interrogation room, a planning hall, a training floor and too many bunks. Captain Monroe's 23rd Regiment calls it home.",
   "mode": "explore",
   "tileset": "emberfall",
-  "bounds": [0, 0, 20, 16],
+  "bounds": [0, 0, 22, 18],
   "voidZ": -0.8,
   "skyboxShader": "sky",
   "audioSrc": "audio/dungeon-beat.mp3",
   "atmosphere": {
     "fogNear": 12,
-    "fogFar": 44,
+    "fogFar": 46,
     "fogHeightFalloff": 0.4,
     "bounceStrength": 0.1,
     "windStrength": 0.06,
     "windDirection": [0.4, 0.9],
     "sunDirection": [0.2, 0.3, 0.9],
     "sunColor": [0.72, 0.6, 0.44],
-    "sunIntensity": 0.12,
+    "sunIntensity": 0.1,
     "skyAmbient": [0.08, 0.08, 0.12],
     "groundAmbient": [0.04, 0.04, 0.06],
     "fogColor": [0.05, 0.05, 0.08],
-    "fogDensity": 0.03,
+    "fogDensity": 0.028,
     "rimLightColor": [1, 0.66, 0.3],
     "rimLightStrength": 0.5,
-    "wetness": 0.42,
+    "wetness": 0.44,
     "shadows": { "enabled": true, "softness": 0.66, "bias": 0.004, "resolution": 1024 }
   },
   "postProcessing": {
@@ -40,26 +40,20 @@
     "vignette": { "enabled": true, "intensity": 0.6, "softness": 0.42 }
   },
   "sprites": [
-    {
-      "id": "avatar",
-      "type": "reed",
-      "pos": [10, 13, 0],
-      "facing": "N",
-      "bindCamera": true
-    },
+    { "id": "avatar", "type": "reed", "pos": [10.5, 15, 0], "facing": "N", "bindCamera": true },
     {
       "id": "monroe",
       "type": "monroe",
       "name": "Captain Monroe",
-      "pos": [10, 6.2, 0],
-      "facing": "S",
+      "pos": [10, 10, 0],
+      "facing": "N",
       "selectTrigger": "sprite/monroe_brief"
     },
     {
       "id": "tom",
       "type": "tom",
       "name": "Tom Billings",
-      "pos": [16.2, 11.4, 0],
+      "pos": [18, 13, 0],
       "facing": "W",
       "selectTrigger": "sprite/tom_talk"
     },
@@ -67,7 +61,7 @@
       "id": "sarah",
       "type": "sarah",
       "name": "Sarah Jasper",
-      "pos": [15.4, 3.2, 0],
+      "pos": [17, 3.5, 0],
       "facing": "S",
       "selectTrigger": "sprite/sarah_talk"
     },
@@ -75,9 +69,25 @@
       "id": "rae",
       "type": "rae",
       "name": "Rae Temor",
-      "pos": [9.2, 11.2, 0],
+      "pos": [4, 13, 0],
       "facing": "E",
       "selectTrigger": "sprite/rae_talk"
+    },
+    {
+      "id": "recruit_a",
+      "type": "recruit_a",
+      "name": "Recruit",
+      "pos": [17.5, 2.2, 0],
+      "facing": "S",
+      "blocking": false
+    },
+    {
+      "id": "recruit_b",
+      "type": "recruit_b",
+      "name": "Recruit",
+      "pos": [18.5, 3.8, 0],
+      "facing": "W",
+      "blocking": false
     }
   ],
   "lights": [
@@ -85,7 +95,7 @@
       "id": "hall_lantern",
       "pos": [10, 8, 3.2],
       "color": [1, 0.68, 0.32],
-      "range": 12,
+      "range": 13,
       "intensity": 1.4,
       "flicker": { "speed": 0.1, "amount": 0.06 }
     },
@@ -99,22 +109,22 @@
     },
     {
       "id": "training_rune",
-      "pos": [16, 4, 1.2],
+      "pos": [17, 3, 1.2],
       "color": [0.35, 0.85, 1],
-      "range": 8,
-      "intensity": 0.9
+      "range": 9,
+      "intensity": 0.95
     },
     {
       "id": "bunk_glow",
-      "pos": [6, 11.5, 2.2],
+      "pos": [5, 13, 2.2],
       "color": [1, 0.56, 0.24],
-      "range": 8,
-      "intensity": 0.85,
+      "range": 9,
+      "intensity": 0.9,
       "flicker": { "speed": 0.08, "amount": 0.05 }
     },
     {
       "id": "entrance_glow",
-      "pos": [10, 14.4, 2.4],
+      "pos": [10.5, 15.5, 2.4],
       "color": [0.94, 0.46, 0.2],
       "range": 9,
       "intensity": 1.05
@@ -122,7 +132,7 @@
   ],
   "emitters": [
     { "id": "hall_dust", "pos": [10, 8, 1.6], "preset": "dust", "rate": 8 },
-    { "id": "rune_sparkle", "pos": [16, 4, 0.4], "preset": "sparks", "rate": 3 }
+    { "id": "rune_sparkle", "pos": [17, 3, 0.4], "preset": "sparks", "rate": 3 }
   ],
   "decals": [
     {
@@ -142,20 +152,20 @@
     }
   ],
   "objects": [
-    { "id": "planning_table", "type": "altar-stone", "pos": [10, 7.4, 0], "scale": 1.05 },
-    { "id": "bench_bunk_1", "type": "diorama-bench", "pos": [5.4, 10.6, 0], "scale": 0.95 },
-    { "id": "bench_bunk_2", "type": "diorama-bench", "pos": [6.6, 10.6, 0], "scale": 0.95 },
-    { "id": "crate_hq_1", "type": "diorama-crate", "pos": [4.2, 13.2, 0], "scale": 0.9 },
-    { "id": "crate_hq_2", "type": "diorama-crate", "pos": [5.2, 13.6, 0], "scale": 0.8 },
-    { "id": "barrel_hq_1", "type": "diorama-barrel", "pos": [15.2, 12.8, 0], "scale": 0.85 },
-    { "id": "column_hq_1", "type": "column-large", "pos": [8.2, 9.4, 0], "scale": 0.9 },
-    { "id": "column_hq_2", "type": "column-large", "pos": [12.4, 9.4, 0], "scale": 0.9 },
+    { "id": "planning_table", "type": "altar-stone", "pos": [10, 8.3, 0], "scale": 1.0 },
+    { "id": "bench_bunk_1", "type": "diorama-bench", "pos": [4, 12, 0], "scale": 0.95 },
+    { "id": "bench_bunk_2", "type": "diorama-bench", "pos": [5.2, 12, 0], "scale": 0.95 },
+    { "id": "crate_hq_1", "type": "diorama-crate", "pos": [3, 15.5, 0], "scale": 0.9 },
+    { "id": "crate_hq_2", "type": "diorama-crate", "pos": [4, 15.8, 0], "scale": 0.8 },
+    { "id": "barrel_hq_1", "type": "diorama-barrel", "pos": [19, 15, 0], "scale": 0.85 },
+    { "id": "column_hq_1", "type": "column-large", "pos": [8, 6.5, 0], "scale": 2.2 },
+    { "id": "column_hq_2", "type": "column-large", "pos": [13, 6.5, 0], "scale": 2.2 },
     {
       "id": "streetlamp_hq",
       "type": "diorama-streetlamp",
-      "pos": [10, 8, 0],
-      "scale": 1.05,
-      "emissiveStrength": 1.1
+      "pos": [10, 7, 0],
+      "scale": 1.25,
+      "emissiveStrength": 1.15
     }
   ],
   "scripts": [{ "id": "hideout-load", "trigger": "zone/hideout_load" }]

@@ -1,7 +1,27 @@
 # Midnight Frequency — Segment 3: Listener Q&A
 @mode live
+@transition fade_in [duration=500]
 @camera pan [x=6.8,y=5.2,duration=700]
-@subtitle "LISTENER Q&A · Exporting 9:16 Clips Directly From Studio"
+@camera zoom [zoom=1.18,duration=500]
+@subtitle "LISTENER Q&A · Exporting 9:16 Clips Directly From Studio" [duration=2000]
+@subtitle clear
 @char Maya portrait=textures/portraits/host_maya.png
+@char Devon portrait=textures/portraits/host_devon.png
+@char Kairo portrait=textures/portraits/guest_kairo.png
+@vfx vfx/soundwave_pulse.pxfx [target=host_maya]
 Maya: "Question from Calgary: can I cut a 9:16 vertical clip straight out of SpritzCut? Yes—hit Export Video and pick 9:16!"
+@camera pan [x=8.8,y=5.5,duration=550]
+@vfx vfx/soundwave_pulse.pxfx [target=host_devon]
+Devon: "Next one from Osaka: do my voice cues stay synced if I drop in a custom avatar from a .pxa Memory Card?"
+@camera pan [x=6.8,y=4.0,duration=550]
+@vfx vfx/soundwave_pulse.pxfx [target=guest_kairo]
+Kairo: "Yep—lip-sync and portrait cues bind to speaker slots, so any BYOC avatar steps right into the guest chair."
+@camera pan [x=4.8,y=5.5,duration=550]
+@vfx vfx/soundwave_pulse.pxfx [target=host_maya]
+Maya: "That wraps Episode 42! Grab the .pxz cartridge to remix this studio booth, and we'll catch you next midnight."
+@camera pan [x=6.8,y=5.2,duration=650]
+@camera zoom [zoom=1.0,duration=600]
+@subtitle "END OF BROADCAST · Thanks for Listening" [duration=2000]
+@subtitle clear
+@transition fade_out [duration=900]
 @end

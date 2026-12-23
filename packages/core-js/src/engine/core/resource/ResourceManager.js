@@ -73,6 +73,19 @@ export default class ResourceManager {
   }
 
   /**
+   * Returns current cached GPU/asset resource counts for profiling & leak checks.
+   * @returns {{ textures: number, colors: number, speeches: number, inFlightTextures: number }}
+   */
+  getStats() {
+    return {
+      textures: Object.keys(this.textures || {}).length,
+      colors: Object.keys(this.colors || {}).length,
+      speeches: Object.keys(this.speeches || {}).length,
+      inFlightTextures: this._inFlightTextures?.size || 0,
+    };
+  }
+
+  /**
    * Loads an OBJ model using ObjHelper (modern loader).
    * @param {string} objText - OBJ file content (string)
    * @param {string} [mtlText] - MTL file content (string, optional)

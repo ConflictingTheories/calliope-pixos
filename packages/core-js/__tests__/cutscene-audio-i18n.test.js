@@ -216,4 +216,32 @@ describe('M1-08: Audio Loop Points, Synchronized Music Stems & locales/<lang>.js
     expect(flags.get('fallback')).toBe('Fallback text');
     expect(flags.get('locale')).toBe('ja');
   });
+
+  it('loads data/localization.json as fallback without overriding explicit locales/*.json keys', async () => {
+    const files = {
+      'locales/en.json': JSON.stringify({ 'ui.start': 'Begin (Canonical)' }),
+      'data/localization.json': JSON.stringify([
+        {
+          id: 'r1',
+          key: 'ui.start',
+          strings: { en: 'Begin (DB)', fr: 'Commencer' },
+        },
+        {
+          id: 'r2',
+          key: 'ui.quit',
+          strings: { en: 'Quit Game', fr: 'Quitter' },
+        },
+      ]),
+    };
+    const mockZip = {
+      file: p => (files[p] ? { async: async () => files[p] } : null),
+    };
+    const loc = new LocalizationManager(null, 'en');
+    await loc.loadFromZip(mockZip, 'en');
+    expect(loc.t('ui.start')).toBe('Begin (Canonical)');
+    expect(loc.t('ui.quit')).toBe('Quit Game');
+    loc.setLocale('fr');
+    expect(loc.t('ui.start')).toBe('Commencer');
+    expect(loc.t('ui.quit')).toBe('Quitter');
+  });
 });

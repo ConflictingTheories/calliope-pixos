@@ -41,6 +41,7 @@ import { useMapHistory } from './hooks/useMapHistory.js';
 import { useMapPackageAssets } from './hooks/useMapPackageAssets.js';
 import { useMapBrushTools } from './hooks/useMapBrushTools.js';
 import { useMapEntities } from './hooks/useMapEntities.js';
+import { useMapEditorUiState } from './hooks/useMapEditorUiState.js';
 import { useMapCommands } from './hooks/useMapCommands.js';
 import { useMapViewportInteraction } from './hooks/useMapViewportInteraction.js';
 import { useMapGizmoAndMenu } from './hooks/useMapGizmoAndMenu.js';
@@ -91,18 +92,41 @@ function UnifiedMapEditor({
   const [lights, setLights] = useState([]);
   const [animatedTiles, setAnimatedTiles] = useState([]);
 
-  // Viewport & brush UI state
-  const [selectedTile, setSelectedTile] = useState('FLOOR');
-  const [autotileEnabled, setAutotileEnabled] = useState(false);
+  // Consolidated viewport & brush UI state
+  const ui = useMapEditorUiState();
+  const {
+    selectedTile,
+    setSelectedTile,
+    autotileEnabled,
+    setAutotileEnabled,
+    preserveHeight,
+    setPreserveHeight,
+    heightBrushOp,
+    setHeightBrushOp,
+    structureBrush,
+    setStructureBrush,
+    heightHeatmap,
+    setHeightHeatmap,
+    currentHeight,
+    setCurrentHeight,
+    showGrid,
+    setShowGrid,
+    lightsEnabled,
+    setLightsEnabled,
+    skyboxEnabled,
+    setSkyboxEnabled,
+    viewMode,
+    setViewMode,
+    leftPanelOpen,
+    setLeftPanelOpen,
+    sidebarTab,
+    setSidebarTab,
+    localRightOpen,
+    setLocalRightOpen,
+    gizmoMode,
+    setGizmoMode,
+  } = ui;
   const autotileInitRef = useRef(null);
-  const [preserveHeight, setPreserveHeight] = useState(true);
-  const [heightBrushOp, setHeightBrushOp] = useState('set');
-  const [structureBrush, setStructureBrush] = useState({ dir: 'N', underpassWalkable: true });
-  const [heightHeatmap, setHeightHeatmap] = useState(false);
-  const [currentHeight, setCurrentHeight] = useState(0);
-  const [showGrid, setShowGrid] = useState(true);
-  const [lightsEnabled, setLightsEnabled] = useState(true);
-  const [skyboxEnabled, setSkyboxEnabled] = useState(true);
   const [viewFlags, setViewFlags] = useState({
     shadows: true,
     textures: true,
@@ -112,7 +136,6 @@ function UnifiedMapEditor({
   const [modelTexVersion, setModelTexVersion] = useState(0);
   const toggleViewFlag = key => setViewFlags(prev => ({ ...prev, [key]: !prev[key] }));
   const [error, setError] = useState(null);
-  const [viewMode, setViewMode] = useState('3D');
   const [cameraPreset, setCameraPreset] = useState(null);
   const [cameraPose, setCameraPose] = useState({ angleX: ((90 - 42) * Math.PI) / 180, angleY: 0 });
   const handleCameraChange = useCallback(cam => {
@@ -123,14 +146,10 @@ function UnifiedMapEditor({
         : { angleX: cam.angleX, angleY: cam.angleY }
     );
   }, []);
-  const [leftPanelOpen, setLeftPanelOpen] = useState(true);
-  const [sidebarTab, setSidebarTab] = useState('tools');
   const shellInspector = useShellInspector();
-  const [localRightOpen, setLocalRightOpen] = useState(true);
   const setShellInspectorOpen = shellInspector?.setInspectorOpen;
   const rightPanelOpen = setShellInspectorOpen ? shellInspector.inspectorOpen : localRightOpen;
   const setRightPanelOpen = setShellInspectorOpen || setLocalRightOpen;
-  const [gizmoMode, setGizmoMode] = useState('translate');
   const [contextMenu, setContextMenu] = useState(null);
   const cameraMatricesRef = useRef({ projectionMatrix: null, viewMatrix: null });
   const sceneVisibility = useMapSceneVisibility({ sprites, objects, animatedTiles, lights, map });
@@ -633,26 +652,9 @@ function UnifiedMapEditor({
     setAttributes,
     tileOptions,
     atlasImage,
+    ...ui,
     currentTool,
     toolMachine,
-    selectedTile,
-    setSelectedTile,
-    currentHeight,
-    setCurrentHeight,
-    preserveHeight,
-    setPreserveHeight,
-    heightBrushOp,
-    setHeightBrushOp,
-    heightHeatmap,
-    setHeightHeatmap,
-    autotileEnabled,
-    setAutotileEnabled,
-    showGrid,
-    setShowGrid,
-    lightsEnabled,
-    setLightsEnabled,
-    skyboxEnabled,
-    setSkyboxEnabled,
     newMapWidth,
     setNewMapWidth,
     newMapHeight,

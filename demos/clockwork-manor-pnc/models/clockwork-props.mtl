@@ -1,0 +1,14 @@
+# PixoSpritz Bespoke Material Library
+newmtl cw_wood
+Ka 0.200 0.200 0.200
+Kd 0.850 0.720 0.580
+map_Kd Textures/clockwork_props.png
+newmtl cw_brass
+Ka 0.200 0.200 0.200
+Kd 0.980 0.860 0.540
+map_Kd Textures/clockwork_props.png
+newmtl cw_glow
+Ka 0.200 0.200 0.200
+Kd 0.650 0.920 1.000
+Ke 0.250 0.650 0.850
+map_Kd Textures/clockwork_props.png

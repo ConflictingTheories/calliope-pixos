@@ -1,11 +1,168 @@
 -- Warden · Explore Mode Setup
--- Free roaming through the western slums and the Resistance hideout.
+-- Free roaming through the western slums and the Resistance hideout,
+-- with ambient NPC behaviours and market bustle.
 WardenExplore = WardenExplore or {
   cooldown = 0,
   lastPrompt = nil,
   speed = 0.075,
   range = 1.7,
+  chatterCool = 6000,
+  ambient = {},
 }
+
+-- Per-zone ambient cast. radius/speed are in tiles and tiles-per-tick.
+WardenExplore.ambient = {
+  slum_market = {
+    {
+      id = 'slum_woman', radius = 1.4, speed = 0.016, waitMin = 2200, waitMax = 4200,
+      chatter = { 'Rain soon. I can smell it.', 'The guild raised bread again.', 'Keep your head down near the gate.' },
+    },
+    {
+      id = 'slum_man', radius = 1.2, speed = 0.014, waitMin = 2600, waitMax = 5200,
+      chatter = { 'They say the Resistance burned a banner march.', 'Two weeks of work for a loaf.', 'The Governor does not even look down anymore.' },
+    },
+    {
+      id = 'market_guard', patrol = { x1 = 2.5, y1 = 2.5, x2 = 2.5, y2 = 6.5 }, speed = 0.02, waitMin = 800, waitMax = 1600,
+      chatter = { 'Move along. Nothing to see.', 'Curfew is curfew.' },
+    },
+    {
+      id = 'slum_child', radius = 2.0, speed = 0.02, waitMin = 1800, waitMax = 3200,
+      chatter = { 'When I grow up I am going north!', 'Did you see the guard? He fell asleep standing.', 'The cat lets me pet it sometimes.' },
+    },
+    {
+      id = 'slum_elder', radius = 0.8, speed = 0.01, waitMin = 3600, waitMax = 5600,
+      chatter = { 'I remember when the market kept its own peace.', 'Rain is coming. My knees know.', 'Trust is the only thing this city still makes by hand.' },
+    },
+    {
+      id = 'slum_vendor', radius = 1.0, speed = 0.012, waitMin = 2800, waitMax = 4800,
+      chatter = { 'Fresh wares! Well. Wares.', 'Two credits. No, three. Do not tell the guild.', 'The north eats while we count crumbs.' },
+    },
+  },
+  resistance_hideout = {
+    { id = 'tom', radius = 0.8, speed = 0.012, waitMin = 3000, waitMax = 5000, tinker = true, chatter = { 'The pump will hold. It has to.', 'Hand me that spanner. No, the other one.' } },
+    { id = 'sarah', radius = 1.2, speed = 0.014, waitMin = 2600, waitMax = 4600, chatter = { 'I am watching you. Nothing personal.', 'Trust is a habit. Habits can be broken.' } },
+    { id = 'rae', radius = 0.8, speed = 0.012, waitMin = 3200, waitMax = 5200, chatter = { 'You are staring, slum boy.', 'A room tells you everything if you let it.' } },
+    { id = 'recruit_a', radius = 1.0, speed = 0.014, waitMin = 2400, waitMax = 4200, chatter = { 'Footwork, then blade. Footwork, then blade.', 'I heard the Captain came from the north. Before all this.' } },
+    { id = 'recruit_b', radius = 1.0, speed = 0.012, waitMin = 2600, waitMax = 4600, chatter = { 'Sarah watches everyone. I stopped lying out of exhaustion.', 'If Reed can make it, anyone can. No offense.' } },
+  },
+  palace_spire = {
+    { id = 'palace_guard', radius = 0.6, speed = 0.01, waitMin = 3000, waitMax = 5000, chatter = { 'Eyes forward.', 'Long shift.' } },
+  },
+}
+
+function warden_face_toward(id, fx, fy, tx, ty)
+  local dx, dy = tx - fx, ty - fy
+  if math.abs(dx) < 0.05 and math.abs(dy) < 0.05 then return end
+  local ax, ay = math.abs(dx), math.abs(dy)
+  local ns = ay > ax * 0.4142 and (dy > 0 and 'S' or 'N') or ''
+  local ew = ax > ay * 0.4142 and (dx > 0 and 'E' or 'W') or ''
+  if ns ~= '' or ew ~= '' then pixos.set_sprite_facing(id, ns .. ew) end
+end
+
+function warden_reset_ambient(zone)
+  WardenExplore.ambient[zone] = WardenExplore.ambient[zone] or {}
+  for _, n in ipairs(WardenExplore.ambient[zone]) do
+    local p = pixos.get_sprite_pos(n.id)
+    if p then
+      n.homeX, n.homeY = p[1], p[2]
+      n.tx, n.ty = nil, nil
+      n.wait = 400 + math.random() * 900
+      n.dir = 1
+    end
+  end
+end
+
+function warden_tick_ambient(zone, px, py)
+  local list = WardenExplore.ambient[zone] or {}
+  for _, n in ipairs(list) do
+    local p = pixos.get_sprite_pos(n.id)
+    if p then
+      local cx, cy = p[1], p[2]
+      if not n.homeX then n.homeX, n.homeY = cx, cy end
+      local pd = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
+      if (n.talkTimer or 0) > 0 then
+        n.talkTimer = n.talkTimer - 16.67
+        if pd < 3.0 then warden_face_toward(n.id, cx, cy, px, py) end
+        pixos.play_sprite_anim(n.id, 'talk')
+      elseif pd < 2.3 then
+        warden_face_toward(n.id, cx, cy, px, py)
+        pixos.play_sprite_anim(n.id, 'idle')
+      elseif n.patrol then
+        local target = n.dir == 1 and { n.patrol.x2, n.patrol.y2 } or { n.patrol.x1, n.patrol.y1 }
+        local dx, dy = target[1] - cx, target[2] - cy
+        local dist = math.sqrt(dx * dx + dy * dy)
+        if dist < 0.2 then
+          n.dir = -n.dir
+          n.wait = n.waitMin + math.random() * (n.waitMax - n.waitMin)
+        elseif (n.wait or 0) > 0 then
+          n.wait = n.wait - 16.67
+          pixos.play_sprite_anim(n.id, 'idle')
+        else
+          local sx, sy = (dx / dist) * n.speed, (dy / dist) * n.speed
+          if pixos.can_walk(cx + sx, cy + sy, n.id) then
+            pixos.move_sprite(n.id, sx, sy)
+            pixos.play_sprite_anim(n.id, 'walk')
+          else
+            n.dir = -n.dir
+          end
+        end
+      elseif n.wait and n.wait > 0 then
+        n.wait = n.wait - 16.67
+        if n.wait <= 0 and n.tinker then
+          pixos.play_sprite_anim(n.id, 'attack')
+          pixos.play_pixel_vfx('spark', { targetId = n.id, count = 6 })
+          pixos.play_sprite_anim(n.id, 'idle')
+        end
+      elseif n.tx and n.ty then
+        local dx, dy = n.tx - cx, n.ty - cy
+        local dist = math.sqrt(dx * dx + dy * dy)
+        if dist < 0.12 then
+          n.tx, n.ty = nil, nil
+          n.wait = n.waitMin + math.random() * (n.waitMax - n.waitMin)
+          pixos.play_sprite_anim(n.id, 'idle')
+        else
+          local sx, sy = (dx / dist) * n.speed, (dy / dist) * n.speed
+          if pixos.can_walk(cx + sx, cy + sy, n.id) then
+            pixos.move_sprite(n.id, sx, sy)
+            pixos.play_sprite_anim(n.id, 'walk')
+          else
+            n.tx, n.ty = nil, nil
+            n.wait = 700
+          end
+        end
+      else
+        local ang = math.random() * 6.28318
+        local rad = (0.35 + math.random() * 0.65) * n.radius
+        local candX, candY = n.homeX + math.cos(ang) * rad, n.homeY + math.sin(ang) * rad
+        if not pixos.can_walk or pixos.can_walk(candX, candY, n.id) then
+          n.tx, n.ty = candX, candY
+        else
+          n.wait = 800
+        end
+      end
+    end
+  end
+end
+
+function warden_tick_chatter(zone, px, py, dt)
+  WardenExplore.chatterCool = (WardenExplore.chatterCool or 0) - dt
+  if WardenExplore.chatterCool > 0 then return end
+  WardenExplore.chatterCool = 9000 + math.random() * 7000
+  local list = WardenExplore.ambient[zone] or {}
+  local candidates = {}
+  for _, n in ipairs(list) do
+    if n.chatter and #n.chatter > 0 then
+      local p = pixos.get_sprite_pos(n.id)
+      if p and math.sqrt((px - p[1]) ^ 2 + (py - p[2]) ^ 2) < 5 then
+        table.insert(candidates, n)
+      end
+    end
+  end
+  if #candidates == 0 then return end
+  local pick = candidates[math.random(#candidates)]
+  pick.talkTimer = 2600
+  pixos.say(pick.id, pick.chatter[math.random(#pick.chatter)], { style = 'whisper', duration = 2600 })
+end
 
 pixos.register_mode('explore', {
   picker = false,
@@ -14,6 +171,7 @@ pixos.register_mode('explore', {
     pixos.show_hud('explore')
     WardenExplore.cooldown = 0
     WardenExplore.lastPrompt = nil
+    WardenExplore.chatterCool = 5000
     return {}
   end,
   teardown = function(params)

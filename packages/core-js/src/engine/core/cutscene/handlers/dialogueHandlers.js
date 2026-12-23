@@ -346,7 +346,18 @@ export async function typeText(player, text) {
   let skipLine = false;
 
   const onInterrupt = e => {
-    if (player.engine?.uiFocus?.isBlocked?.('gameplay') || player.engine?.isGameplayLocked?.()) {
+    const uiFocus = player.engine?.uiFocus;
+    const topLock = uiFocus?.top?.();
+    const blockedByHigherOverlay = Boolean(
+      topLock && player._focusId && topLock.id !== player._focusId
+    );
+    const world = player.engine?.spritz?.world || player.engine?.world;
+    const pausedOrMenu = Boolean(
+      world?.isPaused ||
+      player.engine?.menuManager?.getActive?.() ||
+      player.engine?.uiManager?.hasOpenMenu?.()
+    );
+    if (blockedByHigherOverlay || pausedOrMenu) {
       return;
     }
     if (e.type === 'keydown') {

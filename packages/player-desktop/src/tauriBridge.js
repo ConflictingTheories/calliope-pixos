@@ -130,7 +130,16 @@ export function createTauriDesktopBridge(tauriApi) {
     getSaveDir: () => invoke('get_save_dir'),
     listSaves: () => invoke('list_saves'),
     getPendingFiles: () => invoke('get_pending_files'),
-    readSave: slot => invoke('read_save', { slot }),
+    readSave: async slot => {
+      const raw = await invoke('read_save', { slot });
+      if (raw == null) return { ok: false, data: null };
+      if (typeof raw === 'object' && 'ok' in raw) return raw;
+      try {
+        return { ok: true, data: typeof raw === 'string' ? JSON.parse(raw) : raw };
+      } catch {
+        return { ok: false, data: null };
+      }
+    },
     writeSave: (slot, data) =>
       invoke('write_save', {
         slot,

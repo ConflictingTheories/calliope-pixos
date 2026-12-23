@@ -43,6 +43,10 @@ return function(time, params)
   if not pos then return end
   local px, py = pos[1], pos[2]
 
+  -- Ambient life: NPC wandering, patrols, facing the player, market chatter.
+  warden_tick_ambient(zone, px, py)
+  warden_tick_chatter(zone, px, py, 16.67)
+
   -- Movement (camera-relative 8-way).
   local ix, iy = 0, 0
   if pixos.is_action_held('move_up') then iy = -1

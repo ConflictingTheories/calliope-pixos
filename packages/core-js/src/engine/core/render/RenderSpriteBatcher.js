@@ -117,11 +117,18 @@ export function drawSpriteBatchForRenderManager(rm, batch, texture = null) {
 
   texture?.attach?.();
 
+  if (program.aVertexNormal !== -1 && program.aVertexNormal !== undefined) {
+    gl.disableVertexAttribArray(program.aVertexNormal);
+    gl.vertexAttrib3f(program.aVertexNormal, 0.0, -0.944, 0.33);
+  }
+
   program.setMatrixUniforms({
     id: [0, 0, 0, 1],
     isSelected: false,
     sampler: 1.0,
     colorMultiplier: [1, 1, 1, 1],
+    isBillboard: true,
+    ...(rm.atmosphere?.rimLightColor ? { rimLightColor: rm.atmosphere.rimLightColor } : {}),
   });
   if (program.uUseInstancing) gl.uniform1f(program.uUseInstancing, 1.0);
 

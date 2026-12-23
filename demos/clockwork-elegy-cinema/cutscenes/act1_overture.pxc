@@ -2,8 +2,9 @@
 @mode live
 @transition fade_in [duration=900]
 @camera pan [x=4.5,y=5.5,duration=1300]
-@subtitle "ACT I · The Final Winding" [duration=2000]
+@subtitle "ACT I · The Final Winding" [duration=2200]
 @subtitle clear
+@camera zoom [zoom=1.22,duration=1000]
 @camera pan [x=8,y=5.5,duration=1500]
 @vfx vfx/clockwork_pulse.pxfx [target=automaton]
 @char Automaton portrait=textures/portraits/automaton.png
@@ -11,4 +12,12 @@
 Automaton: "Every gear in this bridge still keeps time with your footsteps, Maker."
 @camera pan [x=11.5,y=5.5,duration=1400]
 Watchmaker: "Then step into the lantern light once more—before midnight claims the spire."
+@camera zoom [zoom=1.35,duration=900]
+Automaton: "My mainspring holds twelve minutes. Not a second more, not a second less."
+@vfx vfx/clockwork_pulse.pxfx [target=watchmaker]
+Watchmaker: "Twelve minutes is an eternity when we spend them on the bridge we built together."
+@camera pan [x=8,y=5.5,duration=1200]
+@subtitle "The brass lanterns hum in 3/4 time as the spire bells wake..." [duration=2000]
+@subtitle clear
+@camera zoom [zoom=1.0,duration=900]
 @end

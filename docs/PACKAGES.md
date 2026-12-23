@@ -1,6 +1,6 @@
 # Package Architecture Summary
 
-Overview of all active packages in the `calliope-pixos` monorepo.
+Overview of all active packages in the PixoSpritz monorepo.
 
 ## Packages
 
@@ -44,11 +44,11 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/server` (`pixospritz-server`)
 
-- WebSocket multiplayer, zone synchronization, and Ecosystem HTTP REST API server (`src/main.js`, `src/auth/`, `src/v2/`, `src/ecosystem/`).
+- Creator self-hosted LAN and dedicated WebSocket multiplayer game server for hosting custom zones and multiplayer sessions.
 
 ### `packages/edge` (`pixospritz-edge`)
 
-- Cloudflare Workers edge backend (D1 database, R2 archive storage, Stripe Connect payouts, and `ZoneRoomDO` Durable Objects for multiplayer rooms).
+- Cloudflare Workers edge backend (D1 database, R2 archive & memory-card storage, auth/OAuth, Stripe Connect commerce & payouts, lobby directory, and `ZoneRoomDO` Durable Objects for multiplayer rooms).
 
 ### `packages/website` (`pixospritz-website`)
 

@@ -221,6 +221,18 @@
       "pos": [8.8, 7.6, 0],
       "scale": 1.15,
       "emissiveStrength": 1.2
+    },
+    {
+      "id": "cs_orrery_nw",
+      "type": "clockwork-pendulum-orrery",
+      "pos": [3.2, 2.6, 0],
+      "scale": 1
+    },
+    {
+      "id": "cs_orrery_ne",
+      "type": "clockwork-pendulum-orrery",
+      "pos": [10.8, 2.6, 0],
+      "scale": 1
     }
   ]
 }
