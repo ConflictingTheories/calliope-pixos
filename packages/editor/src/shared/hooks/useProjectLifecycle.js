@@ -8,6 +8,24 @@ import { loadPack } from '../../core/packs/packLoader.js';
 import { zipService } from '../../core/project/zipFsAdapter.js';
 import { loadTemplateById, loadTemplatesIndex } from '../../data/loadTemplates.js';
 import { getZipEntries } from '../../shell/zipHelpers.js';
+import {
+  binaryToDataUri,
+  buildBlankProjectFromStarter,
+  buildFallbackBlankProject,
+} from './projectScaffold.js';
+import {
+  importBakedSpriteIntoPackage,
+  importBakedLayerSetIntoPackage,
+} from './bakedSpriteImport.js';
+import {
+  saveModeToPackage,
+  deleteModeFromPackage,
+  saveShaderToPackage,
+  deleteShaderFromPackage,
+  readMapSkyboxFromPackage,
+  applySkyboxToMap,
+  applyShaderToMap,
+} from './packageModeShaderOps.js';
 
 /**
  * Coordinates the full package lifecycle for PixoSpritz Studio:
@@ -242,26 +260,7 @@ export function useProjectLifecycle({
     return { categories, byPath, total: assetCatalog.total };
   }, [assetCatalog, dirtyPaths]);
 
-  const toDataUri = useCallback((binaryString, mimeType) => {
-    if (!binaryString) return '';
-    let bytes;
-    if (binaryString instanceof Uint8Array) {
-      bytes = binaryString;
-    } else if (binaryString instanceof ArrayBuffer) {
-      bytes = new Uint8Array(binaryString);
-    } else if (typeof binaryString === 'string') {
-      bytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
-    } else {
-      bytes = new Uint8Array(binaryString);
-    }
-    const CHUNK_SIZE = 0x8000;
-    const chunks = [];
-    for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
-      chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK_SIZE)));
-    }
-    return `data:${mimeType};base64,${btoa(chunks.join(''))}`;
-  }, []);
+  const toDataUri = useCallback(binaryToDataUri, []);
 
   // Low-level ZIP archive persistence invoked by BridgedProjectRepository via SaveCoordinator
   // and batch importers. Uses O(depth) segment lookup instead of full-tree DFS.
@@ -763,82 +762,36 @@ export function useProjectLifecycle({
   buildAssetListRef.current = buildAssetList;
 
   const handleSaveMode = useCallback(
-    async (mode, originalMode) => {
-      if (!zip || !manifestData) throw new Error('Open a package before editing modes.');
-      const oldName = originalMode?.name || null;
-      const setupPath = `modes/${mode.name}/setup.pxs`;
-      const updatePath = `modes/${mode.name}/update.pxs`;
-      const teardownPath = `modes/${mode.name}/teardown.pxs`;
-      const hasTeardown = Boolean(mode.teardown && mode.teardown.trim());
-
-      await writeFile(setupPath, mode.setup);
-      await writeFile(updatePath, mode.update);
-      if (hasTeardown) {
-        await writeFile(teardownPath, mode.teardown);
-      } else {
-        const existingTeardown = findEntryByPath(teardownPath);
-        if (existingTeardown) await zip.remove(existingTeardown);
-      }
-      await writeFile(
-        `modes/${mode.name}/mode.json`,
-        JSON.stringify(
-          {
-            name: mode.name,
-            setup: 'setup.pxs',
-            update: 'update.pxs',
-            ...(hasTeardown ? { teardown: 'teardown.pxs' } : {}),
-          },
-          null,
-          2
-        )
-      );
-
-      if (oldName && oldName !== mode.name) {
-        for (const file of ['setup.pxs', 'update.pxs', 'teardown.pxs', 'mode.json']) {
-          const oldPath = `modes/${oldName}/${file}`;
-          const entry = findEntryByPath(oldPath);
-          if (entry) await zip.remove(entry);
-        }
-      }
-
-      const currentModes = (manifestData.modes || []).map(item =>
-        typeof item === 'string' ? item : item.name
-      );
-      const nextModes = currentModes.filter(item => item && item !== oldName && item !== mode.name);
-      nextModes.push(mode.name);
-      const nextManifest = { ...manifestData, modes: nextModes };
-      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
-      setManifestData(nextManifest);
-      refreshPackageView();
-      modals?.setSelectedMode?.(null);
-      toast?.(`Saved ${mode.name} mode and scripts`);
-    },
+    (mode, originalMode) =>
+      saveModeToPackage({
+        mode,
+        originalMode,
+        zip,
+        manifestData,
+        setManifestData,
+        writeFile,
+        findEntryByPath,
+        refreshPackageView,
+        modals,
+        toast,
+      }),
     [findEntryByPath, manifestData, modals, refreshPackageView, toast, writeFile, zip]
   );
 
   const handleDeleteMode = useCallback(
-    async mode => {
-      if (!zip || !manifestData) return;
-      for (const file of ['setup.pxs', 'update.pxs', 'teardown.pxs', 'mode.json']) {
-        const path = `modes/${mode.name}/${file}`;
-        const entry = findEntryByPath(path);
-        if (entry) {
-          await zip.remove(entry);
-          deleteDocumentViaBus(path, `Delete ${path}`);
-        }
-      }
-      const nextManifest = {
-        ...manifestData,
-        modes: (manifestData.modes || []).filter(
-          item => (typeof item === 'string' ? item : item.name) !== mode.name
-        ),
-      };
-      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
-      setManifestData(nextManifest);
-      refreshPackageView();
-      modals?.setSelectedMode?.(null);
-      toast?.(`Deleted ${mode.name} mode`);
-    },
+    mode =>
+      deleteModeFromPackage({
+        mode,
+        zip,
+        manifestData,
+        setManifestData,
+        writeFile,
+        findEntryByPath,
+        deleteDocumentViaBus,
+        refreshPackageView,
+        modals,
+        toast,
+      }),
     [
       deleteDocumentViaBus,
       findEntryByPath,
@@ -852,55 +805,35 @@ export function useProjectLifecycle({
   );
 
   const handleSaveShader = useCallback(
-    async shaderData => {
-      if (!zip || !manifestData) throw new Error('Open a package before editing shaders.');
-      const path = shaderData.path || `shaders/${shaderData.name}.pxsl`;
-      if (shaderData.previousPath && shaderData.previousPath !== path) {
-        const previous = findEntryByPath(shaderData.previousPath);
-        if (previous) await zip.remove(previous);
-      }
-      await writeFile(path, shaderData.source);
-
-      const shaderPaths = (manifestData.shaders || []).map(item =>
-        typeof item === 'string' ? item : item.path || item.name
-      );
-      const nextShaders = shaderPaths.filter(
-        item => item && item !== shaderData.previousPath && item !== path
-      );
-      nextShaders.push(path);
-      const nextManifest = { ...manifestData, shaders: nextShaders };
-      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
-      setManifestData(nextManifest);
-      refreshPackageView();
-      modals?.setSelectedShader?.(null);
-      toast?.(`Saved ${path}`);
-    },
+    shaderData =>
+      saveShaderToPackage({
+        shaderData,
+        zip,
+        manifestData,
+        setManifestData,
+        writeFile,
+        findEntryByPath,
+        refreshPackageView,
+        modals,
+        toast,
+      }),
     [findEntryByPath, manifestData, modals, refreshPackageView, toast, writeFile, zip]
   );
 
   const handleDeleteShader = useCallback(
-    async shaderItem => {
-      if (!zip || !manifestData) return;
-      const path = shaderItem.path;
-      if (path) {
-        const entry = findEntryByPath(path);
-        if (entry) {
-          await zip.remove(entry);
-          deleteDocumentViaBus(path, `Delete ${path}`);
-        }
-      }
-      const nextManifest = {
-        ...manifestData,
-        shaders: (manifestData.shaders || []).filter(
-          item => (typeof item === 'string' ? item : item.path || item.name) !== path
-        ),
-      };
-      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
-      setManifestData(nextManifest);
-      refreshPackageView();
-      modals?.setSelectedShader?.(null);
-      toast?.(path ? `Deleted ${path}` : 'Deleted shader');
-    },
+    shaderItem =>
+      deleteShaderFromPackage({
+        shaderItem,
+        zip,
+        manifestData,
+        setManifestData,
+        writeFile,
+        findEntryByPath,
+        deleteDocumentViaBus,
+        refreshPackageView,
+        modals,
+        toast,
+      }),
     [
       deleteDocumentViaBus,
       findEntryByPath,
@@ -914,96 +847,37 @@ export function useProjectLifecycle({
   );
 
   const readMapSkybox = useCallback(
-    async mapId => {
-      const entry = findEntryByPath(`maps/${mapId}/map.json`);
-      if (!entry) return { shader: '', texture: '', timeScale: 1, tint: null };
-      const map = JSON.parse(await getData(entry, true));
-      const rawSkybox = map.skybox;
-      const skyboxObj =
-        rawSkybox && typeof rawSkybox === 'object' && !Array.isArray(rawSkybox) ? rawSkybox : null;
-      const texture = map.skyboxTexture || skyboxObj?.texture || '';
-      const shader =
-        map.skyboxShader ||
-        (typeof rawSkybox === 'string' ? rawSkybox : '') ||
-        skyboxObj?.shader ||
-        skyboxObj?.preset ||
-        skyboxObj?.id ||
-        '';
-      const rawScale = map.skyboxParams?.timeScale ?? skyboxObj?.timeScale;
-      const parsedScale = Number(rawScale);
-      const timeScale = Number.isFinite(parsedScale) ? parsedScale : 1;
-      const tint = Array.isArray(map.skyboxParams?.tint)
-        ? map.skyboxParams.tint
-        : Array.isArray(skyboxObj?.tint)
-          ? skyboxObj.tint
-          : null;
-      return { shader, texture, timeScale, tint };
-    },
+    mapId => readMapSkyboxFromPackage({ mapId, findEntryByPath, getData }),
     [findEntryByPath, getData]
   );
 
   const handleApplySkybox = useCallback(
-    async ({ mapId, shader, texture = null, timeScale, tint = null }) => {
-      const path = `maps/${mapId}/map.json`;
-      const entry = findEntryByPath(path);
-      if (!entry) throw new Error(`Map not found in package: ${mapId}`);
-      const current = JSON.parse(await getData(entry, true));
-      const updated = { ...current };
-      delete updated.skybox;
-      if (texture) {
-        updated.skyboxTexture = texture;
-        updated.skyboxShader = 'texture';
-      } else {
-        delete updated.skyboxTexture;
-        updated.skyboxShader = shader;
-      }
-      const nextParams = { ...(current.skyboxParams || {}) };
-      if (timeScale !== undefined && Number(timeScale) !== 1) {
-        nextParams.timeScale = Number(timeScale);
-      } else {
-        delete nextParams.timeScale;
-      }
-      if (Array.isArray(tint) && tint.length === 3) {
-        nextParams.tint = tint;
-      } else {
-        delete nextParams.tint;
-      }
-      if (Object.keys(nextParams).length > 0) updated.skyboxParams = nextParams;
-      else delete updated.skyboxParams;
-      await writeFile(path, JSON.stringify(updated, null, 2));
-      if (activeMapPath === path) setActiveMapData(updated);
-      refreshPackageView();
-      toast?.(`Applied ${texture || shader} skybox to ${mapId}`);
-    },
+    opts =>
+      applySkyboxToMap({
+        ...opts,
+        activeMapPath,
+        setActiveMapData,
+        findEntryByPath,
+        getData,
+        writeFile,
+        refreshPackageView,
+        toast,
+      }),
     [activeMapPath, findEntryByPath, getData, refreshPackageView, toast, writeFile]
   );
 
   const handleApplyShaderToMap = useCallback(
-    async ({ mapId, shaderPath, role = 'skybox' }) => {
-      const path = `maps/${mapId}/map.json`;
-      const entry = findEntryByPath(path);
-      if (!entry) throw new Error(`Map not found in package: ${mapId}`);
-      const current = JSON.parse(await getData(entry, true));
-      const updated = { ...current };
-      if (role === 'skybox') {
-        delete updated.skybox;
-        delete updated.skyboxTexture;
-        updated.skyboxShader = shaderPath;
-      } else {
-        updated.postProcessing = {
-          ...(current.postProcessing || {}),
-          customShader: shaderPath,
-        };
-      }
-      await writeFile(path, JSON.stringify(updated, null, 2));
-      if (activeMapPath === path) setActiveMapData(updated);
-      refreshPackageView();
-      toast?.(
-        role === 'skybox'
-          ? `Applied ${shaderPath} as skybox on ${mapId}`
-          : `Applied ${shaderPath} as custom post-FX on ${mapId}`
-      );
-    },
+    opts =>
+      applyShaderToMap({
+        ...opts,
+        activeMapPath,
+        setActiveMapData,
+        findEntryByPath,
+        getData,
+        writeFile,
+        refreshPackageView,
+        toast,
+      }),
     [activeMapPath, findEntryByPath, getData, refreshPackageView, toast, writeFile]
   );
 
@@ -1336,256 +1210,24 @@ export function useProjectLifecycle({
     } catch {
       starter = null;
     }
-    const starterMapPath = starter
-      ? Object.keys(starter.files || {}).find(p => p.startsWith('maps/') && p.endsWith('/map.json'))
-      : null;
-    if (starter && starterMapPath) {
-      const files = { ...starter.files };
-      const starterZoneMatch = starterMapPath.match(/^maps\/([^/]+)\/map\.json$/);
-      const starterZoneId = starterZoneMatch?.[1] || 'main';
-      for (const p of Object.keys(files)) {
-        if (p.startsWith('maps/') && !p.startsWith(`maps/${starterZoneId}/`)) {
-          delete files[p];
-        }
-      }
-      if (files['manifest.json'] && typeof files['manifest.json'] === 'object') {
-        const mf = structuredClone(files['manifest.json']);
-        mf.title = 'Empty Zone';
-        mf.formatVersion = mf.formatVersion || '1.2.0';
-        mf.initialZones = [starterZoneId];
-        mf.maps = [starterZoneId];
-        files['manifest.json'] = mf;
-      }
-      const map = structuredClone(files[starterMapPath]);
-      map.sprites = (map.sprites || []).filter(s => s.bindCamera);
-      map.portals = [];
-      map.lights = [];
-      map.objects = [];
-      files[starterMapPath] = map;
-      const cellsPath = starterMapPath.replace(/map\.json$/, 'cells.json');
-      const prevCells = files[cellsPath];
-      const h = Array.isArray(prevCells) ? prevCells.length : map.bounds?.[3] || 10;
-      const w = Array.isArray(prevCells?.[0]) ? prevCells[0].length : map.bounds?.[2] || 10;
-      files[cellsPath] = Array.from({ length: h }, () => Array(w).fill('FLOOR'));
-      return await handleLoadTemplate({
-        ...starter,
-        id: 'blank-workspace',
-        name: 'Empty Zone',
-        files,
-      });
-    }
-    const floorRow = Array(10).fill('FLOOR');
-    const blank = {
-      name: 'Blank Project',
-      files: {
-        'manifest.json': {
-          title: 'My First World',
-          version: '1.0.0',
-          description: 'A new PixoSpritz game',
-          author: '',
-          format: 'spritz',
-          formatVersion: '1.2.0',
-          initialZones: ['main'],
-          maps: ['main'],
-          modes: ['explore'],
-          tilesets: ['default'],
-          scripts: ['scripts/main.pxs'],
-          cutscenes: ['cutscenes/intro.pxc'],
-        },
-        'tilesets/default/tileset.json': {
-          name: 'default',
-          tileSize: 16,
-          sheetSize: [64, 64],
-          textures: { FLOOR: [0, 0], WALL: [1, 0] },
-        },
-        'tilesets/default/geometry.json': {
-          FLAT: {
-            vertices: [
-              [
-                [0, 0, 0],
-                [1, 0, 0],
-                [1, 1, 0],
-              ],
-              [
-                [0, 0, 0],
-                [1, 1, 0],
-                [0, 1, 0],
-              ],
-            ],
-            surfaces: [
-              [
-                [0, 0],
-                [1, 0],
-                [1, 1],
-              ],
-              [
-                [0, 0],
-                [1, 1],
-                [0, 1],
-              ],
-            ],
-          },
-          BLOCK: {
-            vertices: [
-              [
-                [0, 0, 1],
-                [1, 0, 1],
-                [1, 1, 1],
-              ],
-              [
-                [0, 0, 1],
-                [1, 1, 1],
-                [0, 1, 1],
-              ],
-            ],
-            surfaces: [
-              [
-                [0, 0],
-                [1, 0],
-                [1, 1],
-              ],
-              [
-                [0, 0],
-                [1, 1],
-                [0, 1],
-              ],
-            ],
-          },
-        },
-        'tilesets/default/tiles.json': {
-          FLOOR: ['FLAT', 'FLOOR', 0],
-          WALL: ['BLOCK', 'WALL', 0],
-        },
-        'maps/main/map.json': {
-          id: 'main',
-          name: 'Main Map',
-          bounds: [0, 0, 10, 10],
-          mode: 'explore',
-          tileset: 'default',
-          sprites: [],
-          portals: [],
-          lights: [],
-          objects: [],
-        },
-        'maps/main/cells.json': Array.from({ length: 10 }, () => [...floorRow]),
-        'modes/explore/mode.json': {
-          name: 'explore',
-          setup: 'setup.pxs',
-          update: 'update.pxs',
-        },
-        'modes/explore/setup.pxs':
-          '-- ============================================================================\n' +
-          '-- Mode: Explore — Setup\n' +
-          '-- Configures the 2.5HD camera, initializes starter flags, and opens the zone.\n' +
-          '-- ============================================================================\n' +
-          "pixos.register_mode('explore', {\n" +
-          '  picker = false,\n' +
-          '  setup = function()\n' +
-          '    pixos.set_flag("world_started", true)\n' +
-          '    pixos.camera_hd2d_preset()\n' +
-          '    pixos.show_banner("EMPTY ZONE — READY TO BUILD", "#36cef0", 1400)\n' +
-          '    return {}\n' +
-          '  end,\n' +
-          '  teardown = function() end,\n' +
-          '})\n',
-        'modes/explore/update.pxs':
-          '-- ============================================================================\n' +
-          '-- Mode: Explore — Per-Frame Update\n' +
-          '-- Handles 8-directional movement when a player sprite exists in the zone.\n' +
-          '-- ============================================================================\n' +
-          'local MOVE_SPEED = 0.08\n' +
-          'local DIAGONAL_NORM = 0.7071\n\n' +
-          'return function(time, params)\n' +
-          '  local heroPos = pixos.get_sprite_pos("avatar") or pixos.get_sprite_pos("player")\n' +
-          '  if not heroPos then return end\n' +
-          '  local heroId = pixos.get_sprite_pos("avatar") and "avatar" or "player"\n\n' +
-          '  local moveX, moveY = 0, 0\n' +
-          '  if pixos.input_down("right") or pixos.input_down("d") then moveX = moveX + 1 end\n' +
-          '  if pixos.input_down("left") or pixos.input_down("a") then moveX = moveX - 1 end\n' +
-          '  if pixos.input_down("down") or pixos.input_down("s") then moveY = moveY + 1 end\n' +
-          '  if pixos.input_down("up") or pixos.input_down("w") then moveY = moveY - 1 end\n\n' +
-          '  if moveX ~= 0 or moveY ~= 0 then\n' +
-          '    local scale = (moveX ~= 0 and moveY ~= 0) and (MOVE_SPEED * DIAGONAL_NORM) or MOVE_SPEED\n' +
-          '    pixos.move_sprite(heroId, moveX * scale, moveY * scale)\n' +
-          '  end\n' +
-          'end\n',
-        'menus.json': {
-          menus: {
-            pause: {
-              title: 'PAUSE MENU',
-              items: [
-                { id: 'resume', label: 'Resume', action: 'resume' },
-                { id: 'save', label: 'Save / Load', action: 'open_saves' },
-                { id: 'controls', label: 'Controls', action: 'open_controls' },
-              ],
-            },
-          },
-        },
-        'cutscenes/intro.pxc':
-          '# Opening Scene\n@transition fade_in [duration=400]\nHERO: "Ready to shape a brand-new PixoSpritz world!"\n@end\n',
-        'scripts/main.pxs':
-          '-- ============================================================================\n' +
-          '-- Main Entry Script\n' +
-          '-- Initializes world flags when the cartridge boots.\n' +
-          '-- ============================================================================\n' +
-          'pixos.set_flag("world_started", true)\n',
-      },
-    };
-    return await handleLoadTemplate(blank);
-  }, [handleLoadTemplate, templates]);
+    const blankProject = buildBlankProjectFromStarter(starter) || buildFallbackBlankProject();
+    return await handleLoadTemplate(blankProject);
+  }, [handleLoadTemplate]);
 
   const handleImportBakedSprite = useCallback(
-    async ({ spriteId, pngBlob, spriteJson, pixoscriptDecl = null }) => {
-      if (!zip) {
-        toast?.warning?.('Open or create a package first to import baked sprites.');
-        return;
-      }
-      const texPath = `textures/sprites/${spriteId}.png`;
-      const jsonPath = `sprites/${spriteId}.json`;
-      const pxsPath = `scripts/sprites/${spriteId}.pxs`;
-      await writeFile(texPath, pngBlob);
-      await writeFile(jsonPath, `${JSON.stringify(spriteJson, null, 2)}\n`);
-      if (pixoscriptDecl) {
-        await writeFile(pxsPath, pixoscriptDecl);
-      }
-      if (manifestData) {
-        const nextSprites = Array.from(new Set([...(manifestData.sprites || []), spriteId]));
-        const nextTextures = Array.from(new Set([...(manifestData.textures || []), texPath]));
-        const nextScripts = pixoscriptDecl
-          ? Array.from(new Set([...(manifestData.scripts || []), pxsPath]))
-          : manifestData.scripts;
-        const nextSpriteAnimations = {
-          ...(manifestData.spriteAnimations || {}),
-          [spriteId]: {
-            config: jsonPath,
-            texture: texPath,
-            defaultAnimation: spriteJson?.defaultAnimation || 'idle',
-            actions: spriteJson?.actions || {},
-            animations: Object.keys(spriteJson?.animations || {}),
-            ...(pixoscriptDecl ? { declaration: pxsPath } : {}),
-          },
-        };
-        const nextManifest = {
-          ...manifestData,
-          sprites: nextSprites,
-          textures: nextTextures,
-          ...(nextScripts ? { scripts: nextScripts } : {}),
-          spriteAnimations: nextSpriteAnimations,
-        };
-        await writeFile('manifest.json', `${JSON.stringify(nextManifest, null, 2)}\n`);
-        setManifestData(nextManifest);
-      }
-      refreshPackageView();
-      await buildAssetList(zip);
-      const linkedCount = Object.keys(spriteJson?.actions || spriteJson?.animations || {}).length;
-      toast?.success?.(
-        `Imported baked sprite '${spriteId}' (${linkedCount} linked animations · ${jsonPath}${pixoscriptDecl ? ` + ${pxsPath}` : ''})`
-      );
-      const createdEntry = findEntryByPath(jsonPath);
-      if (createdEntry && openFileRef?.current) {
-        openFileRef.current(createdEntry);
-      }
-    },
+    opts =>
+      importBakedSpriteIntoPackage({
+        ...opts,
+        zip,
+        writeFile,
+        manifestData,
+        setManifestData,
+        refreshPackageView,
+        buildAssetList,
+        toast,
+        findEntryByPath,
+        openFileRef,
+      }),
     [
       zip,
       writeFile,
@@ -1599,59 +1241,17 @@ export function useProjectLifecycle({
   );
 
   const handleImportBakedLayerSet = useCallback(
-    async ({ baseId, layers = [] }) => {
-      if (!zip) {
-        toast?.warning?.('Open or create a package first to import baked layers.');
-        return;
-      }
-      const addedSprites = [];
-      const addedTextures = [];
-      const baseLayerRefs = [];
-
-      for (const layer of layers) {
-        const texPath = layer.isBody
-          ? `textures/sprites/${layer.id}.png`
-          : `textures/sprites/overlays/${layer.slot}/${layer.id}.png`;
-        const jsonPath = layer.isBody
-          ? `sprites/${layer.id}.json`
-          : `sprites/overlays/${layer.slot}/${layer.id}.json`;
-
-        await writeFile(texPath, layer.pngBlob);
-        await writeFile(jsonPath, `${JSON.stringify(layer.spriteJson, null, 2)}\n`);
-        addedTextures.push(texPath);
-        if (layer.isBody) {
-          addedSprites.push(layer.id);
-        } else {
-          baseLayerRefs.push({
-            slot: layer.slot,
-            src: layer.spriteJson?.src || `sprites/overlays/${layer.slot}/${layer.id}.png`,
-            visible: true,
-          });
-        }
-      }
-
-      const bodyLayer = layers.find(l => l.isBody);
-      if (bodyLayer && baseLayerRefs.length > 0) {
-        const mergedJson = { ...bodyLayer.spriteJson, layers: baseLayerRefs };
-        await writeFile(`sprites/${bodyLayer.id}.json`, `${JSON.stringify(mergedJson, null, 2)}\n`);
-      }
-
-      if (manifestData) {
-        const nextManifest = {
-          ...manifestData,
-          sprites: Array.from(new Set([...(manifestData.sprites || []), ...addedSprites])),
-          textures: Array.from(new Set([...(manifestData.textures || []), ...addedTextures])),
-        };
-        await writeFile('manifest.json', `${JSON.stringify(nextManifest, null, 2)}\n`);
-        setManifestData(nextManifest);
-      }
-
-      refreshPackageView();
-      await buildAssetList(zip);
-      toast?.success?.(
-        `Imported ${layers.length} modular sprite layer(s) for '${baseId}' into package.`
-      );
-    },
+    opts =>
+      importBakedLayerSetIntoPackage({
+        ...opts,
+        zip,
+        writeFile,
+        manifestData,
+        setManifestData,
+        refreshPackageView,
+        buildAssetList,
+        toast,
+      }),
     [zip, writeFile, manifestData, refreshPackageView, buildAssetList, toast]
   );
 

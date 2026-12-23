@@ -380,23 +380,26 @@ The following bindings are built into every PixoScript runtime and are available
 
 ### Input
 
-| Function                                                                     | Description                                                                        |
-| :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| `pixos.bind_action(action: string, input_type: string, input_value: string)` | Binds an input to an action.                                                       |
-| `pixos.consume_clicked_tile()`                                               | Returns and clears the most recently clicked map tile, or nil.                     |
-| `pixos.get_action_input(action: string)`                                     | Returns the current input mapping bound to the named action.                       |
-| `pixos.get_clicked_tile()`                                                   | Returns the most recently clicked tile coordinates without clearing them, or nil.  |
-| `pixos.get_hovered_tile()`                                                   | Returns the tile currently under the pointer cursor, or nil.                       |
-| `pixos.input_down(key: string)`                                              | Returns true while the specified key or gamepad button is held down.               |
-| `pixos.input_pressed(key: string)`                                           | Returns true on the frame the specified key or gamepad button was pressed.         |
-| `pixos.is_action_active(action: string)`                                     | Checks if an action is currently active (key held).                                |
-| `pixos.is_action_held(action: string)`                                       | Returns true while the named input action is held down.                            |
-| `pixos.consume_buffered_action(action: string, windowMs?: number)`           | Consumes and returns true once if the action was pressed within the buffer window. |
-| `pixos.is_action_buffered(action: string, windowMs?: number)`                | Returns true if the action was pressed within the input buffer window.             |
-| `pixos.is_action_pressed(action: string)`                                    | Returns true on the frame the named input action was pressed.                      |
-| `pixos.is_input_locked()`                                                    | Returns true when player input is currently locked (e.g., during cutscenes).       |
-| `pixos.register_action_hook(action: string, hook: function)`                 | Registers a callback invoked whenever the named input action triggers.             |
-| `pixos.unbind_action(action: string, inputType?: string)`                    | Removes an input binding from a named action.                                      |
+| Function                                                                     | Description                                                                                                                    |
+| :--------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| `pixos.bind_action(action: string, input_type: string, input_value: string)` | Binds an input to an action.                                                                                                   |
+| `pixos.consume_clicked_target()`                                             | Returns and clears the most recently clicked unified raycast target (`{ kind, id, x, y, z, worldX, worldY, worldZ }`), or nil. |
+| `pixos.consume_clicked_tile()`                                               | Returns and clears the most recently clicked map tile, or nil.                                                                 |
+| `pixos.get_action_input(action: string)`                                     | Returns the current input mapping bound to the named action.                                                                   |
+| `pixos.get_clicked_target()`                                                 | Returns the most recently clicked unified raycast target (sprite, 3D object, or elevated tile) without clearing it, or nil.    |
+| `pixos.get_clicked_tile()`                                                   | Returns the most recently clicked tile coordinates without clearing them, or nil.                                              |
+| `pixos.get_hovered_target()`                                                 | Returns the unified 3D raycast hit under the pointer (`{ kind, id, objId, x, y, z, worldX, worldY, worldZ }`), or nil.         |
+| `pixos.get_hovered_tile()`                                                   | Returns the tile currently under the pointer cursor, or nil.                                                                   |
+| `pixos.input_down(key: string)`                                              | Returns true while the specified key or gamepad button is held down.                                                           |
+| `pixos.input_pressed(key: string)`                                           | Returns true on the frame the specified key or gamepad button was pressed.                                                     |
+| `pixos.is_action_active(action: string)`                                     | Checks if an action is currently active (key held).                                                                            |
+| `pixos.is_action_held(action: string)`                                       | Returns true while the named input action is held down.                                                                        |
+| `pixos.consume_buffered_action(action: string, windowMs?: number)`           | Consumes and returns true once if the action was pressed within the buffer window.                                             |
+| `pixos.is_action_buffered(action: string, windowMs?: number)`                | Returns true if the action was pressed within the input buffer window.                                                         |
+| `pixos.is_action_pressed(action: string)`                                    | Returns true on the frame the named input action was pressed.                                                                  |
+| `pixos.is_input_locked()`                                                    | Returns true when player input is currently locked (e.g., during cutscenes).                                                   |
+| `pixos.register_action_hook(action: string, hook: function)`                 | Registers a callback invoked whenever the named input action triggers.                                                         |
+| `pixos.unbind_action(action: string, inputType?: string)`                    | Removes an input binding from a named action.                                                                                  |
 
 ### Inventory
 

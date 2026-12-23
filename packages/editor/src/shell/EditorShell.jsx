@@ -18,12 +18,9 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
-  Code2,
   Command,
   Clapperboard,
-  Copy,
   Download,
-  FileText,
   Gamepad2,
   Lightbulb,
   PanelLeft,
@@ -34,16 +31,10 @@ import {
   Redo,
   UploadCloud,
   Wrench,
-  X,
-  XCircle,
 } from 'lucide-react';
 import { Button, ShellInspectorProvider, Tooltip, useShellInspector } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
-import {
-  ContextMenu,
-  copyTextToClipboard,
-  useContextMenu,
-} from '../shared/components/ContextMenu.jsx';
+import { useContextMenu } from '../shared/components/ContextMenu.jsx';
 import { playSaveChime, playUndoTick } from '../shared/utils/uiSfx.js';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';
@@ -53,6 +44,8 @@ import HistoryPopover from './HistoryPopover.jsx';
 import EditorOverflowMenu from './EditorOverflowMenu.jsx';
 import EditorShellInspector from './EditorShellInspector.jsx';
 import EditorDiagnosticsDock from './EditorDiagnosticsDock.jsx';
+import EditorShellStatusBar from './EditorShellStatusBar.jsx';
+import EditorTabContextMenu from './EditorTabContextMenu.jsx';
 import {
   FORMAT_MODES,
   STUDIO_WORKSPACES,
@@ -63,21 +56,8 @@ import {
   isWorkspaceToolId,
   normalizeToolId,
 } from './perspectives.js';
-import { getTool, resolveToolForFile } from './toolRegistry.js';
+import { resolveToolForFile } from './toolRegistry.js';
 import { formatShortcut } from './commands/keymap.js';
-import { ARM_MAX_PACKAGE_BYTES } from '../core/validation/preflightValidator.js';
-
-/**
- * Formats a byte count into a human-readable KB/MB string.
- * @param {number} bytes - Byte count.
- * @returns {string|null}
- */
-function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return null;
-  return bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
 
 /**
  * @param {{ children: React.ReactNode, className?: string, project: Record<string, any>, onSave: Function, [key: string]: any }} props - Component props.
@@ -1172,177 +1152,42 @@ function EditorShellInner({
       {/* ================================================================
          BOTTOM STATUS BAR
          ================================================================ */}
-      <footer className="editor-shell__statusbar">
-        <div className="editor-shell__statusbar__group">
-          <span className="editor-shell__statusbar__item">
-            {zip
-              ? `${manifest?.title || 'Package'} · ${getTool(activeTool)?.title || activeTool}`
-              : 'Ready'}
-          </span>
-          {zip && cartridgeBytes ? (
-            <span
-              className={`editor-shell__statusbar__item${cartridgeBytes > ARM_MAX_PACKAGE_BYTES * 0.875 ? ' is-warn' : ''}`}
-              title={`Last exported cartridge size (${Math.min(100, Math.round((cartridgeBytes / ARM_MAX_PACKAGE_BYTES) * 100))}% of ${Math.round(ARM_MAX_PACKAGE_BYTES / (1024 * 1024))} MB ARM handheld budget)`}
-            >
-              Cartridge: {formatBytes(cartridgeBytes)} /{' '}
-              {Math.round(ARM_MAX_PACKAGE_BYTES / (1024 * 1024))} MB
-            </span>
-          ) : null}
-          {zip && onToggleAutosave && (
-            <button
-              type="button"
-              className={`editor-shell__statusbar__btn${autosaveEnabled ? ' is-on' : ''}`}
-              onClick={() => onToggleAutosave(!autosaveEnabled)}
-              title="Toggle automatic saving of open documents every 30s"
-            >
-              Autosave: {autosaveEnabled ? 'On' : 'Off'}
-            </button>
-          )}
-          {zip && isDirty && onSaveAll && (
-            <button
-              type="button"
-              className="editor-shell__statusbar__btn is-warn"
-              onClick={onSaveAll}
-              title="Save all modified documents (Ctrl+Shift+S)"
-            >
-              Save All ({dirtyPaths.length})
-            </button>
-          )}
-        </div>
-        <div className="editor-shell__statusbar__group">
-          {onToolChange && (
-            <button
-              type="button"
-              className={`editor-shell__statusbar__btn${formatMode !== 'game' ? ' is-on' : ''}`}
-              onClick={() => {
-                const idx = FORMAT_MODES.findIndex(m => m.id === formatMode);
-                const next = FORMAT_MODES[(idx + 1) % FORMAT_MODES.length];
-                if (next) handleSelectFormatMode(next.id);
-              }}
-              title={`Studio focus: ${activeFormatMeta.label} — ${activeFormatMeta.description} (UI-only filter; all projects are standard .pxz Spritz cartridges. Click or press Ctrl+Shift+M to cycle)`}
-              aria-label={`Studio format: ${activeFormatMeta.label}. Click to cycle format mode.`}
-            >
-              Format: {activeFormatMeta.label}
-            </button>
-          )}
-          {zip && project?.pocketProfile?.ready && (
-            <span
-              className="editor-shell__statusbar__item editor-shell__pocket-badge"
-              title="Validated against Pixospritz Pocket Profile (RG353V 640×480, 128 MB RAM, GLES 3.0, Lua 5.4)"
-            >
-              {project.pocketProfile.badge || 'Pocket Ready ✓'}
-            </span>
-          )}
-          {zip && (
-            <button
-              type="button"
-              className={`editor-shell__statusbar__btn${hasIssues ? ' is-error' : ''}`}
-              onClick={openProblemsDock}
-              title="Open Problems panel"
-            >
-              {errorCount} errors · {warningCount} warnings
-            </button>
-          )}
-        </div>
-      </footer>
+      <EditorShellStatusBar
+        zip={zip}
+        manifest={manifest}
+        activeTool={activeTool}
+        cartridgeBytes={cartridgeBytes}
+        autosaveEnabled={autosaveEnabled}
+        onToggleAutosave={onToggleAutosave}
+        isDirty={isDirty}
+        dirtyPathsCount={dirtyPaths.length}
+        onSaveAll={onSaveAll}
+        onToolChange={onToolChange}
+        formatMode={formatMode}
+        activeFormatMeta={activeFormatMeta}
+        onSelectFormatMode={handleSelectFormatMode}
+        pocketProfile={project?.pocketProfile}
+        hasIssues={hasIssues}
+        errorCount={errorCount}
+        warningCount={warningCount}
+        openProblemsDock={openProblemsDock}
+      />
 
-      {tabMenu?.data?.tab &&
-        (() => {
-          const { tab, dirty, isToolTab } = tabMenu.data;
-          const resolvedTool = isToolTab ? getTool(tab.id) : resolveToolForFile(tab.id);
-          const otherTabs = tabs.filter(t => t.id !== tab.id);
-          const savedTabs = tabs.filter(t => !dirtyPaths.includes(t.id));
-          return (
-            <ContextMenu
-              x={tabMenu.x}
-              y={tabMenu.y}
-              ariaLabel={`Tab actions for ${tab.label}`}
-              header={{
-                title: tab.label,
-                subtitle: tab.id,
-                badge: dirty ? 'Unsaved' : isToolTab ? 'Tool' : 'Document',
-                icon: isToolTab ? <Wrench size={13} /> : <FileText size={13} />,
-              }}
-              info={[
-                {
-                  label: 'Editor',
-                  value: resolvedTool?.title || (isToolTab ? 'Workspace Tool' : 'Document'),
-                },
-                { label: 'Status', value: dirty ? 'Modified (unsaved)' : 'Saved' },
-                { label: 'Open Tabs', value: `${tabs.length}` },
-              ]}
-              items={[
-                {
-                  id: 'save-tab',
-                  label: 'Save Document',
-                  icon: <Save size={13} />,
-                  shortcut: formatShortcut('Ctrl+S'),
-                  disabled: !onSave || !dirty,
-                  onClick: () => {
-                    if (tab.id !== activeTabId) onSelectTab?.(tab.id);
-                    handleSave();
-                  },
-                },
-                {
-                  id: 'save-all',
-                  label: `Save All (${dirtyPaths.length})`,
-                  icon: <Save size={13} />,
-                  shortcut: formatShortcut('Ctrl+Shift+S'),
-                  hidden: !onSaveAll || !isDirty,
-                  onClick: () => onSaveAll?.(),
-                },
-                {
-                  id: 'open-raw',
-                  label: 'Open as Raw Text',
-                  icon: <Code2 size={13} />,
-                  hidden: isToolTab || !onOpenAsText,
-                  onClick: () => {
-                    if (tab.id !== activeTabId) onSelectTab?.(tab.id);
-                    onOpenAsText?.(tab.id);
-                  },
-                },
-                {
-                  id: 'copy-path',
-                  label: 'Copy Path',
-                  icon: <Copy size={13} />,
-                  onClick: () => copyTextToClipboard(tab.id, toast, `Copied ${tab.id}`),
-                },
-                { type: 'separator' },
-                {
-                  id: 'close-tab',
-                  label: 'Close Tab',
-                  icon: <X size={13} />,
-                  shortcut: formatShortcut('Ctrl+W'),
-                  hidden: !onCloseTab,
-                  onClick: () => onCloseTab?.(tab.id),
-                },
-                {
-                  id: 'close-others',
-                  label: `Close Other Tabs (${otherTabs.length})`,
-                  icon: <XCircle size={13} />,
-                  hidden: !onCloseTab || otherTabs.length === 0,
-                  onClick: () => otherTabs.forEach(t => onCloseTab?.(t.id)),
-                },
-                {
-                  id: 'close-saved',
-                  label: `Close Saved Tabs (${savedTabs.length})`,
-                  icon: <Check size={13} />,
-                  hidden: !onCloseTab || savedTabs.length === 0,
-                  onClick: () => savedTabs.forEach(t => onCloseTab?.(t.id)),
-                },
-                {
-                  id: 'close-all',
-                  label: 'Close All Tabs',
-                  icon: <XCircle size={13} />,
-                  danger: true,
-                  hidden: !onCloseTab || tabs.length <= 1,
-                  onClick: () => tabs.forEach(t => onCloseTab?.(t.id)),
-                },
-              ]}
-              onClose={closeTabMenu}
-            />
-          );
-        })()}
+      <EditorTabContextMenu
+        tabMenu={tabMenu}
+        tabs={tabs}
+        dirtyPaths={dirtyPaths}
+        activeTabId={activeTabId}
+        isDirty={isDirty}
+        onSelectTab={onSelectTab}
+        onSave={onSave}
+        handleSave={handleSave}
+        onSaveAll={onSaveAll}
+        onOpenAsText={onOpenAsText}
+        onCloseTab={onCloseTab}
+        toast={toast}
+        onClose={closeTabMenu}
+      />
     </div>
   );
 }

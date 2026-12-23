@@ -43,12 +43,18 @@ import {
   deleteListingOp,
   refreshDownloadTokenOp,
 } from './commerceOps.js';
+import { hashPassword } from './passwordHash.js';
 import {
-  hashPassword,
-  verifyPassword,
-  hashPasswordAsync,
-  verifyPasswordAsync,
-} from './passwordHash.js';
+  registerUserOp,
+  authenticateUserOp,
+  registerUserAsyncOp,
+  authenticateUserAsyncOp,
+  updateCreatorProfileOp,
+  changePasswordOp,
+  changePasswordAsyncOp,
+  exportUserDataOp,
+  deleteAccountOp,
+} from './accountOps.js';
 
 /**
  * @param {number} statusCode - Status code.
@@ -555,165 +561,22 @@ export class EcosystemStore {
       .catch(() => {});
   }
 
-  /**
-   * Registers user.
-   * @param {{ email: any, password: any, username: any, displayName: string, studioName?: string }} options - Options object.
-   */
-  registerUser({ email, password, username, displayName, studioName = '' }) {
-    const cleanEmail = String(email || '')
-      .trim()
-      .toLowerCase();
-    const cleanUser = String(username || cleanEmail.split('@')[0] || '')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, '');
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      throw httpError(400, 'A valid email address is required.');
-    }
-    if (!password || String(password).length < 6) {
-      throw httpError(400, 'Password must be at least 6 characters.');
-    }
-    if (String(password).length > 128) {
-      throw httpError(400, 'Password must be 128 characters or fewer.');
-    }
-    for (const existing of this.users.values()) {
-      if (existing.email === cleanEmail) {
-        throw httpError(400, 'An account with this email already exists.');
-      }
-      if (cleanUser && existing.username === cleanUser) {
-        throw httpError(400, 'This username is already taken.');
-      }
-    }
-    const id = `user-${crypto.randomUUID().slice(0, 8)}`;
-    const record = {
-      id,
-      email: cleanEmail,
-      username: cleanUser || id,
-      displayName: String(displayName || cleanUser || 'PixoSpritz Creator').trim(),
-      studioName: String(studioName || '').trim(),
-      bio: '',
-      role: 'creator',
-      verifiedCreator: false,
-      passwordHash: hashPassword(password),
-      purchasedItemIds: ['asset-hero-rig-pack', 'game-emberfall-haven'],
-      createdAt: new Date().toISOString(),
-    };
-    this.users.set(id, record);
-    if (this._db) {
-      this._runSqliteTransaction(() => this._upsertSqliteUser(record));
-    } else {
-      this._persist();
-    }
-    return this._sanitizeUser(record);
+  registerUser(input) {
+    return registerUserOp(this, input);
   }
 
-  /**
-   * @param {{ email: any, password: any }} options - Options object.
-   * @returns {Record<string, any>|null}
-   */
-  authenticateUser({ email, password }) {
-    const cleanEmail = String(email || '')
-      .trim()
-      .toLowerCase();
-    if (this._db) {
-      const user = this._getSqliteUserByEmailOrUsername(cleanEmail);
-      return user && verifyPassword(password, user.passwordHash) ? this._sanitizeUser(user) : null;
-    }
-    for (const user of this.users.values()) {
-      if (user.email === cleanEmail || user.username === cleanEmail) {
-        if (verifyPassword(password, user.passwordHash)) {
-          return this._sanitizeUser(user);
-        }
-        break;
-      }
-    }
-    return null;
+  authenticateUser(input) {
+    return authenticateUserOp(this, input);
   }
 
-  /**
-   * Non-blocking registration using thread-pool async scrypt.
-   * @param {{ email: any, password: any, username: any, displayName: string, studioName?: string }} options - Options object.
-   * @returns {Promise<Record<string, any>|null>}
-   */
-  async registerUserAsync({ email, password, username, displayName, studioName = '' }) {
-    const cleanEmail = String(email || '')
-      .trim()
-      .toLowerCase();
-    const cleanUser = String(username || cleanEmail.split('@')[0] || '')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, '');
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      throw httpError(400, 'A valid email address is required.');
-    }
-    if (!password || String(password).length < 6) {
-      throw httpError(400, 'Password must be at least 6 characters.');
-    }
-    if (String(password).length > 128) {
-      throw httpError(400, 'Password must be 128 characters or fewer.');
-    }
-    const passwordHash = await hashPasswordAsync(password);
-    for (const existing of this.users.values()) {
-      if (existing.email === cleanEmail) {
-        throw httpError(400, 'An account with this email already exists.');
-      }
-      if (cleanUser && existing.username === cleanUser) {
-        throw httpError(400, 'This username is already taken.');
-      }
-    }
-    const id = `user-${crypto.randomUUID().slice(0, 8)}`;
-    const record = {
-      id,
-      email: cleanEmail,
-      username: cleanUser || id,
-      displayName: String(displayName || cleanUser || 'PixoSpritz Creator').trim(),
-      studioName: String(studioName || '').trim(),
-      bio: '',
-      role: 'creator',
-      verifiedCreator: false,
-      passwordHash,
-      purchasedItemIds: ['asset-hero-rig-pack', 'game-emberfall-haven'],
-      createdAt: new Date().toISOString(),
-    };
-    this.users.set(id, record);
-    if (this._db) {
-      this._runSqliteTransaction(() => this._upsertSqliteUser(record));
-    } else {
-      this._persist();
-    }
-    return this._sanitizeUser(record);
+  async registerUserAsync(input) {
+    return registerUserAsyncOp(this, input);
   }
 
-  /**
-   * Non-blocking authentication using thread-pool async scrypt.
-   * @param {{ email: any, password: any }} options - Options object.
-   * @returns {Promise<Record<string, any>|null>}
-   */
-  async authenticateUserAsync({ email, password }) {
-    const cleanEmail = String(email || '')
-      .trim()
-      .toLowerCase();
-    if (this._db) {
-      const user = this._getSqliteUserByEmailOrUsername(cleanEmail);
-      return user && (await verifyPasswordAsync(password, user.passwordHash))
-        ? this._sanitizeUser(user)
-        : null;
-    }
-    for (const user of this.users.values()) {
-      if (user.email === cleanEmail || user.username === cleanEmail) {
-        if (await verifyPasswordAsync(password, user.passwordHash)) {
-          return this._sanitizeUser(user);
-        }
-        break;
-      }
-    }
-    return null;
+  async authenticateUserAsync(input) {
+    return authenticateUserAsyncOp(this, input);
   }
 
-  /**
-   * Gets user by ID.
-   * @param {string} userId - User ID.
-   */
   getUserById(userId) {
     if (this._db) {
       return this._sanitizeUser(this._getSqliteUserById(userId));
@@ -721,29 +584,8 @@ export class EcosystemStore {
     return this._sanitizeUser(this.users.get(userId) || null);
   }
 
-  /**
-   * Updates creator profile.
-   * @param {string} userId - User ID.
-   * @param {Object} [patch] - Patch.
-   */
   updateCreatorProfile(userId, patch = {}) {
-    const user = this.users.get(userId);
-    if (!user) throw httpError(404, 'Account not found.');
-    if (typeof patch.displayName === 'string' && patch.displayName.trim()) {
-      user.displayName = patch.displayName.trim().slice(0, 64);
-    }
-    if (typeof patch.studioName === 'string') {
-      user.studioName = patch.studioName.trim().slice(0, 80);
-    }
-    if (typeof patch.bio === 'string') {
-      user.bio = patch.bio.trim().slice(0, 280);
-    }
-    if (this._db) {
-      this._runSqliteTransaction(() => this._upsertSqliteUser(user));
-    } else {
-      this._persist();
-    }
-    return this._sanitizeUser(user);
+    return updateCreatorProfileOp(this, userId, patch);
   }
 
   /**
@@ -1029,169 +871,20 @@ export class EcosystemStore {
     return this.tutorials;
   }
 
-  /**
-   * Changes an authenticated user's password after verifying the current password.
-   * @param {string} userId - User ID.
-   * @param {{ currentPassword?: string, newPassword?: string }} [input] - Password payload.
-   * @returns {{ ok: boolean }}
-   */
-  changePassword(userId, { currentPassword, newPassword } = {}) {
-    const user = this.users.get(userId);
-    if (!user) throw httpError(404, 'Account not found.');
-    if (!verifyPassword(currentPassword, user.passwordHash)) {
-      throw httpError(403, 'Current password is incorrect.');
-    }
-    const next = String(newPassword || '');
-    if (next.length < 6) {
-      throw httpError(400, 'New password must be at least 6 characters.');
-    }
-    if (next.length > 128) {
-      throw httpError(400, 'New password must be 128 characters or fewer.');
-    }
-    user.passwordHash = hashPassword(next);
-    user.passwordUpdatedAt = new Date().toISOString();
-    if (this._db) {
-      this._runSqliteTransaction(() => this._upsertSqliteUser(user));
-    } else {
-      this._persist();
-    }
-    return { ok: true };
+  changePassword(userId, input = {}) {
+    return changePasswordOp(this, userId, input);
   }
 
-  /**
-   * Non-blocking password change using thread-pool async scrypt.
-   * @param {string} userId - User ID.
-   * @param {{ currentPassword?: string, newPassword?: string }} [input] - Password payload.
-   * @returns {Promise<{ ok: boolean }>}
-   */
-  async changePasswordAsync(userId, { currentPassword, newPassword } = {}) {
-    const user = this.users.get(userId);
-    if (!user) throw httpError(404, 'Account not found.');
-    if (!(await verifyPasswordAsync(currentPassword, user.passwordHash))) {
-      throw httpError(403, 'Current password is incorrect.');
-    }
-    const next = String(newPassword || '');
-    if (next.length < 6) {
-      throw httpError(400, 'New password must be at least 6 characters.');
-    }
-    if (next.length > 128) {
-      throw httpError(400, 'New password must be 128 characters or fewer.');
-    }
-    user.passwordHash = await hashPasswordAsync(next);
-    user.passwordUpdatedAt = new Date().toISOString();
-    if (this._db) {
-      this._runSqliteTransaction(() => this._upsertSqliteUser(user));
-    } else {
-      this._persist();
-    }
-    return { ok: true };
+  async changePasswordAsync(userId, input = {}) {
+    return changePasswordAsyncOp(this, userId, input);
   }
 
-  /**
-   * Exports all stored data belonging to a user (GDPR-style portability).
-   * @param {string} userId - User ID.
-   * @returns {Record<string, any>}
-   */
   exportUserData(userId) {
-    const user = this.users.get(userId);
-    if (!user) throw httpError(404, 'Account not found.');
-    return {
-      exportedAt: new Date().toISOString(),
-      profile: this._sanitizeUser(user),
-      listings: [...this.catalog.values()].filter(i => i.creatorId === userId),
-      orders: [...this.orders.values()].filter(o => o.userId === userId),
-      cloudSaves: [...this.cloudSaves.values()].filter(s => s.userId === userId),
-      memoryCards: this.listMemoryCards(userId),
-    };
+    return exportUserDataOp(this, userId);
   }
 
-  /**
-   * Permanently deletes a user account, its cloud saves, memory cards, and revokes its download tokens.
-   * @param {string} userId - User ID.
-   * @returns {{ ok: boolean, deletedUserId: string, deletedCloudSaves: number, deletedMemoryCards: number }}
-   */
   deleteAccount(userId) {
-    const user = this.users.get(userId);
-    if (!user) throw httpError(404, 'Account not found.');
-    this.users.delete(userId);
-
-    const removedSaveIds = [];
-    for (const [id, save] of this.cloudSaves) {
-      if (save.userId === userId) {
-        this.cloudSaves.delete(id);
-        removedSaveIds.push(id);
-      }
-    }
-
-    const removedCardIds = [];
-    for (const [id, card] of this.memoryCards) {
-      if (card.userId === userId) {
-        this.memoryCards.delete(id);
-        removedCardIds.push(id);
-      }
-    }
-
-    const removedListingIds = [];
-    for (const [id, item] of this.catalog) {
-      if (item.creatorId === userId) {
-        this.catalog.delete(id);
-        removedListingIds.push(id);
-      }
-    }
-
-    const removedRunIds = [];
-    for (const [id, run] of this.challengeRuns) {
-      if (run.userId === userId) {
-        this.challengeRuns.delete(id);
-        removedRunIds.push(id);
-      }
-    }
-
-    // Anonymize historical order PII while preserving financial audit records
-    const anonymizedOrders = [];
-    for (const order of this.orders.values()) {
-      if (order.userId === userId) {
-        order.userId = null;
-        order.email = '[deleted]';
-        if (order.receipt) order.receipt.to = '[deleted]';
-        anonymizedOrders.push(order);
-      }
-    }
-
-    const updatedTokens = [];
-    const now = new Date().toISOString();
-    for (const tok of this.downloadTokens.values()) {
-      if (tok.ownerUserId === userId) {
-        tok.revoked = true;
-        tok.revokedAt = now;
-        updatedTokens.push(tok);
-      }
-    }
-
-    if (this._db) {
-      this._runSqliteTransaction(() => {
-        this._db.prepare('DELETE FROM users WHERE id = ?').run(userId);
-        this._db.prepare('DELETE FROM cloud_saves WHERE user_id = ?').run(userId);
-        this._db.prepare('DELETE FROM memory_cards WHERE user_id = ?').run(userId);
-        this._db.prepare('DELETE FROM challenge_runs WHERE user_id = ?').run(userId);
-        for (const lid of removedListingIds) {
-          this._db.prepare('DELETE FROM catalog WHERE id = ?').run(lid);
-        }
-        for (const ord of anonymizedOrders) this._upsertSqliteOrder(ord);
-        for (const tok of updatedTokens) this._upsertSqliteToken(tok);
-      });
-    } else {
-      this._persist();
-    }
-    return {
-      ok: true,
-      deletedUserId: userId,
-      deletedCloudSaves: removedSaveIds.length,
-      deletedMemoryCards: removedCardIds.length,
-      deletedListings: removedListingIds.length,
-      deletedChallengeRuns: removedRunIds.length,
-      anonymizedOrders: anonymizedOrders.length,
-    };
+    return deleteAccountOp(this, userId);
   }
 
   _cloudSaveKey(userId, gameId, slotId) {

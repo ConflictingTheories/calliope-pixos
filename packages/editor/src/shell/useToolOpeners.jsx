@@ -33,6 +33,8 @@ import {
   openCharacterFileTab,
   openContentRailTab,
 } from './openers/contentOpeners.jsx';
+import { deletePackageAsset } from './openers/assetDeleteOpener.js';
+import { classifyJsonContent, pickCandidateForTool } from './openers/jsonContentRouter.js';
 
 const AudioPreview = getTool('audio-preview').component;
 const SkyboxEditor = getTool('skybox-editor').component;
@@ -540,29 +542,11 @@ export function useToolOpeners({
           return;
         }
 
-        const routeByContent = obj => {
-          if (!obj || typeof obj !== 'object') return null;
-          if (Array.isArray(obj.bounds) && typeof obj.tileset === 'string') return 'map';
-          if (typeof obj.tileSize === 'number' && obj.sheetSize && typeof obj.textures === 'object')
-            return 'tileset';
-          if (obj.frames && typeof obj.frames === 'object') return 'sprite';
-          if (obj.nodes || obj.timeline || obj.tracks) return 'cutscene';
-          const keys = Object.keys(obj);
-          if (
-            keys.length > 0 &&
-            keys.every(k => {
-              const v = obj[k];
-              return v && typeof v === 'object' && Array.isArray(v.vertices);
-            })
-          )
-            return 'geometry';
-          return null;
-        };
         try {
           const text = await getData(entry, true);
           if (text) {
             const obj = JSON.parse(text);
-            const kind = routeByContent(obj);
+            const kind = classifyJsonContent(obj);
             if (kind === 'map') {
               renderMapEditor(entry);
               return;
@@ -1044,26 +1028,7 @@ export function useToolOpeners({
             }))
             .filter(c => toolDef.matches(c.path));
           if (candidates.length > 0 && openFileRef.current) {
-            const initialZone = manifestData?.initialZones?.[0]?.toLowerCase();
-            let chosen = candidates[0];
-            if (toolId === 'map-editor') {
-              chosen =
-                (initialZone && candidates.find(c => c.path === `maps/${initialZone}/map.json`)) ||
-                candidates.find(c => c.path.endsWith('/map.json')) ||
-                candidates[0];
-            } else if (toolId === 'tile-editor') {
-              chosen =
-                candidates.find(c => c.path.endsWith('/tiles.json')) ||
-                candidates.find(c => c.path.endsWith('/tileset.json')) ||
-                candidates[0];
-            } else if (toolId === 'model-preview') {
-              chosen = candidates.find(c => /\.(glb|gltf|obj)$/i.test(c.path)) || candidates[0];
-            } else if (toolId === 'script-editor') {
-              chosen =
-                candidates.find(c => c.path.endsWith('.pxs')) ||
-                candidates.find(c => /\.(md|markdown)$/i.test(c.path)) ||
-                candidates[0];
-            }
+            const chosen = pickCandidateForTool(toolId, candidates, manifestData);
             openFileRef.current(chosen.entry);
             return;
           }
@@ -1209,97 +1174,28 @@ export function useToolOpeners({
   }, [activeTabId, activeMapPathRef, findEntryByPath, getData, setActiveMapData, setActiveMapPath]);
 
   const handleAssetDelete = useCallback(
-    async explicitTargetId => {
-      const targetId =
-        typeof explicitTargetId === 'string' && explicitTargetId ? explicitTargetId : activeTabId;
-      if (!targetId) {
-        toast('Select an asset first.');
-        return;
-      }
-      const entry = findEntryByPath(targetId);
-      if (!entry) {
-        toast('Selected asset not found.');
-        return;
-      }
-      const zoneMatch = String(targetId).match(/^maps\/([^/]+)\/map\.json$/);
-      const zoneId = zoneMatch ? zoneMatch[1] : null;
-      const catalogItem = catalogWithSync.byPath.get(targetId);
-      const refs = (catalogItem?.referencedBy || []).map(r => r.label || r.path);
-      const refWarning =
-        refs.length > 0
-          ? ` Warning: Referenced by ${refs.slice(0, 4).join(', ')}${refs.length > 4 ? ` (+${refs.length - 4} more)` : ''}. Deleting this may break those assets.`
-          : '';
-      const promptLabel = zoneId ? `zone "${zoneId}" and all its files` : entry.name;
-      const ok = await confirm(`Delete ${promptLabel}? This cannot be undone.${refWarning}`);
-      if (!ok) return;
-      try {
-        const removedPaths = new Set([targetId]);
-        if (zoneId) {
-          const zonePrefix = `maps/${zoneId}/`;
-          for (const e of getZipEntries(zip)) {
-            if (e.directory) continue;
-            const p = getEntryFullPath(e) || e.name;
-            if (p && p.startsWith(zonePrefix)) {
-              await zip.remove(e);
-              removedPaths.add(p);
-            }
-          }
-          // Also remove the zone folder itself if present
-          const zoneDir = getZipEntries(zip).find(
-            e =>
-              e.directory &&
-              (getEntryFullPath(e) || e.name).replace(/\/+$/, '') === `maps/${zoneId}`
-          );
-          if (zoneDir) await zip.remove(zoneDir);
-
-          // Prune zone from manifest.maps & manifest.initialZones
-          const currManifest = manifestDataRef?.current || manifestData;
-          if (currManifest && typeof currManifest === 'object') {
-            const nextMaps = Array.isArray(currManifest.maps)
-              ? currManifest.maps.filter(id => id !== zoneId)
-              : currManifest.maps;
-            const nextInitialZones = Array.isArray(currManifest.initialZones)
-              ? currManifest.initialZones.filter(id => id !== zoneId)
-              : currManifest.initialZones;
-            const patchedInitial =
-              Array.isArray(nextInitialZones) &&
-              nextInitialZones.length === 0 &&
-              Array.isArray(nextMaps) &&
-              nextMaps.length > 0
-                ? [nextMaps[0]]
-                : nextInitialZones;
-            const nextManifest = {
-              ...currManifest,
-              ...(nextMaps !== undefined ? { maps: nextMaps } : {}),
-              ...(patchedInitial !== undefined ? { initialZones: patchedInitial } : {}),
-            };
-            if (writeFile) {
-              await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
-            }
-            if (manifestDataRef) manifestDataRef.current = nextManifest;
-            setManifestData?.(nextManifest);
-          }
-        } else {
-          await zip.remove(entry);
-        }
-
-        if (removedPaths.has(activeMapPathRef?.current)) {
-          setActiveMapPath(null);
-          setActiveMapData(null);
-        }
-        refreshPackageView?.();
-        setTabs(prev => prev.filter(t => !removedPaths.has(t.id)));
-        if (removedPaths.has(activeTabId)) {
-          setActiveTabId(() => {
-            const remaining = tabsRef.current.filter(t => !removedPaths.has(t.id));
-            return remaining.length ? remaining[remaining.length - 1].id : null;
-          });
-        }
-        toast(zoneId ? `Deleted zone "${zoneId}"` : `Deleted ${entry.name}`);
-      } catch (err) {
-        toast(`Failed to delete: ${err.message}`);
-      }
-    },
+    explicitTargetId =>
+      deletePackageAsset({
+        explicitTargetId,
+        activeTabId,
+        activeMapPathRef,
+        catalogWithSync,
+        confirm,
+        findEntryByPath,
+        getEntryFullPath,
+        manifestData,
+        manifestDataRef,
+        refreshPackageView,
+        setActiveMapData,
+        setActiveMapPath,
+        setActiveTabId,
+        setManifestData,
+        setTabs,
+        tabsRef,
+        toast,
+        writeFile,
+        zip,
+      }),
     [
       activeMapPathRef,
       activeTabId,

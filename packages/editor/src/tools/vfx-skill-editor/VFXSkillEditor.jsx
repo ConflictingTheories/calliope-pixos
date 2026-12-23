@@ -1,10 +1,6 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Clock,
-  Code,
   Play,
   Pause,
   RotateCcw,
@@ -12,16 +8,11 @@ import {
   Dices,
   Crosshair,
   Link2,
-  Plus,
   Trash2,
   Sparkles,
   Copy,
 } from 'lucide-react';
-import {
-  ContextMenu,
-  copyTextToClipboard,
-  useContextMenu,
-} from '../../shared/components/ContextMenu.jsx';
+import { useContextMenu } from '../../shared/components/ContextMenu.jsx';
 import {
   DEFAULT_TRACKS,
   VFX_PRESETS,
@@ -29,7 +20,6 @@ import {
   LANE_GROUPS,
   VFX_ANCHOR_MODES,
   VFX_AOE_SHAPES,
-  VFX_TRIGGER_HOOKS,
   compileTracksToPxc,
   parsePxcToTracks,
   parseBracketArgs,
@@ -51,6 +41,8 @@ import { useToast } from '../../shared/components/Toast.jsx';
 import TypedArgsEditor from './TypedArgsEditor.jsx';
 import VfxEffectLibraryPanel from './VfxEffectLibraryPanel.jsx';
 import PxfxWorkshopPanel from './PxfxWorkshopPanel.jsx';
+import VfxWiringPanel from './VfxWiringPanel.jsx';
+import VfxContextMenu from './VfxContextMenu.jsx';
 import './VFXSkillEditor.css';
 
 const EMPTY_FILES = [];
@@ -744,101 +736,24 @@ export default function VFXSkillEditor({
           )}
 
           {showWiring && (
-            <div className="vfx-wiring-panel">
-              <div className="vfx-wiring-panel__head">
-                <strong>Trigger Wiring &amp; Database Links</strong>
-                <div className="ps-row-xs">
-                  {onOpenAsset && companionPxc && (
-                    <Button size="small" variant="ghost" onClick={() => onOpenAsset(companionPxc)}>
-                      <ExternalLink size={11} /> Cutaway .pxc
-                    </Button>
-                  )}
-                  {onOpenAsset && hasSkillsDb && (
-                    <Button
-                      size="small"
-                      variant="ghost"
-                      onClick={() => onOpenAsset('data/skills.json')}
-                    >
-                      <ExternalLink size={11} /> Skills DB
-                    </Button>
-                  )}
-                  {onOpenAsset && hasItemsDb && (
-                    <Button
-                      size="small"
-                      variant="ghost"
-                      onClick={() => onOpenAsset('data/items.json')}
-                    >
-                      <ExternalLink size={11} /> Items DB
-                    </Button>
-                  )}
-                </div>
-              </div>
-              <div className="vfx-wiring-panel__add">
-                <select
-                  aria-label="Trigger hook"
-                  className="ps-input"
-                  value={newTriggerHook}
-                  onChange={e => setNewTriggerHook(e.target.value)}
-                >
-                  {VFX_TRIGGER_HOOKS.map(h => (
-                    <option key={h} value={h}>
-                      {h}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  aria-label="Trigger source ID"
-                  className="ps-input"
-                  placeholder="skill_id / item_id / zone_trigger"
-                  value={newTriggerSource}
-                  onChange={e => setNewTriggerSource(e.target.value)}
-                />
-                <Button size="small" variant="secondary" onClick={handleAddTrigger}>
-                  <Plus size={11} /> Bind Trigger
-                </Button>
-              </div>
-              {triggers.length > 0 && (
-                <div className="vfx-wiring-panel__list">
-                  {triggers.map(tr => (
-                    <span key={tr.id} className="vfx-wiring-chip">
-                      <code>{tr.hook}</code> → <strong>{tr.sourceId}</strong>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${tr.hook} trigger`}
-                        onClick={() =>
-                          commitState(skillName, tracks, {
-                            nextTriggers: triggers.filter(t => t.id !== tr.id),
-                          })
-                        }
-                      >
-                        <Trash2 size={10} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              {usedBy && usedBy.length > 0 && (
-                <div className="vfx-skill-editor__used-by">
-                  <span className="vfx-skill-editor__used-by-label">Referenced by:</span>
-                  {usedBy.map(ref => {
-                    const refPath = typeof ref === 'string' ? ref : ref.path;
-                    const refLabel = typeof ref === 'string' ? ref : ref.label || ref.path;
-                    return (
-                      <Button
-                        key={refPath}
-                        size="small"
-                        variant="ghost"
-                        disabled={!onOpenAsset}
-                        onClick={() => onOpenAsset?.(refPath)}
-                      >
-                        <ExternalLink size={11} /> {refLabel}
-                      </Button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <VfxWiringPanel
+              triggers={triggers}
+              usedBy={usedBy}
+              companionPxc={companionPxc}
+              hasSkillsDb={hasSkillsDb}
+              hasItemsDb={hasItemsDb}
+              newTriggerHook={newTriggerHook}
+              newTriggerSource={newTriggerSource}
+              onChangeHook={setNewTriggerHook}
+              onChangeSource={setNewTriggerSource}
+              onAddTrigger={handleAddTrigger}
+              onRemoveTrigger={id =>
+                commitState(skillName, tracks, {
+                  nextTriggers: triggers.filter(t => t.id !== id),
+                })
+              }
+              onOpenAsset={onOpenAsset}
+            />
           )}
 
           {/* Stage Preview Card */}
@@ -1389,245 +1304,30 @@ export default function VFXSkillEditor({
         </datalist>
       )}
 
-      {ctxMenu?.data &&
-        (() => {
-          const data = ctxMenu.data;
-          if (data.kind === 'step') {
-            const { step, idx } = data;
-            const nudgeStep = delta => {
-              const nextMs = Math.max(0, (Number(step.timeMs) || 0) + delta);
-              commitState(
-                skillName,
-                tracks.map(t => (t.id === step.id ? { ...t, timeMs: nextMs } : t))
-              );
-              setPlayheadMs(nextMs);
-            };
-            return (
-              <ContextMenu
-                x={ctxMenu.x}
-                y={ctxMenu.y}
-                ariaLabel={`Beat actions for ${step.command}`}
-                header={{
-                  title: step.command,
-                  subtitle: `Beat #${idx + 1}`,
-                  badge: `${step.timeMs}ms`,
-                  icon: <Sparkles size={13} />,
-                }}
-                info={[
-                  { label: 'Args', value: step.args || '—' },
-                  { label: 'Anchor', value: targeting.anchor || 'target' },
-                ]}
-                items={[
-                  {
-                    id: 'select-beat',
-                    label: 'Select & Scrub Here',
-                    icon: <Crosshair size={13} />,
-                    onClick: () => {
-                      setIsPlaying(false);
-                      setSelectedTrackId(step.id);
-                      setPlayheadMs(Number(step.timeMs) || 0);
-                    },
-                  },
-                  {
-                    id: 'dup-beat',
-                    label: 'Duplicate Beat (+100ms)',
-                    icon: <Copy size={13} />,
-                    shortcut: 'Ctrl+D',
-                    onClick: () => {
-                      const copy = {
-                        ...step,
-                        id: `t_${Date.now()}_${tracks.length}`,
-                        timeMs: (step.timeMs || 0) + 100,
-                      };
-                      const next = [...tracks];
-                      next.splice(idx + 1, 0, copy);
-                      commitState(skillName, next);
-                      setSelectedTrackId(copy.id);
-                    },
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'nudge-back',
-                    label: 'Nudge Earlier (−50ms)',
-                    icon: <ArrowLeft size={13} />,
-                    disabled: (step.timeMs || 0) <= 0,
-                    onClick: () => nudgeStep(-50),
-                  },
-                  {
-                    id: 'nudge-fwd',
-                    label: 'Nudge Later (+50ms)',
-                    icon: <ArrowRight size={13} />,
-                    onClick: () => nudgeStep(50),
-                  },
-                  {
-                    id: 'snap-playhead',
-                    label: `Snap to Playhead (${playheadMs}ms)`,
-                    icon: <Clock size={13} />,
-                    onClick: () =>
-                      commitState(
-                        skillName,
-                        tracks.map(t => (t.id === step.id ? { ...t, timeMs: playheadMs } : t))
-                      ),
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'copy-cmd',
-                    label: 'Copy Beat Directive',
-                    icon: <Copy size={13} />,
-                    onClick: () =>
-                      copyTextToClipboard(
-                        `${step.command} ${step.args}`.trim(),
-                        toast,
-                        'Copied beat directive'
-                      ),
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'del-beat',
-                    label: 'Delete Beat',
-                    icon: <Trash2 size={13} />,
-                    shortcut: 'Del',
-                    danger: true,
-                    onClick: () =>
-                      commitState(
-                        skillName,
-                        tracks.filter(t => t.id !== step.id)
-                      ),
-                  },
-                ]}
-                onClose={closeContextMenu}
-              />
-            );
-          }
-          if (data.kind === 'lane') {
-            const { lane, clickedMs, count } = data;
-            return (
-              <ContextMenu
-                x={ctxMenu.x}
-                y={ctxMenu.y}
-                ariaLabel={`${lane.label} lane actions`}
-                header={{
-                  title: `${lane.label} Lane`,
-                  subtitle: lane.cmd,
-                  badge: `${count} beats`,
-                  icon: <Sparkles size={13} />,
-                }}
-                info={[{ label: 'Cursor Time', value: `${clickedMs}ms` }]}
-                items={[
-                  {
-                    id: 'add-here',
-                    label: `Add ${lane.cmd} at ${clickedMs}ms`,
-                    icon: <Plus size={13} />,
-                    onClick: () => {
-                      setPlayheadMs(clickedMs);
-                      addKeyframe(lane.cmd, clickedMs);
-                    },
-                  },
-                  {
-                    id: 'seek-here',
-                    label: `Seek Playhead to ${clickedMs}ms`,
-                    icon: <Clock size={13} />,
-                    onClick: () => {
-                      setIsPlaying(false);
-                      setPlayheadMs(clickedMs);
-                    },
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'play-pause',
-                    label: isPlaying ? 'Pause Preview' : 'Play Preview',
-                    icon: isPlaying ? <Pause size={13} /> : <Play size={13} />,
-                    shortcut: 'Space',
-                    onClick: () => setIsPlaying(p => !p),
-                  },
-                  {
-                    id: 'reset-playhead',
-                    label: 'Reset Playhead (0ms)',
-                    icon: <RotateCcw size={13} />,
-                    onClick: () => {
-                      setIsPlaying(false);
-                      setPlayheadMs(0);
-                    },
-                  },
-                ]}
-                onClose={closeContextMenu}
-              />
-            );
-          }
-          if (data.kind === 'stage') {
-            return (
-              <ContextMenu
-                x={ctxMenu.x}
-                y={ctxMenu.y}
-                ariaLabel="VFX Stage actions"
-                header={{
-                  title: skillName || 'VFX Stage',
-                  subtitle: `Caster (${casterCoord.x},${casterCoord.y}) → Target (${targetCoord.x},${targetCoord.y})`,
-                  badge: `${playheadMs}ms`,
-                  icon: <Sparkles size={13} />,
-                }}
-                info={[
-                  { label: 'AoE', value: targeting.aoeShape || 'single' },
-                  { label: 'Beats', value: `${tracks.length}` },
-                ]}
-                items={[
-                  {
-                    id: 'stage-play',
-                    label: isPlaying ? 'Pause Preview' : 'Play Preview',
-                    icon: isPlaying ? <Pause size={13} /> : <Play size={13} />,
-                    shortcut: 'Space',
-                    onClick: () => setIsPlaying(p => !p),
-                  },
-                  {
-                    id: 'stage-reset',
-                    label: 'Reset Playhead',
-                    icon: <RotateCcw size={13} />,
-                    onClick: () => {
-                      setIsPlaying(false);
-                      setPlayheadMs(0);
-                    },
-                  },
-                  {
-                    id: 'stage-roll',
-                    label: 'Roll Random Simulation',
-                    icon: <Dices size={13} />,
-                    onClick: rollRandomSimulation,
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'drag-target',
-                    label: 'Drag Mode: Target',
-                    icon: <Crosshair size={13} />,
-                    active: stageDragMode === 'target',
-                    onClick: () => setStageDragMode('target'),
-                  },
-                  {
-                    id: 'drag-caster',
-                    label: 'Drag Mode: Caster',
-                    icon: <Crosshair size={13} />,
-                    active: stageDragMode === 'caster',
-                    onClick: () => setStageDragMode('caster'),
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'toggle-lib',
-                    label: showLibrary ? 'Hide Effect Library' : 'Open Effect Library',
-                    icon: <Sparkles size={13} />,
-                    onClick: () => setShowLibrary(v => !v),
-                  },
-                  {
-                    id: 'toggle-pxc',
-                    label: showDsl ? 'Hide .pxc Output' : 'Show .pxc Output',
-                    icon: <Code size={13} />,
-                    onClick: () => setShowDsl(v => !v),
-                  },
-                ]}
-                onClose={closeContextMenu}
-              />
-            );
-          }
-          return null;
-        })()}
+      <VfxContextMenu
+        ctxMenu={ctxMenu}
+        skillName={skillName}
+        tracks={tracks}
+        targeting={targeting}
+        playheadMs={playheadMs}
+        isPlaying={isPlaying}
+        casterCoord={casterCoord}
+        targetCoord={targetCoord}
+        stageDragMode={stageDragMode}
+        showLibrary={showLibrary}
+        showDsl={showDsl}
+        toast={toast}
+        commitState={commitState}
+        setIsPlaying={setIsPlaying}
+        setSelectedTrackId={setSelectedTrackId}
+        setPlayheadMs={setPlayheadMs}
+        addKeyframe={addKeyframe}
+        rollRandomSimulation={rollRandomSimulation}
+        setStageDragMode={setStageDragMode}
+        setShowLibrary={setShowLibrary}
+        setShowDsl={setShowDsl}
+        closeContextMenu={closeContextMenu}
+      />
     </div>
   );
 }

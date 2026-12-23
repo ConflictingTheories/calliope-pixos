@@ -7,7 +7,7 @@
  * attributes, triggers, and skybox.
  */
 import { useMapEditorContext } from '../MapEditorContext.jsx';
-import { ExternalLink, Play, Settings, X, Zap } from 'lucide-react';
+import { Play, Settings, X, Zap } from 'lucide-react';
 import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui';
 import { AssetPicker } from '../../../shared/components/AssetPicker.jsx';
 import { resolveScriptAssetPath } from '../../../shared/scriptPaths.js';
@@ -18,13 +18,13 @@ import {
   ANIMATED_DECOR_KINDS,
   snapPresetLabel,
 } from '../model/placementSnap.js';
-import { SKYBOX_PRESETS, isPortalSprite } from '../render/mapWebGLRenderer.js';
-import { AtmosphereAndLensPanel } from './AtmosphereAndLensPanel.jsx';
+import { isPortalSprite } from '../render/mapWebGLRenderer.js';
 import { ProceduralZonePanel } from './ProceduralZonePanel.jsx';
 import { CellAttributesPanel } from './CellAttributesPanel.jsx';
 import { MapTriggersSection } from './MapTriggersSection.jsx';
 import { MapEmittersSection } from './MapEmittersSection.jsx';
-import { MapDecalsSection } from './MapDecalsSection.jsx';
+import { MapPortalsSection } from './MapPortalsSection.jsx';
+import { MapSkyboxSection } from './MapSkyboxSection.jsx';
 import {
   GroupedEntityList,
   extractAssetFolder,
@@ -614,192 +614,33 @@ export function MapLayerInspector(propOverrides = {}) {
       )}
 
       {editorMode === 'portals' && (
-        <div className="map-editor__panel">
-          <div className="map-editor__panel-header">
-            <span>Portals ({portalEntries.length})</span>
-          </div>
-          <div className="map-editor__panel-body">
-            <div className="map-editor__info-banner">
-              <span>
-                Click a cell in the preview to place a portal, or click an existing purple portal to
-                link its destination.
-              </span>
-            </div>
-            {onNewPortal && (
-              <Button
-                size="sm"
-                variant="primary"
-                onClick={() => {
-                  const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
-                  const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
-                  const cz = heights[cy]?.[cx] ?? 0;
-                  const mapIdMatch = String(documentPath || entryName || '').match(
-                    /(?:^|\/)maps\/([^/]+)\//
-                  );
-                  onNewPortal({
-                    mapId: mapIdMatch?.[1] || map?.id || '',
-                    x: cx,
-                    y: cy,
-                    z: cz,
-                  });
-                }}
-                title="Create a one-way, two-way, or federated portal link"
-              >
-                + New Portal (Two-Way / Link)
-              </Button>
-            )}
-            <div className="map-editor__field">
-              <label className="map-editor__label">New Portal ID</label>
-              <Input
-                value={spriteIdInput}
-                onChange={v =>
-                  setSpriteIdInput(typeof v === 'string' ? v : (v?.target?.value ?? ''))
-                }
-                placeholder="north-door"
-              />
-            </div>
-            <div className="map-editor__field">
-              <label className="map-editor__label">Default Target Map</label>
-              <select
-                className="ps-input"
-                value={portalTargetMapInput}
-                onChange={e => {
-                  setPortalTargetMapInput(e.target.value);
-                  setPortalTargetPortalInput('');
-                }}
-              >
-                <option value="">— Select map —</option>
-                {availableTargetMaps.map(m => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {portalTargetMapInput && (
-              <div className="map-editor__field">
-                <label className="map-editor__label">Default Target Portal</label>
-                <select
-                  className="ps-input"
-                  value={portalTargetPortalInput}
-                  onChange={e => setPortalTargetPortalInput(e.target.value)}
-                >
-                  <option value="">— Default spawn —</option>
-                  {targetPortalsForNew.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.id} ({p.x}, {p.y})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            {setPlacementSnapPreset && (
-              <div className="map-editor__field">
-                <label className="map-editor__label">Door / Portal Surface Snap</label>
-                <div className="map-snap-chips" role="group" aria-label="Portal surface snap">
-                  {SURFACE_SNAP_PRESETS.map(p => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={`map-chip${placementSnapPreset === p.id ? ' is-active' : ''}`}
-                      onClick={() => {
-                        setPlacementSnapPreset(p.id);
-                        if (p.defaultFacing) setSpriteFacing(p.defaultFacing);
-                      }}
-                      title={p.description}
-                    >
-                      {p.shortLabel}
-                    </button>
-                  ))}
-                </div>
-                <div className="map-editor__hint">
-                  Snap doors and wall portals cleanly off walls without clipping.
-                </div>
-              </div>
-            )}
-            <div className="map-editor__divider">
-              <div className="map-editor__section-title">
-                <span>Map Portals ({portalEntries.length})</span>
-              </div>
-              <GroupedEntityList
-                items={portalEntries}
-                getOriginalIndex={entry => entry.index}
-                getGroupKey={entry =>
-                  entry.sprite.zones?.[0] ? `→ ${entry.sprite.zones[0]}` : 'Unlinked'
-                }
-                getSearchText={entry =>
-                  `${entry.sprite.id || ''} ${entry.sprite.zones?.[0] || ''} ${entry.sprite.targetPortal || ''}`
-                }
-                filterPlaceholder="Filter portals…"
-                emptyText="No portals on this map yet."
-                selectedIndex={selectedSprite}
-                renderItem={(entry, index) =>
-                  renderPlacedItem(entry.sprite, index, {
-                    swatch: '#c084fc',
-                    title: entry.sprite.id,
-                    meta: `[${(entry.sprite.pos || []).join(', ')}]${entry.sprite.transition?.effect ? ` · ${entry.sprite.transition.effect} ${entry.sprite.transition.duration ?? 450}ms` : ''}`,
-                    selected: selectedSprite,
-                    onToggle: setSelectedSprite,
-                    onRemove: () => removeSprite(index),
-                  })
-                }
-              />
-            </div>
-
-            {(() => {
-              const currentMapId =
-                String(documentPath || entryName || '').match(/^maps\/([^/]+)\//)?.[1] ||
-                map?.id ||
-                null;
-              const incoming = [];
-              for (const [mId, list] of Object.entries(portalsByMap || {})) {
-                if (mId === currentMapId) continue;
-                for (const p of list || []) {
-                  if (currentMapId && p.targetMap === currentMapId) {
-                    incoming.push({ fromMap: mId, portal: p });
-                  }
-                }
-              }
-              return (
-                <div className="map-editor__divider">
-                  <div className="map-editor__section-title">
-                    <span>Multi-Zone Connections ({incoming.length} incoming)</span>
-                  </div>
-                  <div className="map-editor__scroll-list ps-mt-sm">
-                    {incoming.map(({ fromMap, portal }) => (
-                      <div key={`${fromMap}:${portal.id}`} className="map-editor__item">
-                        <span className="map-editor__swatch" style={{ background: '#38bdf8' }} />
-                        <span className="map-editor__item-main">
-                          <span className="map-editor__list-item-title">
-                            {fromMap} → {portal.targetPortal || 'spawn'}
-                          </span>
-                          <span className="map-editor__list-item-meta">
-                            via {portal.id} ({portal.x}, {portal.y})
-                          </span>
-                        </span>
-                        {onOpenAsset && (
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            title={`Open maps/${fromMap}/map.json`}
-                            onClick={() => onOpenAsset(`maps/${fromMap}/map.json`)}
-                          >
-                            <ExternalLink size={12} />
-                          </Button>
-                        )}
-                      </div>
-                    ))}
-                    {incoming.length === 0 && (
-                      <div className="map-editor__hint">
-                        No incoming portals from other zones yet.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
+        <MapPortalsSection
+          portalEntries={portalEntries}
+          onNewPortal={onNewPortal}
+          selectedCell={selectedCell}
+          cells={cells}
+          heights={heights}
+          documentPath={documentPath}
+          entryName={entryName}
+          map={map}
+          spriteIdInput={spriteIdInput}
+          setSpriteIdInput={setSpriteIdInput}
+          portalTargetMapInput={portalTargetMapInput}
+          setPortalTargetMapInput={setPortalTargetMapInput}
+          portalTargetPortalInput={portalTargetPortalInput}
+          setPortalTargetPortalInput={setPortalTargetPortalInput}
+          availableTargetMaps={availableTargetMaps}
+          targetPortalsForNew={targetPortalsForNew}
+          placementSnapPreset={placementSnapPreset}
+          setPlacementSnapPreset={setPlacementSnapPreset}
+          setSpriteFacing={setSpriteFacing}
+          selectedSprite={selectedSprite}
+          setSelectedSprite={setSelectedSprite}
+          removeSprite={removeSprite}
+          renderPlacedItem={renderPlacedItem}
+          portalsByMap={portalsByMap}
+          onOpenAsset={onOpenAsset}
+        />
       )}
 
       {editorMode === 'animatedTiles' && (
@@ -1020,288 +861,20 @@ export function MapLayerInspector(propOverrides = {}) {
       )}
 
       {editorMode === 'skybox' && (
-        <div className="map-editor__panel">
-          <div className="map-editor__panel-header">
-            <span>Sky, Mode & References</span>
-          </div>
-          <div className="map-editor__panel-body">
-            <div className="map-editor__field">
-              <div className="map-editor__section-title">
-                <label className="map-editor__label">Skybox Shader</label>
-                {onOpenAsset && (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    onClick={() => onOpenAsset('skybox-editor')}
-                    title="Customize preset shaders in PXSL or create a new skybox"
-                  >
-                    Customize / New ↗
-                  </Button>
-                )}
-              </div>
-              <div className="map-editor__skybox-grid">
-                {SKYBOX_PRESETS.map(preset => {
-                  const active = (map?.skyboxShader || map?.skybox || 'cosmic') === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={`map-editor__skybox-card${active ? ' is-selected' : ''}`}
-                      onClick={() => {
-                        setMap(prev => ({
-                          ...(prev || {}),
-                          skyboxShader: preset.id,
-                          skybox: preset.id,
-                        }));
-                        setDirty(true);
-                      }}
-                    >
-                      <div
-                        className="map-editor__skybox-swatch"
-                        style={{ background: preset.bg }}
-                      />
-                      <span>{preset.label}</span>
-                    </button>
-                  );
-                })}
-                {(Array.isArray(ctx?.availableShaders) ? ctx.availableShaders : [])
-                  .filter(p => typeof p === 'string' && /\.pxsl$/i.test(p))
-                  .map(shaderPath => {
-                    const active = (map?.skyboxShader || map?.skybox) === shaderPath;
-                    const shortName = shaderPath
-                      .split('/')
-                      .pop()
-                      .replace(/\.pxsl$/i, '');
-                    return (
-                      <button
-                        key={shaderPath}
-                        type="button"
-                        className={`map-editor__skybox-card${active ? ' is-selected' : ''}`}
-                        title={`Custom PXSL Skybox: ${shaderPath}`}
-                        onClick={() => {
-                          setMap(prev => ({
-                            ...(prev || {}),
-                            skyboxShader: shaderPath,
-                            skybox: shaderPath,
-                          }));
-                          setDirty(true);
-                        }}
-                      >
-                        <div
-                          className="map-editor__skybox-swatch"
-                          style={{
-                            background: 'linear-gradient(135deg, #0f172a, #38bdf8 55%, #a855f7)',
-                          }}
-                        />
-                        <span>{shortName} (.pxsl)</span>
-                      </button>
-                    );
-                  })}
-              </div>
-            </div>
-
-            <div className="map-editor__field">
-              <label className="map-editor__label">Tileset Reference</label>
-              <div className="map-editor__script-row">
-                {availableTilesets.length > 0 ? (
-                  <select
-                    className="ps-input"
-                    value={map?.tileset || ''}
-                    onChange={e => {
-                      setMap(prev => ({ ...(prev || {}), tileset: e.target.value }));
-                      setDirty(true);
-                    }}
-                  >
-                    {!availableTilesets.includes(map?.tileset) && map?.tileset && (
-                      <option value={map.tileset}>{map.tileset}</option>
-                    )}
-                    {availableTilesets.map(ts => (
-                      <option key={ts} value={ts}>
-                        {ts}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <Input
-                    value={map?.tileset || ''}
-                    onChange={v => {
-                      const val = typeof v === 'string' ? v : (v?.target?.value ?? '');
-                      setMap(prev => ({ ...(prev || {}), tileset: val }));
-                      setDirty(true);
-                    }}
-                  />
-                )}
-                {onOpenAsset && map?.tileset && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    title={`Open tilesets/${map.tileset}/tileset.json`}
-                    onClick={() => onOpenAsset(`tilesets/${map.tileset}/tileset.json`)}
-                  >
-                    <ExternalLink size={12} />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className="map-editor__field">
-              <label className="map-editor__label">Default Game Mode</label>
-              {availableModes.length > 0 ? (
-                <select
-                  className="ps-input"
-                  value={map?.mode || ''}
-                  onChange={e => {
-                    setMap(prev => ({ ...(prev || {}), mode: e.target.value }));
-                    setDirty(true);
-                  }}
-                >
-                  <option value="">— Default —</option>
-                  {availableModes.map(m => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <Input
-                  value={map?.mode || ''}
-                  onChange={v => {
-                    const val = typeof v === 'string' ? v : (v?.target?.value ?? '');
-                    setMap(prev => ({ ...(prev || {}), mode: val }));
-                    setDirty(true);
-                  }}
-                  placeholder="e.g. explore, battle"
-                />
-              )}
-            </div>
-
-            <div className="map-editor__field">
-              <label className="map-editor__label">Background Music (BGM)</label>
-              <div className="map-editor__script-row">
-                {availableAudio.length > 0 ? (
-                  <select
-                    className="ps-input"
-                    value={map?.audioSrc || ''}
-                    onChange={e => {
-                      setMap(prev => ({ ...(prev || {}), audioSrc: e.target.value }));
-                      setDirty(true);
-                    }}
-                  >
-                    <option value="">— None —</option>
-                    {map?.audioSrc && !availableAudio.includes(map.audioSrc) && (
-                      <option value={map.audioSrc}>{map.audioSrc}</option>
-                    )}
-                    {availableAudio.map(a => (
-                      <option key={a} value={a}>
-                        {a}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <Input
-                    value={map?.audioSrc || ''}
-                    onChange={v => {
-                      const val = typeof v === 'string' ? v : (v?.target?.value ?? '');
-                      setMap(prev => ({ ...(prev || {}), audioSrc: val }));
-                      setDirty(true);
-                    }}
-                    placeholder="audio/bgm.mp3"
-                  />
-                )}
-                {onOpenAsset && map?.audioSrc && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    title={`Open ${map.audioSrc}`}
-                    onClick={() => onOpenAsset(map.audioSrc)}
-                  >
-                    <ExternalLink size={12} />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className="map-editor__field">
-              <label className="map-editor__label">Ambient Sound (Loop)</label>
-              <div className="map-editor__script-row">
-                {availableAudio.length > 0 ? (
-                  <select
-                    className="ps-input"
-                    value={map?.ambientSound || ''}
-                    onChange={e => {
-                      setMap(prev => ({
-                        ...(prev || {}),
-                        ambientSound: e.target.value || undefined,
-                      }));
-                      setDirty(true);
-                    }}
-                  >
-                    <option value="">— None —</option>
-                    {map?.ambientSound && !availableAudio.includes(map.ambientSound) && (
-                      <option value={map.ambientSound}>{map.ambientSound}</option>
-                    )}
-                    {availableAudio.map(a => (
-                      <option key={a} value={a}>
-                        {a}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <Input
-                    value={map?.ambientSound || ''}
-                    onChange={v => {
-                      const val = typeof v === 'string' ? v : (v?.target?.value ?? '');
-                      setMap(prev => ({ ...(prev || {}), ambientSound: val || undefined }));
-                      setDirty(true);
-                    }}
-                    placeholder="audio/wind_loop.ogg"
-                  />
-                )}
-                {onOpenAsset && map?.ambientSound && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    title={`Open ${map.ambientSound}`}
-                    onClick={() => onOpenAsset(map.ambientSound)}
-                  >
-                    <ExternalLink size={12} />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <AtmosphereAndLensPanel
-              map={map}
-              setMap={setMap}
-              setDirty={setDirty}
-              selectedCell={selectedCell}
-            />
-
-            <div className="map-editor__divider">
-              <div className="map-editor__section-title">
-                <span>
-                  Particle Emitters ({Array.isArray(map?.emitters) ? map.emitters.length : 0})
-                </span>
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => editorModeMachine?.send?.({ type: 'SET_MODE_EMITTERS' })}
-                >
-                  Open Emitters Layer →
-                </Button>
-              </div>
-            </div>
-
-            <MapDecalsSection
-              map={map}
-              setMap={setMap}
-              cells={cells}
-              heights={heights}
-              selectedCell={selectedCell}
-              setDirty={setDirty}
-            />
-          </div>
-        </div>
+        <MapSkyboxSection
+          map={map}
+          setMap={setMap}
+          cells={cells}
+          heights={heights}
+          selectedCell={selectedCell}
+          setDirty={setDirty}
+          availableShaders={ctx?.availableShaders}
+          availableTilesets={availableTilesets}
+          availableModes={availableModes}
+          availableAudio={availableAudio}
+          editorModeMachine={editorModeMachine}
+          onOpenAsset={onOpenAsset}
+        />
       )}
     </div>
   );

@@ -1,7 +1,6 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
-  Copy,
   Database,
   ExternalLink,
   Plus,
@@ -16,16 +15,11 @@ import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToast } from '../../shared/components/Toast.jsx';
-import {
-  ContextMenu,
-  copyTextToClipboard,
-  useContextMenu,
-} from '../../shared/components/ContextMenu.jsx';
+import { useContextMenu } from '../../shared/components/ContextMenu.jsx';
 import './GameDatabaseEditor.css';
 
 import {
   GENRE_SCHEMA_PRESETS,
-  TABLE_GROUPS,
   TABLE_SCHEMAS,
   FIELD_ENUM_OPTIONS,
   CUSTOM_FIELD_TYPES,
@@ -33,6 +27,12 @@ import {
   detectTableKey,
 } from './gameDatabaseSchemas.js';
 import StructuredObjectEditor from './StructuredObjectEditor.jsx';
+import GameDatabaseTablesRail from './GameDatabaseTablesRail.jsx';
+import {
+  GameDatabaseContextMenu,
+  GameDatabaseRosterView,
+  GameDatabaseTableView,
+} from './GameDatabaseViews.jsx';
 
 /**
  * @param {{ documentPath?: string, filePath?: string, content?: any, packageFiles?: Array<any>, [key: string]: any }} props - Component props.
@@ -645,89 +645,18 @@ export default function GameDatabaseEditor({
         stage={
           <div className="game-db-editor__shell">
             {/* Left Grouped Tables Rail */}
-            <nav className="game-db-editor__rail" role="tablist" aria-label="Database tables">
-              {TABLE_GROUPS.map(group => {
-                const items = Object.entries(TABLE_SCHEMAS).filter(
-                  ([, s]) => s.groupId === group.id
-                );
-                return (
-                  <div key={group.id} className="game-db-editor__rail-group">
-                    <div className="game-db-editor__rail-heading">{group.label}</div>
-                    {items.map(([key, schema]) => {
-                      const hasFile =
-                        key === 'characters'
-                          ? pkgSuggestions.characters.length > 0
-                          : Array.isArray(packageFiles) && packageFiles.includes(schema.fileName);
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          role="tab"
-                          aria-selected={tableKey === key}
-                          className={`game-db-editor__rail-item${tableKey === key ? ' is-active' : ''}`}
-                          onClick={() => selectTable(key)}
-                        >
-                          <span className="game-db-editor__rail-label">{schema.label}</span>
-                          {hasFile && (
-                            <span className="game-db-editor__rail-dot" title="In project" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-
-              <div className="game-db-editor__rail-group">
-                <div className="game-db-editor__rail-heading-row">
-                  <span className="game-db-editor__rail-heading">Custom Tables</span>
-                  <button
-                    type="button"
-                    className="game-db-editor__rail-add"
-                    title="Create a custom data/*.json table"
-                    onClick={() => setCreatingTable(v => !v)}
-                  >
-                    <Plus size={12} />
-                  </button>
-                </div>
-                {creatingTable && (
-                  <div className="game-db-editor__new-table-box">
-                    <input
-                      type="text"
-                      className="ps-input"
-                      aria-label="New table name"
-                      placeholder="e.g. quests, recipes"
-                      value={newTableSlug}
-                      onChange={e => setNewTableSlug(e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') handleCreateCustomTable();
-                        if (e.key === 'Escape') setCreatingTable(false);
-                      }}
-                    />
-                    <Button size="small" variant="primary" onClick={handleCreateCustomTable}>
-                      Create
-                    </Button>
-                  </div>
-                )}
-                {customTableKeys.map(ck => (
-                  <button
-                    key={ck}
-                    type="button"
-                    role="tab"
-                    aria-selected={tableKey === ck}
-                    className={`game-db-editor__rail-item${tableKey === ck ? ' is-active' : ''}`}
-                    onClick={() => selectTable(ck)}
-                  >
-                    <span className="game-db-editor__rail-label">{humanizeField(ck)}</span>
-                  </button>
-                ))}
-                {customTableKeys.length === 0 && !creatingTable && (
-                  <div className="game-db-editor__rail-empty">
-                    Click + to add custom tables (quests, shops, recipes…)
-                  </div>
-                )}
-              </div>
-            </nav>
+            <GameDatabaseTablesRail
+              tableKey={tableKey}
+              selectTable={selectTable}
+              packageFiles={packageFiles}
+              charactersCount={pkgSuggestions.characters.length}
+              creatingTable={creatingTable}
+              setCreatingTable={setCreatingTable}
+              newTableSlug={newTableSlug}
+              setNewTableSlug={setNewTableSlug}
+              handleCreateCustomTable={handleCreateCustomTable}
+              customTableKeys={customTableKeys}
+            />
 
             {/* Right Main Content Area */}
             <div className="game-db-editor__main">
@@ -785,65 +714,12 @@ export default function GameDatabaseEditor({
               )}
 
               {isRosterView ? (
-                <div className="game-db__panel-pad">
-                  <div className="ps-row-between">
-                    <h3 className="ps-m-0">
-                      Project Characters Roster ({pkgSuggestions.characters.length})
-                    </h3>
-                    {onOpenTool && (
-                      <Button
-                        size="small"
-                        variant="primary"
-                        onClick={() => onOpenTool('character-builder')}
-                      >
-                        Open Character Designer
-                      </Button>
-                    )}
-                  </div>
-                  {pkgSuggestions.characters.length === 0 ? (
-                    <div className="game-db-editor__empty">
-                      No character files found in <code>characters/*.json</code> yet. Use Character
-                      Designer to create your first hero or NPC.
-                    </div>
-                  ) : (
-                    <div className="game-db__cards-grid">
-                      {pkgSuggestions.characters.map(cf => {
-                        const id = cf.replace(/^characters\//, '').replace(/\.json$/i, '');
-                        const rosterThumb =
-                          resolvePreviewUri('sprite', id) ||
-                          resolvePreviewUri('src', `textures/portraits/${id}.png`);
-                        return (
-                          <div key={cf} className="game-db-editor__roster-card">
-                            <div className="game-db-editor__roster-main">
-                              {rosterThumb && (
-                                <img
-                                  src={rosterThumb}
-                                  alt={`${id} thumbnail`}
-                                  width={28}
-                                  height={28}
-                                  className="game-db-editor__thumb"
-                                />
-                              )}
-                              <div>
-                                <strong>{id}</strong>
-                                <div className="ps-text-xs-muted">{cf}</div>
-                              </div>
-                            </div>
-                            {onOpenAsset && (
-                              <Button
-                                size="small"
-                                variant="secondary"
-                                onClick={() => onOpenAsset(cf)}
-                              >
-                                Edit
-                              </Button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                <GameDatabaseRosterView
+                  characters={pkgSuggestions.characters}
+                  resolvePreviewUri={resolvePreviewUri}
+                  onOpenTool={onOpenTool}
+                  onOpenAsset={onOpenAsset}
+                />
               ) : viewMode === 'json' ? (
                 <div className="game-db-editor__json-view">
                   <textarea
@@ -869,91 +745,17 @@ export default function GameDatabaseEditor({
                   {rawJsonError && <div className="game-db-editor__missing">{rawJsonError}</div>}
                 </div>
               ) : viewMode === 'table' ? (
-                <div className="game-db-editor__table-view">
-                  <div className="game-db-editor__table-toolbar">
-                    <input
-                      type="search"
-                      value={filterText}
-                      onChange={e => setFilterText(e.target.value)}
-                      placeholder="Filter database entries…"
-                      aria-label="Filter database entries"
-                      className="ps-input game-db__compact-input"
-                    />
-                    <span className="ps-text-xs-muted">
-                      Showing {filteredRows.length} of {safeRows.length} entries · Click any row to
-                      open full Inspector
-                    </span>
-                  </div>
-                  <div className="game-db-editor__table-scroll">
-                    <table className="game-db-editor__grid-table">
-                      <thead>
-                        <tr>
-                          {tableColumns.map(col => (
-                            <th key={col}>{humanizeField(col)}</th>
-                          ))}
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredRows.map(({ row, idx }) => (
-                          <tr
-                            key={row.id || idx}
-                            className={idx === selectedIndex ? 'is-selected' : ''}
-                            onClick={() => setSelectedIndex(idx)}
-                          >
-                            {tableColumns.map(col => {
-                              const val = row[col];
-                              return (
-                                <td key={col}>
-                                  {typeof val === 'boolean' ? (
-                                    <input
-                                      type="checkbox"
-                                      checked={val}
-                                      onChange={e => updateRowFieldAt(idx, col, e.target.checked)}
-                                    />
-                                  ) : (
-                                    <input
-                                      type={typeof val === 'number' ? 'number' : 'text'}
-                                      className="ps-input game-db-editor__cell-input"
-                                      value={val ?? ''}
-                                      onChange={e =>
-                                        updateRowFieldAt(
-                                          idx,
-                                          col,
-                                          typeof val === 'number'
-                                            ? Number(e.target.value) || 0
-                                            : e.target.value
-                                        )
-                                      }
-                                    />
-                                  )}
-                                </td>
-                              );
-                            })}
-                            <td>
-                              <Button
-                                size="small"
-                                variant="ghost"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  setSelectedIndex(idx);
-                                  setViewMode('inspector');
-                                }}
-                              >
-                                Inspect
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {filteredRows.length === 0 && (
-                      <div className="game-db-editor__empty">
-                        No entries match. Click + Add Entry to create one.
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <GameDatabaseTableView
+                  filterText={filterText}
+                  setFilterText={setFilterText}
+                  filteredRows={filteredRows}
+                  totalCount={safeRows.length}
+                  tableColumns={tableColumns}
+                  selectedIndex={selectedIndex}
+                  setSelectedIndex={setSelectedIndex}
+                  updateRowFieldAt={updateRowFieldAt}
+                  setViewMode={setViewMode}
+                />
               ) : (
                 <div className="game-db-editor__workspace">
                   <aside className="game-db-editor__sidebar">
@@ -1310,85 +1112,17 @@ export default function GameDatabaseEditor({
         }
       />
 
-      {ctxMenu?.data?.row &&
-        (() => {
-          const { row, idx, brokenCount } = ctxMenu.data;
-          const entryTitle = row.name || row.title || row.key || row.id || `Entry ${idx + 1}`;
-          const entryId = row.id || row.key || '';
-          const scriptSnippet =
-            tableKey === 'flags'
-              ? `pixos.get_flag("${entryId}")`
-              : tableKey === 'items'
-                ? `pixos.give_item("${entryId}", 1)`
-                : tableKey === 'skills'
-                  ? `pixos.use_skill("${entryId}")`
-                  : `"${entryId}"`;
-          return (
-            <ContextMenu
-              x={ctxMenu.x}
-              y={ctxMenu.y}
-              ariaLabel={`Database entry actions for ${entryTitle}`}
-              header={{
-                title: entryTitle,
-                subtitle: entryId || undefined,
-                badge: activeSchema.label,
-                icon: <Database size={13} />,
-              }}
-              info={[
-                { label: 'Row', value: `#${idx + 1} of ${safeRows.length}` },
-                ...(brokenCount > 0 ? [{ label: 'Broken Refs', value: `${brokenCount}` }] : []),
-              ]}
-              items={[
-                {
-                  id: 'select-entry',
-                  label: 'Select & Edit Entry',
-                  icon: <SlidersHorizontal size={13} />,
-                  onClick: () => setSelectedIndex(idx),
-                },
-                {
-                  id: 'dup-entry',
-                  label: 'Duplicate Entry',
-                  icon: <Copy size={13} />,
-                  shortcut: 'Ctrl+D',
-                  onClick: () => handleDuplicateRow(idx),
-                },
-                { type: 'separator' },
-                {
-                  id: 'copy-id',
-                  label: `Copy ID (${entryId || 'none'})`,
-                  icon: <Copy size={13} />,
-                  disabled: !entryId,
-                  onClick: () => copyTextToClipboard(entryId, toast, `Copied ${entryId}`),
-                },
-                {
-                  id: 'copy-pxs',
-                  label: 'Copy PixoScript Reference',
-                  icon: <Code2 size={13} />,
-                  disabled: !entryId,
-                  onClick: () =>
-                    copyTextToClipboard(scriptSnippet, toast, `Copied ${scriptSnippet}`),
-                },
-                {
-                  id: 'copy-json',
-                  label: 'Copy Entry JSON',
-                  icon: <Code2 size={13} />,
-                  onClick: () =>
-                    copyTextToClipboard(JSON.stringify(row, null, 2), toast, 'Copied entry JSON'),
-                },
-                { type: 'separator' },
-                {
-                  id: 'del-entry',
-                  label: 'Delete Entry',
-                  icon: <Trash2 size={13} />,
-                  shortcut: 'Del',
-                  danger: true,
-                  onClick: () => handleDeleteRow(idx),
-                },
-              ]}
-              onClose={closeContextMenu}
-            />
-          );
-        })()}
+      <GameDatabaseContextMenu
+        ctxMenu={ctxMenu}
+        tableKey={tableKey}
+        activeSchemaLabel={activeSchema.label}
+        totalCount={safeRows.length}
+        setSelectedIndex={setSelectedIndex}
+        handleDuplicateRow={handleDuplicateRow}
+        handleDeleteRow={handleDeleteRow}
+        toast={toast}
+        onClose={closeContextMenu}
+      />
     </div>
   );
 }
