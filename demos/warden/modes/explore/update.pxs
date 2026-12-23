@@ -1,0 +1,124 @@
+-- Warden · Explore Mode Update
+-- Movement, proximity prompts, NPC triggers and the story director.
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+
+  -- Declarative [M] field guide.
+  if pixos.ui and pixos.ui.consume_menu then
+    local pick = pixos.ui.consume_menu('warden_field_menu')
+    if pick == 'Mission Briefing' then
+      if pixos.ui.toast then pixos.ui.toast('Reach the east wall with the 23rd Regiment. Trust no banner, and no guard.', { kind = 'info', durationMs = 3400 }) end
+    elseif pick == 'Quick Save' then
+      if pixos.quick_save then pixos.quick_save() end
+      if pixos.ui.toast then pixos.ui.toast('Progress saved', { kind = 'success', durationMs = 1600 }) end
+    elseif pick == 'Controls' then
+      if pixos.ui.toast then pixos.ui.toast('WASD Move · E/Space Talk · M Menu', { kind = 'info', durationMs = 3200 }) end
+    end
+    if pixos.ui.menu and pixos.ui.has_open_menu and not pixos.ui.has_open_menu() and pixos.is_action_pressed('field_menu') then
+      pixos.ui.menu('warden_field_menu', { title = 'WARDEN FIELD GUIDE', items = { 'Resume', 'Mission Briefing', 'Quick Save', 'Controls' } })
+      return
+    end
+  end
+
+  if pixos.is_input_locked() then return end
+  local playing = pixos.is_cutscene_playing and pixos.is_cutscene_playing()
+  if playing then return end
+  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then return end
+
+  local zone = (world and pixos.from(world, 'currentZoneId')) or ''
+
+  -- Story director: the first beat in the slums is Reed's morning.
+  if zone == 'slum_market' and not pixos.get_flag('ch1_seen') then
+    pixos.set_flag('ch1_seen', true)
+    pixos.play_cutscene('cutscenes/ch1_slum_morning.pxc')
+    return
+  end
+
+  if WardenExplore.cooldown > 0 then
+    WardenExplore.cooldown = math.max(0, WardenExplore.cooldown - 16.67)
+  end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+
+  -- Movement (camera-relative 8-way).
+  local ix, iy = 0, 0
+  if pixos.is_action_held('move_up') then iy = -1
+  elseif pixos.is_action_held('move_down') then iy = 1 end
+  if pixos.is_action_held('move_left') then ix = -1
+  elseif pixos.is_action_held('move_right') then ix = 1 end
+
+  if ix ~= 0 or iy ~= 0 then
+    local rfx, rfy = ix, iy
+    if pixos.camera_move_relative then
+      local rel = pixos.camera_move_relative(ix, iy)
+      if rel then
+        rfx = pixos.from(rel, 'fx') or ix
+        rfy = pixos.from(rel, 'fy') or iy
+      end
+    end
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      local dx = (rfx / mag) * WardenExplore.speed
+      local dy = (rfy / mag) * WardenExplore.speed
+      if not (pixos.move_sprite and pixos.move_sprite('avatar', dx, dy)) then
+        if pixos.can_walk(px + dx, py + dy, 'avatar') then
+          pixos.set_sprite_pos('avatar', px + dx, py + dy)
+        elseif pixos.can_walk(px + dx, py, 'avatar') then
+          pixos.set_sprite_pos('avatar', px + dx, py)
+        elseif pixos.can_walk(px, py + dy, 'avatar') then
+          pixos.set_sprite_pos('avatar', px, py + dy)
+        end
+      end
+      local ax, ay = math.abs(dx), math.abs(dy)
+      if ax > 0.0001 and ay > 0.0001 then
+        pixos.set_sprite_facing('avatar', (dy > 0 and 'S' or 'N') .. (dx > 0 and 'E' or 'W'))
+      elseif ax > ay then
+        pixos.set_sprite_facing('avatar', dx > 0 and 'E' or 'W')
+      else
+        pixos.set_sprite_facing('avatar', dy > 0 and 'S' or 'N')
+      end
+      pixos.play_sprite_anim('avatar', 'walk')
+    else
+      pixos.play_sprite_anim('avatar', 'idle')
+    end
+  else
+    pixos.play_sprite_anim('avatar', 'idle')
+  end
+
+  -- Proximity prompt for interactable NPCs.
+  local rawList = pixos.from(world, 'spriteList')
+  local nearest, nearestDist, nearestPrompt = nil, WardenExplore.range + 1, nil
+  if rawList then
+    for _, sprite in ipairs(pixos.as_table(rawList)) do
+      local sid = pixos.from(sprite, 'id')
+      if sid and sid ~= 'avatar' then
+        local spos = pixos.get_sprite_pos(sid)
+        local trig = pixos.from(sprite, 'selectTrigger')
+        if spos and trig then
+          local d = math.ceil(math.sqrt((spos[1] - px) ^ 2 + (spos[2] - py) ^ 2) * 1000) / 1000
+          if d <= WardenExplore.range and d < nearestDist then
+            local nm = pixos.from(sprite, 'name') or sid
+            nearest, nearestDist, nearestPrompt = sprite, d, '[E] ' .. tostring(nm)
+          end
+        end
+      end
+    end
+  end
+
+  if nearestPrompt then
+    if WardenExplore.lastPrompt ~= nearestPrompt then
+      pixos.show_interaction_prompt(nearestPrompt)
+      WardenExplore.lastPrompt = nearestPrompt
+    end
+    if WardenExplore.cooldown <= 0 and pixos.is_action_pressed('interact') then
+      WardenExplore.cooldown = 400
+      pixos.run_trigger(pixos.from(nearest, 'selectTrigger'), { target = nearest })
+    end
+  elseif WardenExplore.lastPrompt then
+    pixos.hide_interaction_prompt()
+    WardenExplore.lastPrompt = nil
+  end
+end

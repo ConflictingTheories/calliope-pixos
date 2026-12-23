@@ -249,6 +249,9 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
         gl.deleteProgram(program);
         gl.deleteBuffer(buffer);
         gl.deleteTexture(cubemap);
+        if (typeof gl.isContextLost !== 'function' || !gl.isContextLost()) {
+          gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+        }
       } catch {
         /* ignore cleanup errors */
       }

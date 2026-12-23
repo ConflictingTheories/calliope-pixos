@@ -1,0 +1,255 @@
+{
+  "id": "warden",
+  "title": "Warden: The Gilded Cage",
+  "version": "0.7.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "genre": "Cinematic Action-Adventure",
+  "description": "A cinematic action-adventure interpretation of the Warden short story: a walled desert metropolis ruled by Governor Kor Bracton, where Reed Halsheath stumbles out of the slums and into the 23rd Regiment. Features a staged prologue on the Palace balcony, the West Slum Market, the Resistance hideout, a Wall assault with melee combat, eight SpritzCut cutscenes, and a full cast of character sheets.",
+  "author": "PixoSpritz",
+  "license": "CC-BY-NC-SA-4.0",
+  "tags": [
+    "Cinematic",
+    "Action-Adventure",
+    "Dystopia",
+    "Resistance",
+    "SpritzCut",
+    "2.5HD",
+    "Story-Driven"
+  ],
+  "aestheticLineage": "Final Fantasy VI · Vagrant Story · Suikoden II · Children of Men",
+  "initialZones": ["palace_spire"],
+  "maps": ["palace_spire", "slum_market", "resistance_hideout", "east_wall"],
+  "modes": ["cinema", "explore", "action"],
+  "tilesets": ["emberfall"],
+  "sprites": [
+    "reed",
+    "rae",
+    "tom",
+    "sarah",
+    "monroe",
+    "bracton",
+    "celenia",
+    "nassit",
+    "guard",
+    "sentinel",
+    "market_cat"
+  ],
+  "models": [
+    "models/altar-stone.obj",
+    "models/column-large.obj",
+    "models/diorama-barrel.obj",
+    "models/diorama-bench.obj",
+    "models/diorama-cottage-mid.obj",
+    "models/diorama-cottage-slate.obj",
+    "models/diorama-crate.obj",
+    "models/diorama-fountain.obj",
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-oak-tree.obj",
+    "models/diorama-parapet.obj",
+    "models/diorama-rock-crag.obj",
+    "models/diorama-stall.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-stone-bridge.obj",
+    "models/diorama-streetlamp.obj"
+  ],
+  "textures": [
+    "textures/emberfall_tiles.png",
+    "textures/skybox.png",
+    "textures/sprites/reed.png",
+    "textures/sprites/rae.png",
+    "textures/sprites/tom.png",
+    "textures/sprites/sarah.png",
+    "textures/sprites/monroe.png",
+    "textures/sprites/bracton.png",
+    "textures/sprites/celenia.png",
+    "textures/sprites/nassit.png",
+    "textures/sprites/guard.png",
+    "textures/sprites/sentinel.png",
+    "textures/sprites/market_cat.png",
+    "textures/portraits/reed.png",
+    "textures/portraits/rae.png",
+    "textures/portraits/tom.png",
+    "textures/portraits/sarah.png",
+    "textures/portraits/monroe.png",
+    "textures/portraits/bracton.png",
+    "textures/portraits/celenia.png",
+    "textures/portraits/nassit.png",
+    "textures/portraits/guard.png",
+    "textures/portraits/sentinel.png",
+    "textures/portraits/market_cat.png"
+  ],
+  "audio": [
+    "audio/brass-loop.mp3",
+    "audio/calm-escape.mp3",
+    "audio/dawns-peak.mp3",
+    "audio/deep-unknown-beat.mp3",
+    "audio/dungeon-beat.mp3",
+    "audio/fields.mp3",
+    "audio/lonely-mountain.mp3",
+    "audio/opening.mp3",
+    "audio/organ.mp3",
+    "audio/sewer-beat.mp3",
+    "audio/music/conservatory.ogg",
+    "audio/music/elegy_score.ogg",
+    "audio/music/skyward_theme.ogg",
+    "audio/sfx/chime.ogg",
+    "audio/sfx/chime_bell.ogg",
+    "audio/sfx/choice.ogg",
+    "audio/sfx/clock_pulse.ogg",
+    "audio/sfx/jump.ogg",
+    "audio/sfx/page.ogg",
+    "audio/sfx/pickup.ogg",
+    "audio/sfx/slash.ogg"
+  ],
+  "cutscenes": [
+    "cutscenes/prologue_last_call.pxc",
+    "cutscenes/ch1_slum_morning.pxc",
+    "cutscenes/ch2_market_deal.pxc",
+    "cutscenes/ch3_rain_warning.pxc",
+    "cutscenes/ch4_storeroom.pxc",
+    "cutscenes/ch5_interrogation.pxc",
+    "cutscenes/ch6_oath.pxc",
+    "cutscenes/ch7_wall_climb.pxc"
+  ],
+  "triggers": [
+    "triggers/sprite/nassit_talk.pxs",
+    "triggers/event/storeroom_meeting.pxs",
+    "triggers/zone/hideout_load.pxs",
+    "triggers/sprite/monroe_brief.pxs",
+    "triggers/sprite/rae_talk.pxs",
+    "triggers/sprite/tom_talk.pxs",
+    "triggers/sprite/sarah_talk.pxs",
+    "triggers/sprite/tom_wall_talk.pxs",
+    "triggers/sprite/sarah_wall_talk.pxs",
+    "triggers/event/wall_breach.pxs"
+  ],
+  "vfx": ["vfx/warden_dust.pxfx", "vfx/warden_rain.pxfx"],
+  "characters": [
+    "characters/reed_halsheath.json",
+    "characters/rae_temor.json",
+    "characters/tom_billings.json",
+    "characters/sarah_jasper.json",
+    "characters/captain_monroe.json",
+    "characters/governor_bracton.json",
+    "characters/celenia_veneer.json",
+    "characters/nassit.json"
+  ],
+  "data": {
+    "classes": "data/classes.json",
+    "skills": "data/skills.json",
+    "items": "data/items.json",
+    "statuses": "data/statuses.json"
+  },
+  "theme": {
+    "preset": "obsidian-forge"
+  },
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.7,
+    "sfxVolume": 0.85,
+    "language": "en"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true,
+    "autosaveInterval": 300,
+    "quicksave": true,
+    "includeFlags": true,
+    "includeInventory": true
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": true,
+    "showMinimap": false
+  },
+  "controls": {
+    "Move": "WASD / Arrows",
+    "Talk / Interact": "E / Space / Enter",
+    "Strike": "J / F",
+    "Dodge": "K / Shift",
+    "Field Guide": "M",
+    "Menu": "Esc"
+  },
+  "gameFlags": {
+    "prologue_seen": false,
+    "ch1_seen": false,
+    "market_deal_done": false,
+    "storeroom_seen": false,
+    "captured": false,
+    "interrogation_seen": false,
+    "resistance_joined": false,
+    "ch6_seen": false,
+    "rae_trust": false,
+    "wall_sentinel_down": false,
+    "wall_breached": false
+  },
+  "menus": {
+    "start": {
+      "title": "WARDEN",
+      "items": [
+        { "label": "Enter the City", "action": "new_game" },
+        { "label": "Continue / Load Save", "action": "open_saves" },
+        { "label": "The City & Its Seasons", "action": "briefing" },
+        { "label": "Trophies", "action": "open_trophies" },
+        { "label": "Controls", "action": "open_controls" }
+      ]
+    },
+    "pause": {
+      "title": "WARDEN · PAUSED",
+      "items": [
+        { "label": "Resume", "action": "resume" },
+        { "label": "Save / Load", "action": "open_saves" },
+        { "label": "Controls", "action": "open_controls" }
+      ]
+    }
+  },
+  "trophies": [
+    {
+      "id": "warden_deal",
+      "title": "A Fair Trade",
+      "description": "Finish the cutlery negotiation with Nassit."
+    },
+    {
+      "id": "warden_meeting",
+      "title": "Behind the Curtain",
+      "description": "Overhear Monroe and Nassit in the storeroom."
+    },
+    {
+      "id": "warden_trust",
+      "title": "Trust Is Livelihood",
+      "description": "Earn a place in the 23rd Regiment."
+    },
+    {
+      "id": "warden_gate",
+      "title": "The First Crack",
+      "description": "Defeat the Gate Sentinel at the Wall."
+    },
+    {
+      "id": "warden_wall",
+      "title": "Over the Wall",
+      "description": "Breach the Wall and see what waits beyond."
+    }
+  ],
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
+  },
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "modding": {
+    "allowMods": true
+  }
+}

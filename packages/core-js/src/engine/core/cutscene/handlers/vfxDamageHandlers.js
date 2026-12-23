@@ -124,8 +124,15 @@ export async function handleVfxEvent(player, event) {
           z: pt.z ?? 1,
         });
       };
-      if (pt.delayMs > 0) setTimeout(firePoint, pt.delayMs);
-      else firePoint();
+      if (pt.delayMs > 0) {
+        if (typeof player.scheduleTimer === 'function') {
+          player.scheduleTimer(firePoint, pt.delayMs);
+        } else {
+          setTimeout(firePoint, pt.delayMs);
+        }
+      } else {
+        firePoint();
+      }
     }
     return;
   }

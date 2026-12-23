@@ -1,0 +1,16 @@
+{
+  "id": "reed_halsheath",
+  "name": "Reed Halsheath",
+  "title": "Slumrunner · The Boy Who Wanted Action",
+  "description": "Nineteen, slum-born, and too sharp to stay a survivor forever. Reed lost his father before memory and his mother to sickness at twelve. He carries her words instead of her grave: be only afraid of fear itself. He wants out of the slums, but more than that he wants to matter.",
+  "classId": "slumrunner",
+  "level": 1,
+  "sprite": "reed",
+  "portraitSrc": "portraits/reed.png",
+  "role": "protagonist",
+  "stats": { "hp": 120, "mp": 30, "atk": 18, "def": 12, "mag": 8, "spd": 16 },
+  "resources": { "hp": 120, "mp": 30 },
+  "skills": ["rusted_edge", "alley_dash", "true_heart"],
+  "equipment": { "weapon": "half_pronged_fork" },
+  "inventory": ["market_credits"]
+}

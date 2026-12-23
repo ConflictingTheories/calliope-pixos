@@ -742,14 +742,18 @@ export default class GLEngine {
 
     // performance.now() — monotonic and cheaper than new Date().
     const timestamp = performance.now();
-
-    // Calculate deltaTime
-    this.timer.deltaTime = timestamp - this.time;
+    const rawFrameMs = Math.max(0, timestamp - this.time);
     this.time = timestamp;
 
+    // Clamp frame delta to <=100ms so tab-switch stalls never spike movement/reconciliation
+    const clampedRawMs = Math.min(rawFrameMs, 100);
+    this.timer.rawFrameMs = rawFrameMs;
+    this.timer.rawDtMs = clampedRawMs;
+    this.timer.deltaTime = clampedRawMs;
+
     // Record rolling frame budget sample (skip frame 1 bootstrap spike)
-    if (this.frameCount > 1 && this.timer.deltaTime > 0) {
-      this.renderManager?.recordFrameTime?.(this.timer.deltaTime);
+    if (this.frameCount > 1 && rawFrameMs > 0) {
+      this.renderManager?.recordFrameTime?.(rawFrameMs);
     }
 
     // Update spatial audio reverb zones based on active avatar position
@@ -794,11 +798,19 @@ export default class GLEngine {
     }
 
     // Advance deterministic fixed-timestep simulation (paused during gameplay lock/pause or hit-stop)
-    const rawDelta = Math.min(this.timer.deltaTime / 1000, 0.1);
+    const rawDelta = clampedRawMs / 1000;
     const isPausedOrLocked = Boolean(this.isGameplayLocked() || this.spritz?.world?.isPaused);
     const { isHitStopped } = isPausedOrLocked
       ? { isHitStopped: false }
       : this.stepSimulation(rawDelta, timestamp);
+
+    // Populate clamped, time-scaled frame dt BEFORE spritz.update() and modeManager.update()
+    // so sprites, avatars, HUD popups, particles, and scripts all share the exact same clock.
+    const scaledDeltaMs = isPausedOrLocked
+      ? 0
+      : Math.min(clampedRawMs * (isHitStopped ? 0 : this.timeScale), 100);
+    this.timer.dtMs = scaledDeltaMs;
+    this.timer.dtSec = scaledDeltaMs / 1000;
 
     // Update and render based on the active game mode (frozen during hit-stop or pause)
     if (!isHitStopped && !isPausedOrLocked && !this.inputManager.handleInput(timestamp)) {
@@ -820,7 +832,7 @@ export default class GLEngine {
 
     // Advance smooth remote avatar interpolation & local prediction reconciliation
     this.spritz?.world?.networkAvatarManager?.tickInterpolation?.(timestamp);
-    this.networkManager?.tickReconciliation?.(this.timer.deltaTime);
+    this.networkManager?.tickReconciliation?.(clampedRawMs);
 
     // Core render loop (actually render scene to screen)
     const gl = this.renderManager.engine.gl;
@@ -853,14 +865,10 @@ export default class GLEngine {
     // Now draw world tiles/objects, then skybox (via deferred hook), decals, sprites
     this.renderManager.activateShaderProgram();
 
-    const scaledDeltaMs = Math.min(rawDelta * 1000 * (isHitStopped ? 0 : this.timeScale), 100);
-    this.timer.dtMs = scaledDeltaMs;
-    this.timer.dtSec = scaledDeltaMs / 1000;
-
     if (!isHitStopped) {
       this.modeManager.update(timestamp, scaledDeltaMs); // Update active mode with clamped frame dt (ms)
       if (!isPausedOrLocked && this.renderManager && this.renderManager.updateParticles) {
-        this.renderManager.updateParticles(timestamp);
+        this.renderManager.updateParticles(timestamp, scaledDeltaMs);
       }
     }
 
@@ -1120,7 +1128,15 @@ export default class GLEngine {
   }
 
   destroy() {
+    const gl = this.gl;
     this.close();
+    if (gl && (typeof gl.isContextLost !== 'function' || !gl.isContextLost())) {
+      try {
+        gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+      } catch {
+        // Best-effort GPU context release on permanent teardown
+      }
+    }
     this.resourceManager = null;
     this.renderManager = null;
     this.gl = null;

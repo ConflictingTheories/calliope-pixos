@@ -299,7 +299,9 @@ export function useMemoryCardVault({
   };
 
   const handlePushCloudCard = async ({ silent = false } = {}) => {
-    const isSignedIn = Boolean(accountSession?.user && accountSession?.token !== 'local-demo-token');
+    const isSignedIn = Boolean(
+      accountSession?.user && accountSession?.token !== 'local-demo-token'
+    );
     const token = accountSession?.token || null;
     const mgr = engineRef.current?.avatarBundleManager;
     if (!isSignedIn || !mgr?.exportToBytes) return;
@@ -330,7 +332,9 @@ export function useMemoryCardVault({
   };
 
   const handlePullCloudCard = async () => {
-    const isSignedIn = Boolean(accountSession?.user && accountSession?.token !== 'local-demo-token');
+    const isSignedIn = Boolean(
+      accountSession?.user && accountSession?.token !== 'local-demo-token'
+    );
     const token = accountSession?.token || null;
     if (!isSignedIn) return;
     const apiBase = getApiBase();

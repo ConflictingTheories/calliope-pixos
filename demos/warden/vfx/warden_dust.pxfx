@@ -1,0 +1,12 @@
+; PixoFX (.pxfx) — Warden Dust Drift
+FX "warden_dust"
+CATEGORY environment
+DURATION 2.40
+LOOP true
+SEED 44
+PALETTE #f4e3c2 #d9b98c #8a6a4a #4a3a2a
+SPACE world
+
+PHASE 0.00 1.00 front
+  STREAKS n=26 vx=5 vy=2 dx=2 dy=3 col=0..2 glow=0
+  DITHER  x=0 y=6 r=14 density=0.18..0.05 col=3

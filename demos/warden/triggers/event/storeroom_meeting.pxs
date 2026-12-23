@@ -1,0 +1,13 @@
+-- Warden · The storeroom meeting.
+-- Monroe's rain-soaked walk, then the handoff, then Reed's capture.
+if pixos.get_flag('storeroom_seen') then return nil end
+
+if not pixos.get_flag('ch3_seen') then
+  pixos.set_flag('ch3_seen', true)
+  pixos.play_cutscene('cutscenes/ch3_rain_warning.pxc')
+end
+
+pixos.play_cutscene('cutscenes/ch4_storeroom.pxc')
+pixos.set_flag('storeroom_seen', true)
+pixos.transition_zone('resistance_hideout')
+return nil

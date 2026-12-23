@@ -1,0 +1,178 @@
+[
+  {
+    "id": "rusted_edge",
+    "name": "Rusted Edge",
+    "mpCost": 4,
+    "power": 1.2,
+    "element": "physical",
+    "description": "A desperate, dirty swing. Gains power when Reed is hurt."
+  },
+  {
+    "id": "alley_dash",
+    "name": "Alley Dash",
+    "mpCost": 6,
+    "power": 0.8,
+    "element": "physical",
+    "description": "A short burst of speed with a half-second of borrowed luck."
+  },
+  {
+    "id": "true_heart",
+    "name": "True Heart",
+    "mpCost": 10,
+    "power": 0,
+    "element": "support",
+    "description": "Reed's mother's words, remembered. Clears fear and restores resolve."
+  },
+  {
+    "id": "read_the_room",
+    "name": "Read the Room",
+    "mpCost": 5,
+    "power": 0,
+    "element": "support",
+    "description": "Reveals an enemy's intent and weakens their next strike."
+  },
+  {
+    "id": "silver_tongue",
+    "name": "Silver Tongue",
+    "mpCost": 8,
+    "power": 1.0,
+    "element": "psychic",
+    "description": "The right sentence at the wrong moment. Can charm or provoke."
+  },
+  {
+    "id": "vanish",
+    "name": "Vanish",
+    "mpCost": 12,
+    "power": 0,
+    "element": "support",
+    "description": "Step out of the conversation entirely. Next attack is a guaranteed backstab."
+  },
+  {
+    "id": "salvage_rig",
+    "name": "Salvage Rig",
+    "mpCost": 6,
+    "power": 0,
+    "element": "support",
+    "description": "Turns battlefield junk into a turret, a trap, or a door-opener."
+  },
+  {
+    "id": "water_main",
+    "name": "Water Main",
+    "mpCost": 10,
+    "power": 1.1,
+    "element": "water",
+    "description": "Opens a pipe. Shuts a street. Two hundred families at a time."
+  },
+  {
+    "id": "brace",
+    "name": "Brace",
+    "mpCost": 4,
+    "power": 0,
+    "element": "support",
+    "description": "Dig in and take the hit where it is thickest."
+  },
+  {
+    "id": "cold_eyes",
+    "name": "Cold Eyes",
+    "mpCost": 4,
+    "power": 0,
+    "element": "support",
+    "description": "Marks a traitor. Their allies flinch."
+  },
+  {
+    "id": "quiet_blade",
+    "name": "Quiet Knife",
+    "mpCost": 9,
+    "power": 1.5,
+    "element": "physical",
+    "description": "No shout, no windup. The last sound is the answer."
+  },
+  {
+    "id": "commanders_call",
+    "name": "Commander's Call",
+    "mpCost": 10,
+    "power": 0,
+    "element": "support",
+    "description": "Rally the 23rd. Attack up, fear down, nobody walks alone."
+  },
+  {
+    "id": "long_game",
+    "name": "The Long Game",
+    "mpCost": 12,
+    "power": 0,
+    "element": "support",
+    "description": "Delay is a weapon. Set up a trap three turns in the making."
+  },
+  {
+    "id": "hold_the_line",
+    "name": "Hold the Line",
+    "mpCost": 8,
+    "power": 0,
+    "element": "support",
+    "description": "Nobody crosses this square. Not while Monroe stands in it."
+  },
+  {
+    "id": "decree_of_ash",
+    "name": "Decree of Ash",
+    "mpCost": 20,
+    "power": 2.2,
+    "element": "fire",
+    "description": "A governor's order, signed in flame. Burns the ground and the names on it."
+  },
+  {
+    "id": "banishment",
+    "name": "Banishment",
+    "mpCost": 24,
+    "power": 0,
+    "element": "void",
+    "description": "The gates open. Not to freedom. Exile to the desert, which is worse than prison."
+  },
+  {
+    "id": "gilded_cage",
+    "name": "Gilded Cage",
+    "mpCost": 16,
+    "power": 0,
+    "element": "psychic",
+    "description": "Locks a target in a beautiful, unbreakable cell of their own making."
+  },
+  {
+    "id": "velvet_venom",
+    "name": "Velvet Venom",
+    "mpCost": 14,
+    "power": 1.8,
+    "element": "psychic",
+    "description": "Spoken softly, delivered exactly. Poison with impeccable manners."
+  },
+  {
+    "id": "subterfuge",
+    "name": "Subterfuge",
+    "mpCost": 10,
+    "power": 0,
+    "element": "support",
+    "description": "Insert an agent. Destroy the disease from inside."
+  },
+  {
+    "id": "last_call",
+    "name": "Last Call",
+    "mpCost": 18,
+    "power": 1.6,
+    "element": "dark",
+    "description": "After the curfew bell, authority does whatever it wants."
+  },
+  {
+    "id": "market_price",
+    "name": "Market Price",
+    "mpCost": 2,
+    "power": 0,
+    "element": "support",
+    "description": "Everything is for sale. The skill is in knowing who is buying."
+  },
+  {
+    "id": "back_room",
+    "name": "Back Room",
+    "mpCost": 4,
+    "power": 0,
+    "element": "support",
+    "description": "A quiet space behind the curtain where things change hands."
+  }
+]

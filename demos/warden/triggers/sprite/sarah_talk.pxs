@@ -1,0 +1,12 @@
+-- Warden · Sarah Jasper, spy-catcher.
+pixos.show_dialogue(
+  'Sarah',
+  "A person is a stack of small decisions. Watch what they do when nobody is looking, and you will know them.",
+  { speaker = 'Sarah', portrait = 'textures/portraits/sarah.png' }
+)
+pixos.show_dialogue(
+  'Sarah',
+  "And Reed? If you ever decide to betray this cause, decide it loudly. I do so hate surprises.",
+  { speaker = 'Sarah', portrait = 'textures/portraits/sarah.png' }
+)
+return nil

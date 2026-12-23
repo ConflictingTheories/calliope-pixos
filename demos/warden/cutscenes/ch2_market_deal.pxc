@@ -1,0 +1,102 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# WARDEN · CHAPTER II · "Thirty Credits"
+# Reed haggles for cutlery at the West Slum Market. Nassit's stall.
+# ─────────────────────────────────────────────────────────────────────────────
+@char REED portrait=textures/portraits/reed.png
+@char NASSIT portrait=textures/portraits/nassit.png
+@mode live
+@music play audio/lonely-mountain.mp3 [volume=0.55]
+@subtitle "CHAPTER II · THIRTY CREDITS" [duration=2600]
+@wait 1400
+@sprite avatar teleport 17.2 11.6 0
+@sprite avatar face E
+@sprite nassit teleport 18.4 12.2 0
+@sprite nassit face W
+@sprite nassit animate idle
+@camera focus 18.0,12.0,1.0 [duration=1300,distance=7.8,yaw=-16,pitch=36]
+@wait 500
+
+NASSIT: You are in luck, friend. My last set nearly went out this morning. The buyer changed his mind. Said he may return.
+
+@emotion NASSIT smile
+NASSIT: So lucky for you. And perhaps not so much for him. What you are looking for is right here.
+
+NASSIT: For a great price. Thirty credits.
+
+@emotion REED shocked
+REED: Thirty credits! Are they made of silver? I need a knife, a fork and a spoon. Not a drawer of them.
+
+REED: You cannot be telling me that is the cost. That is nearly two weeks of work.
+
+@emotion NASSIT annoyed
+NASSIT: Supply is hard to come by. That is the cost of one knife, fork and spoon.
+
+NASSIT: You think I can afford a drawer of cutlery myself? I need to replenish stock, rent this stall, and pay the local guild.
+
+NASSIT: Do you think I am making thirty credits of profit? I will be lucky to walk away with five. I need to eat too.
+
+@wait 700
+@emotion NASSIT tired
+NASSIT: Take it or leave it. But I cannot go lower.
+
+@wait 500
+@emotion REED worried
+REED: One prong. That is all my fork has left. One lonely prong.
+
+@text "What does Reed do?"
+? Pay a deposit and come back with the rest -> deal_deposit
+? Haggle for a lower price -> deal_haggle
+? Walk away from the stall -> deal_walk
+
+@label deal_haggle
+@wait 400
+@emotion REED smirk
+REED: Twenty. And I will not tell the guild you are selling cutlery below their floor price.
+
+@emotion NASSIT annoyed
+NASSIT: Twenty-five. And you do not mention me to anyone. Ever.
+
+REED: Twenty-five. Deal.
+
+@goto deal_deposit
+
+@label deal_walk
+@wait 400
+@emotion REED sad
+REED: ...Keep them. I will make the fork last.
+
+@emotion NASSIT tired
+NASSIT: Wait.
+
+NASSIT: Come back tonight. I will hold them. No deposit. You look like you have earned a break.
+
+@set warden_deal_kind mercy
+@goto deal_end
+
+@label deal_deposit
+@wait 400
+REED: I will take them. But I do not carry thirty credits into the market. I have ten and some coin.
+
+REED: Can I leave a deposit? So you do not sell them while I am away.
+
+@emotion NASSIT neutral
+NASSIT: Fine. But be quick. I do not want to linger, and I have important business to attend to.
+
+@wait 500
+@sfx audio/sfx/pickup.ogg
+@set warden_deal_kind paid
+@goto deal_end
+
+@label deal_end
+@wait 600
+@emotion REED neutral
+@text "Reed turned back into the crowd. Something about the stallkeeper had been odd. Or perhaps the slums had simply taught him to trust nothing."
+@wait 1400
+@parallel
+@sprite avatar walk 14.4 10.2 [duration=2400,anim=walk]
+@camera rail (17.6,11.8,1.0) (15.0,10.6,1.0) [duration=2400,distance=8.4,yaw=-10,pitch=34]
+@endparallel
+@transition fade_out [duration=1100]
+@set market_deal_done true
+@transition fade_in [duration=900]
+@end

@@ -405,9 +405,9 @@ export default class RenderManager {
    * @param {number} timestamp - The current timestamp.
    * @returns {void}
    */
-  updateParticles = timestamp => {
+  updateParticles = (timestamp, dtMs = null) => {
     if (this.particleManager && typeof this.particleManager.update === 'function') {
-      this.particleManager.update(timestamp);
+      this.particleManager.update(timestamp, dtMs);
     }
     if (this.decalManager && typeof this.decalManager.update === 'function') {
       this.decalManager.update(timestamp);

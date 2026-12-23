@@ -1,0 +1,41 @@
+-- Warden · Cinema Mode Update
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+
+  -- Roll the prologue once the Start Menu is dismissed.
+  if Cinema.pendingIntro then
+    Cinema.pendingIntro = false
+    Cinema.introStarted = true
+    Cinema.sawPlaying = false
+    Cinema.introWait = 0
+    pixos.set_flag('prologue_seen', true)
+    cinema_hide_hud()
+    pixos.play_cutscene('cutscenes/prologue_last_call.pxc')
+    return
+  end
+
+  -- When the prologue finishes (played or skipped), hand control to the slums.
+  -- Guard against the frame gap before play_cutscene registers as playing.
+  if Cinema.introStarted then
+    local playing = pixos.is_cutscene_playing and pixos.is_cutscene_playing()
+    if playing then
+      Cinema.sawPlaying = true
+      Cinema.introWait = 0
+    else
+      Cinema.introWait = (Cinema.introWait or 0) + 16.67
+      if Cinema.sawPlaying or Cinema.introWait > 2500 then
+        Cinema.introStarted = false
+        pixos.transition_zone('slum_market')
+      end
+    end
+    return
+  end
+
+  if not Cinema.hudShown then cinema_hud() end
+
+  -- Director controls after the prologue: replay the scene.
+  if pixos.input_pressed('space') then
+    pixos.play_cutscene('cutscenes/prologue_last_call.pxc')
+  end
+end

@@ -1,0 +1,76 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# WARDEN · CHAPTER I · "The Rules of the Slums"
+# Reed Halsheath's morning in the western slums, before the market.
+# ─────────────────────────────────────────────────────────────────────────────
+@char REED portrait=textures/portraits/reed.png
+@mode live
+@music play audio/lonely-mountain.mp3 [volume=0.62]
+@transition fade_in [duration=1400]
+@subtitle "CHAPTER I · THE RULES OF THE SLUMS" [duration=2800]
+@wait 1600
+@sprite avatar teleport 4.2 8.6 0
+@sprite avatar face E
+@sprite avatar animate idle
+
+@camera focus 5.4,8.6,1.0 [duration=1800,distance=9.6,yaw=-20,pitch=34]
+@wait 700
+
+@text "Warden. For a thousand miles in every direction: desert. Inside the walls: everything else."
+@wait 1200
+@text "In the slums, children do not play. They survive. Every laugh is a score, a meal, or a new way to live another day."
+@wait 1200
+
+@parallel
+@sprite avatar walk 9.4 8.4 [duration=3200,anim=walk]
+@camera rail (6.0,9.4,1.2) (9.0,8.8,1.1) [duration=3200,distance=9.8,yaw=-12,pitch=32]
+@endparallel
+@wait 500
+
+*REED: [expression=neutral] Nineteen years old. Strong enough. Fast enough. Still here.
+REED: My father died before my first memory. My mother lasted a few years more.
+
+@emotion REED sad
+REED: She never lied to me about the slums. She never hid the danger. She just stood between me and it, until she couldn't anymore.
+
+@wait 900
+@text "\"My love, be not afraid of the shadows... be only afraid of fear itself, and losing your true self.\""
+@wait 1400
+
+@emotion REED neutral
+REED: The slums are not a place. They are a set of rules. Money is luxury. Trust is livelihood.
+REED: And the government?
+
+@parallel
+@sprite avatar walk 12.2 9.2 [duration=2600,anim=walk]
+@camera rail (9.4,8.6,1.0) (12.6,9.4,1.0) [duration=2600,distance=9.2,yaw=6,pitch=30]
+@endparallel
+@wait 400
+REED: If the government knocks on your door, you do not answer. You go out the back.
+REED: Damn the Governor. Damn his whole marble tower.
+
+@wait 700
+@parallel
+@sprite avatar walk 11.4 12.0 [duration=2400,anim=walk]
+@camera focus 11.4,12.6,1.0 [duration=2200,distance=8.8,yaw=12,pitch=36]
+@endparallel
+@wait 400
+
+@emotion REED smirk
+REED: Today I need kitchen utensils. My fork is down to one prong. One lonely prong.
+REED: The rotten parts of this world never seem to run out of service. But a good fork does.
+
+@wait 800
+@emotion REED neutral
+REED: Lately I think about the Resistance more than I should. I know it exists. I might even know people in it.
+REED: But questions like that get people killed.
+
+@wait 900
+@text "What would it take to be invited? To have the stuff they are looking for?"
+@wait 1200
+@emotion REED determined
+REED: Dreaming is what the other kids do. I want action. Let me find the market first.
+
+@transition fade_out [duration=1200]
+@set ch1_seen true
+@transition fade_in [duration=900]
+@end

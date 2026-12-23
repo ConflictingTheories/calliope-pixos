@@ -1,0 +1,14 @@
+{
+  "name": "explore",
+  "setup": "setup.pxs",
+  "update": "update.pxs",
+  "mappings": {
+    "move_up": ["w", "ArrowUp"],
+    "move_down": ["s", "ArrowDown"],
+    "move_left": ["a", "ArrowLeft"],
+    "move_right": ["d", "ArrowRight"],
+    "interact": ["e", " ", "Enter"],
+    "cancel": ["Escape"],
+    "field_menu": ["m"]
+  }
+}

@@ -58,4 +58,4 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `demos/`
 
-- Twenty-three playable showcase packages and `.pxz` archives (21 public catalog worlds including `yuletide-nocturne`, `emberfall-haven`, `astral-sanctum`, `verdant-sanctum`, `aether-chronicles`, `lantern-plaza-mp`, `skyward-citadel`, `example-spritz`, and 13 genre & media showcases, plus private library demos), along with `demos/packs/` (`.pxpack` source kits) and `demos/avatars/` (sample `.pxa` avatars).
+- Twenty-four playable showcase packages and `.pxz` archives (22 public catalog worlds including `yuletide-nocturne`, `emberfall-haven`, `astral-sanctum`, `verdant-sanctum`, `aether-chronicles`, `lantern-plaza-mp`, `skyward-citadel`, `warden`, `example-spritz`, and 13 genre & media showcases, plus private library demos), along with `demos/packs/` (`.pxpack` source kits) and `demos/avatars/` (sample `.pxa` avatars).

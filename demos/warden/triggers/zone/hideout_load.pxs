@@ -1,0 +1,10 @@
+-- Warden · Hideout zone load.
+pixos.play_bgm('audio/dungeon-beat.mp3', { volume = 0.5, loop = true })
+
+if not pixos.get_flag('interrogation_seen') then
+  pixos.set_flag('interrogation_seen', true)
+  pixos.sync({
+    pixos.play_cutscene('cutscenes/ch5_interrogation.pxc')
+  })
+end
+return nil

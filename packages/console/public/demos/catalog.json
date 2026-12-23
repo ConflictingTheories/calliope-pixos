@@ -46,14 +46,7 @@
     "uncompressedMB": 4.45,
     "armReady": true,
     "pocketReady": true,
-    "tags": [
-      "Souls-Lite",
-      "Action RPG",
-      "Boss Fight",
-      "Dodge Roll",
-      "Stamina",
-      "Pixel VFX"
-    ]
+    "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina", "Pixel VFX"]
   },
   {
     "id": "astral-sanctum",
@@ -185,13 +178,7 @@
     "uncompressedMB": 11.14,
     "armReady": true,
     "pocketReady": true,
-    "tags": [
-      "Mythic Lantern Action-RPG",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "example-spritz",
@@ -240,14 +227,7 @@
     "uncompressedMB": 5.28,
     "armReady": true,
     "pocketReady": true,
-    "tags": [
-      "City Builder",
-      "Strategy",
-      "Economy",
-      "Isometric",
-      "Diorama",
-      "Pixel VFX"
-    ]
+    "tags": ["City Builder", "Strategy", "Economy", "Isometric", "Diorama", "Pixel VFX"]
   },
   {
     "id": "horizon-drift-infinite",
@@ -268,14 +248,7 @@
     "uncompressedMB": 4.21,
     "armReady": true,
     "pocketReady": true,
-    "tags": [
-      "Infinite World",
-      "Procedural",
-      "Biomes",
-      "Exploration",
-      "Endless",
-      "Pixel VFX"
-    ]
+    "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless", "Pixel VFX"]
   },
   {
     "id": "lantern-plaza-mp",
@@ -324,14 +297,7 @@
     "uncompressedMB": 4.37,
     "armReady": true,
     "pocketReady": true,
-    "tags": [
-      "Life Sim",
-      "Sims-Like",
-      "Cozy",
-      "Day-Night Cycle",
-      "Needs HUD",
-      "Pixel VFX"
-    ]
+    "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD", "Pixel VFX"]
   },
   {
     "id": "midnight-frequency-podcast",
@@ -352,15 +318,7 @@
     "uncompressedMB": 4.9,
     "armReady": true,
     "pocketReady": true,
-    "tags": [
-      "Podcast",
-      "Audio Drama",
-      "Subtitles",
-      "2.5HD",
-      "9:16 Ready",
-      "Cutscenes",
-      "Pixel VFX"
-    ]
+    "tags": ["Podcast", "Audio Drama", "Subtitles", "2.5HD", "9:16 Ready", "Cutscenes", "Pixel VFX"]
   },
   {
     "id": "moonlit-conservatory-vn",
@@ -453,13 +411,7 @@
     "uncompressedMB": 6.59,
     "armReady": true,
     "pocketReady": true,
-    "tags": [
-      "2.5HD Action-Platformer",
-      "platformer",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "starwing-corridor-rail",
@@ -501,14 +453,7 @@
     "uncompressedMB": 4.89,
     "armReady": true,
     "pocketReady": true,
-    "tags": [
-      "Stealth",
-      "Vision Cones",
-      "Patrol AI",
-      "Distraction",
-      "Heist",
-      "Pixel VFX"
-    ]
+    "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist", "Pixel VFX"]
   },
   {
     "id": "verdant-sanctum",
@@ -529,10 +474,35 @@
     "uncompressedMB": 8,
     "armReady": true,
     "pocketReady": true,
+    "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
+  },
+  {
+    "id": "warden",
+    "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "showcase",
+    "title": "Warden: The Gilded Cage",
+    "label": "Warden: The Gilded Cage (Cinematic Action-Adventure)",
+    "author": "PixoSpritz",
+    "version": "0.7.0",
+    "genre": "Cinematic Action-Adventure",
+    "featured": false,
+    "description": "A cinematic action-adventure interpretation of the Warden short story: a walled desert metropolis ruled by Governor Kor Bracton, where Reed Halsheath stumbles out of the slums and into the 23rd Regiment. Features a staged prologue on the Palace balcony, the West Slum Market, the Resistance hideout, a Wall assault with melee combat, eight SpritzCut cutscenes, and a full cast of character sheets.",
+    "manifest": "../demos/warden/manifest.json",
+    "pxzUrl": "../demos/warden/warden.pxz",
+    "zones": 4,
+    "uncompressedMB": 13.71,
+    "armReady": true,
+    "pocketReady": true,
     "tags": [
-      "Botanical Tactical RPG",
-      "explore",
-      "tactics",
+      "Cinematic",
+      "Action-Adventure",
+      "Dystopia",
+      "Resistance",
+      "SpritzCut",
+      "2.5HD",
+      "Story-Driven",
       "Cutscenes",
       "Pixel VFX",
       "Characters"
@@ -557,12 +527,6 @@
     "uncompressedMB": 9.1,
     "armReady": true,
     "pocketReady": true,
-    "tags": [
-      "Festive JRPG Mystery",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   }
 ]

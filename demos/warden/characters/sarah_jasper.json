@@ -1,0 +1,14 @@
+{
+  "id": "sarah_jasper",
+  "name": "Sarah Jasper",
+  "title": "Spy-Catcher · The Quiet Knife",
+  "description": "A veteran who has brought in more recruits than anyone, and lost fewer to betrayal than any of them. Sarah reads a person's small decisions and can smell a mole through two floors of concrete. She dislikes the nickname 'Spy-Catcher' and reminds anyone who uses it that such names belong in the shadows.",
+  "classId": "spycatcher",
+  "level": 5,
+  "sprite": "sarah",
+  "portraitSrc": "portraits/sarah.png",
+  "role": "party_member",
+  "stats": { "hp": 95, "mp": 45, "atk": 16, "def": 11, "mag": 14, "spd": 17 },
+  "resources": { "hp": 95, "mp": 45 },
+  "skills": ["cold_eyes", "quiet_blade", "read_the_room"]
+}

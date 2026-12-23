@@ -1,0 +1,12 @@
+-- Warden · Tom Billings, the man who kept the slum water running.
+pixos.show_dialogue(
+  'Tom',
+  "They shut the water main off to tax us for fetching it. I crawled through a drain the Governor forgot and opened it again. Two hundred families drank that night.",
+  { speaker = 'Tom', portrait = 'textures/portraits/tom.png' }
+)
+pixos.show_dialogue(
+  'Tom',
+  "You want to matter in this city? Do not aim at the Palace. Aim at the pipes. The Palace cannot drink marble.",
+  { speaker = 'Tom', portrait = 'textures/portraits/tom.png' }
+)
+return nil

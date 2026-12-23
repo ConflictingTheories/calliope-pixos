@@ -1,0 +1,50 @@
+[
+  {
+    "id": "slumrunner",
+    "name": "Slumrunner",
+    "role": "Scout / survivor",
+    "description": "Street-born, hard to corner, harder to keep down. Turns the slums' rules into movement and nerve."
+  },
+  {
+    "id": "informant",
+    "name": "Informant",
+    "role": "Intel / face",
+    "description": "Reads rooms, prices lies, and gets out before the wrong person believes her."
+  },
+  {
+    "id": "engineer",
+    "name": "Engineer",
+    "role": "Support / saboteur",
+    "description": "Turns the city's own infrastructure into a weapon and a lifeline."
+  },
+  {
+    "id": "spycatcher",
+    "name": "Spy-Catcher",
+    "role": "Counter-intel / duelist",
+    "description": "Finds the mole, then finds the mole's employer. Dislikes the nickname."
+  },
+  {
+    "id": "captain",
+    "name": "Captain",
+    "role": "Leader / bulwark",
+    "description": "Holds a broken regiment together through sheer refusal to drop it."
+  },
+  {
+    "id": "tyrant",
+    "name": "Tyrant",
+    "role": "Boss",
+    "description": "Rules by fear, spectacle, and the careful distribution of cruelty."
+  },
+  {
+    "id": "chief_of_staff",
+    "name": "Chief of Staff",
+    "role": "Boss",
+    "description": "The cold hand behind the iron fist. Runs the machine the Governor sits atop."
+  },
+  {
+    "id": "merchant",
+    "name": "Merchant",
+    "role": "Quartermaster / fence",
+    "description": "A stall, a back room, and a ledger that remembers everyone."
+  }
+]

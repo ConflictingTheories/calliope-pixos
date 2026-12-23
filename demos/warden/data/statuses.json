@@ -1,0 +1,49 @@
+[
+  {
+    "id": "heat_exhaustion",
+    "name": "Heat Exhaustion",
+    "kind": "debuff",
+    "spdMod": 0.8,
+    "duration": 4,
+    "description": "Hearth's dry months drain the body. Water clears it."
+  },
+  {
+    "id": "rain_soaked",
+    "name": "Rain-Soaked",
+    "kind": "debuff",
+    "defMod": 0.9,
+    "duration": 3,
+    "description": "Thornhall's first storm. Heavy clothes, heavier footing."
+  },
+  {
+    "id": "dread",
+    "name": "Dread",
+    "kind": "debuff",
+    "atkMod": 0.85,
+    "duration": 3,
+    "description": "The Palace is always watching. It gets in your head."
+  },
+  {
+    "id": "marked",
+    "name": "Marked",
+    "kind": "debuff",
+    "duration": 5,
+    "description": "The Governor's men know your face now."
+  },
+  {
+    "id": "inspired",
+    "name": "Inspired",
+    "kind": "buff",
+    "atkMod": 1.2,
+    "magMod": 1.15,
+    "duration": 4,
+    "description": "Someone believed in you out loud."
+  },
+  {
+    "id": "spy_suspicion",
+    "name": "Spy Suspicion",
+    "kind": "debuff",
+    "duration": 2,
+    "description": "Sarah is watching. Sarah is always watching."
+  }
+]

@@ -1,0 +1,15 @@
+-- Warden · The breach rune.
+if pixos.get_flag('wall_breached') then return nil end
+
+if not pixos.get_flag('wall_sentinel_down') then
+  pixos.show_dialogue(
+    'Reed',
+    "The rune is sealed. The Gate Sentinel is still standing between me and the Wall.",
+    { speaker = 'Reed', portrait = 'textures/portraits/reed.png' }
+  )
+  return nil
+end
+
+pixos.set_flag('wall_breached', true)
+pixos.play_cutscene('cutscenes/ch7_wall_climb.pxc')
+return nil

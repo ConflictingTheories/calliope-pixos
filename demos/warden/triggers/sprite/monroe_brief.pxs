@@ -1,0 +1,14 @@
+-- Warden · Captain Monroe in the hideout.
+if not pixos.get_flag('ch6_seen') then
+  pixos.play_cutscene('cutscenes/ch6_oath.pxc')
+  pixos.set_flag('ch6_seen', true)
+  pixos.transition_zone('east_wall')
+  pixos.set_mode('action')
+else
+  local pick = pixos.show_choice('Captain Monroe: The Wall is waiting. Ready?', { 'Move out to the east wall', 'Not yet' })
+  if pick == 0 then
+    pixos.transition_zone('east_wall')
+    pixos.set_mode('action')
+  end
+end
+return nil

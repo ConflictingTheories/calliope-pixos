@@ -255,10 +255,9 @@ export default class Avatar extends Sprite {
       if (len < 1e-4) return null;
       const nx = dx / len;
       const ny = dy / len;
-      const rawDt = Math.min(
-        0.05,
-        Math.max(0.008, (this.engine?.timer?.deltaTime || 16.67) / 1000)
-      );
+      const dtMs = this.engine?.timer?.dtMs ?? this.engine?.timer?.deltaTime ?? 16.67;
+      if (dtMs <= 0) return null;
+      const rawDt = Math.min(0.05, Math.max(0.004, dtMs / 1000));
       const stepDist = cfg.speed * (isRunning ? 1.65 : 1.0) * rawDt;
       const curX = this.pos.x;
       const curY = this.pos.y;

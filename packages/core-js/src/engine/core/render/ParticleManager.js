@@ -539,11 +539,17 @@ export default class ParticleManager {
    * @param {number} timestamp - Current timestamp.
    * @returns {void}
    */
-  update = timestamp => {
-    if (!this.lastUpdateTime) this.lastUpdateTime = timestamp;
-    const rawDt = timestamp - this.lastUpdateTime;
-    this.lastUpdateTime = timestamp;
-    if (!rawDt) return;
+  update = (timestamp, dtMs = null) => {
+    let rawDt;
+    if (Number.isFinite(dtMs)) {
+      rawDt = dtMs;
+      this.lastUpdateTime = timestamp;
+    } else {
+      if (!this.lastUpdateTime) this.lastUpdateTime = timestamp;
+      rawDt = timestamp - this.lastUpdateTime;
+      this.lastUpdateTime = timestamp;
+    }
+    if (!rawDt || rawDt <= 0) return;
     const dt = Math.min(60, Math.max(0, rawDt));
 
     // Step persistent ambient emitters (and expire finite-duration emitters)

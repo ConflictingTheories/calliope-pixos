@@ -1,0 +1,14 @@
+{
+  "id": "tom_billings",
+  "name": "Tom Billings",
+  "title": "Engineer · Keeper of the Water Main",
+  "description": "A veteran of the 23rd who salvaged a mission nobody else could: he crawled into a shut-off water main and gave a slum its water back during the worst Hearth in memory. Tom believes the Palace can be starved of anything but marble.",
+  "classId": "engineer",
+  "level": 5,
+  "sprite": "tom",
+  "portraitSrc": "portraits/tom.png",
+  "role": "party_member",
+  "stats": { "hp": 110, "mp": 40, "atk": 15, "def": 14, "mag": 12, "spd": 10 },
+  "resources": { "hp": 110, "mp": 40 },
+  "skills": ["salvage_rig", "water_main", "brace"]
+}

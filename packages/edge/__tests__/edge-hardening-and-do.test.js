@@ -47,7 +47,10 @@ function createMockR2() {
   const store = new Map();
   return {
     async put(key, value, opts = {}) {
-      store.set(key, { body: value instanceof Uint8Array ? value : new Uint8Array(value), ...opts });
+      store.set(key, {
+        body: value instanceof Uint8Array ? value : new Uint8Array(value),
+        ...opts,
+      });
     },
     async get(key) {
       return store.get(key) || null;
@@ -121,9 +124,12 @@ describe('Edge Security Hardening & ZoneRoomDO Hibernation / Portal Teleports', 
 
     // 3. Callback with wrong state is rejected even with valid cookie
     const badStateRes = await worker.fetch(
-      new Request('https://pixospritz.test/api/auth/callback?provider=discord&code=abc&state=wrong', {
-        headers: { Cookie: oauthCookie.split(';')[0] },
-      }),
+      new Request(
+        'https://pixospritz.test/api/auth/callback?provider=discord&code=abc&state=wrong',
+        {
+          headers: { Cookie: oauthCookie.split(';')[0] },
+        }
+      ),
       env
     );
     expect(badStateRes.status).toBe(400);
@@ -341,24 +347,35 @@ describe('Edge Security Hardening & ZoneRoomDO Hibernation / Portal Teleports', 
 
     room.handleClientMessage(
       'host_1',
-      JSON.stringify({ type: 'join-zone', payload: { zoneId: 'lantern_plaza', avatar: { x: 4, y: 5, z: 0 } } }),
+      JSON.stringify({
+        type: 'join-zone',
+        payload: { zoneId: 'lantern_plaza', avatar: { x: 4, y: 5, z: 0 } },
+      }),
       1000
     );
     room.handleClientMessage(
       'guest_2',
-      JSON.stringify({ type: 'join-zone', payload: { zoneId: 'lantern_plaza', avatar: { x: 2, y: 2, z: 0 } } }),
+      JSON.stringify({
+        type: 'join-zone',
+        payload: { zoneId: 'lantern_plaza', avatar: { x: 2, y: 2, z: 0 } },
+      }),
       1000
     );
 
     // Non-host speedhack without portalId is rejected
     room.handleClientMessage(
       'guest_2',
-      JSON.stringify({ type: 'update-avatar', payload: { seq: 1, avatar: { x: 40, y: 40, z: 0 } } }),
+      JSON.stringify({
+        type: 'update-avatar',
+        payload: { seq: 1, avatar: { x: 40, y: 40, z: 0 } },
+      }),
       2000
     );
-    expect(wsGuest.sent.some(m => m.type === 'avatar-update-rejected' && m.payload.reason === 'speed-exceeded')).toBe(
-      true
-    );
+    expect(
+      wsGuest.sent.some(
+        m => m.type === 'avatar-update-rejected' && m.payload.reason === 'speed-exceeded'
+      )
+    ).toBe(true);
 
     // Non-host legitimate portal teleport with portalId succeeds
     room.handleClientMessage(

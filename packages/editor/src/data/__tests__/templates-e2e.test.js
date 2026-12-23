@@ -204,6 +204,7 @@ describe('Project templates end-to-end validation', () => {
         spritz: {
           world: {
             currentZone: fakeZone,
+            getZoneById: () => fakeZone,
             spriteDict: fakeZone.spriteDict,
             modeManager: {
               register: (name, handlers) => {

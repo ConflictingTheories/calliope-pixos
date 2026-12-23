@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "hub": "PixoSpritz Catalog",
-  "count": 21,
+  "count": 22,
   "cartridges": [
     {
       "id": "aether-chronicles",
@@ -57,14 +57,7 @@
       "description": "Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollow Prelate boss, stamina-managed light/heavy swings, i-frame dodge rolls, Ember Flask healing at a glowing Brazier Bonfire, and telegraphed boss strikes.",
       "author": "PixoSpritz",
       "genre": "Souls-Lite Action RPG",
-      "tags": [
-        "Souls-Lite",
-        "Action RPG",
-        "Boss Fight",
-        "Dodge Roll",
-        "Stamina",
-        "Pixel VFX"
-      ],
+      "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina", "Pixel VFX"],
       "capabilities": {
         "hasCutscenes": false,
         "hasVfx": true,
@@ -143,14 +136,7 @@
       "description": "Flagship claustrophobic 2.5HD survival horror inside an abandoned hospital wing. Features heavy volumetric darkness fog, a dynamic facing flashlight cone with battery management, sanity drain, a haunted Thornstalker Apparition, and 3 Fuse Cells to power the exit.",
       "author": "PixoSpritz",
       "genre": "Survival Horror",
-      "tags": [
-        "Horror",
-        "Survival",
-        "Flashlight",
-        "Sanity",
-        "Fog",
-        "Pixel VFX"
-      ],
+      "tags": ["Horror", "Survival", "Flashlight", "Sanity", "Fog", "Pixel VFX"],
       "capabilities": {
         "hasCutscenes": false,
         "hasVfx": true,
@@ -273,13 +259,7 @@
       "description": "Flagship PixoSpritz 2.5HD spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
       "author": "PixoSpritz",
       "genre": "Mythic Lantern Action-RPG",
-      "tags": [
-        "Mythic Lantern Action-RPG",
-        "adventure",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -356,14 +336,7 @@
       "description": "Flagship elevated 2.5HD coastal city builder populated with Kenney City & Fantasy Town 3D cottages, windmills, market stalls, lantern towers, and harbor fountains. Click tiles to construct, orbit the diorama, and grow Gold, Timber, Population, and Happiness.",
       "author": "PixoSpritz",
       "genre": "City Builder",
-      "tags": [
-        "City Builder",
-        "Strategy",
-        "Economy",
-        "Isometric",
-        "Diorama",
-        "Pixel VFX"
-      ],
+      "tags": ["City Builder", "Strategy", "Economy", "Isometric", "Diorama", "Pixel VFX"],
       "capabilities": {
         "hasCutscenes": false,
         "hasVfx": true,
@@ -398,14 +371,7 @@
       "description": "Flagship endless 2.5HD frontier with terraced stone ruins, oak groves, and seamless N/S/E/W horizon chunk streaming across seeded biomes (Emerald Meadow, Amber Canyon, Crystal Tundra, Ember Wastes) with dynamic atmosphere shifts and Waystone Shrines.",
       "author": "PixoSpritz",
       "genre": "Infinite World",
-      "tags": [
-        "Infinite World",
-        "Procedural",
-        "Biomes",
-        "Exploration",
-        "Endless",
-        "Pixel VFX"
-      ],
+      "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless", "Pixel VFX"],
       "capabilities": {
         "hasCutscenes": false,
         "hasVfx": true,
@@ -482,14 +448,7 @@
       "description": "Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters (Energy, Hunger, Fun, Social), furniture routines, and dynamic Dawn/Day/Dusk/Night atmosphere lighting.",
       "author": "PixoSpritz",
       "genre": "Life Sim",
-      "tags": [
-        "Life Sim",
-        "Sims-Like",
-        "Cozy",
-        "Day-Night Cycle",
-        "Needs HUD",
-        "Pixel VFX"
-      ],
+      "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD", "Pixel VFX"],
       "capabilities": {
         "hasCutscenes": false,
         "hasVfx": true,
@@ -611,14 +570,7 @@
       "description": "Flagship eye-level First-Person Shooter inside a neon Precursor cyber-corridor facility with Space Kit arches, Kenney Space Shooter Redux security drones & Sentinel boss, yaw turning & strafing, hitscan blaster fire with muzzle_flash.pxfx, and reload.",
       "author": "PixoSpritz",
       "genre": "First-Person Shooter",
-      "tags": [
-        "FPS",
-        "First-Person",
-        "Shooter",
-        "Sci-Fi",
-        "Hitscan",
-        "Pixel VFX"
-      ],
+      "tags": ["FPS", "First-Person", "Shooter", "Sci-Fi", "Hitscan", "Pixel VFX"],
       "capabilities": {
         "hasCutscenes": false,
         "hasVfx": true,
@@ -688,13 +640,7 @@
       "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action 2.5HD sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
       "author": "PixoSpritz",
       "genre": "2.5HD Action-Platformer",
-      "tags": [
-        "2.5HD Action-Platformer",
-        "platformer",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -729,14 +675,7 @@
       "description": "Flagship 2.5HD on-rails trench shooter featuring high-res Kenney Space Shooter Redux starfighter & interceptor billboards flying through a metallic Precursor canyon lined with Space Kit corridors, twin plasma blasters, barrel-roll shield, and combo chains.",
       "author": "PixoSpritz",
       "genre": "Rail Shooter",
-      "tags": [
-        "Rail Shooter",
-        "Arcade",
-        "Sci-Fi",
-        "Action",
-        "VFX",
-        "Pixel VFX"
-      ],
+      "tags": ["Rail Shooter", "Arcade", "Sci-Fi", "Action", "VFX", "Pixel VFX"],
       "capabilities": {
         "hasCutscenes": false,
         "hasVfx": true,
@@ -771,14 +710,7 @@
       "description": "Flagship moonlit museum stealth infiltration with painterly Phantom Thief & armored Sentinel guards, live floor-highlighted vision cones, shadow alcoves, distraction coin tosses, and a Star Sapphire vault extraction.",
       "author": "PixoSpritz",
       "genre": "Tactical Stealth",
-      "tags": [
-        "Stealth",
-        "Vision Cones",
-        "Patrol AI",
-        "Distraction",
-        "Heist",
-        "Pixel VFX"
-      ],
+      "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist", "Pixel VFX"],
       "capabilities": {
         "hasCutscenes": false,
         "hasVfx": true,
@@ -844,6 +776,52 @@
       "sourcePath": "demos/verdant-sanctum"
     },
     {
+      "id": "warden",
+      "packageKind": "spritz",
+      "origin": "official_demo",
+      "medium": "game",
+      "showcaseTier": "showcase",
+      "title": "Warden: The Gilded Cage",
+      "version": "0.7.0",
+      "specVersion": "1.2.0",
+      "description": "A cinematic action-adventure interpretation of the Warden short story: a walled desert metropolis ruled by Governor Kor Bracton, where Reed Halsheath stumbles out of the slums and into the 23rd Regiment. Features a staged prologue on the Palace balcony, the West Slum Market, the Resistance hideout, a Wall assault with melee combat, eight SpritzCut cutscenes, and a full cast of character sheets.",
+      "author": "PixoSpritz",
+      "genre": "Cinematic Action-Adventure",
+      "tags": [
+        "Cinematic",
+        "Action-Adventure",
+        "Dystopia",
+        "Resistance",
+        "SpritzCut",
+        "2.5HD",
+        "Story-Driven",
+        "Cutscenes",
+        "Pixel VFX",
+        "Characters"
+      ],
+      "capabilities": {
+        "hasCutscenes": true,
+        "hasVfx": true,
+        "hasCharacters": true,
+        "hasMultiplayer": false,
+        "hasSaveConfig": true
+      },
+      "featured": false,
+      "initialZones": ["palace_spire"],
+      "zones": 4,
+      "modes": ["cinema", "explore", "action"],
+      "manifestUrl": "/demos/warden/manifest.json",
+      "manifestSha256": "9ec22f39b1054c8f696d3351fa461da0291568a0e7578241ae9fc7b6984e46b9",
+      "uncompressedMB": 13.71,
+      "armReady": true,
+      "pocketReady": true,
+      "archiveUrl": "/demos/warden/warden.pxz",
+      "pxzUrl": "/demos/warden/warden.pxz",
+      "archiveBytes": 13252835,
+      "archiveSha256": "2151b649eadede4f9388d595a2710a2fa252149605d2399eda8714e81b347b34",
+      "sourcePath": "demos/warden"
+    },
+    {
       "id": "yuletide-nocturne",
       "packageKind": "spritz",
       "origin": "official_demo",
@@ -855,13 +833,7 @@
       "description": "A festive JRPG winter mystery in the spirit of classic holiday adventures. Investigate clues across North Pole Square and Santa's Workshop, fly Santa's Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch's Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
       "author": "PixoSpritz",
       "genre": "Festive JRPG Mystery",
-      "tags": [
-        "Festive JRPG Mystery",
-        "adventure",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,

@@ -1,0 +1,14 @@
+{
+  "id": "celenia_veneer",
+  "name": "Celenia Veneer",
+  "title": "Chief of Staff · The Cold Hand",
+  "description": "Elegant, exact, and utterly unafraid. Celenia walks the worst alleys of Warden without escort and the fools who try their luck are collected in pieces the next morning. She is the only person the Governor grants a measure of respect, and the only one permitted to interrupt him after Last Call.",
+  "classId": "chief_of_staff",
+  "level": 9,
+  "sprite": "celenia",
+  "portraitSrc": "portraits/celenia.png",
+  "role": "boss",
+  "stats": { "hp": 200, "mp": 140, "atk": 22, "def": 16, "mag": 28, "spd": 18 },
+  "resources": { "hp": 200, "mp": 140 },
+  "skills": ["velvet_venom", "subterfuge", "last_call"]
+}

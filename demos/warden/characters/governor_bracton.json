@@ -1,0 +1,14 @@
+{
+  "id": "governor_bracton",
+  "name": "Governor Kor Bracton",
+  "title": "Governor of Warden · The Iron Grip",
+  "description": "The last surviving member of the military council that seized Warden. He outlived every rival through means nobody dares name. Power long ago chased out whatever empathy he had; what remains is malice with excellent manners. He takes sadistic pleasure in threatening banishment to those least able to survive it.",
+  "classId": "tyrant",
+  "level": 10,
+  "sprite": "bracton",
+  "portraitSrc": "portraits/bracton.png",
+  "role": "boss",
+  "stats": { "hp": 300, "mp": 120, "atk": 30, "def": 24, "mag": 26, "spd": 8 },
+  "resources": { "hp": 300, "mp": 120 },
+  "skills": ["decree_of_ash", "banishment", "gilded_cage"]
+}

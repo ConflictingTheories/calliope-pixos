@@ -237,9 +237,16 @@ async function handleEdgeRequest(request, env, corsHeaders) {
         });
       }
       const redirectUri = `${url.origin}/api/auth/callback?provider=${encodeURIComponent(provider)}`;
-      const out = await completeEdgeOAuthCallback(provider, code, redirectUri, env, globalThis.fetch, {
-        codeVerifier: stateCheck.codeVerifier,
-      });
+      const out = await completeEdgeOAuthCallback(
+        provider,
+        code,
+        redirectUri,
+        env,
+        globalThis.fetch,
+        {
+          codeVerifier: stateCheck.codeVerifier,
+        }
+      );
       if (out.error) {
         return json({ error: out.error }, out.status || 501, {
           'Set-Cookie': buildClearOAuthStateCookie(request),
@@ -923,7 +930,9 @@ async function handleEdgeRequest(request, env, corsHeaders) {
     return json({ reports });
   }
 
-  const adminModResolveMatch = pathname.match(/^\/api\/admin\/moderation\/reports\/([a-zA-Z0-9_-]+)$/);
+  const adminModResolveMatch = pathname.match(
+    /^\/api\/admin\/moderation\/reports\/([a-zA-Z0-9_-]+)$/
+  );
   if (adminModResolveMatch && request.method === 'PATCH') {
     if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
     if (!isAuthorizedAdmin(request, env)) {

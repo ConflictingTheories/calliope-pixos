@@ -1,0 +1,56 @@
+[
+  {
+    "id": "half_pronged_fork",
+    "name": "Half-Pronged Fork",
+    "kind": "weapon",
+    "effect": "One lonely prong. Somehow still makes it through dinner."
+  },
+  {
+    "id": "market_credits",
+    "name": "Market Credits",
+    "kind": "currency",
+    "effect": "Ten credits and some loose coin. The slums' entire economy, in one pocket."
+  },
+  {
+    "id": "tin_cutlery_set",
+    "name": "Tin Cutlery Set",
+    "kind": "tool",
+    "effect": "Knife, fork and spoon. Thirty credits of luxury, or a very good story."
+  },
+  {
+    "id": "resistance_flyer",
+    "name": "Resistance Flyer",
+    "kind": "relic",
+    "effect": "A banner the Governor's men burn on sight. Proof the Resistance exists."
+  },
+  {
+    "id": "wall_schematic",
+    "name": "Wall Schematic",
+    "kind": "relic",
+    "effect": "An old satchel of books and papers about the Wall's construction. Monroe would bleed for this."
+  },
+  {
+    "id": "nassits_token",
+    "name": "Nassit's Token",
+    "kind": "key",
+    "effect": "A merchant's mark. Gets you through one back room, once."
+  },
+  {
+    "id": "ember_flask",
+    "name": "Ember Flask",
+    "kind": "consumable",
+    "effect": "Restores 60 HP. Warm enough to remind you of Hearth."
+  },
+  {
+    "id": "rain_barrel_water",
+    "name": "Rain Barrel Water",
+    "kind": "consumable",
+    "effect": "Carefully collected in Thornhall. Restores 30 HP and clears heat exhaustion."
+  },
+  {
+    "id": "governors_seal",
+    "name": "Governor's Seal",
+    "kind": "relic",
+    "effect": "A stamped bronze medallion. Opens doors, and closes lives."
+  }
+]

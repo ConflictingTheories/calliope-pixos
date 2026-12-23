@@ -1,0 +1,101 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# WARDEN · CHAPTER V · "Trust Is Livelihood"
+# The interrogation beneath the slums. Reed is held by the 23rd Regiment.
+# ─────────────────────────────────────────────────────────────────────────────
+@char REED portrait=textures/portraits/reed.png
+@char MONROE portrait=textures/portraits/monroe.png
+@char SARAH portrait=textures/portraits/sarah.png
+@mode live
+@music play audio/dungeon-beat.mp3 [volume=0.5]
+@transition fade_in [duration=1200]
+@subtitle "CHAPTER V · TRUST IS LIVELIHOOD" [duration=2800]
+@wait 1600
+@sprite avatar teleport 3.4 3.6 0
+@sprite avatar face E
+@sprite monroe teleport 4.8 3.8 0
+@sprite monroe face W
+@sprite sarah teleport 4.4 2.4 0
+@sprite sarah face N
+@sprite monroe animate idle
+@camera focus 4.0,3.4,1.0 [duration=1200,distance=7.4,yaw=-22,pitch=40]
+@wait 600
+
+@text "They put Reed in a small room. Hours passed. The door had no handle on his side, and the lamp had no mercy."
+@wait 1400
+
+MONROE: You will be held here until we can determine whether or not you are a threat to our cause.
+
+@emotion REED worried
+REED: But I am not a threat. I did not mean to cause trouble. I was curious, that is all.
+
+MONROE: I am sorry, Reed. We cannot take chances. You remain here until we decide what you are.
+
+@emotion MONROE neutral
+MONROE: Hopefully, in time, we can find some use for you.
+
+@text "How does Reed answer?"
+? Tell them the truth about overhearing -> answer_truth
+? Demand to be released -> answer_defiant
+? Ask to join the Resistance -> answer_join
+
+@label answer_truth
+@wait 400
+@emotion REED honest
+REED: I heard you because I was coming back to pay a shopkeeper. That is the truth. I am not a spy.
+REED: But... I have thought about the Resistance for years. If you are really it, then I am not your enemy.
+@set reed_stand truth
+@goto interrogation_end
+
+@label answer_defiant
+@wait 400
+@emotion REED annoyed
+REED: You cannot keep me here. I have done nothing. Half of Warden would be in chains if wanting a better life was a crime.
+MONROE: Half of Warden is in chains. That is rather the point.
+@set reed_stand defiant
+@goto interrogation_end
+
+@label answer_join
+@wait 400
+@emotion REED determined
+REED: Then use me. I know these streets. I know which guards take bribes and which alleys do not flood. I want in.
+MONROE: You want in. You have a strange way of applying.
+@set reed_stand ambitious
+@goto interrogation_end
+
+@label interrogation_end
+@wait 800
+@emotion SARAH smirk
+SARAH: He is either honest, reckless, or smarter than he looks. I have not decided which is worse.
+
+MONROE: Neither have I.
+
+@wait 700
+@transition fade_out [duration=900]
+@text "Days passed. Reed was given a room, a meal, and tasks: cleaning, sorting supplies, hauling water. He listened. He learned."
+@wait 1500
+@transition fade_in [duration=900]
+@camera focus 10.0,7.2,1.0 [duration=1200,distance=9.0,yaw=-14,pitch=34]
+@music play audio/fields.mp3 [volume=0.5]
+@wait 500
+
+@text "The resistance fighters told him their stories. The water main Tom had salvaged. The Governor's marches. The families who disappeared. The fight for something that mattered."
+@wait 1500
+
+REED: At first I was angry. A prisoner. Then I understood. This is not a gang. This is a blueprint for a future.
+
+@wait 600
+@parallel
+@sprite monroe walk 10.4 7.6 [duration=1600,anim=walk]
+@camera focus 10.2,8.0,1.0 [duration=1500,distance=8.2,yaw=-8,pitch=32]
+@endparallel
+@wait 300
+
+@emotion MONROE neutral
+MONROE: You can either help, Reed. Or you can leave your fate to people you have earned no trust from.
+
+@emotion REED determined
+REED: I will help. In any way I can.
+
+@set interrogation_seen true
+@set resistance_joined true
+@end

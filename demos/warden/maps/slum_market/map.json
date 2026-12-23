@@ -1,0 +1,233 @@
+{
+  "id": "slum_market",
+  "name": "Warden — West Slum Market",
+  "description": "The sprawling market of the western slums: equal parts bazaar, battlefield and rumor mill. Trust is the only currency the guilds cannot tax, and the alleys behind the stalls sell things the market would rather not name.",
+  "mode": "explore",
+  "tileset": "emberfall",
+  "bounds": [0, 0, 24, 18],
+  "voidZ": -0.8,
+  "skyboxShader": "sunset",
+  "audioSrc": "audio/lonely-mountain.mp3",
+  "atmosphere": {
+    "fogNear": 22,
+    "fogFar": 74,
+    "fogHeightFalloff": 0.18,
+    "bounceStrength": 0.18,
+    "windStrength": 0.34,
+    "windDirection": [0.9, 0.3],
+    "sunDirection": [-0.28, 0.42, 0.72],
+    "sunColor": [0.96, 0.72, 0.46],
+    "sunIntensity": 0.44,
+    "skyAmbient": [0.22, 0.2, 0.24],
+    "groundAmbient": [0.12, 0.1, 0.08],
+    "fogColor": [0.34, 0.26, 0.22],
+    "fogDensity": 0.012,
+    "rimLightColor": [1, 0.74, 0.42],
+    "rimLightStrength": 0.42,
+    "wetness": 0.22,
+    "shadows": { "enabled": true, "softness": 0.58, "bias": 0.004, "resolution": 1024 }
+  },
+  "postProcessing": {
+    "bloom": { "enabled": true, "threshold": 0.62, "intensity": 0.5, "radius": 2.4 },
+    "ssao": { "enabled": true, "intensity": 0.44, "radius": 2.1, "bias": 0.08, "maxDistance": 4.6 },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.02,
+      "contrast": 1.18,
+      "saturation": 1.1
+    },
+    "vignette": { "enabled": true, "intensity": 0.38, "softness": 0.52 }
+  },
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "reed",
+      "pos": [3.5, 8.5, 0],
+      "facing": "E",
+      "bindCamera": true
+    },
+    {
+      "id": "nassit",
+      "type": "nassit",
+      "name": "Nassit",
+      "pos": [18.6, 12.4, 0],
+      "facing": "W",
+      "selectTrigger": "sprite/nassit_talk"
+    },
+    {
+      "id": "monroe",
+      "type": "monroe",
+      "name": "Captain Monroe",
+      "pos": [21.2, 15.2, 0],
+      "facing": "W",
+      "blocking": false
+    },
+    {
+      "id": "slum_woman",
+      "type": "rae",
+      "pos": [8.5, 5.2, 0],
+      "facing": "S"
+    },
+    {
+      "id": "slum_man",
+      "type": "tom",
+      "pos": [13.2, 9.8, 0],
+      "facing": "W"
+    },
+    {
+      "id": "market_cat",
+      "type": "market_cat",
+      "pos": [11.4, 12.2, 0],
+      "facing": "S",
+      "blocking": false,
+      "behaviors": {
+        "wander": { "radius": 1.6, "speed": 0.42, "pauseChance": 0.5, "intervalMs": 2400 }
+      }
+    },
+    {
+      "id": "market_guard",
+      "type": "guard",
+      "pos": [21, 2.5, 0],
+      "facing": "S",
+      "blocking": false
+    }
+  ],
+  "lights": [
+    {
+      "id": "stall_warm",
+      "pos": [17.5, 12, 2.6],
+      "color": [1, 0.7, 0.34],
+      "range": 10,
+      "intensity": 1.5,
+      "flicker": { "speed": 0.1, "amount": 0.06 }
+    },
+    {
+      "id": "market_lamp_w",
+      "pos": [5.5, 4, 3],
+      "color": [1, 0.62, 0.26],
+      "range": 12,
+      "intensity": 1.2,
+      "flicker": { "speed": 0.09, "amount": 0.05 }
+    },
+    {
+      "id": "market_lamp_c",
+      "pos": [12, 9, 3.4],
+      "color": [1, 0.66, 0.3],
+      "range": 13,
+      "intensity": 1.3,
+      "flicker": { "speed": 0.11, "amount": 0.05 }
+    },
+    {
+      "id": "gate_cold",
+      "pos": [21, 2.5, 4],
+      "color": [0.5, 0.68, 1],
+      "range": 12,
+      "intensity": 0.85
+    },
+    {
+      "id": "alley_glow",
+      "pos": [21, 14.5, 2.2],
+      "color": [0.9, 0.5, 0.28],
+      "range": 8,
+      "intensity": 0.95,
+      "flicker": { "speed": 0.14, "amount": 0.08 }
+    }
+  ],
+  "emitters": [
+    { "id": "market_dust", "pos": [10, 9, 1.2], "preset": "dust", "rate": 10 },
+    { "id": "alley_mist", "pos": [20.5, 14, 0.4], "preset": "mist", "rate": 12, "size": 1.6 },
+    { "id": "brazier_embers", "pos": [17.5, 12.4, 2.2], "preset": "embers", "rate": 6 }
+  ],
+  "decals": [
+    {
+      "id": "market_puddle_1",
+      "pos": [20.6, 13.2, 0.02],
+      "shape": "puddle",
+      "size": [1.8, 1.2],
+      "color": [0.7, 0.6, 0.5],
+      "opacity": 0.5,
+      "wetness": 0.9
+    },
+    {
+      "id": "market_puddle_2",
+      "pos": [20.4, 15.6, 0.02],
+      "shape": "puddle",
+      "size": [1.5, 1.1],
+      "color": [0.7, 0.6, 0.5],
+      "opacity": 0.45,
+      "wetness": 0.9
+    }
+  ],
+  "triggerVolumes": [
+    {
+      "id": "storeroom_meeting",
+      "shape": "aabb",
+      "min": [19.6, 14.4, 0],
+      "max": [21.8, 16.4, 1.6],
+      "onEnter": "event/storeroom_meeting",
+      "onlyAvatar": true,
+      "once": true
+    }
+  ],
+  "objects": [
+    { "id": "stall_1", "type": "diorama-stall", "pos": [16.8, 11, 0], "scale": 0.95 },
+    { "id": "stall_2", "type": "diorama-stall", "pos": [9.5, 5.5, 0], "scale": 0.9 },
+    { "id": "stall_3", "type": "diorama-stall", "pos": [7.5, 12.5, 0], "scale": 0.85 },
+    { "id": "market_fountain", "type": "diorama-fountain", "pos": [12, 7, 0], "scale": 1.1 },
+    {
+      "id": "market_well_lamp",
+      "type": "diorama-streetlamp",
+      "pos": [5.5, 4, 0],
+      "scale": 1.15,
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "market_lamp_c_obj",
+      "type": "diorama-streetlamp",
+      "pos": [12, 9, 0],
+      "scale": 1.15,
+      "emissiveStrength": 1.2
+    },
+    { "id": "crate_1", "type": "diorama-crate", "pos": [18.2, 13.8, 0], "scale": 0.85 },
+    { "id": "crate_2", "type": "diorama-crate", "pos": [19.2, 14.6, 0], "scale": 0.8 },
+    { "id": "barrel_1", "type": "diorama-barrel", "pos": [17.8, 14.8, 0], "scale": 0.8 },
+    { "id": "barrel_2", "type": "diorama-barrel", "pos": [6.4, 11.4, 0], "scale": 0.8 },
+    {
+      "id": "slum_tree_1",
+      "type": "diorama-oak-tree",
+      "pos": [2.6, 3.6, 0],
+      "scale": 0.95,
+      "swayWeight": 0.25
+    },
+    {
+      "id": "slum_tree_2",
+      "type": "diorama-oak-tree",
+      "pos": [2.5, 14.2, 0],
+      "scale": 0.9,
+      "swayWeight": 0.25
+    },
+    {
+      "id": "slum_shack_nw",
+      "type": "diorama-cottage-slate",
+      "pos": [3.6, 2.6, 0],
+      "scale": 0.95,
+      "emissiveStrength": 1.1
+    },
+    {
+      "id": "slum_shack_ne",
+      "type": "diorama-cottage-mid",
+      "pos": [20.4, 2.8, 0],
+      "scale": 0.9,
+      "emissiveStrength": 1.1
+    },
+    {
+      "id": "slum_shack_sw",
+      "type": "diorama-cottage-mid",
+      "pos": [3.2, 15.6, 0],
+      "scale": 0.9,
+      "emissiveStrength": 1.1
+    },
+    { "id": "rock_crag", "type": "diorama-rock-crag", "pos": [22.6, 8.2, 0], "scale": 1.15 }
+  ]
+}

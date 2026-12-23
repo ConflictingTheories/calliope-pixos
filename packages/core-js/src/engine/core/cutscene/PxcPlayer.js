@@ -102,6 +102,7 @@ export default class PxcPlayer {
     this.skipRequested = false;
     this._playGen = 0;
     this._pendingWaiters = new Set();
+    this._pendingTimers = new Set();
     this._prevTimeScale = null;
     this._live3dActivated = false;
     this._cameraSnapshot = null;
@@ -832,11 +833,26 @@ export default class PxcPlayer {
     const targetMs = Math.max(0, Number(duration) || 0);
     if (this.skipRequested || targetMs <= 0) return Promise.resolve();
     return new Promise(resolve => {
+      let settled = false;
+      let timerId = null;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (timerId !== null) {
+          clearTimeout(timerId);
+          timerId = null;
+        }
+        this._pendingWaiters?.delete(finish);
+        resolve();
+      };
+      this._pendingWaiters?.add(finish);
+
       let remaining = targetMs;
       let last = Date.now();
       const tick = () => {
-        if (this.skipRequested || this.playbackMachine.matches('stopped')) {
-          resolve();
+        timerId = null;
+        if (settled || this.skipRequested) {
+          finish();
           return;
         }
         const now = Date.now();
@@ -845,17 +861,45 @@ export default class PxcPlayer {
         }
         last = now;
         if (remaining <= 0) {
-          resolve();
+          finish();
         } else {
-          setTimeout(tick, Math.min(25, remaining));
+          timerId = setTimeout(tick, Math.min(25, remaining));
         }
       };
-      setTimeout(tick, Math.min(25, remaining));
+      timerId = setTimeout(tick, Math.min(25, remaining));
     });
   }
 
-  /** Cancel all pending input/choice waiters. @private */
+  /**
+   * Schedules a tracked cutscene timer (e.g. delayed VFX/damage cues) that is
+   * automatically cancelled on skip/stop so orphaned hits never fire.
+   * @param {() => void} fn
+   * @param {number} delayMs
+   * @returns {ReturnType<typeof setTimeout>|null}
+   */
+  scheduleTimer(fn, delayMs) {
+    if (this.skipRequested) return null;
+    const id = setTimeout(() => {
+      this._pendingTimers?.delete(id);
+      if (this.skipRequested) return;
+      fn();
+    }, delayMs);
+    this._pendingTimers?.add(id);
+    return id;
+  }
+
+  /** Clear all tracked cutscene timers (prevents orphaned VFX/damage hits after skip/stop). @private */
+  _clearPendingTimers() {
+    if (!this._pendingTimers || this._pendingTimers.size === 0) return;
+    for (const id of this._pendingTimers) {
+      clearTimeout(id);
+    }
+    this._pendingTimers.clear();
+  }
+
+  /** Cancel all pending input/choice waiters and tracked timers. @private */
   _cancelPendingWaiters() {
+    this._clearPendingTimers();
     if (!this._pendingWaiters || this._pendingWaiters.size === 0) return;
     const waiters = Array.from(this._pendingWaiters);
     this._pendingWaiters.clear();

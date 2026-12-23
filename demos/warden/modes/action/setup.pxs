@@ -1,0 +1,58 @@
+-- Warden · Action Mode Setup
+-- The east wall assault: patrol guards, a gate sentinel, and Reed's first real fight.
+Action = Action or {
+  hp = 120,
+  maxHp = 120,
+  walkSpeed = 0.085,
+  attackCool = 0,
+  dodgeCool = 0,
+  iframes = 0,
+  hurtCool = 0,
+  interactCool = 0,
+  faceX = 0,
+  faceY = -1,
+  lastPrompt = nil,
+  sentinelDown = false,
+}
+
+Action.enemies = {
+  wall_guard_1 = { id = 'wall_guard_1', name = 'Wall Guard', x = 7, y = 6, homeX = 7, homeY = 6, hp = 60, maxHp = 60, atk = 10, dir = 1, hitCool = 0, attackCool = 0, windupTimer = 0, alive = true },
+  wall_guard_2 = { id = 'wall_guard_2', name = 'Wall Guard', x = 18, y = 6.5, homeX = 18, homeY = 6.5, hp = 60, maxHp = 60, atk = 10, dir = -1, hitCool = 0, attackCool = 0, windupTimer = 0, alive = true },
+  wall_sentinel = { id = 'wall_sentinel', name = 'Gate Sentinel', x = 12.5, y = 4.2, homeX = 12.5, homeY = 4.2, hp = 220, maxHp = 220, atk = 18, dir = 1, hitCool = 0, attackCool = 0, windupTimer = 0, alive = true },
+}
+
+function action_set_anim(name)
+  pixos.play_sprite_anim('avatar', name)
+end
+
+pixos.register_mode('action', {
+  picker = false,
+  setup = function(params)
+    local savedHp = pixos.get_flag('action_hp')
+    if savedHp and savedHp > 0 then Action.hp = savedHp else Action.hp = Action.maxHp end
+    Action.attackCool = 0
+    Action.dodgeCool = 0
+    Action.iframes = 0
+    Action.hurtCool = 0
+    Action.lastPrompt = nil
+
+    for _, e in pairs(Action.enemies) do
+      if pixos.get_flag('defeated_' .. e.id) then
+        e.alive = false
+        if pixos.destroy_sprite then pcall(function() pixos.destroy_sprite(e.id) end) end
+      end
+    end
+    Action.sentinelDown = pixos.get_flag('defeated_wall_sentinel') or false
+
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('avatar')
+    pixos.update_health_bar('Reed', Action.hp, Action.maxHp)
+    pixos.play_bgm('audio/deep-unknown-beat.mp3', { volume = 0.62, loop = true })
+    pixos.show_interaction_prompt('WASD Move | J/F Strike | K/Shift Dodge | E Interact')
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_interaction_prompt()
+    pixos.set_flag('action_hp', Action.hp)
+  end,
+})

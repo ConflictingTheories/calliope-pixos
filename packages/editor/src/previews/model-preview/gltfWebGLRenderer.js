@@ -695,6 +695,13 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
       }
       attachments.clear();
       gl.deleteProgram(program);
+      if (typeof gl.isContextLost !== 'function' || !gl.isContextLost()) {
+        try {
+          gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+        } catch {
+          // Best-effort GPU context release on model preview teardown
+        }
+      }
     },
   };
 }

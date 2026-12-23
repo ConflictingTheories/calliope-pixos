@@ -82,7 +82,10 @@ export default class Hud {
       }
     }
     if (this.damagePopups && this.ctx) {
-      this.damagePopups.render(this.ctx, this.engine?.timer?.deltaTime ?? 16.67);
+      this.damagePopups.render(
+        this.ctx,
+        this.engine?.timer?.dtMs ?? this.engine?.timer?.deltaTime ?? 16.67
+      );
     }
     this.renderActiveMenu();
   };

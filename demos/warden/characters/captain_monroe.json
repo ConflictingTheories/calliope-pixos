@@ -1,0 +1,14 @@
+{
+  "id": "captain_monroe",
+  "name": "Captain Conrad Monroe",
+  "title": "Captain of the 23rd Regiment",
+  "description": "The resistance captain who knows the cause matters more than any one life, including his own. Two battalions lost in a month have left him running on duty and little else. He is not a butcher and he is not soft: he walked past a family being beaten because a direct fight would have killed them all.",
+  "classId": "captain",
+  "level": 7,
+  "sprite": "monroe",
+  "portraitSrc": "portraits/monroe.png",
+  "role": "npc",
+  "stats": { "hp": 160, "mp": 50, "atk": 24, "def": 20, "mag": 10, "spd": 12 },
+  "resources": { "hp": 160, "mp": 50 },
+  "skills": ["commanders_call", "long_game", "hold_the_line"]
+}

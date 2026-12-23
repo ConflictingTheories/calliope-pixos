@@ -1,0 +1,21 @@
+-- Warden · Nassit the shopkeeper.
+-- First visit plays the cutlery negotiation; afterwards he trades in rumors.
+if not pixos.get_flag('market_deal_done') then
+  pixos.play_cutscene('cutscenes/ch2_market_deal.pxc')
+  pixos.set_flag('market_deal_done', true)
+else
+  if pixos.get_flag('storeroom_seen') then
+    pixos.show_dialogue(
+      'Nassit',
+      "You are still breathing. Good. The Captain does not usually leave loose ends breathing.",
+      { speaker = 'Nassit', portrait = 'textures/portraits/nassit.png' }
+    )
+  else
+    pixos.show_dialogue(
+      'Nassit',
+      "Keep your head down, kid. The banners are not the ones recruiting. Watch the alleys behind the stalls.",
+      { speaker = 'Nassit', portrait = 'textures/portraits/nassit.png' }
+    )
+  end
+end
+return nil

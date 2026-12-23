@@ -33,6 +33,7 @@ import {
   toLightEditor,
   toMapLight,
 } from './zipHelpers.js';
+import { commitMapModalMutation } from './mapModalHistory.js';
 
 /**
  * Renders the full stack of shell dialogs, drawers, playtest overlay,
@@ -449,8 +450,16 @@ export function EditorModals({
                   },
                 ],
               };
-              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                setActiveMapData(next);
+              return commitMapModalMutation({
+                bus: toolCore?.bus,
+                mapPath: activeMapPath,
+                prevMap: cleanMap,
+                nextMap: next,
+                name: 'portal.add',
+                label: `Add portal ${portal.id || ''}`.trim(),
+                writeFile,
+                setActiveMapData,
+              }).then(() => {
                 bumpQuest('changed');
                 bumpQuest('linkedPortal');
                 modals.setPortalEditorOpen(false);
@@ -489,8 +498,16 @@ export function EditorModals({
                   return updated;
                 }),
               };
-              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                setActiveMapData(next);
+              return commitMapModalMutation({
+                bus: toolCore?.bus,
+                mapPath: activeMapPath,
+                prevMap: cleanMap,
+                nextMap: next,
+                name: 'portal.update',
+                label: `Update portal ${portalId}`,
+                writeFile,
+                setActiveMapData,
+              }).then(() => {
                 toast('Portal updated');
               });
             }}
@@ -501,8 +518,16 @@ export function EditorModals({
                 ...cleanMap,
                 sprites: (cleanMap.sprites || []).filter(s => s.id !== portalId),
               };
-              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                setActiveMapData(next);
+              return commitMapModalMutation({
+                bus: toolCore?.bus,
+                mapPath: activeMapPath,
+                prevMap: cleanMap,
+                nextMap: next,
+                name: 'portal.delete',
+                label: `Delete portal ${portalId}`,
+                writeFile,
+                setActiveMapData,
+              }).then(() => {
                 toast('Portal deleted');
               });
             }}
@@ -536,8 +561,16 @@ export function EditorModals({
                         : o
                     ),
                   };
-                  return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                    setActiveMapData(next);
+                  return commitMapModalMutation({
+                    bus: toolCore?.bus,
+                    mapPath: activeMapPath,
+                    prevMap: cleanMap,
+                    nextMap: next,
+                    name: 'behavior.save',
+                    label: `Update behaviors on ${activeBehaviorObj.id}`,
+                    writeFile,
+                    setActiveMapData,
+                  }).then(() => {
                     modals.setBehaviorEditorOpen(false);
                     toast('Behavior saved');
                   });
@@ -555,8 +588,16 @@ export function EditorModals({
               if (!zip || !activeMapPath) return;
               const cleanMap = stripMapSidecars(activeMapData);
               const next = { ...cleanMap, lights: [...(cleanMap.lights || []), toMapLight(light)] };
-              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                setActiveMapData(next);
+              return commitMapModalMutation({
+                bus: toolCore?.bus,
+                mapPath: activeMapPath,
+                prevMap: cleanMap,
+                nextMap: next,
+                name: 'light.add',
+                label: `Add light ${light?.id || ''}`.trim(),
+                writeFile,
+                setActiveMapData,
+              }).then(() => {
                 modals.setLightEditorOpen(false);
                 toast('Light added');
               });
@@ -570,8 +611,16 @@ export function EditorModals({
                   l.id === lightId ? toMapLight(updates, l) : l
                 ),
               };
-              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                setActiveMapData(next);
+              return commitMapModalMutation({
+                bus: toolCore?.bus,
+                mapPath: activeMapPath,
+                prevMap: cleanMap,
+                nextMap: next,
+                name: 'light.update',
+                label: `Update light ${lightId}`,
+                writeFile,
+                setActiveMapData,
+              }).then(() => {
                 toast('Light updated');
               });
             }}
@@ -582,8 +631,16 @@ export function EditorModals({
                 ...cleanMap,
                 lights: (cleanMap.lights || []).filter(l => l.id !== lightId),
               };
-              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                setActiveMapData(next);
+              return commitMapModalMutation({
+                bus: toolCore?.bus,
+                mapPath: activeMapPath,
+                prevMap: cleanMap,
+                nextMap: next,
+                name: 'light.delete',
+                label: `Delete light ${lightId}`,
+                writeFile,
+                setActiveMapData,
+              }).then(() => {
                 toast('Light deleted');
               });
             }}

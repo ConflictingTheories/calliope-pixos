@@ -1,0 +1,7 @@
+-- Warden · Sarah on the wall approach.
+pixos.show_dialogue(
+  'Sarah',
+  "Guards first, gate after. If you try the rune while that Sentinel is upright, it will peel you out of your boots.",
+  { speaker = 'Sarah', portrait = 'textures/portraits/sarah.png' }
+)
+return nil

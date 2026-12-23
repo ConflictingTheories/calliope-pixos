@@ -1,0 +1,7 @@
+-- Warden · Tom on the wall approach.
+pixos.show_dialogue(
+  'Tom',
+  "The Wall is not a fence. It is a machine. Machines have seams. Find the seam, and you find the way through.",
+  { speaker = 'Tom', portrait = 'textures/portraits/tom.png' }
+)
+return nil

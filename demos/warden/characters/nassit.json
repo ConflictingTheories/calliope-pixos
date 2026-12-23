@@ -1,0 +1,14 @@
+{
+  "id": "nassit",
+  "name": "Nassit",
+  "title": "Shopkeeper · Fence · Friend of the Cause",
+  "description": "A stallkeeper in the West Slum Market who has supplied the resistance with information, weapons and the occasional quality recruit for years. He asks no questions because he dislikes answering them. Loyal to the cause, and to keeping his own head attached.",
+  "classId": "merchant",
+  "level": 3,
+  "sprite": "nassit",
+  "portraitSrc": "portraits/nassit.png",
+  "role": "npc",
+  "stats": { "hp": 70, "mp": 30, "atk": 10, "def": 8, "mag": 10, "spd": 11 },
+  "resources": { "hp": 70, "mp": 30 },
+  "skills": ["market_price", "back_room"]
+}

@@ -235,6 +235,13 @@ export function disposeViewportState(state) {
       }
       state.modelTextures.clear();
     }
+    if (typeof gl.isContextLost !== 'function' || !gl.isContextLost()) {
+      try {
+        gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+      } catch {
+        // Best-effort GPU context release on viewport teardown
+      }
+    }
   }
   state.gl = null;
   state.programInfo = null;

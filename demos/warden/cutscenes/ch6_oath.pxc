@@ -1,0 +1,142 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# WARDEN · CHAPTER VI · "The Oath and the Wall"
+# Training, found family, and the first mission. Reed becomes one of the 23rd.
+# ─────────────────────────────────────────────────────────────────────────────
+@char REED portrait=textures/portraits/reed.png
+@char MONROE portrait=textures/portraits/monroe.png
+@char RAE portrait=textures/portraits/rae.png
+@char TOM portrait=textures/portraits/tom.png
+@char SARAH portrait=textures/portraits/sarah.png
+@mode live
+@music play audio/dawns-peak.mp3 [volume=0.52]
+@transition fade_in [duration=1200]
+@subtitle "CHAPTER VI · THE OATH AND THE WALL" [duration=2800]
+@wait 1600
+@sprite avatar teleport 10.0 12.6 0
+@sprite monroe teleport 10.0 8.2 0
+@sprite rae teleport 8.6 10.6 0
+@sprite tom teleport 15.0 10.4 0
+@sprite sarah teleport 14.8 4.0 0
+@sprite avatar face N
+@sprite monroe face S
+@sprite rae face E
+@sprite tom face W
+@sprite sarah face S
+@camera focus 10.2,9.6,1.0 [duration=1400,distance=9.6,yaw=-12,pitch=34]
+@wait 600
+
+@text "The training was basic. No secrets were handed to him. That did not surprise Reed in the least."
+@wait 1300
+@sprite avatar animate attack
+@vfx slash [target=avatar]
+@sfx audio/sfx/slash.ogg
+@wait 800
+@sprite avatar animate idle
+
+MONROE: Again. Footwork, then blade. The Governor has more men than we do. He will not have more patience.
+REED: And if I am not quick enough?
+MONROE: Then you are quick enough to be buried. Again.
+
+@wait 700
+@text "Weeks became months. Reed learned the standard weapons, the routes, the signals. His sharp mind was put to the test. He kept his head down, and he proved himself."
+@wait 1500
+
+@camera focus 8.8,10.8,1.0 [duration=1200,distance=8.0,yaw=14,pitch=34]
+@parallel
+@sprite rae walk 9.6 10.2 [duration=1500,anim=walk]
+@sprite rae face N
+@endparallel
+@wait 400
+
+RAE: You are getting better. You still telegraph your strikes, though.
+REED: You noticed that? From all the way over there?
+@emotion RAE smirk
+RAE: I notice everything. It is why they send me into the dangerous parts of town.
+
+@wait 500
+REED: Rae, right?
+RAE: Rae Temor. Informant. Thief, when the cause needs one. Beautiful, dangerous, and spoken for by no one.
+
+@emotion REED shocked
+REED: I did not ask all of that.
+
+@emotion RAE smirk
+RAE: You were going to.
+
+@wait 700
+@text "She was dangerous. Trained like him. Better with a blade than most men in the regiment, but her real talent was people. She could read a room like a map."
+@wait 1400
+
+@camera focus 14.6,10.2,1.0 [duration=1200,distance=8.4,yaw=-18,pitch=36]
+@parallel
+@sprite tom walk 13.8 10.2 [duration=1400,anim=walk]
+@sprite sarah walk 14.0 5.2 [duration=1400,anim=walk]
+@endparallel
+@wait 400
+
+TOM: Reed. We have been watching you. You adapted faster than most.
+SARAH: Flattery, Tom. He will be impossible after this.
+TOM: Truth is not flattery, Sarah.
+SARAH: It usually is.
+
+@wait 500
+@emotion TOM neutral
+TOM: This is Sarah. Spy-catcher, they call her. She can tell whether a person is worth trusting before they finish their first lie.
+
+@emotion SARAH annoyed
+SARAH: Such names are not polite. They are best left in the shadows.
+
+@wait 700
+TOM: We have a mission. We think you are the right person for it. It will be dangerous. There is a good chance we will not come back.
+@emotion REED worried
+REED: I...
+REED: I am willing. I want to help. In any way I can.
+
+@emotion TOM smirk
+TOM: We knew you would say that. We leave at dawn.
+
+@wait 800
+@camera focus 10.0,8.4,1.0 [duration=1200,distance=9.2,yaw=-8,pitch=32]
+@parallel
+@sprite monroe walk 10.0 9.4 [duration=1400,anim=walk]
+@endparallel
+@wait 300
+
+MONROE: The Wall has been there our whole lives. We need to know what is on the other side. What the Governor is planning.
+REED: I thought the perimeter was completely guarded.
+MONROE: It is. Except for one stretch where the guards have been sick, and replacements are scarce.
+
+SARAH: We go over the Wall. You come with us. You report what you see.
+MONROE: Do you understand what you are agreeing to?
+
+@wait 600
+@emotion REED determined
+REED: Yes.
+
+@wait 500
+@music play audio/music/elegy_score.ogg [volume=0.5]
+@transition fade_out [duration=800]
+@text "That night, Reed sat alone in the dark and remembered his mother's voice."
+@wait 1400
+@transition fade_in [duration=800]
+@camera focus 10.0,12.4,1.0 [duration=1200,distance=7.0,yaw=-18,pitch=40]
+@wait 500
+
+*REED: [expression=sad] "My love, be not afraid of the shadows, the darkness, nor the holes in the alleyways."
+REED: "Be not afraid of the cruelty, nor malice that runs through the hearts of those who have lost their way."
+REED: "Be not afraid of the harsh winds, blistering heat, nor drenching rains. Be not afraid of your life being stolen by a thief in the night."
+REED: "Be only afraid of fear itself, and losing your true self."
+
+@vfx sparkle [target=avatar]
+@wait 900
+@emotion REED determined
+REED: "Hold fast and be strong, my love. You craft your destiny. And if your heart has been and remains true, your bed shall forever be warm and comforting, no matter the circumstance."
+
+@wait 800
+@text "His breath slowed. His heart returned to its rhythm. Within him was a warmth stronger than the sun, and taller than any wall in or around Warden."
+@wait 1600
+@text "He was ready for whatever should come."
+
+@transition fade_out [duration=1200]
+@set ch6_seen true
+@end

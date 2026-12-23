@@ -1,0 +1,14 @@
+{
+  "id": "rae_temor",
+  "name": "Rae Temor",
+  "title": "Informant · Dangerous Kind of Beautiful",
+  "description": "Recruited barely before Reed, already indispensable. Rae can fight as well as any man in the regiment, but her real weapon is a room: she reads people the way Tom reads a broken pipe. She is warm when it is useful and cold when it is honest.",
+  "classId": "informant",
+  "level": 4,
+  "sprite": "rae",
+  "portraitSrc": "portraits/rae.png",
+  "role": "party_member",
+  "stats": { "hp": 90, "mp": 60, "atk": 14, "def": 10, "mag": 18, "spd": 20 },
+  "resources": { "hp": 90, "mp": 60 },
+  "skills": ["read_the_room", "silver_tongue", "vanish"]
+}

@@ -1,0 +1,74 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# WARDEN · CHAPTER VII · "Over the Wall"
+# The first mission. Thornhall rain, the east margin, and a door in the Wall.
+# Ends where the unfinished story ends: To be continued.
+# ─────────────────────────────────────────────────────────────────────────────
+@char REED portrait=textures/portraits/reed.png
+@char TOM portrait=textures/portraits/tom.png
+@char SARAH portrait=textures/portraits/sarah.png
+@mode live
+@music play audio/music/elegy_score.ogg [volume=0.58]
+@transition fade_in [duration=1400]
+@subtitle "CHAPTER VII · OVER THE WALL" [duration=2800]
+@wait 1600
+@sprite avatar teleport 13.0 4.6 0
+@sprite avatar face N
+@sprite tom teleport 11.4 4.8 0
+@sprite sarah teleport 14.6 4.8 0
+@sprite tom face E
+@sprite sarah face W
+@camera focus 13.0,3.8,2.2 [duration=1600,distance=11.2,yaw=-6,pitch=26]
+@wait 700
+
+@text "The Wall of Warden. Hundreds of feet high. Half a mile thick, if the whispers are true. No official number is ever given."
+@wait 1400
+@text "In all its centuries, nobody inside had ever been told what it was built to keep out. Or in."
+@wait 1400
+
+@sfx audio/sfx/clock_pulse.ogg
+@vfx summon_circle [target=avatar]
+@camera shake 0.2 500
+
+TOM: There. The service recess. The guards were supposed to be thinned here.
+SARAH: They were thinned. Nobody said abandoned.
+
+@parallel
+@sprite avatar walk 13.0 3.8 [duration=2200,anim=walk]
+@camera rail (13.0,5.4,2.0) (13.0,3.4,2.4) [duration=2200,distance=9.8,yaw=0,pitch=30]
+@endparallel
+@wait 400
+
+@emotion REED worried
+REED: It is... humming. The stone is humming.
+SARAH: Old machines. Older than the Governor. Maybe older than the city's name.
+TOM: Then somebody built it for a reason. Let us find out who.
+
+@wait 600
+@vfx lightning [target=avatar]
+@sfx audio/sfx/chime_bell.ogg
+@effect flash [color=0.8,0.9,1,duration=380]
+@camera shake 0.36 700
+@wait 500
+
+@text "The seam opened. Not a gate. Something deeper - a passage of light and dust, exhaling air that had not moved in a very long time."
+@wait 1600
+
+@emotion REED determined
+REED: Whatever is on the other side... it has been waiting.
+
+@parallel
+@sprite avatar walk 13.0 3.2 [duration=1800,anim=walk]
+@camera rail (13.0,3.6,2.4) (13.0,2.8,3.0) [duration=1800,distance=8.4,yaw=0,pitch=24]
+@endparallel
+@transition white_out [duration=1400]
+@wait 800
+
+@subtitle "THE DESERT BEYOND THE WALL" [duration=3600]
+@wait 3200
+@subtitle "TO BE CONTINUED" [duration=4800]
+@wait 4200
+@subtitle clear
+@transition fade [duration=1400]
+@set ch7_seen true
+@set wall_breached true
+@end

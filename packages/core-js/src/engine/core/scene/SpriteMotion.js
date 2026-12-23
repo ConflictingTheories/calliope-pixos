@@ -145,7 +145,7 @@ export function tickSpriteOuter(sprite, time) {
 
   // Advance active snap-to-tile grid interpolation so the sprite always lands on exact tile coordinates
   if (sprite._tileStep) {
-    const dt = sprite.engine?.timer?.deltaTime ?? 16.67;
+    const dt = sprite.engine?.timer?.dtMs ?? sprite.engine?.timer?.deltaTime ?? 16.67;
     sprite.advanceTileStep(dt, nowMs);
   }
 
@@ -167,7 +167,7 @@ export function tickSpriteOuter(sprite, time) {
     const frameTime =
       anim.frameTime || (anim.speed && anim.speed > 0 ? Math.round(1000 / anim.speed) : 140);
     const loop = sprite._animLoopOverride !== null ? sprite._animLoopOverride : anim.loop !== false;
-    const dt = sprite.engine?.timer?.deltaTime ?? 16.67;
+    const dt = sprite.engine?.timer?.dtMs ?? sprite.engine?.timer?.deltaTime ?? 16.67;
     sprite._animElapsed += dt;
     if (sprite._animElapsed >= frameTime) {
       const steps = Math.floor(sprite._animElapsed / frameTime);
@@ -195,7 +195,7 @@ export function tickSpriteOuter(sprite, time) {
       }
     }
   } else if (!anim && sprite.currentAnimation === 'walk' && frames.length > 1) {
-    const dt = sprite.engine?.timer?.deltaTime ?? 16.67;
+    const dt = sprite.engine?.timer?.dtMs ?? sprite.engine?.timer?.deltaTime ?? 16.67;
     sprite._animElapsed += dt;
     if (sprite._animElapsed >= 140) {
       sprite._animElapsed %= 140;
@@ -217,7 +217,7 @@ export function tickSpriteOuter(sprite, time) {
   // Update parabolic throw/jump arc interpolation
   if (sprite._arcMove) {
     const arc = sprite._arcMove;
-    const dt = sprite.engine?.timer?.deltaTime ?? 16.67;
+    const dt = sprite.engine?.timer?.dtMs ?? sprite.engine?.timer?.deltaTime ?? 16.67;
     arc.elapsed += dt;
     const p = Math.min(1, arc.elapsed / arc.duration);
     const parabola = 4 * p * (1 - p) * arc.arcHeight;

@@ -1,0 +1,22 @@
+-- Warden · Explore Mode Setup
+-- Free roaming through the western slums and the Resistance hideout.
+WardenExplore = WardenExplore or {
+  cooldown = 0,
+  lastPrompt = nil,
+  speed = 0.075,
+  range = 1.7,
+}
+
+pixos.register_mode('explore', {
+  picker = false,
+  setup = function(params)
+    pixos.bind_camera('avatar')
+    pixos.show_hud('explore')
+    WardenExplore.cooldown = 0
+    WardenExplore.lastPrompt = nil
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_interaction_prompt()
+  end,
+})

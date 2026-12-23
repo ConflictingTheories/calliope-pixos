@@ -1,0 +1,96 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# WARDEN · PROLOGUE · "Last Call"
+# The Governor's balcony, the Palace of Warden, after the evening curfew.
+# Adapted from the Warden short story.
+# ─────────────────────────────────────────────────────────────────────────────
+@char BRACTON portrait=textures/portraits/bracton.png
+@char CELENIA portrait=textures/portraits/celenia.png
+@mode live
+@music play audio/music/elegy_score.ogg [volume=0.7]
+@transition fade_in [duration=1800]
+@sprite bracton teleport 17.2 4.4 0
+@sprite celenia teleport 9.4 4.2 0
+@sprite bracton face W
+@sprite celenia face E
+@sprite bracton animate idle
+@sprite celenia animate idle
+
+@parallel
+@camera rail (6.4,10.2,3.4) (9.6,8.6,2.8) [duration=9000,distance=14.2,yaw=-18,pitch=30]
+@subtitle "WARDEN" [duration=3200]
+@endparallel
+@parallel
+@camera rail (9.6,8.6,2.8) (13.4,6.4,2.2) [duration=9000,distance=12.4,yaw=8,pitch=26]
+@subtitle "A city that is also a cage." [duration=4200]
+@endparallel
+@wait 600
+@subtitle clear
+
+@camera focus 10.4,5.0,1.0 [duration=1400,distance=10.2,yaw=-24,pitch=32]
+@wait 500
+@sfx audio/sfx/clock_pulse.ogg
+@camera shake 0.18 400
+
+BRACTON: Every evening, after Last Call, the whole city knows to leave me alone.
+
+BRACTON: And yet here you are, Celenia. Standing on my balcony. Before I have even had the courtesy of arriving.
+
+CELENIA: Governor Bracton.
+
+CELENIA: I have an update regarding our little problem. I reasoned it should not wait until morning.
+
+@emotion BRACTON annoyed
+BRACTON: It had better be important. You may be free of my wrath. You should not toy with my patience.
+
+CELENIA: Of course. But as your Chief of Staff, is it not my place to ensure everything runs smoothly, according to your wishes?
+
+CELENIA: Which, from time to time, requires your input.
+
+@emotion CELENIA smirk
+CELENIA: It concerns the Resistance. There are developments you asked to be kept informed of.
+
+@emotion BRACTON neutral
+BRACTON: Of course. What is our little "Resistance" doing now?
+
+@camera pan 22 [duration=2200]
+CELENIA: They are expanding in the western slums. New banners, posters and flyers were found this evening along the weekly march.
+
+CELENIA: We torched the worst offenders. We burned every material we found. But they grow bolder.
+
+@emotion CELENIA neutral
+CELENIA: We captured a few of them last week. After some... persuasion, they proved talkative.
+
+CELENIA: Their recruits are drawn through underground networks. The banners exist only to make the gossip circulate. They are not the recruiting tool.
+
+CELENIA: If we keep chasing banner brigades, we may be missing the mark entirely.
+
+@emotion BRACTON annoyed
+BRACTON: What are you suggesting, Celenia?
+
+@camera zoom 9.2 [yaw=-12,pitch=30,duration=2000]
+CELENIA: We put our people inside theirs. We destroy them from within, like a disease.
+
+CELENIA: No more bravado. Subterfuge.
+
+@wait 900
+
+@parallel
+@sprite bracton walk 16.2 7.8 [duration=3600,anim=walk]
+@camera focus 14.6,8.6,1.0 [duration=3400,distance=12.2,yaw=14,pitch=24]
+@endparallel
+@wait 400
+
+BRACTON: My city is diseased.
+
+BRACTON: My empire has taken ill. A fever is rising on my land. I will not have my city rotted away by filthy slum rats and termites.
+
+@vfx embers [target=bracton]
+@emotion BRACTON angry
+@camera zoom 10.4 [yaw=-6,pitch=32,duration=1600]
+BRACTON: See that it is done.
+
+BRACTON: It is time to heal my city.
+
+@transition fade_out [duration=1600]
+@set prologue_done true
+@end

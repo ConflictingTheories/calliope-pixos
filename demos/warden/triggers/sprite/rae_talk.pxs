@@ -1,0 +1,31 @@
+-- Warden · Rae Temor, informant of the 23rd.
+if pixos.get_flag('rae_talked') then
+  pixos.show_dialogue(
+    'Rae',
+    "Still alive? Good. I would hate to have wasted a first impression.",
+    { speaker = 'Rae', portrait = 'textures/portraits/rae.png' }
+  )
+else
+  pixos.set_flag('rae_talked', true)
+  pixos.show_dialogue(
+    'Rae',
+    "You are the one who stumbled into Nassit's back room. Monroe cannot decide whether you are a liability or a gift.",
+    { speaker = 'Rae', portrait = 'textures/portraits/rae.png' }
+  )
+  local pick = pixos.show_choice('Rae watches you, waiting.', { 'Tell her the truth: you want a better life', 'Keep your guard up' })
+  if pick == 0 then
+    pixos.set_flag('rae_trust', true)
+    pixos.show_dialogue(
+      'Rae',
+      "A better life. In Warden. You are either very brave or very new. I like new. It is honest.",
+      { speaker = 'Rae', portrait = 'textures/portraits/rae.png' }
+    )
+  else
+    pixos.show_dialogue(
+      'Rae',
+      "Smart. Trust is expensive here. But it is also the only thing that is actually worth anything.",
+      { speaker = 'Rae', portrait = 'textures/portraits/rae.png' }
+    )
+  end
+end
+return nil

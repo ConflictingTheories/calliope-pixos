@@ -19,7 +19,7 @@ A 2.5HD creative platform for games, visual novels, films, and audio stories —
 | [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer & zone session server                                                       |
 | [`pixospritz-edge`](./packages/edge)                     | Cloudflare Workers (D1 + R2 + Durable Objects) ecosystem & multiplayer backend                    |
 | [`pixospritz-website`](./packages/website)               | Static marketing site & synced documentation portal                                               |
-| [`demos/`](./demos)                                      | Top-level playable showcase packages (23 `.pxz` worlds, 15 `.pxpack` kits & `.pxa` avatars)       |
+| [`demos/`](./demos)                                      | Top-level playable showcase packages (24 `.pxz` worlds, 15 `.pxpack` kits & `.pxa` avatars)       |
 
 ## Quick Start
 

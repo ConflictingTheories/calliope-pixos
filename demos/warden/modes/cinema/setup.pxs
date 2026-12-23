@@ -1,0 +1,53 @@
+-- Warden · Cinema Mode Setup
+-- The prologue is staged on the Governor's balcony as a living SpritzCut scene.
+Cinema = Cinema or {
+  pendingIntro = false,
+  introStarted = false,
+  transitioning = false,
+  hudShown = false,
+}
+
+function cinema_hud()
+  pixos.ui.panel('warden_cinema_bar', {
+    title = 'WARDEN · PROLOGUE · THE GOVERNOR\'S BALCONY',
+    lines = {
+      '[Space] Replay Prologue       [Esc] Pause',
+      'Cinematic adventure demo · adapted from the Warden short story',
+    },
+  })
+  Cinema.hudShown = true
+end
+
+function cinema_hide_hud()
+  if pixos.ui and pixos.ui.remove then
+    pcall(function() pixos.ui.remove('warden_cinema_bar') end)
+  elseif pixos.ui and pixos.ui.panel then
+    pixos.ui.panel('warden_cinema_bar', { title = '', lines = {} })
+  end
+  Cinema.hudShown = false
+end
+
+pixos.register_mode('cinema', {
+  picker = false,
+  setup = function(params)
+    pixos.camera_set_angle(14, 28, 12.0, 0)
+    pixos.camera_focus(10.0, 6.0, 1.0)
+    pixos.set_atmosphere({
+      sunColor = { 0.98, 0.52, 0.28 },
+      sunIntensity = 0.28,
+      fogColor = { 0.12, 0.09, 0.14 },
+      fogDensity = 0.02,
+    })
+    pixos.set_bloom({ intensity = 0.72, threshold = 0.5 })
+    pixos.play_bgm('audio/music/elegy_score.ogg', { volume = 0.6, loop = true })
+    if not pixos.get_flag('prologue_seen') then
+      Cinema.pendingIntro = true
+    else
+      cinema_hud()
+    end
+    return {}
+  end,
+  teardown = function(params)
+    cinema_hide_hud()
+  end,
+})

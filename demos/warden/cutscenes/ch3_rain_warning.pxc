@@ -1,0 +1,67 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# WARDEN · CHAPTER III · "The Long Game"
+# Monroe crosses the market on the way to his informant. The first rain falls.
+# ─────────────────────────────────────────────────────────────────────────────
+@char MONROE portrait=textures/portraits/monroe.png
+@char GUARD portrait=textures/portraits/guard.png
+@mode live
+@music play audio/brass-loop.mp3 [volume=0.45]
+@subtitle "CHAPTER III · THE LONG GAME" [duration=2600]
+@wait 1400
+@sprite avatar hide
+@sprite monroe teleport 6.4 9.0 0
+@sprite monroe face E
+@sprite monroe animate walk
+@sprite market_guard teleport 12.6 10.4 0
+@sprite market_guard face W
+@camera focus 8.4,9.4,1.0 [duration=1400,distance=9.4,yaw=-14,pitch=34]
+@wait 500
+
+MONROE: Two battalions gone in a month. My best people among them. The 23rd is bleeding.
+
+@parallel
+@sprite monroe walk 10.6 9.4 [duration=3200,anim=walk]
+@camera rail (7.2,9.8,1.2) (10.8,9.6,1.1) [duration=3200,distance=9.0,yaw=-8,pitch=32]
+@endparallel
+
+MONROE: Supplies running dry. The usual channels have gone quiet since the Governor's marches. Fear is doing his recruiting for him.
+
+MONROE: But I have a meeting. A merchant who has been with the cause longer than most of my captains. If he has what he says he has, it could change things.
+
+@wait 600
+@camera focus 12.8,10.2,1.0 [duration=1200,distance=8.4,yaw=-20,pitch=36]
+@sfx audio/sfx/slash.ogg
+@camera shake 0.22 320
+
+GUARD: We have been patient with you. Very patient. And this is how you repay us?
+
+GUARD: Perhaps we should make an example of them. They do not seem to understand.
+
+@emotion MONROE annoyed
+MONROE: Guards. Always after their shift, looking for something small to break.
+
+@wait 500
+@text "A father on the ground. A mother and two children, held back and made to watch. The children were not yet three."
+@wait 1400
+
+@emotion MONROE sad
+MONROE: Not yet. A direct fight draws retaliation. Innocent people would be slaughtered for it.
+
+MONROE: The Resistance is not a militia. It is a blueprint. Infrastructure. Trust. Hope.
+
+@parallel
+@sprite monroe walk 15.8 11.8 [duration=3000,anim=walk]
+@camera rail (12.4,10.6,1.1) (16.0,11.4,1.0) [duration=3000,distance=8.6,yaw=6,pitch=30]
+@endparallel
+@wait 400
+
+@vfx rain [target=monroe]
+@text "The first drops of Thornhall fell as Captain Monroe walked on toward the market."
+@wait 1200
+@emotion MONROE determined
+MONROE: The future will not be this way.
+
+@wait 500
+@sprite avatar show
+@transition fade_out [duration=1000]
+@end
