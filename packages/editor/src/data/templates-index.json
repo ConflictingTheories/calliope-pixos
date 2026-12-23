@@ -26,11 +26,7 @@
       "description": "A cozy 16-bit village plaza to walk around, explore water tiles, and greet your guide.",
       "difficulty": "beginner",
       "icon": "👋",
-      "tags": [
-        "beginner",
-        "tutorial",
-        "starter"
-      ],
+      "tags": ["beginner", "tutorial", "starter"],
       "tierOrder": 1,
       "learningGoals": [
         "Explore a 2.5HD zone in Studio Map Editor",
@@ -38,11 +34,7 @@
         "Playtest live inside Studio with Ctrl+T"
       ],
       "genre": "Interactive Diorama",
-      "teaches": [
-        "Zones & Tilemaps",
-        "Sprites & Camera",
-        "First Trigger"
-      ],
+      "teaches": ["Zones & Tilemaps", "Sprites & Camera", "First Trigger"],
       "category": "beginner",
       "formatMode": "game",
       "tier": "starter"
@@ -53,11 +45,7 @@
       "description": "A ready-to-run 2.5D courtyard with a hero, an elder NPC, dialogue and a cutscene. The best first project.",
       "difficulty": "beginner",
       "icon": "📄",
-      "tags": [
-        "beginner",
-        "blank",
-        "starter"
-      ],
+      "tags": ["beginner", "blank", "starter"],
       "tierOrder": 2,
       "learningGoals": [
         "Connect two zones with spatial portals",
@@ -65,11 +53,7 @@
         "Direct an opening SpritzCut (.pxc) cutscene"
       ],
       "genre": "Top-Down Adventure",
-      "teaches": [
-        "Multi-Zone Portals",
-        "Flags & Quests",
-        "NPC Dialogue"
-      ],
+      "teaches": ["Multi-Zone Portals", "Flags & Quests", "NPC Dialogue"],
       "category": "beginner",
       "formatMode": "game",
       "tier": "community-labs"
@@ -88,14 +72,7 @@
         "Walkable 3D Stairs & Cliffs",
         "Terraced Diorama Lighting"
       ],
-      "tags": [
-        "beginner",
-        "2.5hd",
-        "tileset",
-        "diorama",
-        "stairs",
-        "lighting"
-      ],
+      "tags": ["beginner", "2.5hd", "tileset", "diorama", "stairs", "lighting"],
       "tierOrder": 3,
       "learningGoals": [
         "Sculpt 3D geometry bricks and walkable ramp stairs in Tileset Studio",
@@ -110,11 +87,7 @@
       "description": "Branching NPC conversations with 16-bit portraits, warm lantern lighting, and SpritzCut cutscenes.",
       "difficulty": "beginner",
       "icon": "💬",
-      "tags": [
-        "beginner",
-        "dialogue",
-        "cutscene"
-      ],
+      "tags": ["beginner", "dialogue", "cutscene"],
       "tierOrder": 4,
       "learningGoals": [
         "Direct branching @choice dialogue in SpritzCut",
@@ -122,11 +95,7 @@
         "Persist player choices in StateRegistry flags"
       ],
       "genre": "Visual Novel / Narrative",
-      "teaches": [
-        "SpritzCut 2.0 (.pxc)",
-        "Branching Choices",
-        "Portraits & Camera Rails"
-      ],
+      "teaches": ["SpritzCut 2.0 (.pxc)", "Branching Choices", "Portraits & Camera Rails"],
       "category": "beginner",
       "formatMode": "visual-novel",
       "tier": "starter"
@@ -140,19 +109,8 @@
       "genre": "Animated Film / Machinima",
       "formatMode": "cinema",
       "category": "beginner",
-      "teaches": [
-        "Live Camera Rails",
-        "Atmospheric Fog & Bloom",
-        "16:9 / 9:16 Video Export"
-      ],
-      "tags": [
-        "cinema",
-        "movie",
-        "machinima",
-        "cutscene",
-        "camera-rails",
-        "2.5hd"
-      ],
+      "teaches": ["Live Camera Rails", "Atmospheric Fog & Bloom", "16:9 / 9:16 Video Export"],
+      "tags": ["cinema", "movie", "machinima", "cutscene", "camera-rails", "2.5hd"],
       "tierOrder": 5,
       "learningGoals": [
         "Stage key and rim lights on a 2.5HD diorama set",
@@ -170,19 +128,8 @@
       "genre": "Animated Podcast / Audio Drama",
       "formatMode": "podcast",
       "category": "beginner",
-      "teaches": [
-        "Multi-Host Portrait Staging",
-        "@subtitle Captions",
-        "Media Transport & Clips"
-      ],
-      "tags": [
-        "podcast",
-        "audio-drama",
-        "captions",
-        "subtitles",
-        "9:16",
-        "2.5hd"
-      ],
+      "teaches": ["Multi-Host Portrait Staging", "@subtitle Captions", "Media Transport & Clips"],
+      "tags": ["podcast", "audio-drama", "captions", "subtitles", "9:16", "2.5hd"],
       "tierOrder": 6,
       "learningGoals": [
         "Cut between two speakers on a lit 2.5HD booth",
@@ -197,11 +144,7 @@
       "description": "Studio gallery showcasing 16-bit 4-directional sprite animations and custom marble tilesets.",
       "difficulty": "intermediate",
       "icon": "🎨",
-      "tags": [
-        "intermediate",
-        "pixel-art",
-        "sprites"
-      ],
+      "tags": ["intermediate", "pixel-art", "sprites"],
       "tierOrder": 7,
       "learningGoals": [
         "Cycle 4-directional sprite animations in PixoScript",
@@ -209,11 +152,7 @@
         "Layer dynamic lighting and pixel-art VFX bursts"
       ],
       "genre": "Arcade Puzzle",
-      "teaches": [
-        "Custom Pixel VFX",
-        "Sprite Animations",
-        "Tile Interactions"
-      ],
+      "teaches": ["Custom Pixel VFX", "Sprite Animations", "Tile Interactions"],
       "category": "intermediate",
       "formatMode": "game",
       "tier": "community-labs"
@@ -224,11 +163,7 @@
       "description": "Retro-futuristic orbital flight deck with 16-bit starfighter sprites and arcade scripts.",
       "difficulty": "intermediate",
       "icon": "🚀",
-      "tags": [
-        "intermediate",
-        "arcade",
-        "action"
-      ],
+      "tags": ["intermediate", "arcade", "action"],
       "tierOrder": 8,
       "learningGoals": [
         "Build a custom Arcade game mode with cooldowns",
@@ -236,11 +171,7 @@
         "Track live arcade score via StateRegistry flags"
       ],
       "genre": "Sci-Fi Arcade",
-      "teaches": [
-        "Custom Game Modes",
-        "Projectiles & Waves",
-        "Dynamic Particles"
-      ],
+      "teaches": ["Custom Game Modes", "Projectiles & Waves", "Dynamic Particles"],
       "category": "intermediate",
       "formatMode": "game",
       "tier": "community-labs"
@@ -258,20 +189,10 @@
         "Wire idempotent collectible pickups with VFX & HUD"
       ],
       "genre": "2.5HD Action-Platformer",
-      "teaches": [
-        "Multi-Elevation Heights",
-        "Jump & Gravity Physics",
-        "Relic Pickups"
-      ],
+      "teaches": ["Multi-Elevation Heights", "Jump & Gravity Physics", "Relic Pickups"],
       "category": "intermediate",
       "formatMode": "game",
-      "tags": [
-        "intermediate",
-        "platformer",
-        "action",
-        "physics",
-        "2.5hd"
-      ],
+      "tags": ["intermediate", "platformer", "action", "physics", "2.5hd"],
       "tier": "community-labs"
     },
     {
@@ -280,12 +201,7 @@
       "description": "Isometric tactical RPG arena with 16-bit unit sprites, Geo Panels, elevation pillars, and battle scripts.",
       "difficulty": "advanced",
       "icon": "⚔️",
-      "tags": [
-        "tactics",
-        "rpg",
-        "Tactical",
-        "tile-effects"
-      ],
+      "tags": ["tactics", "rpg", "Tactical", "tile-effects"],
       "tierOrder": 10,
       "learningGoals": [
         "Orchestrate turn-based tactical movement and unit cycling",
@@ -293,11 +209,7 @@
         "Combine RPG database stats with tactical battle modes"
       ],
       "genre": "Tactical Strategy RPG",
-      "teaches": [
-        "Turn Order & Grid Highlighting",
-        "Geo Panels",
-        "Battle & Explore Modes"
-      ],
+      "teaches": ["Turn Order & Grid Highlighting", "Geo Panels", "Battle & Explore Modes"],
       "category": "advanced",
       "formatMode": "game",
       "tier": "starter"
@@ -308,13 +220,7 @@
       "description": "A shared-world multiplayer plaza configured with WebSocket relay sync, BYOC .pxa portable avatars, and unlockable trophies.",
       "difficulty": "advanced",
       "icon": "🌐",
-      "tags": [
-        "multiplayer",
-        "byoc",
-        "trophies",
-        "social",
-        "network"
-      ],
+      "tags": ["multiplayer", "byoc", "trophies", "social", "network"],
       "tierOrder": 11,
       "learningGoals": [
         "Configure cloud multiplayer rooms in manifest.json",
@@ -324,11 +230,7 @@
       "title": "Multiplayer Social Plaza",
       "category": "advanced",
       "genre": "Multiplayer Social & Arena",
-      "teaches": [
-        "WebSocket Zone Sync",
-        "BYOC .pxa Avatars",
-        "Shared Trophies & Emotes"
-      ],
+      "teaches": ["WebSocket Zone Sync", "BYOC .pxa Avatars", "Shared Trophies & Emotes"],
       "formatMode": "game",
       "tier": "community-labs"
     },
@@ -341,23 +243,9 @@
       "difficulty": "intermediate",
       "category": "intermediate",
       "tierOrder": 12,
-      "tags": [
-        "Point-n-Click",
-        "Adventure",
-        "Mystery",
-        "Inventory",
-        "Pathfinding"
-      ],
-      "teaches": [
-        "Tile Picker & A* Pathing",
-        "Hotspot Inspection",
-        "Inventory Puzzles"
-      ],
-      "learningGoals": [
-        "Tile Picker & A* Pathing",
-        "Hotspot Inspection",
-        "Inventory Puzzles"
-      ],
+      "tags": ["Point-n-Click", "Adventure", "Mystery", "Inventory", "Pathfinding"],
+      "teaches": ["Tile Picker & A* Pathing", "Hotspot Inspection", "Inventory Puzzles"],
+      "learningGoals": ["Tile Picker & A* Pathing", "Hotspot Inspection", "Inventory Puzzles"],
       "description": "Flagship point-and-click detective mystery in a richly furnished Victorian manor study. Powered by tile picking, A* click-to-walk pathfinding, hotspot highlights, painted clue props, inventory combination, and a hidden bookcase vault.",
       "tier": "starter"
     },
@@ -370,23 +258,9 @@
       "difficulty": "intermediate",
       "category": "intermediate",
       "tierOrder": 13,
-      "tags": [
-        "Puzzle",
-        "Sokoban",
-        "Spatial",
-        "Undo",
-        "VFX"
-      ],
-      "teaches": [
-        "Grid Block Pushing",
-        "Undo/Reset Stack",
-        "Prismatic VFX Feedback"
-      ],
-      "learningGoals": [
-        "Grid Block Pushing",
-        "Undo/Reset Stack",
-        "Prismatic VFX Feedback"
-      ],
+      "tags": ["Puzzle", "Sokoban", "Spatial", "Undo", "VFX"],
+      "teaches": ["Grid Block Pushing", "Undo/Reset Stack", "Prismatic VFX Feedback"],
+      "learningGoals": ["Grid Block Pushing", "Undo/Reset Stack", "Prismatic VFX Feedback"],
       "description": "Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Eclipse Crystals onto glowing Azure/Emerald Geo Pads with full undo stack, reset, and prismatic beam VFX.",
       "tier": "community-labs"
     },
@@ -399,23 +273,9 @@
       "difficulty": "intermediate",
       "category": "intermediate",
       "tierOrder": 14,
-      "tags": [
-        "Life Sim",
-        "Sims-Like",
-        "Cozy",
-        "Day-Night Cycle",
-        "Needs HUD"
-      ],
-      "teaches": [
-        "Needs Meters HUD",
-        "Dynamic Day/Night Lighting",
-        "Furniture Routines"
-      ],
-      "learningGoals": [
-        "Needs Meters HUD",
-        "Dynamic Day/Night Lighting",
-        "Furniture Routines"
-      ],
+      "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD"],
+      "teaches": ["Needs Meters HUD", "Dynamic Day/Night Lighting", "Furniture Routines"],
+      "learningGoals": ["Needs Meters HUD", "Dynamic Day/Night Lighting", "Furniture Routines"],
       "description": "Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters (Energy, Hunger, Fun, Social), furniture routines, and dynamic Dawn/Day/Dusk/Night atmosphere lighting.",
       "tier": "community-labs"
     },
@@ -428,18 +288,8 @@
       "difficulty": "advanced",
       "category": "advanced",
       "tierOrder": 15,
-      "tags": [
-        "City Builder",
-        "Strategy",
-        "Economy",
-        "Isometric",
-        "Diorama"
-      ],
-      "teaches": [
-        "Tile Cursor Construction",
-        "Economy & Population Ticks",
-        "Diorama Orbit Camera"
-      ],
+      "tags": ["City Builder", "Strategy", "Economy", "Isometric", "Diorama"],
+      "teaches": ["Tile Cursor Construction", "Economy & Population Ticks", "Diorama Orbit Camera"],
       "learningGoals": [
         "Tile Cursor Construction",
         "Economy & Population Ticks",
@@ -457,18 +307,8 @@
       "difficulty": "advanced",
       "category": "advanced",
       "tierOrder": 16,
-      "tags": [
-        "Souls-Lite",
-        "Action RPG",
-        "Boss Fight",
-        "Dodge Roll",
-        "Stamina"
-      ],
-      "teaches": [
-        "Stamina & Dodge i-Frames",
-        "Telegraphed Boss Patterns",
-        "Bonfire Checkpoints"
-      ],
+      "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina"],
+      "teaches": ["Stamina & Dodge i-Frames", "Telegraphed Boss Patterns", "Bonfire Checkpoints"],
       "learningGoals": [
         "Stamina & Dodge i-Frames",
         "Telegraphed Boss Patterns",
@@ -486,23 +326,9 @@
       "difficulty": "intermediate",
       "category": "intermediate",
       "tierOrder": 17,
-      "tags": [
-        "Horror",
-        "Survival",
-        "Flashlight",
-        "Sanity",
-        "Fog"
-      ],
-      "teaches": [
-        "Dynamic Flashlight Cone",
-        "Heavy Darkness Fog",
-        "Stalker AI & Sanity"
-      ],
-      "learningGoals": [
-        "Dynamic Flashlight Cone",
-        "Heavy Darkness Fog",
-        "Stalker AI & Sanity"
-      ],
+      "tags": ["Horror", "Survival", "Flashlight", "Sanity", "Fog"],
+      "teaches": ["Dynamic Flashlight Cone", "Heavy Darkness Fog", "Stalker AI & Sanity"],
+      "learningGoals": ["Dynamic Flashlight Cone", "Heavy Darkness Fog", "Stalker AI & Sanity"],
       "description": "Flagship claustrophobic 2.5HD survival horror inside an abandoned hospital wing. Features heavy volumetric darkness fog, a dynamic facing flashlight cone with battery management, sanity drain, a haunted Thornstalker Apparition, and 3 Fuse Cells to power the exit.",
       "tier": "community-labs"
     },
@@ -515,23 +341,9 @@
       "difficulty": "advanced",
       "category": "advanced",
       "tierOrder": 18,
-      "tags": [
-        "Stealth",
-        "Vision Cones",
-        "Patrol AI",
-        "Distraction",
-        "Heist"
-      ],
-      "teaches": [
-        "Guard Vision Cones",
-        "Shadow Cover & Alert Meter",
-        "Distraction Lures"
-      ],
-      "learningGoals": [
-        "Guard Vision Cones",
-        "Shadow Cover & Alert Meter",
-        "Distraction Lures"
-      ],
+      "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist"],
+      "teaches": ["Guard Vision Cones", "Shadow Cover & Alert Meter", "Distraction Lures"],
+      "learningGoals": ["Guard Vision Cones", "Shadow Cover & Alert Meter", "Distraction Lures"],
       "description": "Flagship moonlit museum stealth infiltration with painterly Phantom Thief & armored Sentinel guards, live floor-highlighted vision cones, shadow alcoves, distraction coin tosses, and a Star Sapphire vault extraction.",
       "tier": "community-labs"
     },
@@ -544,23 +356,9 @@
       "difficulty": "advanced",
       "category": "advanced",
       "tierOrder": 19,
-      "tags": [
-        "Infinite World",
-        "Procedural",
-        "Biomes",
-        "Exploration",
-        "Endless"
-      ],
-      "teaches": [
-        "Infinite Border Streaming",
-        "Seeded Biome Shifts",
-        "Dynamic Atmosphere"
-      ],
-      "learningGoals": [
-        "Infinite Border Streaming",
-        "Seeded Biome Shifts",
-        "Dynamic Atmosphere"
-      ],
+      "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless"],
+      "teaches": ["Infinite Border Streaming", "Seeded Biome Shifts", "Dynamic Atmosphere"],
+      "learningGoals": ["Infinite Border Streaming", "Seeded Biome Shifts", "Dynamic Atmosphere"],
       "description": "Flagship endless 2.5HD frontier with terraced stone ruins, oak groves, and seamless N/S/E/W horizon chunk streaming across seeded biomes (Emerald Meadow, Amber Canyon, Crystal Tundra, Ember Wastes) with dynamic atmosphere shifts and Waystone Shrines.",
       "tier": "community-labs"
     },
@@ -573,18 +371,8 @@
       "difficulty": "intermediate",
       "category": "intermediate",
       "tierOrder": 20,
-      "tags": [
-        "Rail Shooter",
-        "Arcade",
-        "Sci-Fi",
-        "Action",
-        "VFX"
-      ],
-      "teaches": [
-        "Chase-Cam Trench Framing",
-        "Wave Interception & Combos",
-        "Barrel Roll Shield"
-      ],
+      "tags": ["Rail Shooter", "Arcade", "Sci-Fi", "Action", "VFX"],
+      "teaches": ["Chase-Cam Trench Framing", "Wave Interception & Combos", "Barrel Roll Shield"],
       "learningGoals": [
         "Chase-Cam Trench Framing",
         "Wave Interception & Combos",
@@ -602,23 +390,9 @@
       "difficulty": "advanced",
       "category": "advanced",
       "tierOrder": 21,
-      "tags": [
-        "FPS",
-        "First-Person",
-        "Shooter",
-        "Sci-Fi",
-        "Hitscan"
-      ],
-      "teaches": [
-        "Eye-Level FPS Camera",
-        "Yaw Look & Strafing",
-        "Hitscan Cone & Muzzle VFX"
-      ],
-      "learningGoals": [
-        "Eye-Level FPS Camera",
-        "Yaw Look & Strafing",
-        "Hitscan Cone & Muzzle VFX"
-      ],
+      "tags": ["FPS", "First-Person", "Shooter", "Sci-Fi", "Hitscan"],
+      "teaches": ["Eye-Level FPS Camera", "Yaw Look & Strafing", "Hitscan Cone & Muzzle VFX"],
+      "learningGoals": ["Eye-Level FPS Camera", "Yaw Look & Strafing", "Hitscan Cone & Muzzle VFX"],
       "description": "Flagship eye-level First-Person Shooter inside a neon Precursor cyber-corridor facility with Space Kit arches, Kenney Space Shooter Redux security drones & Sentinel boss, yaw turning & strafing, hitscan blaster fire with muzzle_flash.pxfx, and reload.",
       "tier": "community-labs"
     }
