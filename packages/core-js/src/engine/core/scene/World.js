@@ -21,7 +21,6 @@ import AvatarManager from './AvatarManager.js';
 import BehaviorManager from './BehaviorManager.js';
 import { Vector } from '@Engine/utils/math/vector.js';
 import Pathfinder from './Pathfinder.js';
-import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import { CharacterManager } from '../character/index.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
 import {
@@ -36,6 +35,14 @@ import {
   setWorldPendingInput,
   setWorldPendingMessage,
 } from './worldZoneStack.js';
+import {
+  openWorldChat,
+  closeWorldChat,
+  sendWorldChatMessage,
+  getWorldChatHistory,
+  processWorldBehaviorHooks,
+  runWorldScript,
+} from './worldChatAndBehaviors.js';
 export { openWorldZone };
 /**
  * @typedef {object} MenuConfig
@@ -626,287 +633,15 @@ export default class World {
 
   clearPendingInput = (value = null) => clearWorldPendingInput(this, value);
 
-  /**
-   * Opens the in-world multiplayer & greeting chat drawer.
-   * @param {{ channel?: string, placeholder?: string }} [options={}]
-   */
-  openChat = (options = {}) => {
-    this._chatOpen = true;
-    this.engine?.uiFocus?.push?.('chat-input');
-    dispatchEngineEvent(this.engine, 'pixos:chat-toggle', {
-      open: true,
-      channel: options.channel || 'zone',
-      placeholder: options.placeholder || 'Type a message, greeting, or command...',
-    });
-  };
+  openChat = (options = {}) => openWorldChat(this, options);
 
-  /**
-   * Closes the in-world chat drawer.
-   */
-  closeChat = () => {
-    this._chatOpen = false;
-    this.engine?.uiFocus?.pop?.('chat-input');
-    dispatchEngineEvent(this.engine, 'pixos:chat-toggle', { open: false });
-  };
+  closeChat = () => closeWorldChat(this);
 
-  /**
-   * Records a chat message in room history, shows a floating speech bubble above
-   * the speaking avatar/sprite, emits `chat:message`, and broadcasts to multiplayer peers.
-   * @param {string} text
-   * @param {{ sender?: string, senderId?: string, channel?: string, style?: string, duration?: number, broadcast?: boolean, showBubble?: boolean, spriteId?: string }} [options={}]
-   * @returns {object|null}
-   */
-  sendChatMessage = (text, options = {}) => {
-    const clean = String(text ?? '')
-      .trim()
-      .slice(0, 300);
-    if (!clean) return null;
-    const avatar =
-      this.avatarManager?.avatar ||
-      this.getAvatar?.() ||
-      this.currentZone?.getSpriteById?.('avatar') ||
-      null;
-    const senderId =
-      options.senderId || this.engine?.networkManager?.clientId || avatar?.id || 'player';
-    const sender =
-      options.sender ||
-      avatar?.name ||
-      avatar?.displayName ||
-      (senderId === 'player' ? 'You' : String(senderId));
-    const entry = {
-      id: `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      sender,
-      senderId,
-      text: clean,
-      channel: options.channel || 'zone',
-      style: options.style || 'default',
-      timestamp: Date.now(),
-    };
-    if (!Array.isArray(this._chatHistory)) this._chatHistory = [];
-    this._chatHistory.push(entry);
-    if (this._chatHistory.length > 100) this._chatHistory.shift();
+  sendChatMessage = (text, options = {}) => sendWorldChatMessage(this, text, options);
 
-    if (options.showBubble !== false) {
-      const target =
-        (options.spriteId &&
-          (this.currentZone?.getSpriteById?.(options.spriteId) ||
-            this.spriteDict?.[options.spriteId])) ||
-        avatar;
-      if (target && typeof target.showBubble === 'function') {
-        target.showBubble(clean, {
-          duration: options.duration ?? 4000,
-          style: entry.style,
-          speaker: options.showSpeaker ? sender : null,
-        });
-      }
-    }
+  getChatHistory = (limit = 50) => getWorldChatHistory(this, limit);
 
-    if (options.broadcast !== false && this.engine?.networkManager?.sendChatMessage) {
-      this.engine.networkManager.sendChatMessage(clean, {
-        sender,
-        channel: entry.channel,
-        style: entry.style,
-      });
-    }
-
-    const evSys = this.engine?.eventSystem;
-    const cbMgr = this.engine?._callbackManager;
-    evSys?.emit?.('chat:message', entry);
-    if (cbMgr && cbMgr !== evSys) cbMgr.emit?.('chat:message', entry);
-    dispatchEngineEvent(this.engine, 'pixos:chat-message', entry);
-    return entry;
-  };
-
-  /**
-   * Returns recent chat room messages (newest last).
-   * @param {number} [limit=50]
-   * @returns {Array<object>}
-   */
-  getChatHistory = (limit = 50) => {
-    const list = Array.isArray(this._chatHistory) ? this._chatHistory : [];
-    const n = Math.max(1, Math.min(100, Number(limit) || 50));
-    return list.slice(-n);
-  };
-
-  /**
-   * Process behavior hooks for all objects in active zones.
-   * - onUpdate: every frame for objects with behaviors
-   * - onInteract: when player presses interact near object (handled via input)
-   * - onEnter/onExit: when avatar moves (tracked via position)
-   */
-  processBehaviorHooks = time => {
-    if (this.engine?.isGameplayLocked?.()) return;
-    const avatar = this.avatarManager?.avatar;
-    if (!avatar) return;
-
-    const zoneId = avatar.currentMap;
-    const zone = this.zoneDict[zoneId];
-    if (!zone) return;
-
-    const ax = Math.round(avatar.pos?.[0] ?? avatar.pos?.x ?? 0);
-    const ay = Math.round(avatar.pos?.[1] ?? avatar.pos?.y ?? 0);
-
-    // Track avatar position for enter/exit detection in place (zero per-frame alloc)
-    let prevX = ax;
-    let prevY = ay;
-    if (this._lastAvatarPos) {
-      prevX = this._lastAvatarPos.x;
-      prevY = this._lastAvatarPos.y;
-      this._lastAvatarPos.x = ax;
-      this._lastAvatarPos.y = ay;
-    } else {
-      this._lastAvatarPos = { x: ax, y: ay };
-    }
-    const moved = prevX !== ax || prevY !== ay;
-
-    let ctx = this._behaviorCtx;
-    if (!ctx) {
-      ctx = {
-        world: this,
-        avatar,
-        _zoneId: zoneId,
-        showMessage: msg =>
-          new Promise(resolve => {
-            this.setPendingMessage({
-              text: String(msg ?? ''),
-              resolve,
-            });
-            if (!this._dialogUIActive) {
-              this.clearPendingMessage();
-            }
-            debug('Behavior', msg);
-          }),
-        showDialog: opts =>
-          new Promise(resolve => {
-            const prompt = typeof opts === 'string' ? opts : opts?.prompt || opts?.text || '';
-            const options = opts?.options || opts?.choices || ['OK'];
-            this.setPendingChoice({
-              prompt: String(prompt),
-              options,
-              resolve,
-            });
-            if (!this._dialogUIActive) {
-              this.clearPendingChoice(0);
-            }
-            debug('Behavior Dialog', opts);
-          }),
-        giveItem: item => {
-          if (ctx.avatar?.inventory) ctx.avatar.inventory.push(item);
-        },
-        getPortal: id => this.portalManager.findPortal(ctx._zoneId, id),
-        travelViaPortal: portal => this.avatarManager.travelViaPortal(portal),
-        runScript: async (file, params) => this.runScript(file, params),
-      };
-      this._behaviorCtx = ctx;
-    } else {
-      ctx.avatar = avatar;
-      ctx._zoneId = zoneId;
-    }
-
-    const sprites = zone.spriteList;
-    if (sprites) {
-      for (let i = 0; i < sprites.length; i++) {
-        const obj = sprites[i];
-        if (!obj || obj.removed || obj.visible === false) continue;
-        // Fast skip without Object.keys() or Promise allocation when no behavior/script is attached
-        const hasBehaviors = obj.behaviors != null;
-        const hasScripts = obj.scripts != null;
-        if (!hasBehaviors && !hasScripts) continue;
-
-        const ox = Math.round(obj.pos?.[0] || obj.pos?.x || 0);
-        const oy = Math.round(obj.pos?.[1] || obj.pos?.y || 0);
-
-        // onUpdate: only trigger when behavior/script actually defines onUpdate (or flags not cached yet)
-        if (
-          obj._hasOnUpdate === true ||
-          (obj._hasOnUpdate === undefined && hasBehaviors) ||
-          obj.scripts?.onUpdate
-        ) {
-          this.behaviorManager.triggerHook(obj, 'onUpdate', ctx).catch(e => {
-            debugWarn('World', `Behavior onUpdate failed for ${obj.id}:`, e);
-          });
-        }
-
-        // onEnter/onExit: only if avatar moved and behavior/script may handle enter/exit
-        if (
-          moved &&
-          (obj._hasOnEnter ||
-            obj._hasOnExit ||
-            obj._hasOnUpdate === undefined ||
-            obj.scripts?.onEnter ||
-            obj.scripts?.onExit)
-        ) {
-          const dist = Math.abs(ax - ox) + Math.abs(ay - oy);
-          const wasNear = Math.abs(prevX - ox) + Math.abs(prevY - oy) <= 1;
-          const isNear = dist <= 1;
-
-          if (isNear && !wasNear) {
-            this.behaviorManager.triggerHook(obj, 'onEnter', ctx).catch(e => {
-              debugWarn('World', `Behavior onEnter failed for ${obj.id}:`, e);
-            });
-          } else if (!isNear && wasNear) {
-            this.behaviorManager.triggerHook(obj, 'onExit', ctx).catch(e => {
-              debugWarn('World', `Behavior onExit failed for ${obj.id}:`, e);
-            });
-          }
-        }
-      }
-    }
-
-    // Check for portal triggers
-    const portal = this.portalManager.getPortalAt(zoneId, ax, ay);
-    if (portal && moved) {
-      // Avoid re-triggering the portal we just arrived from
-      const lastPortal = this._lastPortal;
-      if (!lastPortal || lastPortal.id !== portal.id) {
-        this._lastPortal = portal;
-        this.engine?._callbackManager?.emit?.('portal:use', {
-          zoneId,
-          portalId: portal.id,
-          targetMap: portal.targetMap || portal.targetZone || null,
-        });
-        this.avatarManager.travelViaPortal(portal).catch(e => {
-          debugWarn('World', 'Portal travel failed:', e);
-        });
-      }
-    } else if (!portal) {
-      this._lastPortal = null;
-    }
-
-    // Check for interact key (E) — trigger onInteract on nearby objects
-    try {
-      const gamepad = this.engine?.inputManager?.gamepad;
-      if (gamepad && gamepad.keyPressed('interact')) {
-        // Find nearest interactable object within 2 tiles
-        let nearest = null;
-        let nearestDist = 999;
-        for (const obj of zone.spriteList || []) {
-          if (!obj || obj.removed || obj.visible === false) continue;
-          if (!obj.behaviors && !obj.scripts) continue;
-          const ox = Math.round(obj.pos?.[0] || obj.pos?.x || 0);
-          const oy = Math.round(obj.pos?.[1] || obj.pos?.y || 0);
-          const dist = Math.abs(ax - ox) + Math.abs(ay - oy);
-          if (dist <= 2 && dist < nearestDist) {
-            nearest = obj;
-            nearestDist = dist;
-          }
-        }
-        if (nearest) {
-          this.engine?._callbackManager?.emit?.('entity:interact', {
-            zoneId,
-            entityId: nearest.id,
-            x: Math.round(nearest.pos?.[0] || nearest.pos?.x || 0),
-            y: Math.round(nearest.pos?.[1] || nearest.pos?.y || 0),
-          });
-          this.behaviorManager.triggerHook(nearest, 'onInteract', ctx).catch(e => {
-            debugWarn('World', `Behavior onInteract failed for ${nearest.id}:`, e);
-          });
-        }
-      }
-    } catch (e) {
-      // Input not available, skip
-    }
-  };
+  processBehaviorHooks = time => processWorldBehaviorHooks(this, time);
 
   /**
    * Checks input at the world level.
@@ -1150,63 +885,7 @@ export default class World {
     return [top, left, right, bottom];
   };
 
-  /**
-   * Executes a PixoScript (.pxs) file by path or name against the active cartridge/zone.
-   * Resolves scripts from the active zone or cartridge zip (`scripts/`, `triggers/`, or exact path).
-   * @param {string} scriptPath - Script path or name (with or without `.pxs`).
-   * @param {object} [params={}] - Optional parameters exposed in script scope.
-   * @returns {Promise<any>}
-   */
-  runScript = async (scriptPath, params = {}) => {
-    if (!scriptPath || typeof scriptPath !== 'string') return undefined;
-    const zone = this.currentZone;
-    const avatar = this.avatarManager?.avatar || this.getAvatar?.() || null;
-    const zip = this.spritz?.zip || null;
-
-    let scriptContent = null;
-    if (zone && typeof zone.getScript === 'function') {
-      scriptContent = zone.getScript(scriptPath);
-    }
-
-    if (!scriptContent && zip && typeof zip.file === 'function') {
-      const normalized = scriptPath.replace(/^\/+/, '');
-      const withExt = normalized.endsWith('.pxs') ? normalized : `${normalized}.pxs`;
-      const candidates = [
-        normalized,
-        withExt,
-        `scripts/${normalized}`,
-        `scripts/${withExt}`,
-        `triggers/${normalized}`,
-        `triggers/${withExt}`,
-      ];
-      for (const candidate of candidates) {
-        const entry = zip.file(candidate);
-        if (entry && typeof entry.async === 'function') {
-          scriptContent = await entry.async('string');
-          break;
-        }
-      }
-    }
-
-    if (!scriptContent) {
-      debugWarn('World', `[World] Script not found: ${scriptPath}`);
-      return undefined;
-    }
-
-    const interpreter = new PixoScriptInterpreter(this.engine);
-    interpreter.setScope({
-      world: this,
-      avatar,
-      zone,
-      _this: zone || this,
-      params: params || {},
-    });
-    interpreter.initLibrary();
-    if (zone && typeof zone._preloadScriptsIntoInterpreter === 'function' && zip) {
-      await zone._preloadScriptsIntoInterpreter(zip, interpreter);
-    }
-    return interpreter.run(scriptContent);
-  };
+  runScript = (scriptPath, params = {}) => runWorldScript(this, scriptPath, params);
 
   /**
    * Checks if a cell can be walked on.

@@ -10,38 +10,27 @@ import { projectScreenToTile, buildLookAtViewMatrix } from './CameraProjection.j
 const AXIS_X = [1, 0, 0];
 const AXIS_Y = [0, 1, 0];
 const AXIS_Z = [0, 0, 1];
-const MIN_PITCH_DEG = 5;
-const MAX_PITCH_DEG = 82;
-const DEFAULT_PITCH_DEG = 42;
-const MIN_DISTANCE = 3.0;
-const MAX_DISTANCE = 60.0;
-const DEFAULT_DISTANCE = 16.5;
-const MIN_FOV = 15;
-const MAX_FOV = 90;
-
-/**
- * Clamps the value.
- * @param {*} val - Val.
- * @param {number} min - Min.
- * @param {number} max - Max.
- * @param {string} fallback - Fallback.
- * @returns {number}
- */
-function clamp(val, min, max, fallback) {
-  const n = Number(val);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(min, Math.min(max, n));
-}
-
-/**
- * @param {*} val - Val.
- * @param {string} fallback - Fallback.
- * @returns {number}
- */
-function finiteOr(val, fallback) {
-  const n = Number(val);
-  return Number.isFinite(n) ? n : fallback;
-}
+import {
+  MIN_PITCH_DEG,
+  MAX_PITCH_DEG,
+  DEFAULT_PITCH_DEG,
+  MIN_DISTANCE,
+  MAX_DISTANCE,
+  DEFAULT_DISTANCE,
+  MIN_FOV,
+  MAX_FOV,
+  clampCameraNum as clamp,
+  finiteOr,
+  snapCameraYaw,
+  cycleCameraPitchPreset,
+  pushCameraCutaway,
+  popCameraCutaway,
+  clearCameraCutaways,
+  startCameraRigTween,
+  applyCameraHD2DPreset,
+  enableCameraOrbitMode,
+  stepCameraRig,
+} from './CameraRigController.js';
 
 /**
  * Camera - Manages camera position, orientation, binding/follow, cutaways, and view matrix
@@ -1123,244 +1112,27 @@ export class Camera {
     this.orbitBy(0, (finiteOr(radians, Math.PI / 4) * 18) / Math.PI);
   };
 
-  /**
-   * Smoothly snaps yaw by deltaDeg (e.g. +90 or -90) without losing follow binding.
-   * @param {number} [deltaDeg=90]
-   * @param {number} [durationMs=220]
-   */
-  snapYaw = (deltaDeg = 90, durationMs = 220) => {
-    const base = this._rigTween
-      ? this._rigTween.targetYawDeg
-      : (this._yawTargetDeg ?? this.getYawDeg());
-    const snapped = Math.round((base + finiteOr(deltaDeg, 90)) / 90) * 90;
-    this._yawTargetDeg = snapped;
-    if (this._rigManaged) {
-      this._startRigTween({
-        targetYawDeg: snapped,
-        durationMs,
-      });
-    }
-  };
+  snapYaw = (deltaDeg = 90, durationMs = 220) => snapCameraYaw(this, deltaDeg, durationMs);
 
-  /**
-   * Cycles pitch between Standard (42°), Low Dramatic (64°), and High Overview (22°)
-   * without losing follow binding.
-   */
-  cyclePitchPreset = (durationMs = 220) => {
-    const presets = [42, 64, 22];
-    this._pitchPresetIdx = ((this._pitchPresetIdx ?? 0) + 1) % presets.length;
-    const nextPitch = presets[this._pitchPresetIdx];
-    this._pitchTargetDeg = nextPitch;
-    if (this._rigManaged) {
-      this._startRigTween({
-        targetPitchDeg: nextPitch,
-        durationMs,
-      });
-    }
-  };
+  cyclePitchPreset = (durationMs = 220) => cycleCameraPitchPreset(this, durationMs);
 
-  /**
-   * Pushes a dramatic cutaway camera state onto the stack (e.g. for skill animations or cutscenes).
-   * Snapshots the true active camera state so `popCutaway()` always returns.
-   * @param {object} opts - { target, yaw, pitch, distance, fov, durationMs }
-   */
-  pushCutaway = (opts = {}) => {
-    this._cutawayStack = this._cutawayStack || [];
-    this._cutawayStack.push({
-      target: [this.cameraPosition.x, this.cameraPosition.y, this.cameraPosition.z],
-      yawDeg: this._yawTargetDeg ?? this.getYawDeg(),
-      pitchDeg: clamp(
-        this._pitchTargetDeg ?? this.getPitchDeg(),
-        MIN_PITCH_DEG,
-        MAX_PITCH_DEG,
-        DEFAULT_PITCH_DEG
-      ),
-      distance: this.cameraDistance,
-      fov: this.fov,
-      mode: this.mode,
-      boundTargetId: this.getBoundTarget(),
-      explicitlyUnbound: Boolean(this._explicitlyUnbound),
-      rigManaged: Boolean(this._rigManaged),
-    });
-    this._rigManaged = true;
-    this._yawTargetDeg = undefined;
-    this._pitchTargetDeg = undefined;
-    this._startRigTween({
-      targetPos: opts.target || null,
-      targetYawDeg: opts.yaw !== undefined ? finiteOr(opts.yaw, this.getYawDeg()) : undefined,
-      targetPitchDeg:
-        opts.pitch !== undefined
-          ? clamp(opts.pitch, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG)
-          : undefined,
-      targetDistance:
-        opts.distance !== undefined
-          ? clamp(opts.distance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE)
-          : undefined,
-      targetFov: opts.fov !== undefined ? clamp(opts.fov, MIN_FOV, MAX_FOV, this.fov) : undefined,
-      durationMs: opts.durationMs ?? 280,
-    });
-  };
+  pushCutaway = (opts = {}) => pushCameraCutaway(this, opts);
 
-  /**
-   * Pops the most recent cutaway camera state and tweens smoothly back to the player's
-   * previous angle (and live bound character position when the stack becomes empty).
-   * @param {number} [durationMs=280]
-   */
-  popCutaway = (durationMs = 280) => {
-    if (!this._cutawayStack || this._cutawayStack.length === 0) return;
-    const prev = this._cutawayStack.pop();
-    const isStackEmpty = this._cutawayStack.length === 0;
-    let destTarget = prev.target;
-    if (isStackEmpty && (prev.boundTargetId || this.getBoundTarget())) {
-      const livePos = this._resolveFollowPosition();
-      if (livePos) destTarget = [livePos.x, livePos.y, livePos.z];
-    }
-    this._startRigTween({
-      targetPos: destTarget,
-      targetYawDeg: prev.yawDeg,
-      targetPitchDeg: clamp(prev.pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG),
-      targetDistance: clamp(prev.distance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE),
-      targetFov: clamp(prev.fov, MIN_FOV, MAX_FOV, this.fov),
-      durationMs,
-      onDone: () => {
-        this._rigManaged = Boolean(prev.rigManaged);
-        this._yawTargetDeg = undefined;
-        this._pitchTargetDeg = undefined;
-      },
-    });
-  };
+  popCutaway = (durationMs = 280) => popCameraCutaway(this, durationMs);
 
-  /**
-   * Unwinds the entire cutaway stack back to the original pre-cutaway state.
-   * @param {number} [durationMs=280]
-   */
-  clearCutaways = (durationMs = 280) => {
-    if (!this._cutawayStack || this._cutawayStack.length === 0) return;
-    const base = this._cutawayStack[0];
-    this._cutawayStack = [base];
-    this.popCutaway(durationMs);
-  };
+  clearCutaways = (durationMs = 280) => clearCameraCutaways(this, durationMs);
 
-  _startRigTween = opts => {
-    const startYawDeg = this.getYawDeg();
-    const startPitchDeg = this.getPitchDeg();
-    const startTarget = [this.cameraPosition.x, this.cameraPosition.y, this.cameraPosition.z];
-    this._rigTween = {
-      elapsed: 0,
-      duration: Math.max(0.01, finiteOr(opts.durationMs, 220) / 1000),
-      startYawDeg,
-      targetYawDeg:
-        opts.targetYawDeg !== undefined ? finiteOr(opts.targetYawDeg, startYawDeg) : startYawDeg,
-      startPitchDeg,
-      targetPitchDeg:
-        opts.targetPitchDeg !== undefined
-          ? clamp(opts.targetPitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, startPitchDeg)
-          : startPitchDeg,
-      startDistance: this.cameraDistance,
-      targetDistance:
-        opts.targetDistance !== undefined
-          ? clamp(opts.targetDistance, MIN_DISTANCE, MAX_DISTANCE, this.cameraDistance)
-          : this.cameraDistance,
-      startFov: this.fov,
-      targetFov:
-        opts.targetFov !== undefined ? clamp(opts.targetFov, MIN_FOV, MAX_FOV, this.fov) : this.fov,
-      startTarget,
-      targetPos: opts.targetPos || startTarget,
-      onDone: opts.onDone || null,
-    };
-  };
+  _startRigTween = opts => startCameraRigTween(this, opts);
 
-  /**
-   * Applies 2.5HD diorama projection defaults (34° FOV, 42° pitch, 16.5-unit distance, 1..160 Z range)
-   * without breaking or discarding the active follow binding.
-   */
-  applyHD2DPreset = () => {
-    this._rigManaged = false;
-    this._orbitMode = null;
-    this._rigTween = null;
-    this._cutawayStack = [];
-    this._hd2dActive = true;
-    this._yawTargetDeg = undefined;
-    this._pitchTargetDeg = DEFAULT_PITCH_DEG;
-    this._setOrientationDeg(undefined, DEFAULT_PITCH_DEG, DEFAULT_DISTANCE, 34);
-    this.zNear = 1.0;
-    this.zFar = 160.0;
-    this._rebuildViewMatrix();
-  };
+  applyHD2DPreset = () => applyCameraHD2DPreset(this);
 
-  /**
-   * Enables continuous orbital camera mode for Live 3D Stage cutscenes.
-   * @param {object} [opts]
-   */
-  enableOrbitMode = (opts = {}) => {
-    this._rigManaged = true;
-    this._orbitMode = {
-      autoRotate: opts.autoRotate !== false,
-      speed: finiteOr(opts.speed, 0.3), // radians/sec
-      minPitch: clamp(opts.minPitch, MIN_PITCH_DEG, MAX_PITCH_DEG, 20),
-      maxPitch: clamp(opts.maxPitch, MIN_PITCH_DEG, MAX_PITCH_DEG, 70),
-    };
-    if (opts.distance !== undefined) {
-      this._setOrientationDeg(undefined, undefined, opts.distance);
-    }
-    this._rebuildViewMatrix();
-  };
+  enableOrbitMode = (opts = {}) => enableCameraOrbitMode(this, opts);
 
-  /**
-   * Disables continuous orbital camera mode.
-   */
   disableOrbitMode = () => {
     this._orbitMode = null;
   };
 
-  /**
-   * Updates active camera tweens, orbit rotation, follow tracking, and view matrix each frame.
-   * @param {number} deltaTime - Seconds since last frame.
-   */
-  updateRig = deltaTime => {
-    const dt = Math.max(0, Math.min(finiteOr(deltaTime, 0), 0.1));
-
-    if (this._orbitMode?.autoRotate && !this._rigTween) {
-      const dYawDeg = (this._orbitMode.speed * dt * 180) / Math.PI;
-      this._setOrientationDeg(this.getYawDeg() + dYawDeg);
-      this._rebuildViewMatrix();
-      return;
-    }
-
-    if (this._rigTween) {
-      const tw = this._rigTween;
-      tw.elapsed += dt;
-      const rawT = Math.min(1, tw.elapsed / tw.duration);
-      // easeOutCubic
-      const t = 1 - Math.pow(1 - rawT, 3);
-
-      const yawDeg = tw.startYawDeg + (tw.targetYawDeg - tw.startYawDeg) * t;
-      const pitchDeg = tw.startPitchDeg + (tw.targetPitchDeg - tw.startPitchDeg) * t;
-      const dist = tw.startDistance + (tw.targetDistance - tw.startDistance) * t;
-      const fov = tw.startFov + (tw.targetFov - tw.startFov) * t;
-
-      this._setFocusPoint(
-        tw.startTarget[0] + (tw.targetPos[0] - tw.startTarget[0]) * t,
-        tw.startTarget[1] + (tw.targetPos[1] - tw.startTarget[1]) * t,
-        tw.startTarget[2] + (tw.targetPos[2] - tw.startTarget[2]) * t
-      );
-      this._setOrientationDeg(yawDeg, pitchDeg, dist, fov);
-      this._rebuildViewMatrix();
-
-      if (rawT >= 1) {
-        const cb = tw.onDone;
-        this._rigTween = null;
-        if (cb) cb();
-      }
-      return;
-    }
-
-    // When not tweening or in a cutaway, keep follow and matrix up to date
-    if (this._rigManaged && (!this._cutawayStack || this._cutawayStack.length === 0)) {
-      this._stepFollow();
-      this._rebuildViewMatrix();
-    }
-  };
+  updateRig = deltaTime => stepCameraRig(this, deltaTime);
 }
 
 /**

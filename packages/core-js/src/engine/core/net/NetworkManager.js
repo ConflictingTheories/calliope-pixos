@@ -3,10 +3,10 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import { debug, debugWarn, debugError } from '../../utils/debugLogger.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
 import * as sessionProtocol from './networkSessionProtocol.js';
+import * as zoneSync from './networkZoneSync.js';
 
 /**
  * NetworkManager - Handles WebSocket connections for multiplayer functionality.
@@ -774,74 +774,12 @@ export default class NetworkManager {
     this.engine?.eventSystem?.emit?.('net:zone-change', payload || {});
   }
 
-  /**
-   * Handles incremental avatar delta updates from the server (CORE-05).
-   * @param {object} payload
-   */
   handleAvatarDelta(payload) {
-    if (!payload) return;
-    const clientId = payload.clientId;
-    if (!clientId || clientId === this.clientId) return;
-    const delta = payload.delta || payload.avatar || payload;
-    const prev = this.players.get(clientId) || {};
-    const merged = {
-      ...prev,
-      ...(delta.x !== undefined
-        ? { x: delta.x }
-        : delta.dx !== undefined
-          ? { x: (prev.x || 0) + delta.dx }
-          : {}),
-      ...(delta.y !== undefined
-        ? { y: delta.y }
-        : delta.dy !== undefined
-          ? { y: (prev.y || 0) + delta.dy }
-          : {}),
-      ...(delta.z !== undefined
-        ? { z: delta.z }
-        : delta.dz !== undefined
-          ? { z: (prev.z || 0) + delta.dz }
-          : {}),
-      ...(delta.facing !== undefined ? { facing: delta.facing } : {}),
-      ...(delta.animFrame !== undefined ? { animFrame: delta.animFrame } : {}),
-    };
-    this.handleAvatarUpdate({ clientId, avatar: merged });
+    zoneSync.handleAvatarDelta(this, payload);
   }
 
-  /**
-   * Reconciles local avatar position when the server rejects an authoritative update (CORE-05).
-   * @param {object} payload
-   */
   handleAvatarUpdateRejected(payload) {
-    debug('NetworkManager', 'Avatar update rejected by server:', payload);
-    const authPos = payload?.authoritative || payload?.position || payload?.avatar || payload;
-    const ackSeq = Number(payload?.ackSeq ?? payload?.seq);
-    if (Number.isFinite(ackSeq)) {
-      this._pendingInputs = this._pendingInputs.filter(inp => inp.seq > ackSeq);
-    } else {
-      this._pendingInputs = [];
-    }
-    const world = this.engine?.spritz?.world;
-    const avatar = world?.avatarManager?.avatar || world?.getAvatar?.();
-    if (avatar?.pos && authPos) {
-      const tx = typeof authPos.x === 'number' ? authPos.x : avatar.pos.x;
-      const ty = typeof authPos.y === 'number' ? authPos.y : avatar.pos.y;
-      const tz = typeof authPos.z === 'number' ? authPos.z : avatar.pos.z;
-      const errDist = Math.hypot(tx - avatar.pos.x, ty - avatar.pos.y, tz - avatar.pos.z);
-      if (errDist > 0.01 && errDist <= 3.0 && payload?.smooth !== false && !payload?.hardSnap) {
-        this._reconcileBlend = {
-          targetX: tx,
-          targetY: ty,
-          targetZ: tz,
-          remainingMs: 120,
-          durationMs: 120,
-        };
-      }
-      avatar.pos.x = tx;
-      avatar.pos.y = ty;
-      avatar.pos.z = tz;
-      if (authPos.facing !== undefined) avatar.facing = authPos.facing;
-    }
-    this.engine?.eventSystem?.emit?.('net:avatar-rejected', payload || {});
+    zoneSync.handleAvatarUpdateRejected(this, payload);
   }
 
   /**
@@ -882,222 +820,24 @@ export default class NetworkManager {
     this.send('zone-state', { zoneId, sprites });
   }
 
-  /**
-   * @param {object} payload - The payload containing client info.
-   */
   handlePlayerJoined(payload) {
-    if (payload.client.clientId === this.clientId) return;
-    debug('NetworkManager', `Player ${payload.client.clientId} joined the zone`);
-    // HUD / quick notification if available
-    try {
-      if (this.engine && this.engine.hud && typeof this.engine.hud.scrollText === 'function') {
-        this.engine.hud.scrollText(`Player ${payload.client.clientId} joined`, true, {
-          autoclose: true,
-          duration: 3000,
-        });
-      }
-    } catch (e) {
-      /* ignore HUD errors */
-    }
-
-    const world = this.engine.spritz.world;
-    if (world) {
-      // Use world.addRemoteAvatar to create a remote avatar representation
-      world.addRemoteAvatar(payload.client.clientId, payload.client.avatar);
-      // store a lightweight player entry keyed by clientId
-      this.players.set(
-        payload.client.clientId,
-        Object.assign({}, payload.client.avatar, { clientId: payload.client.clientId })
-      );
-    }
+    zoneSync.handlePlayerJoined(this, payload);
   }
 
-  /**
-   * @param {object} payload - The payload containing clientId.
-   */
   handlePlayerLeft(payload) {
-    debug('NetworkManager', `Player ${payload.clientId} left the zone`);
-    try {
-      if (this.engine && this.engine.hud && typeof this.engine.hud.scrollText === 'function') {
-        this.engine.hud.scrollText(`Player ${payload.clientId} left`, true, {
-          autoclose: true,
-          duration: 3000,
-        });
-      }
-    } catch (e) {
-      /* ignore HUD errors */
-    }
-    const player = this.players.get(payload.clientId);
-    if (player) {
-      const world = this.engine.spritz?.world;
-      if (world) {
-        if (typeof world.removeRemoteAvatar === 'function') {
-          world.removeRemoteAvatar(payload.clientId);
-        } else if (typeof world.removeAvatar === 'function') {
-          world.removeAvatar(player);
-        }
-      }
-      this.players.delete(payload.clientId);
-    }
+    zoneSync.handlePlayerLeft(this, payload);
   }
 
-  /**
-   * @param {object} payload - The payload containing updated players list.
-   */
   handlePlayersUpdate(payload) {
-    debug('NetworkManager', 'Players update:', payload.players);
-    try {
-      if (this.engine && this.engine.hud && typeof this.engine.hud.scrollText === 'function') {
-        this.engine.hud.scrollText(
-          `Players in zone: ${payload.players.map(p => p.clientId).join(', ')}`,
-          true,
-          { autoclose: true, duration: 3000 }
-        );
-      }
-    } catch (e) {
-      /* ignore HUD errors */
-    }
-    // Update local players map
-    const existingPlayers = new Set(this.players.keys());
-    const newPlayers = new Set(payload.players.map(p => p.clientId));
-
-    // Remove players no longer in the zone
-    for (const clientId of existingPlayers) {
-      if (!newPlayers.has(clientId)) {
-        // Remove remote avatar via world API
-        const world = this.engine.spritz.world;
-        if (world) world.removeRemoteAvatar(clientId);
-        this.players.delete(clientId);
-      }
-    }
-
-    // Add or update players
-    payload.players.forEach(playerData => {
-      if (playerData.clientId !== this.clientId) {
-        const world = this.engine.spritz.world;
-        if (world) {
-          if (this.players.has(playerData.clientId)) {
-            // Update remote avatar data
-            world.updateRemoteAvatar(playerData.clientId, playerData.avatar);
-            this.players.set(playerData.clientId, playerData.avatar);
-          } else {
-            world.addRemoteAvatar(playerData.clientId, playerData.avatar);
-            this.players.set(playerData.clientId, playerData.avatar);
-          }
-        }
-      }
-    });
+    zoneSync.handlePlayersUpdate(this, payload);
   }
 
-  /**
-   * @param {object} payload - The payload containing action details.
-   */
   handleAction(payload) {
-    if (payload.clientId === this.clientId) return; // Skip own actions to prevent double application
-    debug('NetworkManager', `Received action from ${payload.clientId}:`, payload);
-    const player = this.engine.spritz.world.remoteAvatars.get(payload.clientId); // Only handle remote avatars
-    if (!player) return;
-    try {
-      let Action = null;
-      const world = this.engine.spritz && this.engine.spritz.world;
-      if (world && typeof world.actionFactory === 'function') {
-        Action = world.actionFactory(payload.action);
-      }
-      // Fallback: use ActionLoader to construct action if factory missing
-      if (!Action) {
-        if (!NetworkManager._ActionLoader) NetworkManager._ActionLoader = ActionLoader;
-        const loader = NetworkManager._ActionLoader.load(
-          this.engine,
-          payload.action,
-          payload.params || {},
-          player,
-          () => {}
-        );
-        Promise.resolve(loader)
-          .then(instance => {
-            if (instance && typeof player.addAction === 'function') {
-              player.addAction(instance);
-            }
-          })
-          .catch(err => {
-            debugWarn('NetworkManager', 'ActionLoader failed for action', payload.action, err);
-          });
-      } else {
-        const action = new Action(player, ...Object.values(payload.params || {}));
-        player.addAction(action);
-      }
-    } catch (e) {
-      debugWarn('NetworkManager', 'Failed to handle action payload', payload, e);
-    }
+    zoneSync.handleAction(this, payload, NetworkManager);
   }
 
-  /**
-   * @param {object} payload - The payload containing zoneId and sprites.
-   */
   handleZoneState(payload) {
-    debug('NetworkManager', `Received zone state for ${payload.zoneId}:`, payload.sprites);
-    const world = this.engine.spritz.world;
-    if (!world) return;
-
-    const zone = world.getZoneById(payload.zoneId);
-    if (!zone) return;
-
-    // Update or create sprites based on zone state
-    payload.sprites.forEach(spriteData => {
-      // Skip own avatar (identified by clientId)
-      if (spriteData.clientId === this.clientId) return;
-
-      try {
-        // Prefer updating remote avatars by clientId to avoid id mismatch between clients and server
-        if (
-          spriteData.clientId &&
-          world.remoteAvatars &&
-          world.remoteAvatars.has(spriteData.clientId)
-        ) {
-          // Use existing remote avatar mapping
-          world.updateRemoteAvatar(spriteData.clientId, {
-            x: spriteData.x,
-            y: spriteData.y,
-            z: spriteData.z || 0,
-            facing: (spriteData.avatar && spriteData.avatar.facing) || spriteData.facing,
-            animFrame: (spriteData.avatar && spriteData.avatar.animFrame) || spriteData.animFrame,
-            ...(spriteData.avatar || {}),
-          });
-        } else {
-          // Fallback: try to match by sprite id in zone spriteDict
-          let existingSprite = zone.spriteDict[spriteData.id];
-          if (existingSprite) {
-            existingSprite.pos.x = spriteData.x;
-            existingSprite.pos.y = spriteData.y;
-            existingSprite.pos.z = spriteData.z || 0;
-            if (spriteData.avatar) {
-              if (spriteData.avatar.facing != null)
-                existingSprite.facing = spriteData.avatar.facing;
-              if (spriteData.avatar.animFrame != null)
-                existingSprite.animFrame = spriteData.avatar.animFrame;
-            }
-          } else {
-            // Create remote avatar using world.addRemoteAvatar if possible, providing clientId-aware data
-            const avatarPayload = {
-              id: spriteData.id || `player-${spriteData.clientId}`,
-              x: spriteData.x,
-              y: spriteData.y,
-              z: spriteData.z || 0,
-              facing: (spriteData.avatar && spriteData.avatar.facing) || spriteData.facing,
-              animFrame: (spriteData.avatar && spriteData.avatar.animFrame) || spriteData.animFrame,
-              ...(spriteData.avatar || {}),
-            };
-            if (spriteData.clientId && typeof world.addRemoteAvatar === 'function') {
-              world.addRemoteAvatar(spriteData.clientId, avatarPayload);
-            } else if (typeof world.createAvatar === 'function') {
-              world.createAvatar(avatarPayload);
-            }
-          }
-        }
-      } catch (e) {
-        debugWarn('NetworkManager', 'Error handling zone state sprite update:', e);
-      }
-    });
+    zoneSync.handleZoneState(this, payload);
   }
 
   /**
@@ -1114,27 +854,8 @@ export default class NetworkManager {
     }
   }
 
-  /**
-   * @param {object} payload - The payload containing clientId and avatar data.
-   */
   handleAvatarUpdate(payload) {
-    debug('NetworkManager', `Received avatar update for ${payload.clientId}:`, payload.avatar);
-    // Update remote avatar via world helper
-    const world = this.engine?.spritz?.world;
-    if (world) {
-      const updated =
-        typeof world.updateRemoteAvatar === 'function'
-          ? world.updateRemoteAvatar(payload.clientId, payload.avatar)
-          : false;
-      if (!updated && typeof world.addRemoteAvatar === 'function') {
-        // If avatar didn't exist, create it
-        world.addRemoteAvatar(payload.clientId, {
-          id: payload.avatar?.id || `player-${payload.clientId}`,
-          ...payload.avatar,
-        });
-      }
-      this.players.set(payload.clientId, payload.avatar);
-    }
+    zoneSync.handleAvatarUpdate(this, payload);
   }
 
   /**
@@ -1194,108 +915,20 @@ export default class NetworkManager {
     return sessionProtocol.getSharedData(this, collection);
   }
 
-  /**
-   * Broadcasts a multiplayer chat room message to the active zone.
-   * @param {string} text
-   * @param {{ sender?: string, channel?: string, style?: string }} [options={}]
-   */
   sendChatMessage(text, options = {}) {
-    const clean = String(text ?? '')
-      .trim()
-      .slice(0, 300);
-    if (!clean || !this.isConnected()) return false;
-    this.send('chat-message', {
-      text: clean,
-      sender: options.sender ? String(options.sender).slice(0, 48) : undefined,
-      channel: options.channel || 'zone',
-      style: options.style || 'default',
-      zoneId: this.zoneId,
-    });
-    return true;
+    return zoneSync.sendChatMessage(this, text, options);
   }
 
-  /**
-   * Broadcasts an in-world floating speech bubble to peers in the active zone.
-   * @param {string} spriteId
-   * @param {string} text
-   * @param {{ duration?: number, style?: string }} [options={}]
-   */
   sendSpeechBubble(spriteId, text, options = {}) {
-    const clean = String(text ?? '')
-      .trim()
-      .slice(0, 300);
-    if (!clean || !this.isConnected()) return false;
-    this.send('speech-bubble', {
-      spriteId: String(spriteId || 'avatar').slice(0, 64),
-      text: clean,
-      duration: Math.max(250, Math.min(15000, Number(options.duration) || 3200)),
-      style: options.style || 'default',
-      zoneId: this.zoneId,
-    });
-    return true;
+    return zoneSync.sendSpeechBubble(this, spriteId, text, options);
   }
 
-  /**
-   * Handles an incoming multiplayer chat message, appends to room history, and
-   * displays a floating speech bubble above the sender's remote avatar.
-   * @param {object} payload
-   */
   handleChatMessage(payload) {
-    if (!payload || !payload.text) return;
-    if (payload.clientId && payload.clientId === this.clientId) return;
-    const world = this.engine?.spritz?.world || this.engine?.world;
-    const entry = {
-      id: payload.id || `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      sender: String(payload.sender || payload.clientId || 'Player'),
-      senderId: String(payload.clientId || payload.senderId || 'remote'),
-      text: String(payload.text).slice(0, 300),
-      channel: payload.channel || 'zone',
-      style: payload.style || 'default',
-      timestamp: Number(payload.timestamp) || Date.now(),
-      remote: true,
-    };
-    if (world) {
-      if (!Array.isArray(world._chatHistory)) world._chatHistory = [];
-      world._chatHistory.push(entry);
-      if (world._chatHistory.length > 100) world._chatHistory.shift();
-      const remoteAvatar = world.remoteAvatars?.get?.(entry.senderId);
-      if (remoteAvatar && typeof remoteAvatar.showBubble === 'function') {
-        remoteAvatar.showBubble(entry.text, {
-          duration: 4000,
-          style: entry.style,
-          speaker: entry.sender,
-        });
-      }
-    }
-    const evSys = this.engine?.eventSystem;
-    const cbMgr = this.engine?._callbackManager;
-    evSys?.emit?.('net:chat-message', entry);
-    evSys?.emit?.('chat:message', entry);
-    if (cbMgr && cbMgr !== evSys) cbMgr.emit?.('chat:message', entry);
-    dispatchEngineEvent(this.engine, 'pixos:chat-message', entry);
+    zoneSync.handleChatMessage(this, payload);
   }
 
-  /**
-   * Handles an incoming remote floating speech bubble.
-   * @param {object} payload
-   */
   handleSpeechBubble(payload) {
-    if (!payload || !payload.text) return;
-    if (payload.clientId && payload.clientId === this.clientId) return;
-    const world = this.engine?.spritz?.world || this.engine?.world;
-    const remoteAvatar = payload.clientId ? world?.remoteAvatars?.get?.(payload.clientId) : null;
-    const target =
-      remoteAvatar ||
-      world?.currentZone?.getSpriteById?.(payload.spriteId) ||
-      world?.spriteDict?.[payload.spriteId] ||
-      null;
-    if (target && typeof target.showBubble === 'function') {
-      target.showBubble(String(payload.text).slice(0, 300), {
-        duration: Number(payload.duration) || 3200,
-        style: payload.style || 'default',
-      });
-    }
-    dispatchEngineEvent(this.engine, 'pixos:speech-bubble', payload);
+    zoneSync.handleSpeechBubble(this, payload);
   }
 
   sendCustomEvent(eventType, data = {}) {

@@ -191,7 +191,7 @@ describe('AAA Engine Hardening & Performance Upgrades', () => {
   describe('3. ScenePicker Exact 3D Ray-Picking & Async PBO Readback', () => {
     it('casts an exact inverse-VP 3D ray to pick sprites and ground tiles without readPixels', () => {
       const proj = perspective(Math.PI / 4, 1, 0.1, 100);
-      const view = lookAt([0, -10, 10], [0, 0, 0], [0, 0, 1]);
+      const view = lookAt([0.5, -9.5, 10.5], [0.5, 0.5, 0.5], [0, 0, 1]);
       const spriteId = (1 << 22) | 42;
       const engine = {
         gl: {

@@ -15,7 +15,16 @@ import { linkGlProgram } from './ShaderManager.js';
 import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
 import { emitEngineTelemetry } from '../../utils/telemetry.js';
 import { runDualKawaseBloomPass } from './DualKawaseBloom.js';
-import { debugError, debugWarn } from '../../utils/debugLogger.js';
+import {
+  attachEffectDepthTexture,
+  createColorTexture,
+  destroyEffectFramebuffers,
+  detectEffectCapabilities,
+  ensureEffectDepthTexture,
+  invalidateEffectFbo,
+  setupEffectFramebuffers,
+} from './EffectFramebuffers.js';
+import { debugWarn } from '../../utils/debugLogger.js';
 
 const HDR_LINEAR_EFFECTS = new Set(['lightShafts', 'bloom', 'focalShift']);
 const FUSIBLE_TAIL_EFFECTS = new Set(['toneMap', 'colorGrade', 'vignette', 'filmGrain']);
@@ -259,387 +268,32 @@ export default class EffectManager {
     };
   }
 
-  /**
-   * Releases all framebuffer, texture, and renderbuffer resources.
-   * @private
-   */
   _destroyFramebuffers() {
-    const gl = this.gl;
-    if (!gl) return;
-    if (this.sceneFBO) gl.deleteFramebuffer(this.sceneFBO);
-    if (this.sceneTexture) gl.deleteTexture(this.sceneTexture);
-    if (this.sceneDepthBuffer) gl.deleteRenderbuffer(this.sceneDepthBuffer);
-    if (this.sceneDepthTexture) gl.deleteTexture(this.sceneDepthTexture);
-    if (this.msaaFBO) gl.deleteFramebuffer(this.msaaFBO);
-    if (this.msaaColorBuffer) gl.deleteRenderbuffer(this.msaaColorBuffer);
-    if (this.msaaDepthBuffer) gl.deleteRenderbuffer(this.msaaDepthBuffer);
-    if (this.pingPongFBO) gl.deleteFramebuffer(this.pingPongFBO);
-    if (this.pingPongTexture) gl.deleteTexture(this.pingPongTexture);
-    if (this.pingPongFBO2) gl.deleteFramebuffer(this.pingPongFBO2);
-    if (this.pingPongTexture2) gl.deleteTexture(this.pingPongTexture2);
-    for (const mip of this.bloomMips) {
-      if (mip.fbo) gl.deleteFramebuffer(mip.fbo);
-      if (mip.texture) gl.deleteTexture(mip.texture);
-    }
-
-    this.sceneFBO = null;
-    this.sceneTexture = null;
-    this.sceneDepthBuffer = null;
-    this.sceneDepthTexture = null;
-    this.msaaFBO = null;
-    this.msaaColorBuffer = null;
-    this.msaaDepthBuffer = null;
-    this.pingPongFBO = null;
-    this.pingPongTexture = null;
-    this.pingPongFBO2 = null;
-    this.pingPongTexture2 = null;
-    this.bloomMips = [];
-    this.hdrActive = false;
-    this.msaaActive = false;
-    this.msaaSamples = 0;
-    this.hasDepthTexture = false;
+    destroyEffectFramebuffers(this);
   }
 
-  /**
-   * Creates a 2D color texture with linear clamping for FBO attachments.
-   * @private
-   * @param {number} width
-   * @param {number} height
-   * @param {number} internalFormat
-   * @param {number} format
-   * @param {number} type
-   * @returns {WebGLTexture}
-   */
   _createColorTexture(width, height, internalFormat, format, type) {
-    const gl = this.gl;
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, width, height, 0, format, type, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    return tex;
+    return createColorTexture(this.gl, width, height, internalFormat, format, type);
   }
 
-  /**
-   * Detects WebGL2 and float-renderable HDR capabilities on the active GL context.
-   * @private
-   */
   _detectCapabilities() {
-    const gl = this.gl;
-    this.isWebGL2 =
-      Boolean(gl) &&
-      typeof gl.renderbufferStorageMultisample === 'function' &&
-      typeof gl.blitFramebuffer === 'function';
-
-    let hasColorFloatExt = false;
-    if (this.isWebGL2 && typeof gl.getExtension === 'function') {
-      hasColorFloatExt = Boolean(
-        gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')
-      );
-    }
-
-    this.hdrSupported = Boolean(
-      this.isWebGL2 &&
-      hasColorFloatExt &&
-      typeof gl.RGBA16F === 'number' &&
-      typeof gl.HALF_FLOAT === 'number'
-    );
+    detectEffectCapabilities(this);
   }
 
-  /**
-   * Sets up the framebuffers for off-screen rendering (HDR/LDR scene FBO,
-   * sampleable depth texture on WebGL2, optional MSAA resolve FBO, ping-pong
-   * FBO, and Dual-Kawase bloom mip chain).
-   * @private
-   */
   _setupFramebuffers() {
-    const gl = this.gl;
-    if (!gl) return;
-    const width = Math.max(1, Math.floor(this.width || 1));
-    const height = Math.max(1, Math.floor(this.height || 1));
-    this.width = width;
-    this.height = height;
-
-    this._destroyFramebuffers();
-    this._detectCapabilities();
-
-    const wantHdr = Boolean(this.pipelineConfig.hdr && this.hdrSupported);
-    let internalFormat = wantHdr ? gl.RGBA16F : gl.RGBA;
-    let format = gl.RGBA;
-    let type = wantHdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
-    const canDepthTex = Boolean(
-      this.isWebGL2 &&
-      typeof gl.DEPTH_COMPONENT24 === 'number' &&
-      typeof gl.DEPTH_COMPONENT === 'number' &&
-      typeof gl.UNSIGNED_INT === 'number'
-    );
-
-    // 1. Create scene FBO (resolved target when MSAA is active, or direct target otherwise)
-    this.sceneFBO = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFBO);
-
-    this.sceneTexture = this._createColorTexture(width, height, internalFormat, format, type);
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
-      gl.TEXTURE_2D,
-      this.sceneTexture,
-      0
-    );
-
-    const wantDepthTex =
-      canDepthTex && (!this.pipelineConfig.lazyDepthTexture || this._activeEffectsNeedDepth());
-    if (wantDepthTex) {
-      this._attachDepthTexture(width, height);
-    } else {
-      this.sceneDepthBuffer = gl.createRenderbuffer();
-      gl.bindRenderbuffer(gl.RENDERBUFFER, this.sceneDepthBuffer);
-      gl.renderbufferStorage(
-        gl.RENDERBUFFER,
-        gl.DEPTH_COMPONENT24 || gl.DEPTH_COMPONENT16,
-        width,
-        height
-      );
-      gl.framebufferRenderbuffer(
-        gl.FRAMEBUFFER,
-        gl.DEPTH_ATTACHMENT,
-        gl.RENDERBUFFER,
-        this.sceneDepthBuffer
-      );
-      this.hasDepthTexture = false;
-    }
-
-    // Fallback to safe 8-bit RGBA + DEPTH_COMPONENT16 renderbuffer if HDR/depth texture FBO is incomplete
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-      if (this.sceneTexture) gl.deleteTexture(this.sceneTexture);
-      if (this.sceneDepthTexture) gl.deleteTexture(this.sceneDepthTexture);
-      if (this.sceneDepthBuffer) gl.deleteRenderbuffer(this.sceneDepthBuffer);
-      this.sceneDepthTexture = null;
-      this.hasDepthTexture = false;
-
-      internalFormat = gl.RGBA;
-      format = gl.RGBA;
-      type = gl.UNSIGNED_BYTE;
-      this.hdrActive = false;
-
-      this.sceneTexture = this._createColorTexture(width, height, internalFormat, format, type);
-      gl.framebufferTexture2D(
-        gl.FRAMEBUFFER,
-        gl.COLOR_ATTACHMENT0,
-        gl.TEXTURE_2D,
-        this.sceneTexture,
-        0
-      );
-
-      this.sceneDepthBuffer = gl.createRenderbuffer();
-      gl.bindRenderbuffer(gl.RENDERBUFFER, this.sceneDepthBuffer);
-      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, width, height);
-      gl.framebufferRenderbuffer(
-        gl.FRAMEBUFFER,
-        gl.DEPTH_ATTACHMENT,
-        gl.RENDERBUFFER,
-        this.sceneDepthBuffer
-      );
-    } else {
-      this.hdrActive = wantHdr;
-    }
-
-    // 2. Create optional WebGL2 MSAA FBO for antialiased 3D scene rendering
-    if (this.isWebGL2 && this.pipelineConfig.msaaSamples > 1) {
-      const maxSamples =
-        typeof gl.MAX_SAMPLES === 'number' && typeof gl.getParameter === 'function'
-          ? Number(gl.getParameter(gl.MAX_SAMPLES)) || 0
-          : 0;
-      const samples = Math.min(this.pipelineConfig.msaaSamples, maxSamples);
-      if (samples > 1) {
-        const msaaColorFormat = this.hdrActive ? gl.RGBA16F : gl.RGBA8 || gl.RGBA;
-        const msaaDepthFormat = gl.DEPTH_COMPONENT24 || gl.DEPTH_COMPONENT16;
-        this.msaaFBO = gl.createFramebuffer();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, this.msaaFBO);
-
-        this.msaaColorBuffer = gl.createRenderbuffer();
-        gl.bindRenderbuffer(gl.RENDERBUFFER, this.msaaColorBuffer);
-        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, msaaColorFormat, width, height);
-        gl.framebufferRenderbuffer(
-          gl.FRAMEBUFFER,
-          gl.COLOR_ATTACHMENT0,
-          gl.RENDERBUFFER,
-          this.msaaColorBuffer
-        );
-
-        this.msaaDepthBuffer = gl.createRenderbuffer();
-        gl.bindRenderbuffer(gl.RENDERBUFFER, this.msaaDepthBuffer);
-        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, msaaDepthFormat, width, height);
-        gl.framebufferRenderbuffer(
-          gl.FRAMEBUFFER,
-          gl.DEPTH_ATTACHMENT,
-          gl.RENDERBUFFER,
-          this.msaaDepthBuffer
-        );
-
-        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
-          this.msaaActive = true;
-          this.msaaSamples = samples;
-        } else {
-          gl.deleteFramebuffer(this.msaaFBO);
-          gl.deleteRenderbuffer(this.msaaColorBuffer);
-          gl.deleteRenderbuffer(this.msaaDepthBuffer);
-          this.msaaFBO = null;
-          this.msaaColorBuffer = null;
-          this.msaaDepthBuffer = null;
-          this.msaaActive = false;
-          this.msaaSamples = 0;
-        }
-      }
-    }
-
-    // 3. Create two color-only ping-pong FBOs (matching scene HDR/LDR format, no depth attachment)
-    //    so post-processing passes never bind sceneFBO as a draw target while sampling sceneDepthTexture.
-    this.pingPongFBO = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pingPongFBO);
-
-    this.pingPongTexture = this._createColorTexture(width, height, internalFormat, format, type);
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
-      gl.TEXTURE_2D,
-      this.pingPongTexture,
-      0
-    );
-
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-      debugError('EffectManager', 'Ping-pong FBO 1 is incomplete');
-    }
-
-    this.pingPongFBO2 = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pingPongFBO2);
-
-    this.pingPongTexture2 = this._createColorTexture(width, height, internalFormat, format, type);
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
-      gl.TEXTURE_2D,
-      this.pingPongTexture2,
-      0
-    );
-
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-      debugError('EffectManager', 'Ping-pong FBO 2 is incomplete');
-    }
-
-    // 4. Create Dual-Kawase bloom mip chain (half-res down to 1/16-res)
-    if (this.pipelineConfig.dualKawaseBloom && width >= 4 && height >= 4) {
-      const levels = Math.max(1, Math.min(6, this.pipelineConfig.bloomMipLevels || 4));
-      let mipW = width;
-      let mipH = height;
-      for (let i = 0; i < levels; i++) {
-        mipW = Math.max(1, Math.floor(mipW / 2));
-        mipH = Math.max(1, Math.floor(mipH / 2));
-        const fbo = gl.createFramebuffer();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-        const texture = this._createColorTexture(mipW, mipH, internalFormat, format, type);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
-          this.bloomMips.push({ fbo, texture, width: mipW, height: mipH });
-        } else {
-          gl.deleteFramebuffer(fbo);
-          gl.deleteTexture(texture);
-          break;
-        }
-        if (mipW === 1 && mipH === 1) break;
-      }
-    }
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    setupEffectFramebuffers(this);
   }
 
-  /**
-   * Creates and attaches a sampleable `DEPTH_COMPONENT24` texture to the currently bound scene FBO.
-   * @private
-   */
   _attachDepthTexture(width, height) {
-    const gl = this.gl;
-    if (this.sceneDepthBuffer) {
-      gl.deleteRenderbuffer(this.sceneDepthBuffer);
-      this.sceneDepthBuffer = null;
-    }
-    this.sceneDepthTexture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, this.sceneDepthTexture);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.DEPTH_COMPONENT24,
-      width,
-      height,
-      0,
-      gl.DEPTH_COMPONENT,
-      gl.UNSIGNED_INT,
-      null
-    );
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST || gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST || gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.DEPTH_ATTACHMENT,
-      gl.TEXTURE_2D,
-      this.sceneDepthTexture,
-      0
-    );
-    this.hasDepthTexture = true;
+    attachEffectDepthTexture(this, width, height);
   }
 
-  /**
-   * Lazily upgrades `sceneFBO` to a sampleable depth texture when a depth-sampling effect is enabled
-   * under `lazyDepthTexture: true` (mobile profile).
-   * @private
-   */
   _ensureDepthTexture() {
-    if (this.hasDepthTexture || !this.sceneFBO || !this.isWebGL2) return this.hasDepthTexture;
-    const gl = this.gl;
-    if (
-      typeof gl.DEPTH_COMPONENT24 !== 'number' ||
-      typeof gl.DEPTH_COMPONENT !== 'number' ||
-      typeof gl.UNSIGNED_INT !== 'number'
-    ) {
-      return false;
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFBO);
-    this._attachDepthTexture(this.width, this.height);
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-      if (this.sceneDepthTexture) gl.deleteTexture(this.sceneDepthTexture);
-      this.sceneDepthTexture = null;
-      this.hasDepthTexture = false;
-      this.sceneDepthBuffer = gl.createRenderbuffer();
-      gl.bindRenderbuffer(gl.RENDERBUFFER, this.sceneDepthBuffer);
-      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, this.width, this.height);
-      gl.framebufferRenderbuffer(
-        gl.FRAMEBUFFER,
-        gl.DEPTH_ATTACHMENT,
-        gl.RENDERBUFFER,
-        this.sceneDepthBuffer
-      );
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return this.hasDepthTexture;
+    return ensureEffectDepthTexture(this);
   }
 
-  /**
-   * Signals Apple/mobile TBDR GPUs to discard framebuffer attachments instead of flushing them to DRAM.
-   * @private
-   */
   _invalidateFbo(target, attachments) {
-    const gl = this.gl;
-    if (typeof gl?.invalidateFramebuffer === 'function' && attachments?.length) {
-      try {
-        gl.invalidateFramebuffer(target, attachments);
-      } catch {
-        // Ignore on drivers/mocks that reject attachment arrays
-      }
-    }
+    invalidateEffectFbo(this.gl, target, attachments);
   }
 
   /**

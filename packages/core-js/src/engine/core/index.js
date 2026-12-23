@@ -20,7 +20,6 @@ import CutsceneManager from './cutscene/CutsceneManager.js';
 import ModeManager from './mode/ModeManager.js'; // Import ModeManager
 import InputManager from './input/InputManager.js'; // Import InputManager
 import NetworkManager from './net/NetworkManager.js';
-import JSZip from 'jszip';
 import SaveManager from './persistence/SaveManager.js';
 import ReplayManager from './persistence/ReplayManager.js';
 import TrophyManager from './trophies/TrophyManager.js';
@@ -36,14 +35,15 @@ import WorldMerger from './scene/WorldMerger.js';
 import EngineContext from './EngineContext.js';
 import { createScopedEventTarget } from './utils/eventTarget.js';
 import { createMachine } from './stateMachine.js';
-import { detectPerformanceProfile, setSavedQualityTier } from './render/performanceProfile.js';
+import { detectPerformanceProfile } from './render/performanceProfile.js';
 import { projectWorldToScreen as projectWorldToScreenShared } from './render/CameraProjection.js';
 import {
   attachFlagDebugInfo,
   attachWebglDebugInfo,
-  detachDebugOverlays,
   updateDebugInformation,
 } from './debug/index.js';
+import { applyActiveByocToWorld, mountModOverlay } from './engineByocAndMods.js';
+import { closeEngine, resizeEngine, setEngineQualityTier } from './engineLifecycleOps.js';
 import { debugWarn } from '../utils/debugLogger.js';
 
 /**
@@ -322,137 +322,18 @@ export default class GLEngine {
     return this._worldMerger;
   }
 
-  /**
-   * Projects the currently active `.pxa` Avatar Slot onto the active world,
-   * updating `AvatarManager`, `CharacterManager`, `Store` flags, and the live
-   * rendered player `Sprite` (including `.pxa` binary overlay & portrait textures).
-   * @param {{ universeId?: string, worldId?: string }} [context]
-   * @returns {Promise<object>}
-   */
   async applyActiveByocToWorld(context = {}) {
-    const manifest = this.spritz?.manifest || { byoc: { enabled: true, policy: 'base-only' } };
-    const projection = this.avatarBundleManager.projectForGame(manifest, context);
-    if (projection?.compatible && projection.character) {
-      const projChar = projection.character;
-      if (projChar.flags && typeof projChar.flags === 'object' && this.store?.set) {
-        for (const [k, v] of Object.entries(projChar.flags)) {
-          this.store.set(k, v);
-        }
-      }
-      const world = this.spritz?.world;
-      let alreadyBoundSprite = null;
-      if (world?.avatarManager?.applyByocAvatar) {
-        await world.avatarManager.applyByocAvatar(projChar);
-        alreadyBoundSprite = world.avatarManager.avatar || null;
-      }
-      let sheet = world?.characters?.getCharacter?.(projChar.id) || null;
-      if (!sheet && world?.characters?.createCharacter) {
-        sheet = world.characters.createCharacter({
-          id: projChar.id,
-          name: projChar.name,
-          level: projChar.level,
-          exp: projChar.exp,
-          stats: projChar.stats,
-          equipment: projChar.equipment,
-          inventory: projChar.inventory,
-          skills: projChar.skills,
-          appearance: projChar.appearance,
-          portraitSrc: projChar.portraitSrc,
-          rigProfile: projChar.rigProfile,
-        });
-      }
-      // Bind and sync to the REAL live rendered Sprite in the active zone
-      const liveSprites = [
-        world?.currentZone?.avatar,
-        world?.avatar,
-        world?.avatarManager?.avatar,
-      ].filter(Boolean);
-      const seen = new Set();
-      for (const sprite of liveSprites) {
-        if (seen.has(sprite)) continue;
-        seen.add(sprite);
-        sprite.characterId = projChar.id;
-        sprite.displayName = projChar.name;
-        if (sprite !== alreadyBoundSprite) {
-          if (sheet && typeof world?.characters?.bindSprite === 'function') {
-            await world.characters.bindSprite(sheet.id, sprite);
-          } else if (sheet && typeof sheet.syncToSprite === 'function') {
-            await sheet.syncToSprite(sprite);
-          }
-        }
-        // Load .pxa portrait texture directly onto the live sprite if present
-        if (
-          projChar.portraitSrc &&
-          this.resourceManager?.loadTextureFromZip &&
-          this.avatarBundleManager?.assets?.has(projChar.portraitSrc)
-        ) {
-          const pBytes = this.avatarBundleManager.assets.get(projChar.portraitSrc);
-          const pKey = `pxa:${projChar.id}:${projChar.portraitSrc}`;
-          sprite.portrait = await this.resourceManager.loadTextureFromZip(pKey, {
-            file: () => ({
-              async: async () =>
-                pBytes.buffer.slice(pBytes.byteOffset, pBytes.byteOffset + pBytes.byteLength),
-            }),
-          });
-        }
-      }
-      this._callbackManager?.emit?.('byoc:loaded', {
-        avatarId: this.avatarBundleManager.avatarDoc?.id || projChar.id,
-        name: projChar.name,
-        mode: projection.mode,
-        policy: projection.policy,
-      });
-    }
-    return projection;
+    return applyActiveByocToWorld(this, context);
   }
 
-  /**
-   * Loads a portable `.pxa` Memory Card / Universal Avatar (BYOC), projects it
-   * against the active spritz manifest policy, and applies its appearance, stats,
-   * inventory, and per-world flags to the active world & live rendered sprite.
-   * @param {Uint8Array|ArrayBuffer} bytes
-   * @param {{ universeId?: string, worldId?: string }} [context]
-   * @returns {Promise<{ loaded: any, projection: any }>}
-   */
   async loadByocAvatar(bytes, context = {}) {
     const loaded = await this.avatarBundleManager.loadFromBytes(bytes);
     const projection = await this.applyActiveByocToWorld(context);
     return { loaded, projection };
   }
 
-  /**
-   * Mounts a layered `.pxpack` mod or remix archive over the active cartridge's
-   * `ContentDatabase`, respecting `manifest.modding.allowMods` policy.
-   * @param {Uint8Array|ArrayBuffer|object} zipOrBytes - Raw `.pxpack` bytes or JSZip instance.
-   * @param {string} [modId='mod'] - Identifier for overlay lineage.
-   * @returns {Promise<{ ok: boolean, overlayId: string, overlays: string[], reason?: string }>}
-   */
   async mountModOverlay(zipOrBytes, modId = 'mod') {
-    const manifest = this.spritz?.manifest || {};
-    if (manifest?.modding?.allowMods === false) {
-      return {
-        ok: false,
-        overlayId: modId,
-        overlays: [...(this.contentDatabase?.appliedOverlays || [])],
-        reason:
-          'This cartridge has disabled runtime mod overlays (manifest.modding.allowMods = false).',
-      };
-    }
-    const zip =
-      zipOrBytes && typeof zipOrBytes.file === 'function'
-        ? zipOrBytes
-        : await JSZip.loadAsync(zipOrBytes);
-    await this.contentDatabase.loadOverlayFromZip(zip, modId);
-    this.contentDatabase.hydrateEngine(this, this.spritz?.world || null);
-    this._callbackManager?.emit?.('mod:mounted', {
-      overlayId: modId,
-      overlays: [...this.contentDatabase.appliedOverlays],
-    });
-    return {
-      ok: true,
-      overlayId: modId,
-      overlays: [...this.contentDatabase.appliedOverlays],
-    };
+    return mountModOverlay(this, zipOrBytes, modId);
   }
 
   /**
@@ -1142,84 +1023,10 @@ export default class GLEngine {
     this._timeScaleTimer = Number(durationMs) || 0;
   }
 
-  /**
-   * Stops the main render loop and releases input/audio/particle listeners.
-   */
   close() {
-    if (this.requestId) {
-      cancelAnimationFrame(this.requestId);
-      this.requestId = null;
-    }
-    this.fixedStepper?.reset?.();
-    this.fixedStepAlpha = 0;
-    this.simTick = 0;
-    this.simTime = 0;
-    this.timeScale = 1.0;
-    this._hitStopRemaining = 0;
-    this._timeScaleTimer = 0;
-    this.modeManager?.dispose?.();
-    this.cutsceneManager?.skip?.();
-    this.physicsManager?.clear?.();
-    this.inputManager?.keyboard?.dispose?.();
-    this.inputManager?.mouse?.dispose?.();
-    this.inputManager?.touch?.dispose?.();
-    this.inputManager?.gamepad?.dispose?.();
-    this.inputManager?.clearHooks?.();
-    this.audioSystem?.dispose?.();
-    this.uiManager?.clear?.();
-    this.menuManager?.hide?.();
-    this.uiFocus?.clear?.();
-    this.hud?.reset?.(this);
-    this.store?.clear?.();
-    this._callbackManager?.clear?.();
-    this._scriptEventListeners?.clear?.();
-    this.saveManager?.dispose?.();
-    this.replayManager?.stop?.();
-    if (this.trophyManager?._syncTimer) {
-      clearTimeout(this.trophyManager._syncTimer);
-      this.trophyManager._syncTimer = null;
-    }
-    this.contentDatabase?.clear?.();
-    this.stateRegistry?.clear?.();
-    this.avatarBundleManager?.clear?.();
-    this._worldMerger = null;
-    this.networkManager?.disconnect?.();
-    const world = this.spritz?.world;
-    if (world) {
-      world._pendingMessage = null;
-      world._pendingChoice = null;
-      world._selectedMenuAction = null;
-      world.isPaused = false;
-    }
-    const disposedZones = new Set();
-    for (const zone of world?.zoneList || []) {
-      if (zone && !disposedZones.has(zone)) {
-        disposedZones.add(zone);
-        zone.dispose?.();
-      }
-    }
-    const activeZone = world?.currentZone;
-    if (activeZone && !disposedZones.has(activeZone)) {
-      activeZone.dispose?.();
-    }
-    this.pixelVfxRenderer?.clear?.();
-    this.resourceManager?.resetGlCaches?.(this);
+    closeEngine(this);
     this.renderManager?.dispose?.();
     this.renderManager = null;
-    detachDebugOverlays(this);
-    if (Array.isArray(this._scriptIntervals)) {
-      for (const timerId of this._scriptIntervals) {
-        clearInterval(timerId);
-      }
-      this._scriptIntervals = [];
-    }
-    if (this.context) {
-      this.context.selectedMenuAction = null;
-      this.context.dialogUIMounted = false;
-    }
-    if (this.lifecycle.matches('running')) {
-      this.lifecycle.send({ type: 'STOP' });
-    }
   }
 
   /**
@@ -1320,81 +1127,11 @@ export default class GLEngine {
     };
   }
 
-  /**
-   * Changes the runtime quality tier (`'auto' | 'mobile' | 'balanced' | 'high'`),
-   * updates DPR/FBO/shadow/shader tuning immediately, and optionally persists it.
-   * @param {'auto'|'mobile'|'balanced'|'high'} tier
-   * @param {boolean} [persist=true]
-   * @returns {object}
-   */
   setQualityTier(tier = 'auto', persist = true) {
-    if (persist) {
-      setSavedQualityTier(tier);
-    }
-    const profile = detectPerformanceProfile({ overrideTier: tier });
-    this.performanceProfile = profile;
-    this.renderManager?.effectManager?.applyPerformanceProfile?.(profile);
-    this.renderManager?.shadowManager?.applyPerformanceProfile?.(profile);
-    this.handleResize();
-    this._callbackManager?.emit?.('quality:changed', { tier, profile });
-    if (typeof window !== 'undefined' && this.mirrorEventsToWindow) {
-      window.dispatchEvent(new CustomEvent('pixos:quality-changed', { detail: { tier, profile } }));
-    }
-    return profile;
+    return setEngineQualityTier(this, tier, persist);
   }
 
-  /**
-   * Handles canvas resize events. Updates internal dimensions and notifies
-   * relevant subsystems (HUD, RenderManager, Gamepad) of the size change.
-   * Caps WebGL backing-store DPR according to `performanceProfile.maxDpr`
-   * (1.5x on iPhone 12 / mobile instead of 3x — cuts shaded pixels by 4x).
-   */
   handleResize() {
-    if (!this.gl || !this.ctx) return;
-
-    const displayWidth = this.canvas?.clientWidth || 0;
-    const displayHeight = this.canvas?.clientHeight || 0;
-    if (displayWidth <= 0 || displayHeight <= 0) return;
-
-    const maxDpr = this.performanceProfile?.maxDpr ?? 2.0;
-    const dpr = Math.min(Math.max(1, globalThis.devicePixelRatio || 1), maxDpr);
-    const backingWidth = Math.max(1, Math.round(displayWidth * dpr));
-    const backingHeight = Math.max(1, Math.round(displayHeight * dpr));
-
-    // Check if the canvas backing store needs resizing
-    if (
-      this.canvas.width !== backingWidth ||
-      this.canvas.height !== backingHeight ||
-      this._lastClientWidth !== displayWidth ||
-      this._lastClientHeight !== displayHeight
-    ) {
-      this._lastClientWidth = displayWidth;
-      this._lastClientHeight = displayHeight;
-      this.canvas.width = backingWidth;
-      this.canvas.height = backingHeight;
-
-      // Update HUD canvas (keep at logical display res or capped DPR for crisp 2D overlays)
-      if (this.hudCanvas) {
-        this.hudCanvas.width = displayWidth;
-        this.hudCanvas.height = displayHeight;
-      }
-
-      // Update engine logical dimensions
-      this.width = backingWidth;
-      this.height = backingHeight;
-
-      // Update WebGL viewport
-      this.gl.viewport(0, 0, backingWidth, backingHeight);
-
-      // Update render manager if available
-      if (this.renderManager && this.renderManager.handleResize) {
-        this.renderManager.handleResize(backingWidth, backingHeight, displayWidth, displayHeight);
-      }
-
-      // Update HUD
-      if (this.hud && this.hud.handleResize) {
-        this.hud.handleResize(displayWidth, displayHeight);
-      }
-    }
+    resizeEngine(this);
   }
 }

@@ -26,6 +26,16 @@ import {
   getAudioStream as _getAudioStream,
   getVolumeLevels as _getVolumeLevels,
 } from './AudioAnalysis.js';
+import {
+  playStems as _playStems,
+  setStemWeight as _setStemWeight,
+  crossfadeStems as _crossfadeStems,
+  stopStems as _stopStems,
+  duckChannel as _duckChannel,
+  unduckChannel as _unduckChannel,
+  registerFootstepMap as _registerFootstepMap,
+  playFootstep as _playFootstep,
+} from './AudioStemsAndDucking.js';
 import { debugError, debugWarn } from '../../utils/debugLogger.js';
 
 export { REVERB_PRESETS };
@@ -713,211 +723,28 @@ export default class AudioSystem {
     this.trackMetadata.set(url, { ...meta });
   }
 
-  /**
-   * Starts a synchronized group of interactive music stems (e.g. `{ base, combat, melody }`).
-   * All stems start at the exact same WebAudio timestamp with shared loop points so they stay
-   * phase-locked when mixed dynamically via `setStemWeight()`.
-   * @param {string} groupId - Group ID.
-   * @param {Object} [stems] - Stems.
-   * @param {{ fadeOut?: any }} [options] - Options.
-   * @returns {Promise<boolean>}
-   */
   async playStems(groupId, stems = {}, options = {}) {
-    if (!groupId || !stems || typeof stems !== 'object') return false;
-    if (!this.context) await this.init();
-    if (!this.context) return false;
-    if (this.context.state === 'suspended') {
-      await this.resume().catch(() => {});
-    }
-
-    const channel = this.channels.get('music');
-    if (!channel) return false;
-
-    // Stop standard BGM tracks so stems and BGM never overlap
-    this.stopMusic(options.fadeOut ?? 0.3);
-    this.stopStems(groupId, 0);
-
-    const entries = Object.entries(stems);
-    if (entries.length === 0) return false;
-
-    const decoded = await Promise.all(
-      entries.map(async ([name, src]) => {
-        const buffer = typeof src === 'string' ? await this.loadBuffer(src) : src;
-        return { name, src, buffer };
-      })
-    );
-
-    const valid = decoded.filter(d => d.buffer);
-    if (valid.length === 0) return false;
-
-    const { loop = true, loopStart = 0, loopEnd = 0, fadeIn = 0.25, weights = {} } = options;
-    const startAt = this.context.currentTime + 0.05;
-    const groupMap = new Map();
-
-    for (const { name, src, buffer } of valid) {
-      const meta = typeof src === 'string' ? this.trackMetadata.get(src) || {} : {};
-      const ls = loopStart || meta.loopStart || 0;
-      const le = loopEnd || meta.loopEnd || 0;
-      const targetWeight = Math.max(
-        0,
-        Math.min(1, Number(weights[name] ?? (name === 'base' ? 1 : 0)))
-      );
-
-      const source = this.context.createBufferSource();
-      source.buffer = buffer;
-      source.loop = loop;
-      if (loop && ls > 0) source.loopStart = ls;
-      if (loop && le > ls) source.loopEnd = le;
-
-      const gainNode = this.context.createGain();
-      gainNode.gain.value = fadeIn > 0 ? 0 : targetWeight;
-      source.connect(gainNode);
-      gainNode.connect(channel.gainNode);
-      source.start(startAt);
-
-      if (fadeIn > 0 && targetWeight > 0) {
-        gainNode.gain.setValueAtTime?.(0, startAt);
-        gainNode.gain.linearRampToValueAtTime(targetWeight, startAt + fadeIn);
-      }
-      groupMap.set(name, { source, gain: gainNode, weight: targetWeight });
-    }
-
-    this.stemGroups.set(groupId, groupMap);
-    return true;
+    return _playStems(this, groupId, stems, options);
   }
 
-  /**
-   * Smoothly adjusts a single interactive music stem's volume weight (0..1).
-   * @param {string} groupId - Group ID.
-   * @param {string} stemName - Stem name.
-   * @param {*} weight - Weight.
-   * @param {number} [fadeSec] - Fade sec.
-   * @returns {boolean}
-   */
   setStemWeight(groupId, stemName, weight, fadeSec = 0.5) {
-    const group = this.stemGroups.get(groupId);
-    const stem = group?.get(stemName);
-    if (!stem) return false;
-    const w = Math.max(0, Math.min(1, Number(weight) || 0));
-    stem.weight = w;
-    if (fadeSec > 0 && this.context) {
-      const now = this.context.currentTime;
-      stem.gain.gain.cancelScheduledValues?.(now);
-      stem.gain.gain.setValueAtTime?.(stem.gain.gain.value, now);
-      stem.gain.gain.linearRampToValueAtTime(w, now + fadeSec);
-    } else {
-      stem.gain.gain.value = w;
-    }
-    return true;
+    return _setStemWeight(this, groupId, stemName, weight, fadeSec);
   }
 
-  /**
-   * Smoothly crossfades multiple music stems simultaneously toward target weights.
-   * @param {string} groupId
-   * @param {Record<string, number>} targetWeights
-   * @param {number} [durationSec=1.0]
-   * @returns {boolean}
-   */
   crossfadeStems(groupId, targetWeights = {}, durationSec = 1.0) {
-    const group = this.stemGroups.get(groupId);
-    if (!group || !targetWeights || typeof targetWeights !== 'object') return false;
-    let updated = false;
-    for (const [stemName, weight] of Object.entries(targetWeights)) {
-      if (this.setStemWeight(groupId, stemName, weight, durationSec)) {
-        updated = true;
-      }
-    }
-    return updated;
+    return _crossfadeStems(this, groupId, targetWeights, durationSec);
   }
 
-  /**
-   * Ducks a target mixer channel (e.g. 'music' or 'ambient') by `amount` (0..1 multiplier).
-   * Supports nested/overlapping duck requests via reference counting.
-   * @param {string} [targetChannel='music']
-   * @param {{ amount?: number, attackSec?: number }} [opts]
-   * @returns {boolean}
-   */
   duckChannel(targetChannel = 'music', opts = {}) {
-    const channel = this.channels.get(targetChannel);
-    if (!channel) return false;
-    const amount = Math.max(0.05, Math.min(1, Number(opts.amount ?? 0.3)));
-    const attackSec = Math.max(0, Number(opts.attackSec ?? 0.15));
-    let state = this._duckState.get(targetChannel);
-    if (!state) {
-      state = { baseVolume: channel.volume, duckFactor: amount, activeCount: 0 };
-      this._duckState.set(targetChannel, state);
-    }
-    state.activeCount += 1;
-    state.duckFactor = Math.min(state.duckFactor, amount);
-    const targetVol = channel.muted ? 0 : state.baseVolume * state.duckFactor;
-    if (attackSec > 0 && this.context) {
-      const now = this.context.currentTime;
-      channel.gainNode.gain.cancelScheduledValues?.(now);
-      channel.gainNode.gain.setValueAtTime?.(channel.gainNode.gain.value, now);
-      channel.gainNode.gain.linearRampToValueAtTime(targetVol, now + attackSec);
-    } else {
-      channel.gainNode.gain.value = targetVol;
-    }
-    return true;
+    return _duckChannel(this, targetChannel, opts);
   }
 
-  /**
-   * Releases a duck request on `targetChannel` and restores base volume when count reaches 0.
-   * @param {string} [targetChannel='music']
-   * @param {number} [releaseSec=0.4]
-   * @returns {boolean}
-   */
   unduckChannel(targetChannel = 'music', releaseSec = 0.4) {
-    const channel = this.channels.get(targetChannel);
-    const state = this._duckState.get(targetChannel);
-    if (!channel || !state) return false;
-    state.activeCount = Math.max(0, state.activeCount - 1);
-    if (state.activeCount > 0) return true;
-    const restoreVol = channel.muted ? 0 : state.baseVolume;
-    this._duckState.delete(targetChannel);
-    if (releaseSec > 0 && this.context) {
-      const now = this.context.currentTime;
-      channel.gainNode.gain.cancelScheduledValues?.(now);
-      channel.gainNode.gain.setValueAtTime?.(channel.gainNode.gain.value, now);
-      channel.gainNode.gain.linearRampToValueAtTime(restoreVol, now + releaseSec);
-    } else {
-      channel.gainNode.gain.value = restoreVol;
-    }
-    return true;
+    return _unduckChannel(this, targetChannel, releaseSec);
   }
 
-  /**
-   * Stops all stems in a group with optional fade-out.
-   * @param {string} groupId - Group ID.
-   * @param {number} [fadeOut] - Fade out.
-   */
   stopStems(groupId, fadeOut = 1.0) {
-    const group = this.stemGroups.get(groupId);
-    if (!group) return;
-    for (const stem of group.values()) {
-      if (fadeOut > 0 && this.context) {
-        const now = this.context.currentTime;
-        stem.gain.gain.cancelScheduledValues?.(now);
-        stem.gain.gain.setValueAtTime?.(stem.gain.gain.value, now);
-        stem.gain.gain.linearRampToValueAtTime(0, now + fadeOut);
-        const timer = setTimeout(() => {
-          this._fadeTimeouts.delete(timer);
-          try {
-            stem.source.stop();
-          } catch {
-            // already stopped
-          }
-        }, fadeOut * 1000);
-        this._fadeTimeouts.add(timer);
-      } else {
-        try {
-          stem.source.stop();
-        } catch {
-          // already stopped
-        }
-      }
-    }
-    this.stemGroups.delete(groupId);
+    return _stopStems(this, groupId, fadeOut);
   }
 
   /**
@@ -1110,39 +937,12 @@ export default class AudioSystem {
     return _updateReverbZones(this, x, y, z);
   }
 
-  /**
-   * Registers surface-aware footstep SFX variants (e.g. `{ stone: [...], grass: [...], water: [...] }`).
-   * @param {Record<string, string|string[]>} surfaceMap
-   */
   registerFootstepMap(surfaceMap = {}) {
-    if (!surfaceMap || typeof surfaceMap !== 'object') return;
-    for (const [surface, sounds] of Object.entries(surfaceMap)) {
-      const list = Array.isArray(sounds) ? sounds.filter(Boolean) : sounds ? [sounds] : [];
-      if (list.length > 0) {
-        this.footstepMap.set(String(surface).toLowerCase(), list);
-      }
-    }
+    return _registerFootstepMap(this, surfaceMap);
   }
 
-  /**
-   * Plays a randomized surface-aware footstep sound with subtle pitch variation.
-   * @param {string} [surface='default']
-   * @param {{ volume?: number, position?: number[], pitchJitter?: number }} [opts={}]
-   * @returns {Promise<string|null>}
-   */
   async playFootstep(surface = 'default', opts = {}) {
-    const key = String(surface || 'default').toLowerCase();
-    const list = this.footstepMap.get(key) || this.footstepMap.get('default');
-    if (!list || list.length === 0) return null;
-    const src = list[Math.floor(Math.random() * list.length)];
-    const jitter = Math.max(0, Math.min(0.3, Number(opts.pitchJitter ?? 0.08)));
-    const pitch = 1.0 + (Math.random() * 2 - 1) * jitter;
-    return this.play(src, {
-      channel: 'sfx',
-      volume: opts.volume ?? 0.55,
-      pitch,
-      position: opts.position || null,
-    });
+    return _playFootstep(this, surface, opts);
   }
 
   getChannelAmplitude(channelName = 'master') {

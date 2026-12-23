@@ -311,8 +311,7 @@ export default class ScenePicker {
         const ny = -rx;
         const denom = ray.dir[0] * nx + ray.dir[1] * ny;
         if (Math.abs(denom) > 1e-6) {
-          const t =
-            ((ax - ray.origin[0]) * nx + (ay - ray.origin[1]) * ny) / denom;
+          const t = ((ax - ray.origin[0]) * nx + (ay - ray.origin[1]) * ny) / denom;
           if (t >= 0) {
             const hx = ray.origin[0] + ray.dir[0] * t - ax;
             const hy = ray.origin[1] + ray.dir[1] * t - ay;
