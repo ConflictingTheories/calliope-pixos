@@ -107,6 +107,10 @@ export default function StartMenuOverlay({
 
   const activateItemRef = useRef(activateItem);
   activateItemRef.current = activateItem;
+  const selectedIndexRef = useRef(selectedIndex);
+  selectedIndexRef.current = selectedIndex;
+  const showBriefingRef = useRef(showBriefing);
+  showBriefingRef.current = showBriefing;
 
   useEffect(() => {
     if (disabled) return undefined;
@@ -166,6 +170,74 @@ export default function StartMenuOverlay({
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [disabled, items, selectedIndex, showBriefing, onStart]);
+
+  // Gamepad polling for Title Screen / Start Menu (D-Pad / Left Stick + A / B / Start)
+  useEffect(() => {
+    if (
+      disabled ||
+      typeof navigator === 'undefined' ||
+      typeof navigator.getGamepads !== 'function' ||
+      typeof requestAnimationFrame !== 'function'
+    ) {
+      return undefined;
+    }
+    const AXIS_THRESHOLD = 0.55;
+    const REPEAT_MS = 200;
+    let rafId = null;
+    let lastMoveMs = 0;
+    const prevBtns = new Map();
+    let initialized = false;
+
+    const tick = now => {
+      const pads = navigator.getGamepads?.() || [];
+      for (let i = 0; i < pads.length; i++) {
+        const pad = pads[i];
+        if (!pad) continue;
+        const isPressed = idx =>
+          Boolean(pad.buttons?.[idx]?.pressed) ||
+          (typeof pad.buttons?.[idx]?.value === 'number' && pad.buttons[idx].value > 0.5);
+        const edge = idx => {
+          const key = `${i}:${idx}`;
+          const cur = isPressed(idx);
+          const was = prevBtns.has(key) ? prevBtns.get(key) : !initialized ? cur : false;
+          prevBtns.set(key, cur);
+          return initialized && cur && !was;
+        };
+
+        const axisY = pad.axes?.[1] ?? 0;
+        const moveUp = isPressed(12) || axisY < -AXIS_THRESHOLD;
+        const moveDown = isPressed(13) || axisY > AXIS_THRESHOLD;
+        const confirmEdge = edge(0) || edge(9);
+        const cancelEdge = edge(1);
+
+        if (
+          initialized &&
+          !showBriefingRef.current &&
+          (moveUp || moveDown) &&
+          now - lastMoveMs >= REPEAT_MS
+        ) {
+          lastMoveMs = now;
+          const len = Math.max(1, items.length);
+          setSelectedIndex(cur => (moveDown ? (cur + 1) % len : (cur - 1 + len) % len));
+        }
+        if (confirmEdge) {
+          if (showBriefingRef.current) setShowBriefing(false);
+          else activateItemRef.current(selectedIndexRef.current);
+        } else if (cancelEdge) {
+          if (showBriefingRef.current) setShowBriefing(false);
+          else onStart?.();
+        }
+      }
+      initialized = true;
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafId);
+      }
+    };
+  }, [disabled, items.length, onStart]);
 
   return (
     <div
@@ -268,7 +340,7 @@ export default function StartMenuOverlay({
           ) : (
             <span />
           )}
-          <span className="start-menu-hint">↑↓ Navigate · Enter Select</span>
+          <span className="start-menu-hint">↑↓ / D-Pad Navigate · Enter / A Select</span>
         </div>
       </div>
     </div>

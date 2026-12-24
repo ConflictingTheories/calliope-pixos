@@ -7,6 +7,8 @@
 export const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024; // 64 MB
 export const MAX_UNCOMPRESSED_BYTES = 128 * 1024 * 1024; // 128 MB uncompressed cap
 export const MAX_ARCHIVE_ENTRIES = 2048;
+export const MAX_COMPRESSION_RATIO = 100;
+const ZIP64_SENTINEL_32 = 0xffffffff;
 
 const ZIP_CENTRAL_SIG = 0x02014b50;
 const ZIP_EOCD_SIG = 0x06054b50;
@@ -95,10 +97,25 @@ export function validatePxzBinary(binary, opts = {}) {
     if (cursor + 46 > binary.byteLength || view.getUint32(cursor, true) !== ZIP_CENTRAL_SIG) {
       return { valid: false, error: 'Malformed ZIP central directory header.' };
     }
+    const compressedSize = view.getUint32(cursor + 20, true);
     const uncompressedSize = view.getUint32(cursor + 24, true);
     const nameLen = view.getUint16(cursor + 28, true);
     const extraLen = view.getUint16(cursor + 30, true);
     const commentLen = view.getUint16(cursor + 32, true);
+
+    if (compressedSize === ZIP64_SENTINEL_32 || uncompressedSize === ZIP64_SENTINEL_32) {
+      return { valid: false, error: 'ZIP64 archives are not permitted for .pxz/.pxpack uploads.' };
+    }
+    if (
+      uncompressedSize > 1024 * 1024 &&
+      compressedSize > 0 &&
+      uncompressedSize / compressedSize > MAX_COMPRESSION_RATIO
+    ) {
+      return {
+        valid: false,
+        error: `Archive entry exceeds maximum safe compression ratio (${MAX_COMPRESSION_RATIO}:1).`,
+      };
+    }
 
     if (cursor + 46 + nameLen > binary.byteLength) {
       return { valid: false, error: 'Truncated ZIP entry filename.' };

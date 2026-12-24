@@ -164,7 +164,15 @@ export default {
    */
   checkInput: function (time) {
     if (time <= this.lastKey + 80) return;
-    const code = this.engine.inputManager.keyboard.lastPressedCode();
+    let code = this.engine.inputManager.keyboard.lastPressedCode();
+    if (!code) {
+      const gp = this.engine.inputManager?.gamepad;
+      if (gp?.wasButtonPressed?.('a') || gp?.wasButtonPressed?.('start')) {
+        code = 'Enter';
+      } else if (gp?.wasButtonPressed?.('b')) {
+        code = 'Escape';
+      }
+    }
     if (!code) return;
     switch (code) {
       case 'Escape':

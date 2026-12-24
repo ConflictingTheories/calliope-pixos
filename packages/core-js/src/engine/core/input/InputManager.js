@@ -107,13 +107,37 @@ export default class InputManager {
         move_down: { keyboard: 's', gamepad: 'move_down', touch: 'swipe_down' },
         move_left: { keyboard: 'a', gamepad: 'move_left', touch: 'swipe_left' },
         move_right: { keyboard: 'd', gamepad: 'move_right', touch: 'swipe_right' },
+        up: { keyboard: ['ArrowUp', 'w'], gamepad: 'move_up' },
+        down: { keyboard: ['ArrowDown', 's'], gamepad: 'move_down' },
+        left: { keyboard: ['ArrowLeft', 'a'], gamepad: 'move_left' },
+        right: { keyboard: ['ArrowRight', 'd'], gamepad: 'move_right' },
         interact: { keyboard: 'k', gamepad: 'a', touch: 'tap' },
         confirm: { keyboard: ['Enter', 'e'], gamepad: 'a', touch: 'tap' },
         cancel: { keyboard: 'Escape', gamepad: 'b' },
         attack: { keyboard: 'j', gamepad: 'x' },
+        attack_light: { keyboard: ['j', ' '], gamepad: 'x' },
+        attack_heavy: { keyboard: 'k', gamepad: 'r1' },
+        attack_thrust: { keyboard: 'f', gamepad: 'r2' },
+        dodge: { keyboard: 'Shift', gamepad: 'b' },
+        dash: { keyboard: 'Shift', gamepad: 'b' },
+        parry: { keyboard: ['l', 'q'], gamepad: 'l1' },
+        heal: { keyboard: 'h', gamepad: 'y' },
         jump: { keyboard: ' ', gamepad: 'y' },
         start: { keyboard: 'Escape', gamepad: 'start' },
+        pause: { keyboard: 'Escape', gamepad: 'start' },
         select_btn: { keyboard: 'Tab', gamepad: 'select' },
+        switch_unit: { keyboard: 'Tab', gamepad: 'r1' },
+        inventory: { keyboard: 'i', gamepad: 'select' },
+        undo: { keyboard: 'z', gamepad: 'b' },
+        reset: { keyboard: 'r', gamepad: 'select' },
+        noir_vision: { keyboard: 'n', gamepad: 'r1' },
+        case_board: { keyboard: 'c', gamepad: 'select' },
+        deduce: { keyboard: 'e', gamepad: 'y' },
+        codex_menu: { keyboard: 'c', gamepad: 'select' },
+        chamber_menu: { keyboard: 'c', gamepad: 'select' },
+        oracle_hint: { keyboard: 'h', gamepad: 'y' },
+        next_chamber: { keyboard: 'n', gamepad: 'r1' },
+        switch_scene: { keyboard: 'Tab', gamepad: 'r1' },
         select: { mouse: 'left', touch: 'tap' },
         select_right: { mouse: 'right' },
         camera_pan_left: { keyboard: 'ArrowLeft' },
@@ -371,6 +395,10 @@ export default class InputManager {
   update() {
     this._pruneSuppressedKeyboard();
     this.gamepad?.poll?.();
+    // Route gamepad navigation directly to MenuManager while a menu is open
+    if (this.engine?.menuManager?.getActive?.() && this.gamepad) {
+      this.engine.menuManager.handleGamepadInput?.(this.gamepad);
+    }
     if (this.engine?.isGameplayLocked?.()) {
       for (const action in this.actionStates) {
         this.actionStates[action] = false;

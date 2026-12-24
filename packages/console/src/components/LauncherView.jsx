@@ -9,6 +9,7 @@ import {
   isPixoPackFile,
   SPRITZ_MIME,
 } from '../hooks/useCartridgeLoader.js';
+import { useGamepadLauncherNav } from '../hooks/useGamepadLauncherNav.js';
 
 const CARTRIDGE_ELEMENTS = ['sky', 'foliage', 'gold', 'prism', 'cobalt', 'coral'];
 
@@ -100,6 +101,17 @@ export default function LauncherView({
     new URLSearchParams(window.location.search).get('debug') === 'arm',
 }) {
   const [catalogExpanded, setCatalogExpanded] = useState(false);
+
+  useGamepadLauncherNav({
+    enabled: !embedModalItem && !showAccountModal,
+    genres,
+    selectedGenre,
+    onSelectGenre,
+    onBack: () => {
+      if (launcherNotice && onDismissNotice) onDismissNotice();
+      else if (catalogExpanded) setCatalogExpanded(false);
+    },
+  });
 
   const resolvedOfficial = Array.isArray(officialDemos) ? officialDemos : demoCatalog;
   const resolvedPrototypes = Array.isArray(prototypeDemos) ? prototypeDemos : [];

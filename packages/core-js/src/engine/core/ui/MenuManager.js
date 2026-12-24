@@ -176,6 +176,32 @@ export class MenuManager {
   }
 
   /**
+   * Handle gamepad edge presses while a MenuManager menu is active.
+   * @param {import('../input/Gamepad.js').default} gamepad
+   * @returns {boolean} True if handled
+   */
+  handleGamepadInput(gamepad) {
+    if (!this.activeMenu || !gamepad?.wasButtonPressed) return false;
+    if (gamepad.wasButtonPressed('move_up')) {
+      this.moveSelection(-1);
+      return true;
+    }
+    if (gamepad.wasButtonPressed('move_down')) {
+      this.moveSelection(1);
+      return true;
+    }
+    if (gamepad.wasButtonPressed('a')) {
+      this.select();
+      return true;
+    }
+    if (gamepad.wasButtonPressed('b') || gamepad.wasButtonPressed('start')) {
+      this.hide();
+      return true;
+    }
+    return false;
+  }
+
+  /**
    * Activate the selected item and dispatch built-in or host menu actions.
    * @returns {*|null}
    */

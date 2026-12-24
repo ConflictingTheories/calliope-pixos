@@ -749,7 +749,7 @@ export default class PxcPlayer {
     }
   }
 
-  /** Wait for user input (click, key, or touch) @returns {Promise} */
+  /** Wait for user input (click, key, touch, or gamepad) @returns {Promise} */
   waitForInput() {
     if (this.skipRequested || this.playbackMachine.matches('stopped')) return Promise.resolve();
     if (typeof this.callbacks.onWaitForInput === 'function') {
@@ -757,11 +757,17 @@ export default class PxcPlayer {
     }
     return new Promise(resolve => {
       let settled = false;
+      let gamepadListenerId = null;
+      const gp = this.engine?.inputManager?.gamepad;
       const cleanup = () => {
         if (typeof document !== 'undefined') {
           document.removeEventListener('click', handler, true);
           document.removeEventListener('keydown', handler, true);
           document.removeEventListener('touchend', handler, true);
+        }
+        if (gamepadListenerId !== null) {
+          gp?.removeListener?.(gamepadListenerId);
+          gamepadListenerId = null;
         }
         this._pendingWaiters.delete(cancel);
       };
@@ -782,11 +788,21 @@ export default class PxcPlayer {
         finish();
       };
 
+      if (gp?.attachListener) {
+        gamepadListenerId = gp.attachListener(pressed => {
+          if (pressed.includes('a') || pressed.includes('b') || pressed.includes('start')) {
+            finish();
+          }
+        });
+      }
+
       if (typeof document !== 'undefined') {
         this._pendingWaiters.add(cancel);
         document.addEventListener('click', handler, true);
         document.addEventListener('keydown', handler, true);
         document.addEventListener('touchend', handler, true);
+      } else if (gamepadListenerId !== null) {
+        this._pendingWaiters.add(cancel);
       } else {
         resolve();
       }

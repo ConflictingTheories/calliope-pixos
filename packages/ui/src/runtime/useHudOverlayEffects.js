@@ -181,7 +181,72 @@ export function useHudKeyboardNav({
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+
+    // Mirror gamepad D-pad/Left-Stick/A/B/Start presses into the exact same HUD modal handlers
+    const gp = getEngine()?.inputManager?.gamepad;
+    const gamepadListenerId = gp?.attachListener
+      ? gp.attachListener(pressed => {
+          if (activePrompt || chatOpen || !Array.isArray(pressed) || pressed.length === 0) return;
+          const has = btn => pressed.includes(btn);
+          const up = has('dpad_up') || has('stick_up');
+          const down = has('dpad_down') || has('stick_down');
+          const left = has('dpad_left') || has('stick_left');
+          const right = has('dpad_right') || has('stick_right');
+          const confirm = has('a');
+          const cancel = has('b') || has('start');
+
+          if (renderDialogue && activeChoice) {
+            const opts = activeChoice.options || [];
+            const maxIdx = Math.max(0, opts.length - 1);
+            if (up) setChoiceIndex(i => Math.max(0, i - 1));
+            else if (down) setChoiceIndex(i => Math.min(maxIdx, i + 1));
+            else if (confirm) selectChoice(Math.max(0, Math.min(maxIdx, choiceIndex)));
+            else if (cancel) selectChoice(0);
+            return;
+          }
+          if (renderDialogue && activeMessage) {
+            if (confirm || cancel) dismissMessage();
+            return;
+          }
+          if (activeHudState.battleResults) {
+            if (confirm || cancel) dismissBattleResults();
+            return;
+          }
+          if (topDeclMenu) {
+            const dItems = Array.isArray(topDeclMenu.items) ? topDeclMenu.items : [];
+            const eng = getEngine();
+            if ((up || left) && dItems.length > 0) {
+              setDeclMenuIndex(i => (i - 1 + dItems.length) % dItems.length);
+            } else if ((down || right) && dItems.length > 0) {
+              setDeclMenuIndex(i => (i + 1) % dItems.length);
+            } else if (confirm) {
+              const safeIdx = Math.max(0, Math.min(dItems.length - 1, declMenuIndex));
+              if (dItems[safeIdx] && !dItems[safeIdx].disabled) {
+                eng?.uiManager?.selectMenuItem(topDeclMenu.id, safeIdx);
+              }
+            } else if (cancel) {
+              eng?.uiManager?.hideMenu(topDeclMenu.id);
+            }
+            return;
+          }
+          if (items.length > 0) {
+            const safeMenuIndex = Math.max(0, Math.min(items.length - 1, menuIndex));
+            const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            const menuReady = now - actionMenuOpenedAtRef.current >= 80;
+            if (up) setMenuIndex(i => (i - 1 + items.length) % items.length);
+            else if (down) setMenuIndex(i => (i + 1) % items.length);
+            else if (confirm && menuReady) selectMenuItem(items[safeMenuIndex]);
+            else if (cancel && menuReady) selectMenuItem('__cancel__');
+          }
+        })
+      : null;
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      if (gamepadListenerId !== null) {
+        gp?.removeListener?.(gamepadListenerId);
+      }
+    };
   }, [
     isPreview,
     activeHudState.actionMenu,

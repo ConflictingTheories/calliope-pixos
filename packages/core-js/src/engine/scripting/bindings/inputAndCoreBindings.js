@@ -55,12 +55,16 @@ const KEY_TO_ACTION_ALIASES_DOWN = {
   e: ['cam_right'],
   r: ['run'],
   shift: ['run', 'sprint'],
-  f: ['secondary'],
-  c: ['fixed_camera', 'select_btn'],
+  f: ['secondary', 'attack_thrust'],
+  c: ['fixed_camera', 'select_btn', 'case_board'],
+  h: ['heal', 'help'],
+  l: ['parry'],
+  n: ['noir_vision'],
+  z: ['undo', 'camera_rotate_left'],
   escape: ['cancel', 'clear_speech', 'start', 'menu'],
   esc: ['cancel', 'clear_speech', 'start', 'menu'],
   m: ['menu'],
-  tab: ['select_btn'],
+  tab: ['select_btn', 'switch_unit'],
 };
 
 const KEY_TO_ACTION_ALIASES_PRESSED = {
@@ -167,6 +171,9 @@ export function createInputAndCoreBindings({ engine, getWorld, pixoscript, toPla
       try {
         if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
         const im = engine.inputManager;
+        if (im && typeof key === 'string' && im.isActionPressed?.(key)) {
+          return true;
+        }
         const kb = im?.keyboard;
         if (kb) {
           if (kb.wasKeyPressed(key)) return true;
@@ -189,6 +196,13 @@ export function createInputAndCoreBindings({ engine, getWorld, pixoscript, toPla
       try {
         if (engine.isGameplayLocked?.() || getWorld(engine)?.isPaused) return false;
         const im = engine.inputManager;
+        if (
+          im &&
+          typeof key === 'string' &&
+          (im.isActionActive?.(key) || im.virtualActions?.[key])
+        ) {
+          return true;
+        }
         const kb = im?.keyboard;
         if (kb) {
           if (kb.isKeyPressed(key)) return true;

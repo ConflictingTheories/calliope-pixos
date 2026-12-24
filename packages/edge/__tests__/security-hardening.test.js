@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { validatePxzBinary } from '../src/lib/archiveValidator.js';
+import { checkDistributedRateLimit, resetIsolateRateBuckets } from '../src/lib/rateLimit.js';
 import { registerEdgeUser, requestEdgePasswordReset, deleteEdgeAccount } from '../src/lib/auth.js';
 
 describe('Domino 4 — Edge Security & Production Hardening', () => {
@@ -128,5 +129,31 @@ describe('Domino 4 — Edge Security & Production Hardening', () => {
     const body = JSON.parse(calls[0].init.body);
     expect(body.to).toEqual(['resend@example.com']);
     expect(body.from).toBe('noreply@pixospritz.com');
+  });
+
+  it('enforces caller auth rate limit even when coarse RATE_LIMITER binding allows 120/min', async () => {
+    resetIsolateRateBuckets();
+    const env = {
+      RATE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
+    };
+    const r1 = await checkDistributedRateLimit(env, 'auth:1.2.3.4', 2);
+    const r2 = await checkDistributedRateLimit(env, 'auth:1.2.3.4', 2);
+    const r3 = await checkDistributedRateLimit(env, 'auth:1.2.3.4', 2);
+    expect(r1.allowed).toBe(true);
+    expect(r2.allowed).toBe(true);
+    expect(r3.allowed).toBe(false);
+  });
+
+  it('routes auth:* keys to dedicated AUTH_RATE_LIMITER binding when provisioned', async () => {
+    resetIsolateRateBuckets();
+    const authLimiter = { limit: vi.fn(async () => ({ success: false })) };
+    const env = {
+      RATE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
+      AUTH_RATE_LIMITER: authLimiter,
+    };
+    const res = await checkDistributedRateLimit(env, 'auth:5.6.7.8', 15);
+    expect(authLimiter.limit).toHaveBeenCalledWith({ key: 'auth:5.6.7.8' });
+    expect(res.allowed).toBe(false);
+    expect(res.source).toBe('binding');
   });
 });

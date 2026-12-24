@@ -20,16 +20,32 @@ export async function checkDistributedRateLimit(env, key, limit, windowMs = DEFA
     return { allowed: true, source: 'isolate' };
   }
 
-  // Prefer Cloudflare's native global Rate Limiting API binding when bound in wrangler.toml
-  if (env?.RATE_LIMITER && typeof env.RATE_LIMITER.limit === 'function') {
+  // Prefer tier-specific Cloudflare Rate Limiting binding (AUTH_RATE_LIMITER for auth:* keys)
+  const isAuthKey = typeof key === 'string' && key.startsWith('auth:');
+  const dedicatedBinding = isAuthKey ? env?.AUTH_RATE_LIMITER : null;
+  const binding = dedicatedBinding || env?.RATE_LIMITER;
+  let bindingAllowed = true;
+  let usedDedicatedBinding = false;
+
+  if (binding && typeof binding.limit === 'function') {
     try {
-      const outcome = await env.RATE_LIMITER.limit({ key });
-      return { allowed: Boolean(outcome?.success), source: 'binding' };
+      const outcome = await binding.limit({ key });
+      bindingAllowed = Boolean(outcome?.success);
+      usedDedicatedBinding = Boolean(dedicatedBinding);
+      if (!bindingAllowed) {
+        return { allowed: false, source: 'binding' };
+      }
+      // If a dedicated tier binding handled this key, trust it directly
+      if (usedDedicatedBinding) {
+        return { allowed: true, source: 'binding' };
+      }
     } catch {
-      // Fail open to isolate bucket if binding errors
+      // Fall through to isolate bucket if binding errors
     }
   }
 
+  // Always enforce the caller's tighter `limit` locally as defense-in-depth when only
+  // the coarse global RATE_LIMITER binding (120/min) is provisioned.
   const now = Date.now();
   let bucket = isolateBuckets.get(key);
   if (!bucket || now - bucket.windowStart >= windowMs) {
@@ -43,7 +59,10 @@ export async function checkDistributedRateLimit(env, key, limit, windowMs = DEFA
       if (now - v.windowStart >= windowMs) isolateBuckets.delete(k);
     }
   }
-  return { allowed: bucket.count <= limit, source: 'isolate' };
+  return {
+    allowed: bindingAllowed && bucket.count <= limit,
+    source: binding ? 'binding' : 'isolate',
+  };
 }
 
 /** Resets isolate rate buckets (for tests). */
