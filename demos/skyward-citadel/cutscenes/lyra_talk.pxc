@@ -2,6 +2,11 @@
 @char Hero sprite=sprites/hero.json portrait=textures/portraits/hero.png
 @char Lyra sprite=sprites/lyra_npc.json portrait=textures/portraits/lyra_npc.png
 @transition bayer_fade [duration=500]
+@parallel
+@camera rail (8.0,11.5,3.4) (8.0,7.2,2.4) [duration=3000,distance=13.0,yaw=-12,pitch=34]
+@subtitle "SKYWARD CITADEL · Sunlit Keep Battlements" [duration=2600]
+@endparallel
+@subtitle clear
 @camera zoom 10.4 [duration=600]
 @vfx vfx/sun_relic_burst.vfx.json
 Lyra: Keep your footing on the parapet, Caelum. The Iron Sentinel sealed the Sky Spire summit gate and scattered the Citadel's Sun Relics across the upper terraces.

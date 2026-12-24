@@ -14,7 +14,7 @@ import {
 import {
   buildBakedSpriteDefinition,
   buildSpritePixoscriptDeclaration,
-} from '../../editor/src/model-preview/spriteBakerEngine.js';
+} from '../../packages/editor/src/previews/model-preview/spriteBakerEngine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
@@ -280,10 +280,10 @@ putJson('tilesets/yuletide/tileset.json', {
     SLEIGH_PAD: 0.72,
   },
   tileLights: {
-    CANDY_LANTERN_1: { color: [1.0, 0.82, 0.42], radius: 5.0, intensity: 1.3 },
-    HEARTH_FIRE_1: { color: [1.0, 0.56, 0.24], radius: 5.8, intensity: 1.45 },
-    ICE_CRYSTAL_1: { color: [0.46, 0.88, 1.0], radius: 4.8, intensity: 1.15 },
-    SLEIGH_PAD: { color: [1.0, 0.86, 0.44], radius: 4.2, intensity: 1.0 },
+    CANDY_LANTERN_1: { color: [1.0, 0.82, 0.42], range: 5.0, intensity: 1.3 },
+    HEARTH_FIRE_1: { color: [1.0, 0.56, 0.24], range: 5.8, intensity: 1.45 },
+    ICE_CRYSTAL_1: { color: [0.46, 0.88, 1.0], range: 4.8, intensity: 1.15 },
+    SLEIGH_PAD: { color: [1.0, 0.86, 0.44], range: 4.2, intensity: 1.0 },
   },
   tileMetadata: {
     SNOW_DRIFT: { flags: { solid: false } },

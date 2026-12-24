@@ -68,7 +68,7 @@
   "tileLights": {
     "CELESTIAL_PORTAL_PAD": {
       "color": [0.64, 0.48, 1],
-      "radius": 4,
+      "range": 4,
       "intensity": 0.65,
       "flicker": {
         "speed": 2.5,
@@ -77,7 +77,7 @@
     },
     "CELESTIAL_CRYSTAL": {
       "color": [0.64, 0.48, 1],
-      "radius": 3.6,
+      "range": 3.6,
       "intensity": 0.58,
       "flicker": {
         "speed": 1.8,
@@ -86,7 +86,7 @@
     },
     "CELESTIAL_TORCH_1": {
       "color": [1, 0.68, 0.25],
-      "radius": 3.2,
+      "range": 3.2,
       "intensity": 0.6,
       "flicker": {
         "speed": 5.5,

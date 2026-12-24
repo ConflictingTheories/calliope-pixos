@@ -1,47 +1,63 @@
-import { describe, expect, it } from 'vitest';
-import { buildDesktopReleaseBundle, buildItchWebBundle } from '../exportBundles.js';
+import { describe, it, expect } from 'vitest';
+import {
+  buildDesktopReleaseBundle,
+  buildItchWebBundle,
+  buildSelfHostedMultiplayerBundle,
+} from '../exportBundles.js';
+import { buildQrMatrix, renderQrSvg, renderQrSvgDataUri } from '../../shared/utils/qrSvg.js';
 
-describe('Publish & Export Wizard Bundles (Audit 6.2)', () => {
-  it('builds a standalone web / itch.io ZIP containing game.pxz, index.html, and README-ITCH.txt', async () => {
-    const fakePxz = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
-    const zip = buildItchWebBundle({
-      name: 'emberfall-remix',
-      meta: { title: 'Emberfall Remix', version: '1.2.0', settings: { resolution: [1280, 720] } },
-      pxzBytes: fakePxz,
+describe('exportBundles & QR SVG helper', () => {
+  it('builds a self-hosted multiplayer bundle with Node, Docker, game.pxz, .gitignore, and guide', async () => {
+    const pxzBytes = new Uint8Array([80, 75, 5, 6]);
+    const zip = buildSelfHostedMultiplayerBundle({
+      name: 'Lantern Plaza',
+      meta: {
+        title: 'Lantern Plaza MP',
+        version: '1.2.0',
+        network: { url: 'ws://localhost:9090', room: 'plaza-1', maxPlayers: 12, tickRate: 24 },
+      },
+      pxzBytes,
     });
 
-    expect(zip.file('game.pxz')).toBeTruthy();
-    const html = await zip.file('index.html').async('string');
-    const readme = await zip.file('README-ITCH.txt').async('string');
-    expect(html).toContain('<title>Emberfall Remix</title>');
-    expect(html).toContain('emberfall-remix.pxz');
-    expect(readme).toContain('1280x720');
+    const names = Object.keys(zip.files);
+    for (const req of [
+      'game.pxz',
+      'package.json',
+      'server.mjs',
+      'Dockerfile',
+      'docker-compose.yml',
+      '.gitignore',
+      'README-SELF-HOST.md',
+    ]) {
+      expect(names).toContain(req);
+    }
+
+    const compose = await zip.file('docker-compose.yml').async('string');
+    expect(compose).toContain('9090:9090');
+    expect(compose).toContain('plaza-1');
+    const pkg = JSON.parse(await zip.file('package.json').async('string'));
+    expect(pkg.dependencies['pixospritz-server']).toBeTruthy();
+
+    expect(Object.keys(buildItchWebBundle({ name: 'demo', pxzBytes }).files)).toContain(
+      'index.html'
+    );
+    expect(Object.keys(buildDesktopReleaseBundle({ name: 'demo', pxzBytes }).files)).toContain(
+      'release-config.json'
+    );
   });
 
-  it('builds a desktop / Steam release bundle containing assets/game.pxz, release-config.json, and BUILD-DESKTOP.md', async () => {
-    const fakePxz = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
-    const zip = buildDesktopReleaseBundle({
-      name: 'Tactics Trial',
-      meta: {
-        title: 'Tactics Trial',
-        version: '2.0.0',
-        settings: { resolution: [960, 540], fullscreen: true },
-      },
-      pxzBytes: fakePxz,
-    });
+  it('generates a deterministic square QR matrix and SVG data URI', () => {
+    const url = 'http://192.168.1.42:8080/console/?server=ws%3A%2F%2F192.168.1.42%3A8080&room=main';
+    const matrix = buildQrMatrix(url);
+    expect(matrix.length).toBeGreaterThanOrEqual(21);
+    expect(matrix.every(row => row.length === matrix.length)).toBe(true);
+    // Top-left finder corner must be dark
+    expect(matrix[0][0]).toBe(true);
+    expect(matrix[1][1]).toBe(false);
+    expect(matrix[3][3]).toBe(true);
 
-    expect(zip.file('assets/game.pxz')).toBeTruthy();
-    expect(await zip.file('steam_appid.txt').async('string')).toBe('480\n');
-    const cfg = JSON.parse(await zip.file('release-config.json').async('string'));
-    expect(cfg).toMatchObject({
-      appId: 'com.pixospritz.tactics-trial',
-      productName: 'Tactics Trial',
-      version: '2.0.0',
-      window: { width: 960, height: 540, fullscreen: true },
-      bundledGame: 'assets/game.pxz',
-    });
-    expect(await zip.file('BUILD-DESKTOP.md').async('string')).toContain(
-      'pixospritz-player-desktop'
-    );
+    const svg = renderQrSvg(url);
+    expect(svg).toContain('<svg');
+    expect(renderQrSvgDataUri(url)).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
   });
 });

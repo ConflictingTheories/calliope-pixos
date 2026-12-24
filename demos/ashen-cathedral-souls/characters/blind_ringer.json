@@ -1,0 +1,15 @@
+{
+  "id": "blind_ringer",
+  "name": "Sera, the Blind Bell-Ringer",
+  "class": "bell_keeper",
+  "title": "Last Witness of the Choir",
+  "sprite": "blind_ringer",
+  "portrait": "textures/portraits/blind_ringer.png",
+  "stats": {
+    "hp": 90,
+    "stamina": 60,
+    "attack": 8,
+    "poise": 10
+  },
+  "bio": "Blind since the night the Bell cracked, Sera tends the outer bonfires and remembers the true name of the Hollow Prelate."
+}

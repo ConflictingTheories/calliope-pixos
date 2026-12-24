@@ -314,6 +314,9 @@ export default class NetworkManager {
           if (connPayload?.zoneId && !this.zoneId) {
             this.zoneId = connPayload.zoneId;
           }
+          if (Array.isArray(connPayload?.capabilities)) {
+            this.serverCapabilities = [...connPayload.capabilities];
+          }
           this.engine.store.set('clientId', this.clientId);
           debug('NetworkManager', `Connected to server with client ID: ${this.clientId}`);
           break;

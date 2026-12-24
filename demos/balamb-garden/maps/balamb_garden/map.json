@@ -234,6 +234,14 @@
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/triple_triad"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.3,
+          "speed": 0.34,
+          "pauseChance": 0.6,
+          "intervalMs": 2800
+        }
       }
     },
     {
@@ -243,6 +251,14 @@
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/cadet_junction"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.3,
+          "speed": 0.34,
+          "pauseChance": 0.6,
+          "intervalMs": 2800
+        }
       }
     },
     {
@@ -261,6 +277,14 @@
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/orange_tabby_cat_interact"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.3,
+          "speed": 0.34,
+          "pauseChance": 0.6,
+          "intervalMs": 2800
+        }
       }
     },
     {

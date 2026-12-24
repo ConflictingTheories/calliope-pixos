@@ -1,21 +1,30 @@
--- Clockwork Manor — Point-n-Click Adventure Mode
+-- Clockwork Manor — Noir Detective Mystery Mode
 PnC = PnC or {
   path = {}, pathIdx = 1,
   hasKey = false, hasCrank = false, vaultOpen = false,
+  noirMode = false,
+  clues = { guestbook = false, ledger = false, crank = false, watch = false, vault = false },
   targetHotspot = nil,
 }
+
+function pnc_clue_count()
+  local n = 0
+  for _, v in pairs(PnC.clues) do if v then n = n + 1 end end
+  return n
+end
 
 function pnc_refresh_hud(hoverText)
   local inv = {}
   if PnC.hasKey then table.insert(inv, 'Brass Key') end
   if PnC.hasCrank then table.insert(inv, 'Winding Crank') end
   local invStr = #inv > 0 and table.concat(inv, ', ') or 'Empty'
+  local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or 'manor_foyer'
+  pixos.ui.counter('clues', { label = 'Clues Found', value = pnc_clue_count(), icon = '🔎' })
   pixos.ui.panel('pnc_hud', {
-    title = 'CLOCKWORK MANOR · DETECTIVE LOG',
+    title = 'CLOCKWORK MANOR · ' .. string.upper(string.gsub(zone, '_', ' ')),
     lines = {
-      'Inventory: ' .. invStr,
-      'Click any tile or hotspot (Ledger Desk, Clock Sundial, Secret Vault).',
-      hoverText and ('Cursor: ' .. hoverText) or (PnC.vaultOpen and 'CASE SOLVED! Heirloom Vault unlocked.' or 'Goal: Unlock the Secret Bookcase Vault')
+      'Inventory: ' .. invStr .. '  |  Noir Vision: ' .. (PnC.noirMode and 'ON [N]' or 'OFF [N]') .. '  |  [C] Case Board',
+      hoverText and ('Note: ' .. hoverText) or (PnC.vaultOpen and 'Secret Vault open in Study! Enter to confront the truth.' or 'Inspect Foyer, Study & East Conservatory to crack the 11:45 alibi.')
     }
   })
 end
@@ -26,8 +35,16 @@ pixos.register_mode('point_and_click', {
     pixos.camera_set_angle(14, 40, 14.5, 0)
     pixos.bind_camera('detective')
     pixos.play_bgm('audio/music/manor_mystery.ogg', { volume = 0.6 })
+    if pixos.get_flag('clue_guestbook') then PnC.clues.guestbook = true end
+    if pixos.get_flag('clue_ledger') then PnC.hasKey = true; PnC.clues.ledger = true end
+    if pixos.get_flag('clue_crank') then PnC.hasCrank = true; PnC.clues.crank = true end
+    if pixos.get_flag('clue_watch') then PnC.clues.watch = true end
+    if pixos.get_flag('vault_unlocked') then PnC.vaultOpen = true; PnC.clues.vault = true end
     pnc_refresh_hud(nil)
-    pixos.play_cutscene('cutscenes/manor_intro.pxc')
+    if not pixos.get_flag('seen_manor_intro') then
+      pixos.set_flag('seen_manor_intro', true)
+      pixos.play_cutscene('cutscenes/manor_intro.pxc')
+    end
     return {}
   end,
   teardown = function() end,

@@ -1,0 +1,160 @@
+{
+  "id": "maple_meadow",
+  "name": "Maple Meadow \u2014 Sunlit Garden Plots",
+  "mode": "life_sim",
+  "tileset": "garden",
+  "bounds": [0, 0, 16, 12],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/cozy_day.ogg",
+  "atmosphere": {
+    "fogNear": 16,
+    "fogFar": 58,
+    "fogHeightFalloff": 0.16,
+    "bounceStrength": 0.18,
+    "windStrength": 0.24,
+    "windDirection": [0.9, 0.35],
+    "sunDirection": [-0.35, 0.45, 0.78],
+    "sunColor": [1.0, 0.94, 0.8],
+    "sunIntensity": 0.58,
+    "skyAmbient": [0.55, 0.68, 0.84],
+    "groundAmbient": [0.28, 0.32, 0.22],
+    "fogColor": [0.58, 0.72, 0.84],
+    "fogDensity": 0.012,
+    "rimLightColor": [1.0, 0.9, 0.62],
+    "rimLightStrength": 0.42,
+    "wetness": 0.18,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.6,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.56,
+      "intensity": 0.52,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.38,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.12,
+      "saturation": 1.16
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.28,
+      "softness": 0.55
+    }
+  },
+  "decals": [],
+  "sprites": [
+    {
+      "id": "resident",
+      "type": "resident",
+      "pos": [2.4, 6.0, 0],
+      "bindCamera": true,
+      "facing": "E"
+    },
+    {
+      "id": "garden_plot",
+      "type": "garden_plot",
+      "pos": [11.5, 5.5, 0],
+      "scripts": {
+        "onInteract": "sprite/garden_plot"
+      }
+    },
+    {
+      "id": "meadow_cat",
+      "type": "hearth_cat",
+      "pos": [5.2, 6.6, 0],
+      "scripts": {
+        "onInteract": "sprite/hearth_cat_talk"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.6,
+          "speed": 0.42,
+          "pauseChance": 0.5,
+          "intervalMs": 2200
+        }
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_cottage",
+      "pos": [1.2, 6.0, 0],
+      "targetMap": "hearth_cottage",
+      "targetPortal": "to_meadow",
+      "transition": "fade"
+    }
+  ],
+  "lights": [
+    {
+      "id": "mm_garden_sun",
+      "pos": [11.5, 5.5, 3.8],
+      "color": [1.0, 0.92, 0.68],
+      "range": 12,
+      "intensity": 1.35
+    }
+  ],
+  "emitters": [
+    {
+      "id": "mm_petals",
+      "pos": [8.0, 5.5, 2.2],
+      "preset": "petals",
+      "rate": 10,
+      "radius": 6.5
+    }
+  ],
+  "objects": [
+    {
+      "id": "mm_oak1",
+      "type": "diorama-oak-tree",
+      "pos": [3.0, 2.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "mm_oak2",
+      "type": "diorama-oak-tree",
+      "pos": [13.2, 2.0, 0],
+      "scale": 1.15
+    },
+    {
+      "id": "mm_trellis",
+      "type": "hearth-garden-trellis",
+      "pos": [11.5, 2.4, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "mm_bench",
+      "type": "diorama-bench",
+      "pos": [4.2, 9.2, 0],
+      "scale": 1.0
+    },
+    {
+      "id": "mm_fence1",
+      "type": "diorama-fence",
+      "pos": [10.0, 9.2, 0],
+      "scale": 1.0
+    },
+    {
+      "id": "mm_bush",
+      "type": "diorama-bush",
+      "pos": [13.5, 9.4, 0],
+      "scale": 1.0
+    }
+  ]
+}

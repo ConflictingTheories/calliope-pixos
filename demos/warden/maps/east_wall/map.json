@@ -1,6 +1,6 @@
 {
   "id": "east_wall",
-  "name": "Warden — East Wall Industrial Margin",
+  "name": "Warden \u2014 East Wall Industrial Margin",
   "description": "The bare industrial apron beneath the Wall of Warden: warehousing, guard posts, service tunnels, and a half-mile of stone that has never once cared who was on the other side. Thornhall's first storm is breaking.",
   "mode": "action",
   "tileset": "emberfall",
@@ -215,102 +215,98 @@
     {
       "id": "warehouse_w",
       "type": "diorama-cottage-slate",
-      "pos": [3.5, 7, 0],
-      "scale": 0.9,
-      "emissiveStrength": 0.9
+      "pos": [3.6, 7.6, 1],
+      "scale": 1.2
     },
     {
       "id": "warehouse_e",
       "type": "diorama-cottage-mid",
-      "pos": [24.5, 8, 0],
-      "scale": 0.9,
-      "emissiveStrength": 0.9
+      "pos": [24.2, 7.6, 1],
+      "scale": 1.2
     },
     {
       "id": "wall_gate_arch",
       "type": "diorama-stone-arch",
       "pos": [13.5, 3.2, 0],
-      "scale": 1
+      "scale": 1.55
     },
     {
       "id": "gate_columns_w",
       "type": "column-large",
-      "pos": [10.5, 4, 0],
-      "scale": 2.8
+      "pos": [10.6, 3.8, 0],
+      "scale": 1.6
     },
     {
       "id": "gate_columns_e",
       "type": "column-large",
-      "pos": [16.5, 4, 0],
-      "scale": 2.8
+      "pos": [16.4, 3.8, 0],
+      "scale": 1.6
     },
     {
       "id": "yard_crate_1",
       "type": "diorama-crate",
-      "pos": [6, 12, 0],
-      "scale": 0.95
+      "pos": [7.5, 11.8, 0],
+      "scale": 0.9
     },
     {
       "id": "yard_crate_2",
       "type": "diorama-crate",
-      "pos": [6.8, 12.6, 0],
-      "scale": 0.85
+      "pos": [8.4, 12.2, 0],
+      "scale": 0.82
     },
     {
       "id": "yard_barrel_1",
       "type": "diorama-barrel",
-      "pos": [22, 13, 0],
-      "scale": 0.9
+      "pos": [19.4, 11.8, 0],
+      "scale": 0.88
     },
     {
       "id": "yard_barrel_2",
       "type": "diorama-barrel",
-      "pos": [22.8, 13.8, 0],
+      "pos": [20.2, 12.4, 0],
+      "scale": 0.82
+    },
+    {
+      "id": "yard_cover_c1",
+      "type": "diorama-crate",
+      "pos": [11.2, 8.6, 0],
+      "scale": 0.85
+    },
+    {
+      "id": "yard_cover_c2",
+      "type": "diorama-barrel",
+      "pos": [16.2, 8.6, 0],
       "scale": 0.85
     },
     {
       "id": "yard_bench",
       "type": "diorama-bench",
-      "pos": [12.4, 14.4, 0],
+      "pos": [12.4, 14.8, 0],
       "scale": 0.95
     },
     {
       "id": "yard_lamp_w_obj",
       "type": "diorama-streetlamp",
-      "pos": [2.5, 16.2, 0],
-      "scale": 1.35,
-      "emissiveStrength": 1.1
+      "pos": [6.2, 15.2, 0],
+      "scale": 0.92
     },
     {
       "id": "yard_lamp_e_obj",
       "type": "diorama-streetlamp",
-      "pos": [25.5, 16.2, 0],
-      "scale": 1.35,
-      "emissiveStrength": 1.1
+      "pos": [21.4, 15.2, 0],
+      "scale": 0.92
     },
     {
-      "id": "yard_parapet_w",
-      "type": "diorama-parapet",
-      "pos": [6, 3.6, 0],
-      "scale": 1
+      "id": "yard_lamp_nw",
+      "type": "diorama-streetlamp",
+      "pos": [9.4, 5.2, 0],
+      "scale": 0.92
     },
     {
-      "id": "yard_parapet_e",
-      "type": "diorama-parapet",
-      "pos": [20, 3.6, 0],
-      "scale": 1
-    },
-    {
-      "id": "ew_searchlight_nw",
-      "type": "warden-wall-searchlight",
-      "pos": [4.5, 4.5, 1],
-      "scale": 1.05
-    },
-    {
-      "id": "ew_searchlight_ne",
-      "type": "warden-wall-searchlight",
-      "pos": [23.5, 4.5, 1],
-      "scale": 1.05
+      "id": "yard_lamp_ne",
+      "type": "diorama-streetlamp",
+      "pos": [17.6, 5.2, 0],
+      "scale": 0.92
     }
   ]
 }

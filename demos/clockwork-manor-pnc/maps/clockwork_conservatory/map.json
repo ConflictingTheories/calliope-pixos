@@ -1,0 +1,156 @@
+{
+  "id": "clockwork_conservatory",
+  "name": "Clockwork Conservatory \u2014 Pendulum Orrery",
+  "mode": "point_and_click",
+  "tileset": "emberfall",
+  "bounds": [0, 0, 16, 12],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/manor_mystery.ogg",
+  "atmosphere": {
+    "fogNear": 10,
+    "fogFar": 38,
+    "fogHeightFalloff": 0.22,
+    "bounceStrength": 0.14,
+    "windStrength": 0.12,
+    "windDirection": [0.7, 0.3],
+    "sunDirection": [0.2, 0.45, 0.78],
+    "sunColor": [0.58, 0.72, 0.98],
+    "sunIntensity": 0.24,
+    "skyAmbient": [0.1, 0.14, 0.24],
+    "groundAmbient": [0.05, 0.06, 0.11],
+    "fogColor": [0.05, 0.08, 0.15],
+    "fogDensity": 0.022,
+    "rimLightColor": [0.68, 0.82, 1.0],
+    "rimLightStrength": 0.58,
+    "wetness": 0.42,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.6,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.44,
+      "intensity": 0.75,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.54,
+      "radius": 2.4,
+      "bias": 0.08,
+      "maxDistance": 5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.02,
+      "contrast": 1.3,
+      "saturation": 0.76
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.58,
+      "softness": 0.46
+    }
+  },
+  "decals": [],
+  "sprites": [
+    {
+      "id": "detective",
+      "type": "detective",
+      "pos": [2.2, 6.0, 0],
+      "bindCamera": true,
+      "facing": "E"
+    },
+    {
+      "id": "orrery_clue",
+      "type": "clock_gear",
+      "pos": [8.0, 5.5, 1],
+      "scripts": {
+        "onInteract": "sprite/orrery_riddle"
+      }
+    },
+    {
+      "id": "professor_hale",
+      "type": "professor_hale",
+      "pos": [9.8, 6.4, 1],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/professor_hale_talk"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.1,
+          "speed": 0.3,
+          "pauseChance": 0.65,
+          "intervalMs": 3200
+        }
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_foyer",
+      "pos": [1.4, 6.0, 0],
+      "targetMap": "manor_foyer",
+      "targetPortal": "to_conservatory",
+      "transition": "fade"
+    }
+  ],
+  "lights": [
+    {
+      "id": "cc_orrery_gold",
+      "pos": [8.0, 5.5, 3.0],
+      "color": [1.0, 0.78, 0.36],
+      "range": 10,
+      "intensity": 1.55
+    },
+    {
+      "id": "cc_moon",
+      "pos": [12.0, 3.0, 4.0],
+      "color": [0.55, 0.72, 1.0],
+      "range": 12,
+      "intensity": 1.2
+    }
+  ],
+  "emitters": [
+    {
+      "id": "cc_dust",
+      "pos": [8.0, 5.5, 2.2],
+      "preset": "dust",
+      "rate": 12,
+      "radius": 5.5
+    }
+  ],
+  "objects": [
+    {
+      "id": "cc_orrery",
+      "type": "clockwork-pendulum-orrery",
+      "pos": [8.0, 4.6, 1],
+      "scale": 1.3
+    },
+    {
+      "id": "cc_chair1",
+      "type": "chairDesk",
+      "pos": [5.5, 7.2, 1],
+      "scale": 1.0
+    },
+    {
+      "id": "cc_lamp",
+      "type": "lampRoundTable",
+      "pos": [10.4, 7.2, 1],
+      "scale": 1.0
+    },
+    {
+      "id": "cc_barrel",
+      "type": "diorama-barrel",
+      "pos": [13.2, 9.2, 0],
+      "scale": 1.0
+    }
+  ]
+}

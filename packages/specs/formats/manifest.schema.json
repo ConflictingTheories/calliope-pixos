@@ -504,24 +504,6 @@
       },
       "additionalProperties": false
     },
-    "multiplayer": {
-      "type": "object",
-      "description": "Legacy multiplayer configuration alias (prefer network).",
-      "properties": {
-        "enabled": {
-          "type": "boolean",
-          "default": false
-        },
-        "maxPlayers": {
-          "type": "integer",
-          "minimum": 2
-        },
-        "serverUrl": {
-          "type": "string",
-          "format": "uri"
-        }
-      }
-    },
     "controls": {
       "type": "object",
       "description": "Default control mappings",

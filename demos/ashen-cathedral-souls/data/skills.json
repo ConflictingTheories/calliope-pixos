@@ -1,0 +1,32 @@
+[
+  {
+    "id": "light_combo",
+    "name": "Ashen Slash (3-Hit)",
+    "stamina": 15,
+    "damage": 22,
+    "reach": 2.4
+  },
+  {
+    "id": "heavy_cleave",
+    "name": "Cinder Cleave",
+    "stamina": 30,
+    "damage": 48,
+    "poiseDamage": 45,
+    "reach": 3.0
+  },
+  {
+    "id": "perfect_parry",
+    "name": "Iron Deflect",
+    "stamina": 12,
+    "windowMs": 260,
+    "riposteMult": 2.5
+  },
+  {
+    "id": "ember_thrust",
+    "name": "Ember Stance Thrust",
+    "stamina": 24,
+    "damage": 38,
+    "poiseDamage": 35,
+    "reach": 3.4
+  }
+]

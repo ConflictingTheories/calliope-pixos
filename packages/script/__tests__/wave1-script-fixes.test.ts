@@ -39,4 +39,26 @@ describe('Wave 1 PixoScript fixes', () => {
     // Pure synchronous infinite loop in async script must terminate
     await expect(env.parseAsync('while true do end').exec()).rejects.toThrow(LuaError);
   });
+
+  test('Table.toObject strips prototype-pollution keys (__proto__, constructor, prototype)', () => {
+    const env = createEnv();
+    const tbl = env
+      .parse(
+        `
+      local t = { safe = 42 }
+      t["__proto__"] = { polluted = true }
+      t["constructor"] = "bad"
+      t["prototype"] = "bad"
+      return t
+    `
+      )
+      .exec() as { toObject: () => Record<string, unknown> };
+    const obj = tbl.toObject();
+    expect(obj.safe).toBe(42);
+    expect(Object.prototype.hasOwnProperty.call(obj, '__proto__')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(obj, 'constructor')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(obj, 'prototype')).toBe(false);
+    expect((obj as Record<string, unknown>).polluted).toBeUndefined();
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
 });

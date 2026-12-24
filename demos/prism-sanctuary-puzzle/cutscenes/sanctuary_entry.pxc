@@ -1,0 +1,26 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PRISM SANCTUARY · PROLOGUE · "Four Chambers of Refracted Light"
+# ─────────────────────────────────────────────────────────────────────────────
+@char SEEKER portrait=textures/portraits/seeker.png
+@char ORACLE portrait=textures/portraits/prism_oracle.png
+@mode live
+@music play audio/music/sanctuary.ogg [volume=0.55]
+@transition fade_in [duration=1300]
+
+@parallel
+@camera rail (6.5,9.0,3.8) (6.5,5.5,2.2) [duration=3600,distance=14.8,yaw=0,pitch=46]
+@subtitle "PRISM SANCTUARY · I. The Marble Sanctum" [duration=2800]
+@endparallel
+@subtitle clear
+
+@camera focus 2.8,2.8,1.5 [duration=1200,distance=9.2,yaw=-14,pitch=38]
+@vfx vfx/prism_resonance.pxfx [target=prism_oracle]
+ORACLE: Welcome, winged Seeker. Four marble chambers rest in silence above the koi waters—align each pair of Eclipse Crystals onto the Geo Pads to awaken the Apex Lens.
+
+SEEKER: Four trials from dawn to starlight. Lead the way, Oracle.
+
+@subtitle "Controls: [WASD/Arrows] Push Crystals · [Z] Undo · [R] Reset · [N] Advance when Cleared" [duration=2800]
+@subtitle clear
+@camera focus 6.5,5.5,1.0 [duration=1000,distance=15.5,yaw=0,pitch=50]
+@set seen_sanctuary_entry true
+@end

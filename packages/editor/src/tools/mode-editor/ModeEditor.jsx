@@ -10,6 +10,12 @@ import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from './modeBlueprints.js';
+import MechanicPresetsPanel from './MechanicPresetsPanel.jsx';
+import {
+  compileMechanicPresetsToPxs,
+  getAllDefaultPresetParams,
+  parseMechanicPresetsFromPxs,
+} from './mechanicPresets.js';
 import './ModeEditor.css';
 
 loader.config({ monaco });
@@ -219,7 +225,10 @@ export default function ModeEditor({
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [presetEnabledIds, setPresetEnabledIds] = useState([]);
+  const [presetParamsById, setPresetParamsById] = useState(() => getAllDefaultPresetParams());
   const loadToken = useRef(0);
+  const scriptsRef = useRef(null);
 
   useToolUndoRegistration(onRegisterUndoHandler, {
     scopeLabel: name ? `Mode: ${name}` : 'Game Modes',
@@ -246,6 +255,8 @@ export default function ModeEditor({
       setDirty(false);
 
       if (!normalized) {
+        setPresetEnabledIds([]);
+        setPresetParamsById(getAllDefaultPresetParams());
         history.reset({
           name: '',
           setupScript: '',
@@ -270,6 +281,9 @@ export default function ModeEditor({
             : Promise.resolve(normalized.teardownScript || ''),
         ]);
         if (token !== loadToken.current) return;
+        const parsedPresets = parseMechanicPresetsFromPxs(setup || '');
+        setPresetEnabledIds(parsedPresets.enabledIds);
+        setPresetParamsById(parsedPresets.paramsById);
         history.reset({
           name: normalized.name || '',
           setupScript: setup || '',
@@ -622,7 +636,43 @@ export default function ModeEditor({
           </div>
         </details>
 
-        <div className="ps-mode-editor__scripts" aria-busy={loadingScripts}>
+        <MechanicPresetsPanel
+          enabledIds={presetEnabledIds}
+          paramsById={presetParamsById}
+          onTogglePreset={presetId => {
+            setPresetEnabledIds(prev =>
+              prev.includes(presetId) ? prev.filter(id => id !== presetId) : [...prev, presetId]
+            );
+          }}
+          onChangeParam={(presetId, key, val) => {
+            setPresetParamsById(prev => ({
+              ...prev,
+              [presetId]: { ...(prev[presetId] || {}), [key]: val },
+            }));
+          }}
+          onApply={() => {
+            const compiled = compileMechanicPresetsToPxs({
+              modeName: name.trim() || 'explore',
+              enabledIds: presetEnabledIds,
+              paramsById: presetParamsById,
+              existingSetup: setupScript,
+              existingUpdate: updateScript,
+              existingTeardown: teardownScript,
+            });
+            setSetupScript(compiled.setup);
+            setUpdateScript(compiled.update);
+            setTeardownScript(compiled.teardown);
+            setDirty(true);
+            toast.success(
+              presetEnabledIds.length > 0
+                ? `Applied ${presetEnabledIds.length} mechanic preset(s) to .pxs`
+                : 'Removed generated mechanic preset blocks'
+            );
+          }}
+          onJumpToCode={() => scriptsRef.current?.scrollIntoView?.({ behavior: 'smooth' })}
+        />
+
+        <div ref={scriptsRef} className="ps-mode-editor__scripts" aria-busy={loadingScripts}>
           <section className="ps-mode-editor__script">
             <div className="ps-mode-editor__script-heading">
               <div>

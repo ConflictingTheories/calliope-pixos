@@ -1,4 +1,5 @@
 import { normalizeZoneLight } from '../../core/render/LightManager.js';
+import { applyPostEffects } from '../../core/scene/zone/ZonePostEffects.js';
 import { Direction } from '../../utils/enums.js';
 import { debugWarn } from '../../utils/debugLogger.js';
 
@@ -184,6 +185,23 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
         return true;
       }
       return false;
+    },
+    set_post_processing: cfgTbl => {
+      const em = engine.renderManager?.effectManager;
+      if (!em) return false;
+      const raw = toPlainVal(cfgTbl) || {};
+      const cfg = {};
+      for (const [k, v] of Object.entries(raw)) {
+        if (k !== 'pipeline' && v && typeof v === 'object' && !Array.isArray(v)) {
+          cfg[k] = { enabled: v.enabled !== false, ...v };
+        } else {
+          cfg[k] = v;
+        }
+      }
+      const zone = engine.spritz?.world?.currentZone;
+      if (zone) zone.postProcessing = cfg;
+      applyPostEffects(em, cfg, zone?.atmosphere || {}, false);
+      return true;
     },
     set_post_effect: (name, paramsTbl) => {
       const em = engine.renderManager?.effectManager;

@@ -23,18 +23,10 @@ import { useToast } from '../../shared/components/Toast.jsx';
 import { useContextMenu } from '../../shared/components/ContextMenu.jsx';
 import './sprite-editor.css';
 
-import {
-  DIRECTIONS,
-  DIRECTION_LABEL,
-  clampInt,
-  drawFramePreview,
-  getAnimFrames,
-} from './spritePreviewUtils.js';
+import { DIRECTIONS, clampInt, drawFramePreview, getAnimFrames } from './spritePreviewUtils.js';
 import { renderSpriteSheetCanvas } from './spriteSheetCanvasRenderer.js';
-import { SpriteFramesTab } from './SpriteFramesTab.jsx';
-import { SpriteAnimationsTab } from './SpriteAnimationsTab.jsx';
-import { SpriteStatesTab } from './SpriteStatesTab.jsx';
-import { SpriteSettingsTab } from './SpriteSettingsTab.jsx';
+import SpriteEditorSheetPanel from './SpriteEditorSheetPanel.jsx';
+import SpriteEditorTabsBody from './SpriteEditorTabsBody.jsx';
 import SpritePreviewRail from './SpritePreviewRail.jsx';
 import SpriteEditorContextMenu from './SpriteEditorContextMenu.jsx';
 
@@ -834,140 +826,67 @@ export default function SpriteEditor({
       <div className="sprite-editor__body">
         {/* ---------- Left: sheet + tabs ---------- */}
         <div className="sprite-editor__left">
-          <section className="sprite-editor__sheet-panel" aria-label="Spritesheet">
-            <div className="sprite-editor__sheet-toolbar">
-              <div className="sprite-editor__dirs" role="group" aria-label="Directions">
-                {DIRECTIONS.map(dir => {
-                  const count = spriteData.frames?.[dir]?.length || 0;
-                  const active = selectedDirection === dir;
-                  return (
-                    <button
-                      key={dir}
-                      type="button"
-                      className={`sprite-editor__dir-btn${active ? ' is-active' : ''}`}
-                      onClick={() => {
-                        setSelectedDirection(dir);
-                        setSelectedFrame(0);
-                        setIsPlaying(false);
-                      }}
-                      onContextMenu={e => openContextMenu(e, { kind: 'direction', dir, count })}
-                      title={`${DIRECTION_LABEL[dir]} (${count} frames)`}
-                      aria-pressed={active}
-                    >
-                      <span>{dir}</span>
-                      <span className="sprite-editor__dir-count">{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="sprite-editor__zoom" role="group" aria-label="Zoom">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setCamera(c => ({ ...c, zoom: Math.max(0.5, c.zoom - 0.5) }))}
-                  aria-label="Zoom out"
-                >
-                  −
-                </Button>
-                <span className="sprite-editor__zoom-level">{camera.zoom.toFixed(1)}×</span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setCamera(c => ({ ...c, zoom: Math.min(12, c.zoom + 0.5) }))}
-                  aria-label="Zoom in"
-                >
-                  +
-                </Button>
-                <Button size="sm" variant="ghost" onClick={fitCamera}>
-                  Fit
-                </Button>
-              </div>
-              <span className="sprite-editor__hover">
-                {hover
-                  ? `cell (${Math.floor(hover.rawX / tile[0])}, ${Math.floor(hover.rawY / tile[1])})`
-                  : 'Click cell to set frame · Drag to pan · Wheel to zoom'}
-              </span>
-            </div>
-            <div className="sprite-editor__canvas-wrap" ref={wrapperRef}>
-              <canvas
-                ref={canvasRef}
-                className={`sprite-editor__canvas${panning ? ' is-panning' : ''}`}
-                aria-label="Spritesheet. Click a cell to set the selected frame, drag to pan, scroll to zoom."
-                onPointerDown={handlePointerDown}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={cancelPan}
-                onPointerMove={handlePointerMove}
-                onPointerLeave={() => setHover(null)}
-                onContextMenu={handleContextMenu}
-              />
-            </div>
-          </section>
+          <SpriteEditorSheetPanel
+            spriteData={spriteData}
+            selectedDirection={selectedDirection}
+            setSelectedDirection={setSelectedDirection}
+            setSelectedFrame={setSelectedFrame}
+            setIsPlaying={setIsPlaying}
+            openContextMenu={openContextMenu}
+            camera={camera}
+            setCamera={setCamera}
+            fitCamera={fitCamera}
+            hover={hover}
+            tile={tile}
+            wrapperRef={wrapperRef}
+            canvasRef={canvasRef}
+            panning={panning}
+            handlePointerDown={handlePointerDown}
+            handlePointerUp={handlePointerUp}
+            cancelPan={cancelPan}
+            handlePointerMove={handlePointerMove}
+            setHover={setHover}
+            handleContextMenu={handleContextMenu}
+          />
 
           <div className="sprite-editor__tabs">
             <Tabs tabs={tabItems} activeKey={tab} onChange={setTab} ariaLabel="Sprite sections" />
           </div>
 
-          <div className="sprite-editor__tab-body">
-            {tab === 'frames' && (
-              <SpriteFramesTab
-                frameList={frameList}
-                selectedFrame={selectedFrame}
-                setSelectedFrame={setSelectedFrame}
-                setIsPlaying={setIsPlaying}
-                openContextMenu={openContextMenu}
-                image={imageRef.current}
-                tile={tile}
-                sheet={sheet}
-                currentFrameIndex={currentFrameIndex}
-                currentFrame={currentFrame}
-                addFrame={addFrame}
-                updateFrameCoordinate={updateFrameCoordinate}
-                duplicateFrame={duplicateFrame}
-                sliceCurrentRow={sliceCurrentRow}
-                autoFill8Directions={autoFill8Directions}
-                removeFrame={removeFrame}
-                framesOutOfRange={framesOutOfRange}
-                directionFrameCount={spriteData.frames[selectedDirection].length}
-              />
-            )}
-
-            {tab === 'animations' && (
-              <SpriteAnimationsTab
-                spriteData={spriteData}
-                selectedAnimation={selectedAnimation}
-                setSelectedAnimation={setSelectedAnimation}
-                selectedDirection={selectedDirection}
-                frameList={frameList}
-                addAnimation={addAnimation}
-                removeAnimation={removeAnimation}
-                updateAnimation={updateAnimation}
-                updateAnimationFrames={updateAnimationFrames}
-                setSelectedFrame={setSelectedFrame}
-                setIsPlaying={setIsPlaying}
-              />
-            )}
-
-            {tab === 'states' && (
-              <SpriteStatesTab
-                spriteData={spriteData}
-                selectedStateIndex={selectedStateIndex}
-                setSelectedStateIndex={setSelectedStateIndex}
-                mut={mut}
-              />
-            )}
-
-            {tab === 'sprite' && (
-              <SpriteSettingsTab
-                spriteData={spriteData}
-                packageImages={packageImages}
-                sheet={sheet}
-                selectedDirection={selectedDirection}
-                tile={tile}
-                updateSpriteProperty={updateSpriteProperty}
-              />
-            )}
-          </div>
+          <SpriteEditorTabsBody
+            tab={tab}
+            frameList={frameList}
+            selectedFrame={selectedFrame}
+            setSelectedFrame={setSelectedFrame}
+            setIsPlaying={setIsPlaying}
+            openContextMenu={openContextMenu}
+            image={imageRef.current}
+            tile={tile}
+            sheet={sheet}
+            currentFrameIndex={currentFrameIndex}
+            currentFrame={currentFrame}
+            addFrame={addFrame}
+            updateFrameCoordinate={updateFrameCoordinate}
+            duplicateFrame={duplicateFrame}
+            sliceCurrentRow={sliceCurrentRow}
+            autoFill8Directions={autoFill8Directions}
+            removeFrame={removeFrame}
+            framesOutOfRange={framesOutOfRange}
+            directionFrameCount={spriteData.frames[selectedDirection].length}
+            spriteData={spriteData}
+            selectedAnimation={selectedAnimation}
+            setSelectedAnimation={setSelectedAnimation}
+            selectedDirection={selectedDirection}
+            addAnimation={addAnimation}
+            removeAnimation={removeAnimation}
+            updateAnimation={updateAnimation}
+            updateAnimationFrames={updateAnimationFrames}
+            selectedStateIndex={selectedStateIndex}
+            setSelectedStateIndex={setSelectedStateIndex}
+            mut={mut}
+            packageImages={packageImages}
+            updateSpriteProperty={updateSpriteProperty}
+          />
         </div>
 
         {/* ---------- Right: always-visible sticky preview rail ---------- */}

@@ -7,8 +7,8 @@
  * Texture uploads delegate to `core-js` `createViewportTextureFromImage`.
  */
 
-import { createViewportTextureFromImage } from '../../../../core-js/src/engine/core/render/UnifiedViewportRenderer.js';
-import { linkGlProgram } from '../../../../core-js/src/engine/core/render/ShaderManager.js';
+import { createViewportTextureFromImage } from 'pixospritz-core/engine/core/render/UnifiedViewportRenderer.js';
+import { linkGlProgram } from 'pixospritz-core/engine/core/render/ShaderManager.js';
 import {
   quatFromEulerDeg,
   mat4Identity,

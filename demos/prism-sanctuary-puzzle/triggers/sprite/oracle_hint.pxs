@@ -1,0 +1,8 @@
+-- Prism Oracle — Chamber Guidance
+local z = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or "chamber_alpha"
+pixos.play_pixel_vfx("vfx/prism_resonance.pxfx", { targetId = "prism_oracle" })
+if z == "sanctum_apex" then
+  pixos.show_dialogue("The Prism Oracle", "Four pillars guard the summit pads. Push the forward crystal past the narrow corridor first, then guide the rear crystal around the outer marble rim.")
+else
+  pixos.show_dialogue("The Prism Oracle", "Never trap a crystal against a corner wall. Tap [Z] anytime to rewind a step, or [R] to restore the chamber cleanly.")
+end

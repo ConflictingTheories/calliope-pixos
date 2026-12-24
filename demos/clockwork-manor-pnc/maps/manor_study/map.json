@@ -1,6 +1,6 @@
 {
   "id": "manor_study",
-  "name": "Clockwork Manor — Grand Study",
+  "name": "Clockwork Manor \u2014 Grand Study",
   "mode": "point_and_click",
   "tileset": "emberfall",
   "bounds": [0, 0, 14, 12],
@@ -108,7 +108,22 @@
       }
     }
   ],
-  "portals": [],
+  "portals": [
+    {
+      "id": "from_foyer",
+      "pos": [6.5, 10.2, 0],
+      "targetMap": "manor_foyer",
+      "targetPortal": "to_study",
+      "transition": "fade"
+    },
+    {
+      "id": "to_vault",
+      "pos": [10.5, 2.2, 1],
+      "targetMap": "vault_sanctum",
+      "targetPortal": "from_study",
+      "transition": "iris"
+    }
+  ],
   "lights": [
     {
       "id": "hearth",
@@ -278,7 +293,7 @@
     {
       "id": "ms_orrery_center_n",
       "type": "clockwork-pendulum-orrery",
-      "pos": [7, 2.4, 0],
+      "pos": [7, 2.4, 1],
       "scale": 0.95
     }
   ]

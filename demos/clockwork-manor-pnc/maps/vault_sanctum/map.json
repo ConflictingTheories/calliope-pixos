@@ -1,0 +1,126 @@
+{
+  "id": "vault_sanctum",
+  "name": "Clockwork Vault \u2014 The True Ledger",
+  "mode": "point_and_click",
+  "tileset": "emberfall",
+  "bounds": [0, 0, 14, 12],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/manor_mystery.ogg",
+  "atmosphere": {
+    "fogNear": 9,
+    "fogFar": 34,
+    "fogHeightFalloff": 0.24,
+    "bounceStrength": 0.14,
+    "windStrength": 0.05,
+    "windDirection": [1, 0],
+    "sunDirection": [0, 0.3, 0.85],
+    "sunColor": [1.0, 0.72, 0.34],
+    "sunIntensity": 0.22,
+    "skyAmbient": [0.12, 0.1, 0.16],
+    "groundAmbient": [0.06, 0.05, 0.08],
+    "fogColor": [0.07, 0.05, 0.09],
+    "fogDensity": 0.022,
+    "rimLightColor": [1.0, 0.65, 0.25],
+    "rimLightStrength": 0.6,
+    "wetness": 0.25,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.6,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.42,
+      "intensity": 0.82,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.56,
+      "radius": 2.4,
+      "bias": 0.08,
+      "maxDistance": 5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.04,
+      "contrast": 1.34,
+      "saturation": 0.85
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.58,
+      "softness": 0.46
+    }
+  },
+  "decals": [],
+  "sprites": [
+    {
+      "id": "detective",
+      "type": "detective",
+      "pos": [6.5, 9.2, 0],
+      "bindCamera": true,
+      "facing": "N"
+    },
+    {
+      "id": "vault_dossier",
+      "type": "desk_clue",
+      "pos": [6.5, 4.2, 1],
+      "scripts": {
+        "onInteract": "sprite/vault_dossier"
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_study",
+      "pos": [6.5, 10.2, 0],
+      "targetMap": "manor_study",
+      "targetPortal": "to_vault",
+      "transition": "fade"
+    }
+  ],
+  "lights": [
+    {
+      "id": "vs_gold",
+      "pos": [6.5, 4.0, 3.0],
+      "color": [1.0, 0.74, 0.3],
+      "range": 11,
+      "intensity": 1.75
+    }
+  ],
+  "emitters": [
+    {
+      "id": "vs_dust",
+      "pos": [6.5, 5.5, 2.0],
+      "preset": "dust",
+      "rate": 10,
+      "radius": 5.0
+    }
+  ],
+  "objects": [
+    {
+      "id": "vs_desk",
+      "type": "desk",
+      "pos": [6.5, 3.5, 1],
+      "scale": 1.1
+    },
+    {
+      "id": "vs_bookcase_open",
+      "type": "bookcaseOpen",
+      "pos": [3.5, 2.4, 1],
+      "scale": 1.1
+    },
+    {
+      "id": "vs_orrery",
+      "type": "clockwork-pendulum-orrery",
+      "pos": [9.2, 3.2, 1],
+      "scale": 1.15
+    }
+  ]
+}

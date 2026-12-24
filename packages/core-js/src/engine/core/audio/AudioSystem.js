@@ -9,7 +9,6 @@
  */
 
 import { createMachine } from '../stateMachine.js';
-import { emitEngineTelemetry } from '../../utils/telemetry.js';
 import {
   REVERB_PRESETS,
   setReverbAmount as _setReverbAmount,
@@ -36,7 +35,13 @@ import {
   registerFootstepMap as _registerFootstepMap,
   playFootstep as _playFootstep,
 } from './AudioStemsAndDucking.js';
-import { debugError, debugWarn } from '../../utils/debugLogger.js';
+import { debugError } from '../../utils/debugLogger.js';
+import {
+  loadBufferForAudioSystem,
+  playMusicForAudioSystem,
+  decodeFromArrayBufferForAudioSystem,
+  stopMusicForAudioSystem,
+} from './AudioMusicController.js';
 
 export { REVERB_PRESETS };
 
@@ -403,82 +408,7 @@ export default class AudioSystem {
    * @returns {Promise<AudioBuffer|null>}
    */
   async loadBuffer(url) {
-    if (!url || typeof url !== 'string') return null;
-    if (this.bufferCache.has(url)) {
-      const cached = this.bufferCache.get(url);
-      this.bufferCache.delete(url);
-      this.bufferCache.set(url, cached);
-      return cached;
-    }
-
-    if (this._inFlightDecodes.has(url)) {
-      return this._inFlightDecodes.get(url);
-    }
-
-    if (!this.context) await this.init();
-    if (!this.context) return null;
-
-    const decodePromise = (async () => {
-      try {
-        let arrayBuffer = null;
-        const clean = url.replace(/^\/+/, '');
-        const zip = this.engine?.spritz?.zip;
-
-        if (zip && typeof zip.file === 'function') {
-          const candidates = [url, clean];
-          if (!clean.startsWith('audio/')) {
-            candidates.push(`audio/${clean}`);
-          } else {
-            candidates.push(clean.replace(/^audio\//, ''));
-          }
-          const uniqueCandidates = [...new Set(candidates)];
-          for (const candidate of uniqueCandidates) {
-            const entry = zip.file(candidate);
-            if (entry && typeof entry.async === 'function') {
-              arrayBuffer = await entry.async('arrayBuffer');
-              break;
-            }
-          }
-        }
-
-        if (!arrayBuffer) {
-          const fetchUrl = this.engine?.spritz?.resources?.audioRequestUrl?.(url) || url;
-          const response = await fetch(fetchUrl);
-          if (!response || response.ok === false) {
-            return null;
-          }
-          arrayBuffer = await response.arrayBuffer();
-        }
-
-        if (!arrayBuffer || arrayBuffer.byteLength === 0) return null;
-        const audioBuffer = await this.context.decodeAudioData(arrayBuffer);
-
-        const maxCap = Math.max(1, Number(this.maxCachedBuffers) || 64);
-        if (this.bufferCache.has(url)) {
-          this.bufferCache.delete(url);
-        } else {
-          while (this.bufferCache.size >= maxCap) {
-            const oldestKey = this.bufferCache.keys().next().value;
-            if (oldestKey === undefined) break;
-            this.bufferCache.delete(oldestKey);
-          }
-        }
-        this.bufferCache.set(url, audioBuffer);
-        return audioBuffer;
-      } catch (e) {
-        emitEngineTelemetry('AudioSystem', 'audio-load-failed', {
-          url,
-          message: e?.message || String(e),
-        });
-        if (this.engine?.debug) debugWarn('AudioSystem', 'AudioSystem.loadBuffer failed:', url, e);
-        return null;
-      } finally {
-        this._inFlightDecodes.delete(url);
-      }
-    })();
-
-    this._inFlightDecodes.set(url, decodePromise);
-    return decodePromise;
+    return loadBufferForAudioSystem(this, url);
   }
 
   /**
@@ -647,102 +577,7 @@ export default class AudioSystem {
    * @returns {Promise<void>}
    */
   async playMusic(music, options = {}) {
-    try {
-      const musicKey = typeof music === 'string' ? music : null;
-      if (
-        musicKey &&
-        !options.forceRestart &&
-        this._currentMusicKey === musicKey &&
-        this.musicTracks.size > 0
-      ) {
-        return;
-      }
-
-      const seq = ++this._musicSeq;
-
-      if (!this.context) await this.init();
-      if (!this.context || seq !== this._musicSeq) return;
-      if (this.context.state === 'suspended') {
-        await this.resume().catch(() => {});
-      }
-      if (seq !== this._musicSeq) return;
-
-      const meta = musicKey ? this.trackMetadata.get(musicKey) || {} : {};
-      const {
-        fadeIn = 2,
-        fadeOut = 2,
-        loop = true,
-        loopStart = meta.loopStart ?? 0,
-        loopEnd = meta.loopEnd ?? 0,
-      } = options;
-
-      const buffer = typeof music === 'string' ? await this.loadBuffer(music) : music;
-      if (!buffer || seq !== this._musicSeq) return;
-      const channel = this.channels.get('music');
-      if (!channel) return;
-
-      // Cross-stop any active interactive stem groups so stems and BGM never clash
-      for (const groupId of Array.from(this.stemGroups.keys())) {
-        this.stopStems(groupId, Math.min(fadeOut, 0.4));
-      }
-
-      // Fade out current music
-      if (this.musicTracks.size > 0) {
-        for (const [id, track] of this.musicTracks) {
-          if (fadeOut <= 0) {
-            try {
-              track.source.stop();
-            } catch {
-              // Source already stopped
-            }
-            this.musicTracks.delete(id);
-            continue;
-          }
-          const now = this.context.currentTime;
-          track.gain.gain.cancelScheduledValues?.(now);
-          track.gain.gain.setValueAtTime?.(track.gain.gain.value, now);
-          track.gain.gain.linearRampToValueAtTime(0, now + fadeOut);
-          const timer = setTimeout(() => {
-            this._fadeTimeouts.delete(timer);
-            try {
-              track.source.stop();
-            } catch {
-              // Source already stopped
-            }
-            this.musicTracks.delete(id);
-          }, fadeOut * 1000);
-          this._fadeTimeouts.add(timer);
-        }
-      }
-
-      // Create new music source
-      const source = this.context.createBufferSource();
-      source.buffer = buffer;
-      source.loop = loop;
-      if (loop && loopStart > 0) source.loopStart = loopStart;
-      if (loop && loopEnd > loopStart) source.loopEnd = loopEnd;
-
-      const gainNode = this.context.createGain();
-      gainNode.gain.value = fadeIn > 0 ? 0 : 1;
-
-      source.connect(gainNode);
-      gainNode.connect(channel.gainNode);
-
-      const id = `music_${seq}_${++this._trackIdSeq}`;
-      this.musicTracks.set(id, { source, gain: gainNode });
-      this._currentMusicKey = musicKey;
-
-      source.start();
-
-      // Fade in
-      if (fadeIn > 0) {
-        const now = this.context.currentTime;
-        gainNode.gain.setValueAtTime?.(0, now);
-        gainNode.gain.linearRampToValueAtTime(1, now + fadeIn);
-      }
-    } catch (e) {
-      if (this.engine?.debug) debugWarn('AudioSystem', 'AudioSystem.playMusic failed:', e);
-    }
+    return playMusicForAudioSystem(this, music, options);
   }
 
   /**
@@ -752,25 +587,7 @@ export default class AudioSystem {
    * @returns {Promise<AudioBuffer|null>}
    */
   async decodeFromArrayBuffer(key, arrayBuffer) {
-    if (!this.context) await this.init();
-    if (!this.context || typeof this.context.decodeAudioData !== 'function' || !arrayBuffer) {
-      return null;
-    }
-    if (this.bufferCache.has(key)) return this.bufferCache.get(key);
-    const inFlight = this._inFlightDecodes.get(key);
-    if (inFlight) return inFlight;
-
-    const promise = (async () => {
-      const decoded = await this.context.decodeAudioData(arrayBuffer.slice(0));
-      this.bufferCache.set(key, decoded);
-      return decoded;
-    })();
-    this._inFlightDecodes.set(key, promise);
-    try {
-      return await promise;
-    } finally {
-      this._inFlightDecodes.delete(key);
-    }
+    return decodeFromArrayBufferForAudioSystem(this, key, arrayBuffer);
   }
 
   /**
@@ -871,39 +688,7 @@ export default class AudioSystem {
    * @param {number} [fadeOut=2] - Fade out duration
    */
   stopMusic(fadeOut = 2) {
-    this._musicSeq++;
-    this._currentMusicKey = null;
-    if (!this.context) return;
-
-    for (const [id, track] of this.musicTracks) {
-      if (fadeOut <= 0) {
-        try {
-          track.source.stop();
-        } catch {
-          // Source already stopped
-        }
-        this.musicTracks.delete(id);
-        continue;
-      }
-      const now = this.context.currentTime;
-      if (typeof track.gain.gain.cancelScheduledValues === 'function') {
-        track.gain.gain.cancelScheduledValues(now);
-      }
-      if (typeof track.gain.gain.setValueAtTime === 'function') {
-        track.gain.gain.setValueAtTime(track.gain.gain.value, now);
-      }
-      track.gain.gain.linearRampToValueAtTime(0, now + fadeOut);
-      const timer = setTimeout(() => {
-        this._fadeTimeouts.delete(timer);
-        try {
-          track.source.stop();
-        } catch {
-          // Source already stopped
-        }
-        this.musicTracks.delete(id);
-      }, fadeOut * 1000);
-      this._fadeTimeouts.add(timer);
-    }
+    return stopMusicForAudioSystem(this, fadeOut);
   }
 
   /**

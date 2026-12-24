@@ -1,28 +1,19 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import {
-  Box,
-  Camera,
-  Check,
-  Crosshair,
-  Eye,
-  EyeOff,
-  Film,
-  Move,
-  Route,
-  Sparkles,
-  Trash2,
-  Video,
-} from 'lucide-react';
+import { Camera, Crosshair } from 'lucide-react';
 import {
   projectMapCoordsToStage,
   unprojectStageToMapCoords,
   sampleMovementPath,
 } from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
 import { CutsceneCameraPanel, CutsceneTransitionPanel } from './CutsceneDirectorPanels.jsx';
-import CutsceneFrustumSvg, { isFinitePoint } from './CutsceneFrustumSvg.jsx';
+import { isFinitePoint } from './CutsceneFrustumSvg.jsx';
+import CutsceneDirectorBar from './CutsceneDirectorBar.jsx';
+import CutsceneStageSvgLayer from './CutsceneStageSvgLayer.jsx';
+import {
+  ViewportFrameOverlay,
+  ViewportFrameSwitcher,
+} from '../../shared/components/ViewportFrameSwitcher.jsx';
 import './CutsceneStageOverlay.css';
-
-const EASE_OPTIONS = ['smoothstep', 'linear', 'quadOut', 'quadIn', 'quadInOut'];
 
 /**
  * Interactive graphical Director Overlay for the CutscenePlayer stage.
@@ -65,6 +56,8 @@ export default function CutsceneStageOverlay({
   unprojectStagePoint = null,
 }) {
   const [gizmosVisible, setGizmosVisible] = useState(true);
+  const [viewportFrame, setViewportFrame] = useState('16:9');
+  const [showSafeGuides, setShowSafeGuides] = useState(false);
   const [toolMode, setToolMode] = useState('select'); // 'select' | 'camera' | 'transition' | 'path' | 'rail'
   const [selectedActorId, setSelectedActorId] = useState('');
   const [draftPoints, setDraftPoints] = useState([]);
@@ -656,196 +649,36 @@ export default function CutsceneStageOverlay({
     >
       {/* Compact Director Toolbar — always accessible when not playing */}
       {!playing && (
-        <div
-          className="cutscene-director__bar"
-          data-director-control="true"
-          data-player-control="true"
-        >
-          {!isLive && onInsertDirective && (
-            <button
-              type="button"
-              className="cutscene-director__btn cutscene-director__btn--apply"
-              onClick={() => onInsertDirective('@mode live\n@backdrop none')}
-              title="Insert @mode live to preview the 2.5HD live diorama stage"
-            >
-              <Video size={11} /> Enable Live 2.5HD
-            </button>
-          )}
-
-          {/* Diorama vs Game Cam Perspective Switcher */}
-          {isLive && hasWebGLMap && onChangeViewPerspective && (
-            <div
-              className="cutscene-director__view-toggle"
-              role="group"
-              aria-label="Stage view perspective"
-            >
-              <button
-                type="button"
-                className={`cutscene-director__view-btn${viewPerspective === 'diorama' ? ' is-active' : ''}`}
-                aria-pressed={viewPerspective === 'diorama'}
-                onClick={() => onChangeViewPerspective('diorama')}
-                title="Diorama overview: see camera rig, 3D frustum, paths & drag actors"
-              >
-                <Box size={11} /> Diorama
-              </button>
-              <button
-                type="button"
-                className={`cutscene-director__view-btn${viewPerspective === 'game' ? ' is-active' : ''}`}
-                aria-pressed={viewPerspective === 'game'}
-                onClick={() => onChangeViewPerspective('game')}
-                title="Game Camera view: look through the exact in-game cutscene lens"
-              >
-                <Film size={11} /> Game Cam
-              </button>
-            </div>
-          )}
-
-          {onCameraChange && (
-            <button
-              type="button"
-              className={`cutscene-director__btn${toolMode === 'camera' ? ' is-active' : ''}`}
-              onClick={() => {
-                setToolMode(m => (m === 'camera' ? 'select' : 'camera'));
-                setDraftPoints([]);
-              }}
-              aria-pressed={toolMode === 'camera'}
-              title="Interactive Camera controls (presets, orbit, move, zoom, roll & keyframe)"
-            >
-              <Camera size={11} /> Camera
-            </button>
-          )}
-
-          {(onInsertDirective || onPreviewTransition) && (
-            <button
-              type="button"
-              className={`cutscene-director__btn${toolMode === 'transition' ? ' is-active' : ''}`}
-              onClick={() => {
-                setToolMode(m => (m === 'transition' ? 'select' : 'transition'));
-                setDraftPoints([]);
-              }}
-              aria-pressed={toolMode === 'transition'}
-              title="Quick-apply & preview screen transitions"
-            >
-              <Sparkles size={11} /> Transition
-            </button>
-          )}
-
-          {isLive && (
-            <button
-              type="button"
-              className={`cutscene-director__btn${gizmosVisible ? ' is-active' : ''}`}
-              onClick={() => setGizmosVisible(v => !v)}
-              title="Toggle camera frustum, movement & path gizmos"
-            >
-              {gizmosVisible ? <Eye size={11} /> : <EyeOff size={11} />}
-              Gizmos
-            </button>
-          )}
-
-          {isLive && gizmosVisible && onInsertDirective && (
-            <>
-              <button
-                type="button"
-                className={`cutscene-director__btn${toolMode === 'select' ? ' is-active' : ''}`}
-                onClick={() => {
-                  setToolMode('select');
-                  setDraftPoints([]);
-                }}
-                title="Drag actors or camera target to reposition"
-              >
-                <Move size={11} /> Drag
-              </button>
-              <button
-                type="button"
-                className={`cutscene-director__btn${toolMode === 'path' ? ' is-active' : ''}`}
-                onClick={() => {
-                  setToolMode('path');
-                  setDraftPoints([]);
-                }}
-                title="Click stage to plot actor spline path"
-              >
-                <Route size={11} /> Plot Path
-              </button>
-              <button
-                type="button"
-                className={`cutscene-director__btn${toolMode === 'rail' ? ' is-active' : ''}`}
-                onClick={() => {
-                  setToolMode('rail');
-                  setDraftPoints([]);
-                }}
-                title="Click stage to plot camera rail"
-              >
-                <Video size={11} /> Cam Rail
-              </button>
-            </>
-          )}
-
-          {(toolMode === 'path' || toolMode === 'rail') && (
-            <div className="cutscene-director__draft-controls">
-              {toolMode === 'path' && (
-                <>
-                  <select
-                    aria-label="Path actor"
-                    value={activeActorId}
-                    onChange={e => setSelectedActorId(e.target.value)}
-                    className="cutscene-director__select"
-                  >
-                    {actorIds.map(id => (
-                      <option key={id} value={id}>
-                        {id}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Path easing"
-                    value={pathEase}
-                    onChange={e => setPathEase(e.target.value)}
-                    className="cutscene-director__select"
-                  >
-                    {EASE_OPTIONS.map(opt => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              )}
-              <input
-                type="number"
-                aria-label="Duration ms"
-                min={100}
-                max={10000}
-                step={100}
-                value={pathDuration}
-                onChange={e => setPathDuration(Math.max(100, Number(e.target.value) || 1200))}
-                className="cutscene-director__num"
-                title="Duration (ms)"
-              />
-              <span className="cutscene-director__hint">
-                {draftPoints.length < 2
-                  ? `Click ${2 - draftPoints.length}+ pts`
-                  : `${draftPoints.length} pts`}
-              </span>
-              <button
-                type="button"
-                className="cutscene-director__btn cutscene-director__btn--apply"
-                disabled={draftPoints.length < 2}
-                onClick={handleApplyDraft}
-              >
-                <Check size={11} /> Apply
-              </button>
-              <button
-                type="button"
-                className="cutscene-director__btn"
-                onClick={() => setDraftPoints([])}
-                title="Clear draft waypoints"
-              >
-                <Trash2 size={11} />
-              </button>
-            </div>
-          )}
-        </div>
+        <CutsceneDirectorBar
+          isLive={isLive}
+          hasWebGLMap={hasWebGLMap}
+          viewPerspective={viewPerspective}
+          onChangeViewPerspective={onChangeViewPerspective}
+          toolMode={toolMode}
+          setToolMode={setToolMode}
+          setDraftPoints={setDraftPoints}
+          draftPoints={draftPoints}
+          gizmosVisible={gizmosVisible}
+          setGizmosVisible={setGizmosVisible}
+          onInsertDirective={onInsertDirective}
+          onCameraChange={onCameraChange}
+          onPreviewTransition={onPreviewTransition}
+          activeActorId={activeActorId}
+          setSelectedActorId={setSelectedActorId}
+          actorIds={actorIds}
+          pathEase={pathEase}
+          setPathEase={setPathEase}
+          pathDuration={pathDuration}
+          setPathDuration={setPathDuration}
+          handleApplyDraft={handleApplyDraft}
+          viewportFrame={viewportFrame}
+          setViewportFrame={setViewportFrame}
+          showSafeGuides={showSafeGuides}
+          setShowSafeGuides={setShowSafeGuides}
+        />
       )}
+
+      <ViewportFrameOverlay presetId={viewportFrame} showSafeGuides={showSafeGuides} />
 
       {/* Interactive Camera Movement, Shot Presets, Orbit, Zoom & Roll Controls */}
       {!playing && toolMode === 'camera' && onCameraChange && (
@@ -919,92 +752,17 @@ export default function CutsceneStageOverlay({
 
       {/* SVG 3D Camera Frustum, Spline Paths & Camera Rails */}
       {gizmosVisible && !playing && (
-        <svg
-          className="cutscene-director__svg"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          {/* 3D Cutscene Camera Rig & Frustum Pyramid (visible in Diorama View) */}
-          {showFrustum && <CutsceneFrustumSvg projectedFrustum={projectedFrustum} />}
-
-          {/* Existing authored actor paths */}
-          {Object.entries(actorPaths || {}).map(([actorId, info]) => {
-            const pts = buildSplineSvgPoints(info?.waypoints, info?.ease);
-            if (!pts) return null;
-            return (
-              <g key={`path-${actorId}`}>
-                <polyline points={pts} className="cutscene-director__path-line" />
-                {(info?.waypoints || []).map((wp, idx) => {
-                  const p = projectPoint(wp.x, wp.y, wp.z ?? 0);
-                  return (
-                    <circle
-                      key={`wp-${actorId}-${idx}`}
-                      cx={p.x}
-                      cy={p.y}
-                      r="1.05"
-                      className="cutscene-director__path-node"
-                    />
-                  );
-                })}
-              </g>
-            );
-          })}
-
-          {/* Existing authored camera rail */}
-          {cameraRail?.waypoints?.length >= 2 && (
-            <g>
-              <polyline
-                points={buildSplineSvgPoints(cameraRail.waypoints, 'smoothstep')}
-                className="cutscene-director__rail-line"
-              />
-              {cameraRail.waypoints.map((wp, idx) => {
-                const p = projectPoint(wp.x, wp.y, wp.z ?? 0);
-                return (
-                  <rect
-                    key={`cam-${idx}`}
-                    x={p.x - 1}
-                    y={p.y - 1}
-                    width="2"
-                    height="2"
-                    className="cutscene-director__rail-node"
-                  />
-                );
-              })}
-            </g>
-          )}
-
-          {/* Active draft path / rail */}
-          {draftPoints.length >= 2 && (
-            <polyline
-              points={buildSplineSvgPoints(
-                draftPoints,
-                toolMode === 'path' ? pathEase : 'smoothstep'
-              )}
-              className={
-                toolMode === 'rail'
-                  ? 'cutscene-director__draft-line--rail'
-                  : 'cutscene-director__draft-line--path'
-              }
-            />
-          )}
-          {draftPoints.map((pt, idx) => {
-            const p = projectPoint(pt.x, pt.y, pt.z ?? 0);
-            return (
-              <circle
-                key={`draft-${idx}`}
-                cx={p.x}
-                cy={p.y}
-                r="1.35"
-                className={
-                  toolMode === 'rail'
-                    ? 'cutscene-director__draft-node--rail'
-                    : 'cutscene-director__draft-node--path'
-                }
-              />
-            );
-          })}
-        </svg>
+        <CutsceneStageSvgLayer
+          showFrustum={showFrustum}
+          projectedFrustum={projectedFrustum}
+          actorPaths={actorPaths}
+          cameraRail={cameraRail}
+          draftPoints={draftPoints}
+          toolMode={toolMode}
+          pathEase={pathEase}
+          buildSplineSvgPoints={buildSplineSvgPoints}
+          projectPoint={projectPoint}
+        />
       )}
 
       {/* Diorama Camera Body Badge + Draggable Look-At Target Reticle */}
@@ -1043,8 +801,19 @@ export default function CutsceneStageOverlay({
               <Crosshair size={11} aria-hidden="true" />
             </button>
           )}
+
+          <ViewportFrameSwitcher
+            value={viewportFrame}
+            onChange={setViewportFrame}
+            showSafeGuides={showSafeGuides}
+            onToggleSafeGuides={setShowSafeGuides}
+            includeFree={false}
+            compact
+          />
         </div>
       )}
+
+      <ViewportFrameOverlay presetId={viewportFrame} showSafeGuides={showSafeGuides} />
 
       {/* Draggable Actor Handles in Select Mode */}
       {gizmosVisible && !playing && toolMode === 'select' && onMoveActor && (

@@ -14,6 +14,9 @@
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialUniverse = urlParams.get('universe') || 'all';
+  const rawTier = urlParams.get('tier');
+  const initialTier =
+    rawTier === 'flagship' || rawTier === 'prototype' || rawTier === 'all' ? rawTier : 'flagship';
 
   const state = {
     apiAvailable: false,
@@ -34,6 +37,7 @@
     assetUniverse: initialUniverse,
     gameQuery: '',
     gameUniverse: initialUniverse,
+    gameTier: initialTier,
   };
 
   /**
@@ -233,147 +237,27 @@
     return { spritzCount, packCount };
   }
 
+  function cardsApi() {
+    return window.PixoSpritzEcosystemCards || {};
+  }
+
   function safeLinkHref(rawHref) {
-    const href = String(rawHref || '').trim();
-    if (!href || /^(?:javascript|data|vbscript):/i.test(href)) return '#';
-    return href;
+    return cardsApi().safeLinkHref ? cardsApi().safeLinkHref(rawHref) : '#';
   }
 
-  /* ---------- Shared Card Builders ---------- */
-
-  /**
-   * Builds game card.
-   * @param {{ universeId?: string, id?: string, featured?: any, title?: string, [key: string]: any }} item - Item.
-   * @returns {string}
-   */
   function buildGameCard(item) {
-    const { esc, formatPrice, consolePlayUrl, studioRemixUrl, resolveSitePath, worldArtworkUrl } =
-      site();
-    const uni = state.universes.find(u => u.id === item.universeId);
-    const meta = state.cartridgeMetaById.get(item.id);
-
-    return `
-      <article class="catalog-card ${item.featured ? 'catalog-card--featured' : ''}">
-        <div class="catalog-card__cover">
-          <img src="${esc(worldArtworkUrl(item))}" alt="${esc(item.title)} 2.5HD artwork" loading="lazy">
-          <div class="catalog-card__cover-badges">
-            <span class="badge ${item.featured ? 'badge--ember' : 'badge--teal'}">${esc(item.previewBadge || item.category)}</span>
-            <span class="badge">${esc(formatPrice(item.priceCents))}</span>
-          </div>
-        </div>
-        <div class="catalog-card__body">
-          <div class="catalog-card__head">
-            <h3 class="catalog-card__title"><a href="games/${encodeURIComponent(String(item.id || '').toLowerCase())}/" class="catalog-card__title-link">${esc(item.title)}</a></h3>
-            <p class="catalog-card__byline">
-              ${esc(item.creatorName)}${uni ? ` · ${esc(uni.name)}` : ''}${meta ? ` · ${meta.zones} zones` : ''}
-            </p>
-          </div>
-          <p class="catalog-card__desc">${esc(item.description)}</p>
-          <div class="tag-row">
-            ${(item.tags || [])
-              .slice(0, 3)
-              .map(t => `<span class="tag">${esc(t)}</span>`)
-              .join('')}
-          </div>
-          <div class="catalog-card__actions">
-            ${
-              item.pxzUrl || item.manifestUrl
-                ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}">
-              Play in Console
-            </a>
-            <a class="btn btn-secondary btn-sm" href="${esc(studioRemixUrl(item))}">
-              Remix in Studio
-            </a>`
-                : '<span class="badge">Local Preview Only</span>'
-            }
-            ${
-              (item.priceCents > 0 || item.pricingMode === 'pwyw') && state.apiAvailable
-                ? `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">
-              ${item.pricingMode === 'pwyw' ? 'Support / Buy' : `Buy ${esc(formatPrice(item.priceCents))}`}
-            </button>`
-                : ''
-            }
-            ${
-              item.downloadPath
-                ? `<a class="btn btn-ghost btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>.pxz</a>`
-                : ''
-            }
-          </div>
-        </div>
-      </article>`;
+    return cardsApi().buildGameCard(item, { state, site: site() });
   }
 
-  /**
-   * Builds asset card.
-   * @param {{ universeId?: string, title?: string, category?: any, priceCents?: any, [key: string]: any }} item - Item.
-   * @returns {string}
-   */
   function buildAssetCard(item) {
-    const { esc, formatPrice, resolveSitePath, studioPackImportUrl, packArtworkUrl } = site();
-    const uni = state.universes.find(u => u.id === item.universeId);
-    const priceBadge =
-      item.pricingMode === 'pwyw'
-        ? `PWYW${item.suggestedPriceCents ? ` · Suggested ${formatPrice(item.suggestedPriceCents)}` : ''}`
-        : formatPrice(item.priceCents);
-    const canCheckout =
-      state.apiAvailable && (item.pricingMode === 'pwyw' || Number(item.priceCents) > 0);
-
-    return `
-      <article class="catalog-card">
-        <div class="catalog-card__cover">
-          <img src="${esc(packArtworkUrl(item))}" alt="${esc(item.title)} pack preview" loading="lazy">
-          <div class="catalog-card__cover-badges">
-            <span class="badge badge--teal">${esc(item.category)}</span>
-            <span class="badge badge--gold">${esc(priceBadge)}</span>
-          </div>
-        </div>
-        <div class="catalog-card__body">
-          <div class="catalog-card__head">
-            <h3 class="catalog-card__title"><a href="store/${encodeURIComponent(String(item.id || '').toLowerCase())}/" class="catalog-card__title-link">${esc(item.title)}</a></h3>
-            <p class="catalog-card__byline">
-              ${esc(item.creatorName)} · <code>${esc(item.format || '.pxpack')}</code>${item.version ? ` · v${esc(item.version)}` : ''}${uni ? ` · ${esc(uni.name)}` : ''}
-            </p>
-          </div>
-          <p class="catalog-card__desc">${esc(item.description)}</p>
-          <div class="tag-row">
-            ${(item.tags || [])
-              .slice(0, 3)
-              .map(t => `<span class="tag">${esc(t)}</span>`)
-              .join('')}
-          </div>
-          <div class="catalog-card__actions">
-            ${
-              canCheckout
-                ? `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">${item.pricingMode === 'pwyw' ? 'Support / Claim' : `Buy ${esc(formatPrice(item.priceCents))}`}</button>`
-                : ''
-            }
-            ${
-              item.format === '.pxpack' && item.downloadPath
-                ? `<a class="btn btn-teal btn-sm" href="${esc(studioPackImportUrl(item.downloadPath))}">
-                    Import in Studio
-                  </a>`
-                : ''
-            }
-            ${
-              (item.priceCents > 0 || item.pricingMode === 'pwyw') && state.apiAvailable
-                ? `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">
-              ${item.pricingMode === 'pwyw' ? 'Support / Buy' : `Buy ${esc(formatPrice(item.priceCents))}`}
-            </button>`
-                : ''
-            }
-            ${
-              item.downloadPath
-                ? `<a class="btn btn-secondary btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>
-              Download ${esc(item.format || '.pxpack')}
-            </a>`
-                : ''
-            }
-          </div>
-        </div>
-      </article>`;
+    return cardsApi().buildAssetCard(item, { state, site: site() });
   }
 
   /* ---------- Homepage Featured Grids ---------- */
+
+  function resolveShowcaseTier(item) {
+    return cardsApi().resolveShowcaseTier(item, { state });
+  }
 
   /**
    * Renders home previews.
@@ -382,8 +266,8 @@
     const homeGames = document.getElementById('homeFeaturedGames');
     if (homeGames) {
       const allGames = state.catalog.filter(i => i.type === 'game');
-      const featured = allGames.filter(i => i.featured);
-      const picks = (featured.length >= 4 ? featured : allGames).slice(0, 6);
+      const flagships = allGames.filter(i => resolveShowcaseTier(i) === 'flagship');
+      const picks = flagships.length > 0 ? flagships : allGames.slice(0, 9);
       homeGames.innerHTML = picks.map(buildGameCard).join('');
     }
 
@@ -551,9 +435,24 @@
     const el = document.getElementById('gameStoreGrid');
     if (!el) return;
 
+    const allGames = state.catalog.filter(item => item.type === 'game');
+    const flagshipCount = allGames.filter(i => resolveShowcaseTier(i) === 'flagship').length;
+    const prototypeCount = allGames.filter(i => resolveShowcaseTier(i) === 'prototype').length;
+
+    document.querySelectorAll('[data-tier-tab]').forEach(btn => {
+      const tier = btn.getAttribute('data-tier-tab');
+      const active = state.gameTier === tier;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (tier === 'flagship') btn.textContent = `Exemplar Flagships (${flagshipCount})`;
+      else if (tier === 'prototype') {
+        btn.textContent = `Genre Prototypes & Starter Sandboxes (${prototypeCount})`;
+      } else if (tier === 'all') btn.textContent = `All Cartridges (${allGames.length})`;
+    });
+
     const q = state.gameQuery.trim().toLowerCase();
-    const games = state.catalog.filter(item => {
-      if (item.type !== 'game') return false;
+    const games = allGames.filter(item => {
+      if (state.gameTier !== 'all' && resolveShowcaseTier(item) !== state.gameTier) return false;
       if (state.gameUniverse !== 'all' && item.universeId !== state.gameUniverse) return false;
       if (q) {
         const hay =
@@ -565,12 +464,18 @@
 
     const countEl = document.getElementById('gameResultCount');
     if (countEl) {
-      countEl.textContent = `${games.length} playable ${games.length === 1 ? 'world' : 'worlds'}`;
+      const label =
+        state.gameTier === 'flagship'
+          ? 'exemplar flagship'
+          : state.gameTier === 'prototype'
+            ? 'prototype / sandbox'
+            : 'playable world';
+      countEl.textContent = `${games.length} ${label}${games.length === 1 ? '' : 's'}`;
     }
 
     if (games.length === 0) {
       el.innerHTML =
-        '<div class="empty-state">No worlds match that search. Try clearing your query or switching to All Worlds.</div>';
+        '<div class="empty-state">No worlds match that filter. Try clearing your query or switching to All Cartridges.</div>';
       return;
     }
 
@@ -628,6 +533,15 @@
     document.getElementById('gameSearchInput')?.addEventListener('input', e => {
       state.gameQuery = e.target.value;
       renderGameStore();
+    });
+
+    document.querySelectorAll('[data-tier-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tier = btn.getAttribute('data-tier-tab');
+        if (!tier) return;
+        state.gameTier = tier;
+        renderGameStore();
+      });
     });
 
     document.getElementById('creatorLoginForm')?.addEventListener('submit', async e => {

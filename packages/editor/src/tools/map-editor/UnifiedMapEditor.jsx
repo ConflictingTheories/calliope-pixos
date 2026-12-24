@@ -42,6 +42,7 @@ import { useMapPackageAssets } from './hooks/useMapPackageAssets.js';
 import { useMapBrushTools } from './hooks/useMapBrushTools.js';
 import { useMapEntities } from './hooks/useMapEntities.js';
 import { useMapEditorUiState } from './hooks/useMapEditorUiState.js';
+import { useMapViewportControls } from './hooks/useMapViewportControls.js';
 import { useMapCommands } from './hooks/useMapCommands.js';
 import { useMapViewportInteraction } from './hooks/useMapViewportInteraction.js';
 import { useMapGizmoAndMenu } from './hooks/useMapGizmoAndMenu.js';
@@ -57,8 +58,6 @@ import {
 } from './render/mapWebGLRenderer.js';
 import '../../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
-
-const VIEW_3D_PRESET = { angleX: ((90 - 42) * Math.PI) / 180, angleY: 0, distance: 25 };
 
 /** @param {{ content: any, onSave: Function, tileset: Record<string, any>, geometry: Record<string, any>, [key: string]: any }} props - Component props. @returns {JSX.Element} */
 function UnifiedMapEditor({
@@ -114,9 +113,7 @@ function UnifiedMapEditor({
     lightsEnabled,
     setLightsEnabled,
     skyboxEnabled,
-    setSkyboxEnabled,
     viewMode,
-    setViewMode,
     leftPanelOpen,
     setLeftPanelOpen,
     sidebarTab,
@@ -125,6 +122,10 @@ function UnifiedMapEditor({
     setLocalRightOpen,
     gizmoMode,
     setGizmoMode,
+    viewportFrame,
+    setViewportFrame,
+    showSafeGuides,
+    setShowSafeGuides,
   } = ui;
   const autotileInitRef = useRef(null);
   const [viewFlags, setViewFlags] = useState({
@@ -698,6 +699,18 @@ function UnifiedMapEditor({
     ]
   );
 
+  const { viewportBarHandlers, cameraGizmoHandlers } = useMapViewportControls({
+    ui,
+    rightPanelOpen,
+    setShellInspectorOpen,
+    setCameraPreset,
+    cameraSeed,
+    setMap,
+    setViewFlags,
+    setDirty,
+    toast,
+  });
+
   if (!cells.length) {
     const createDefaultGrid = () => {
       const g = createEmptyMapGrid(newMapWidth, newMapHeight, Object.keys(tiles || {})[0]);
@@ -819,53 +832,23 @@ function UnifiedMapEditor({
               editorMode={editorMode}
               currentTool={currentTool}
               leftPanelOpen={leftPanelOpen}
-              onToggleLeftPanel={() => setLeftPanelOpen(v => !v)}
               sidebarTab={sidebarTab}
               hiddenSceneCount={hiddenSceneCount}
-              onOpenScenePanel={() => {
-                if (leftPanelOpen && sidebarTab === 'scene') {
-                  setSidebarTab('tools');
-                } else {
-                  setLeftPanelOpen(true);
-                  setSidebarTab('scene');
-                }
-              }}
               rightPanelOpen={rightPanelOpen}
-              onToggleRightPanel={() =>
-                setShellInspectorOpen
-                  ? setShellInspectorOpen(!rightPanelOpen)
-                  : setLocalRightOpen(v => !v)
-              }
               hasActiveInspector={hasActiveInspector}
               viewMode={viewMode}
-              onRecenter={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
-              onSwitch3D={() => {
-                setViewMode('3D');
-                setCameraPreset({ nonce: Date.now(), ...VIEW_3D_PRESET });
-              }}
-              onSwitch2D={() => setViewMode('2D')}
               showGrid={showGrid}
-              onToggleGrid={() => setShowGrid(v => !v)}
               skyboxEnabled={skyboxEnabled}
-              onToggleSkybox={() => setSkyboxEnabled(v => !v)}
               lightsEnabled={lightsEnabled}
-              onToggleLights={() => setLightsEnabled(v => !v)}
               heightHeatmap={heightHeatmap}
-              onToggleHeightHeatmap={() => setHeightHeatmap(v => !v)}
               viewFlags={viewFlags}
               onToggleViewFlag={toggleViewFlag}
               activeLookPresetId={map?.lookPresetId || ''}
-              onApplyLookPreset={preset => {
-                setMap(prev => ({
-                  ...(prev || {}),
-                  lookPresetId: preset.id,
-                  atmosphere: structuredClone(preset.atmosphere),
-                  postProcessing: structuredClone(preset.postProcessing),
-                }));
-                setViewFlags(prev => ({ ...prev, atmosphere: true, shadows: true }));
-                setDirty(true);
-                toast?.info?.(`Applied 2.5HD Look: ${preset.label}`);
-              }}
+              viewportFrame={viewportFrame}
+              onChangeViewportFrame={setViewportFrame}
+              showSafeGuides={showSafeGuides}
+              onToggleSafeGuides={setShowSafeGuides}
+              {...viewportBarHandlers}
             />
 
             <MapCanvas
@@ -885,6 +868,8 @@ function UnifiedMapEditor({
               }
               showGrid={showGrid}
               onShowGridChange={setShowGrid}
+              viewportFrame={viewportFrame}
+              showSafeGuides={showSafeGuides}
               skyboxBackground={
                 skyboxEnabled
                   ? SKYBOX_PRESETS.find(
@@ -894,27 +879,7 @@ function UnifiedMapEditor({
               }
             />
 
-            <MapCameraGizmo
-              cameraPose={cameraPose}
-              viewMode={viewMode}
-              onOrbitDelta={(deltaAngleY, deltaAngleX) => {
-                if (viewMode === '2D') setViewMode('3D');
-                setCameraPreset({ nonce: Date.now() + Math.random(), deltaAngleY, deltaAngleX });
-              }}
-              onSnapView={({ angleX, angleY, viewMode: nextMode }) => {
-                if (nextMode) setViewMode(nextMode);
-                setCameraPreset({ nonce: Date.now() + Math.random(), angleX, angleY });
-              }}
-              onZoom={zoomFactor =>
-                setCameraPreset({ nonce: Date.now() + Math.random(), zoomFactor })
-              }
-              onRecenter={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
-              onToggleViewMode={() => {
-                const next = viewMode === '3D' ? '2D' : '3D';
-                setViewMode(next);
-                if (next === '3D') setCameraPreset({ nonce: Date.now(), ...VIEW_3D_PRESET });
-              }}
-            />
+            <MapCameraGizmo cameraPose={cameraPose} viewMode={viewMode} {...cameraGizmoHandlers} />
 
             {activeGizmoTarget && (
               <MapTransformGizmo

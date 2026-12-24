@@ -437,7 +437,8 @@
       "manifestUrl": "/demos/emberfall-haven/manifest.json",
       "pxzUrl": "/demos/emberfall-haven/emberfall-haven.pxz",
       "downloadPath": "/demos/emberfall-haven/emberfall-haven.pxz",
-      "previewBadge": "Free Flagship"
+      "previewBadge": "Free Flagship",
+      "showcaseTier": "flagship"
     },
     {
       "id": "game-verdant-sanctum",
@@ -455,7 +456,8 @@
       "manifestUrl": "/demos/verdant-sanctum/manifest.json",
       "pxzUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
       "downloadPath": "/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "previewBadge": "Free Showcase"
+      "previewBadge": "Free Showcase",
+      "showcaseTier": "flagship"
     },
     {
       "id": "game-lantern-plaza-mp",
@@ -473,7 +475,8 @@
       "manifestUrl": "/demos/lantern-plaza-mp/manifest.json",
       "pxzUrl": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "downloadPath": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
-      "previewBadge": "Free · Live Multiplayer"
+      "previewBadge": "Free · Live Multiplayer",
+      "showcaseTier": "flagship"
     },
     {
       "id": "game-skyward-citadel",
@@ -491,7 +494,8 @@
       "manifestUrl": "/demos/skyward-citadel/manifest.json",
       "pxzUrl": "/demos/skyward-citadel/skyward-citadel.pxz",
       "downloadPath": "/demos/skyward-citadel/skyward-citadel.pxz",
-      "previewBadge": "Free Platformer"
+      "previewBadge": "Free Platformer",
+      "showcaseTier": "flagship"
     },
     {
       "id": "game-aether-chronicles",
@@ -509,7 +513,8 @@
       "manifestUrl": "/demos/aether-chronicles/manifest.json",
       "pxzUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
       "downloadPath": "/demos/aether-chronicles/aether-chronicles.pxz",
-      "previewBadge": "Free Gallery"
+      "previewBadge": "Free Gallery",
+      "showcaseTier": "flagship"
     },
     {
       "id": "game-yuletide-nocturne",
@@ -527,7 +532,8 @@
       "manifestUrl": "/demos/yuletide-nocturne/manifest.json",
       "pxzUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "downloadPath": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "previewBadge": "Free Mystery"
+      "previewBadge": "Free Mystery",
+      "showcaseTier": "flagship"
     },
     {
       "id": "game-astral-sanctum",
@@ -545,7 +551,8 @@
       "manifestUrl": "/demos/astral-sanctum/manifest.json",
       "pxzUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
       "downloadPath": "/demos/astral-sanctum/astral-sanctum.pxz",
-      "previewBadge": "Flagship · VFX & Shaders"
+      "previewBadge": "Flagship · VFX & Shaders",
+      "showcaseTier": "flagship"
     },
     {
       "id": "game-elemental-trials",
@@ -563,7 +570,8 @@
       "manifestUrl": "/demos/example-spritz/manifest.json",
       "pxzUrl": "/demos/example-spritz/elemental-trials.pxz",
       "downloadPath": "/demos/example-spritz/elemental-trials.pxz",
-      "previewBadge": "Free Demo"
+      "previewBadge": "Free Demo",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-moonlit-conservatory-vn",
@@ -581,7 +589,8 @@
       "tags": ["Visual Novel", "Branching Choices", "2.5HD"],
       "description": "A branching 2.5HD visual novel set inside a lantern-lit glass conservatory with expressive portraits, persistent flags, and multiple endings.",
       "pxzUrl": "/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
-      "downloadPath": "/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz"
+      "downloadPath": "/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
+      "showcaseTier": "flagship"
     },
     {
       "id": "game-clockwork-elegy-cinema",
@@ -594,12 +603,13 @@
       "priceCents": 0,
       "format": ".pxz",
       "version": "1.1.0",
-      "featured": true,
+      "featured": false,
       "previewBadge": "Cinema Short",
       "tags": ["Interactive Movie", "SpritzCut 2.0", "Camera Rails"],
       "description": "A three-act 2.5HD animated short film directed in SpritzCut 2.0 with live camera rails, volumetric fog, pixel VFX, and 16:9 / 9:16 clip capture.",
       "pxzUrl": "/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
-      "downloadPath": "/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz"
+      "downloadPath": "/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-midnight-frequency-podcast",
@@ -612,12 +622,13 @@
       "priceCents": 0,
       "format": ".pxz",
       "version": "1.1.0",
-      "featured": true,
+      "featured": false,
       "previewBadge": "Animated Podcast",
       "tags": ["Animated Podcast", "Lip-Sync", "Captions"],
       "description": "A live 2.5HD tabletop podcast booth featuring automatic multi-host speaker cuts, timed @subtitle captions, and instant vertical clip capture.",
       "pxzUrl": "/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
-      "downloadPath": "/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz"
+      "downloadPath": "/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-warden",
@@ -635,7 +646,8 @@
       "tags": ["Action-Adventure", "SpritzCut", "Story-Driven", "2.5HD"],
       "description": "A walled desert metropolis ruled by Governor Kor Bracton, where Reed Halsheath stumbles out of the slums into the 23rd Regiment—featuring 4 zones, melee combat, and 8 SpritzCut cutscenes.",
       "pxzUrl": "/demos/warden/warden.pxz",
-      "downloadPath": "/demos/warden/warden.pxz"
+      "downloadPath": "/demos/warden/warden.pxz",
+      "showcaseTier": "flagship"
     },
     {
       "id": "game-ashen-cathedral-souls",
@@ -653,7 +665,8 @@
       "tags": ["Action RPG", "Boss Fight", "Dodge Roll", "2.5HD"],
       "description": "Gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave with stamina-managed swings, i-frame dodge rolls, Ember Flask healing at a Brazier Bonfire, and telegraphed boss strikes.",
       "pxzUrl": "/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
-      "downloadPath": "/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz"
+      "downloadPath": "/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-blackwood-asylum-horror",
@@ -671,7 +684,8 @@
       "tags": ["Survival Horror", "Flashlight", "Volumetric Fog", "2.5HD"],
       "description": "Claustrophobic 2.5HD survival horror inside an abandoned hospital wing with volumetric darkness fog, battery-managed flashlight cone, sanity drain, and 3 Fuse Cells to power the exit.",
       "pxzUrl": "/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
-      "downloadPath": "/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz"
+      "downloadPath": "/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-clockwork-manor-pnc",
@@ -689,7 +703,8 @@
       "tags": ["Point-n-Click", "Mystery", "Inventory", "2.5HD"],
       "description": "Victorian detective mystery inside a richly furnished manor study featuring tile picking, A* click-to-walk pathfinding, hotspot highlights, clue inventory combinations, and a hidden bookcase vault.",
       "pxzUrl": "/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
-      "downloadPath": "/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz"
+      "downloadPath": "/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-harborcrest-builder",
@@ -707,7 +722,8 @@
       "tags": ["City Builder", "Strategy", "Economy", "2.5HD"],
       "description": "Elevated 2.5HD coastal city builder with cottages, windmills, market stalls, lantern towers, and harbor fountains—click tiles to construct, orbit the diorama, and grow your harbor economy.",
       "pxzUrl": "/demos/harborcrest-builder/harborcrest-builder.pxz",
-      "downloadPath": "/demos/harborcrest-builder/harborcrest-builder.pxz"
+      "downloadPath": "/demos/harborcrest-builder/harborcrest-builder.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-horizon-drift-infinite",
@@ -725,7 +741,8 @@
       "tags": ["Infinite World", "Procedural", "Biomes", "2.5HD"],
       "description": "Endless 2.5HD frontier with seamless N/S/E/W horizon chunk streaming across seeded biomes—Emerald Meadow, Amber Canyon, Crystal Tundra, and Ember Wastes—with dynamic atmosphere and Waystone Shrines.",
       "pxzUrl": "/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
-      "downloadPath": "/demos/horizon-drift-infinite/horizon-drift-infinite.pxz"
+      "downloadPath": "/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-maple-hearth-life",
@@ -743,7 +760,8 @@
       "tags": ["Life Sim", "Cozy", "Day-Night Cycle", "2.5HD"],
       "description": "Cozy 2.5HD isometric life sim on a sunlit autumn homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters, furniture routines, and dynamic Dawn/Day/Dusk/Night lighting.",
       "pxzUrl": "/demos/maple-hearth-life/maple-hearth-life.pxz",
-      "downloadPath": "/demos/maple-hearth-life/maple-hearth-life.pxz"
+      "downloadPath": "/demos/maple-hearth-life/maple-hearth-life.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-neon-breach-fps",
@@ -761,7 +779,8 @@
       "tags": ["FPS", "Sci-Fi", "Hitscan", "2.5HD"],
       "description": "Eye-level First-Person Shooter inside a neon Precursor cyber-corridor facility with security drones, Sentinel boss, strafing, hitscan blaster fire with custom pixel VFX, and reload mechanics.",
       "pxzUrl": "/demos/neon-breach-fps/neon-breach-fps.pxz",
-      "downloadPath": "/demos/neon-breach-fps/neon-breach-fps.pxz"
+      "downloadPath": "/demos/neon-breach-fps/neon-breach-fps.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-prism-sanctuary-puzzle",
@@ -779,7 +798,8 @@
       "tags": ["Puzzle", "Spatial", "Undo Stack", "2.5HD"],
       "description": "Sunlit marble temple spatial crystal-pushing puzzle surrounded by koi channels—slide Eclipse Crystals onto glowing Azure and Emerald Geo Pads with full undo stack and prismatic beam VFX.",
       "pxzUrl": "/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
-      "downloadPath": "/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz"
+      "downloadPath": "/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-starwing-corridor-rail",
@@ -797,7 +817,8 @@
       "tags": ["Rail Shooter", "Arcade", "Sci-Fi", "2.5HD"],
       "description": "On-rails 2.5HD Precursor canyon trench shooter with starfighter & interceptor billboards, twin plasma blasters, barrel-roll deflect shields, and score combo chains.",
       "pxzUrl": "/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
-      "downloadPath": "/demos/starwing-corridor-rail/starwing-corridor-rail.pxz"
+      "downloadPath": "/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
+      "showcaseTier": "prototype"
     },
     {
       "id": "game-velvet-heist-stealth",
@@ -815,7 +836,8 @@
       "tags": ["Stealth", "Vision Cones", "Heist", "2.5HD"],
       "description": "Moonlit museum stealth infiltration with Phantom Thief & armored Sentinel guards, live floor-highlighted vision cones, shadow alcoves, distraction coin tosses, and a Star Sapphire vault extraction.",
       "pxzUrl": "/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
-      "downloadPath": "/demos/velvet-heist-stealth/velvet-heist-stealth.pxz"
+      "downloadPath": "/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
+      "showcaseTier": "prototype"
     }
   ],
   "productLoop": [

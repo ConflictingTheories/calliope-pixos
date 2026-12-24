@@ -285,7 +285,7 @@ describe('Mobile Performance Profile & TBDR Optimizations', () => {
       VERSION: 3,
       getParameter: vi.fn(p => `val-${p}`),
     };
-    const div = { innerHTML: '' };
+    const div = { textContent: '' };
     const engine = {
       showWebglDebug: true,
       webglDebugDiv: div,
@@ -298,20 +298,20 @@ describe('Mobile Performance Profile & TBDR Optimizations', () => {
     perfSpy.mockReturnValue(1000);
     updateWebglDebugInformation(engine);
     expect(gl.getParameter).toHaveBeenCalledTimes(3);
-    const firstHtml = div.innerHTML;
-    expect(firstHtml).toContain('Renderer: val-1');
+    const firstText = div.textContent;
+    expect(firstText).toContain('Renderer: val-1');
 
     // Within 250ms throttle window: no DOM update and no GL queries
     perfSpy.mockReturnValue(1050);
-    div.innerHTML = 'sentinel';
+    div.textContent = 'sentinel';
     updateWebglDebugInformation(engine);
-    expect(div.innerHTML).toBe('sentinel');
+    expect(div.textContent).toBe('sentinel');
     expect(gl.getParameter).toHaveBeenCalledTimes(3);
 
     // After 250ms: updates DOM using cached GL strings (still only 3 getParameter calls)
     perfSpy.mockReturnValue(1300);
     updateWebglDebugInformation(engine);
-    expect(div.innerHTML).toContain('Renderer: val-1');
+    expect(div.textContent).toContain('Renderer: val-1');
     expect(gl.getParameter).toHaveBeenCalledTimes(3);
 
     perfSpy.mockRestore();

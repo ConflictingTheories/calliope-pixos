@@ -1,0 +1,45 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# ASHEN CATHEDRAL · ACT II · "Heir of the Extinguished Choir"
+# Shot plan: sweeping rail down the gothic colonnade -> crimson altar reveal ->
+# Malakor steps forward -> two-shot confrontation -> ember nova ignition.
+# ─────────────────────────────────────────────────────────────────────────────
+@char PRELATE portrait=textures/portraits/hollow_prelate.png
+@char KNIGHT portrait=textures/portraits/ashen_knight.png
+@mode live
+@music play audio/music/cathedral_boss.ogg [volume=0.72]
+@transition fade_in [duration=1200]
+@sprite hollow_prelate teleport 7.5 3.6 0
+@sprite hollow_prelate face S
+@sprite hollow_prelate animate idle
+
+@parallel
+@camera rail (7.5,10.5,3.2) (7.5,5.2,2.2) [duration=3800,distance=13.0,yaw=0,pitch=30]
+@subtitle "THE ASHEN NAVE · Sanctum of the Extinguished Choir" [duration=3000]
+@endparallel
+@subtitle clear
+
+@sfx audio/sfx/clang.ogg
+@camera shake 0.22 360
+@parallel
+@sprite hollow_prelate walk 7.5 4.8 [duration=2000,anim=walk]
+@camera focus 7.5,4.8,1.5 [duration=1800,distance=7.8,yaw=16,pitch=24]
+@endparallel
+@sprite hollow_prelate face S
+
+PRELATE: So the Blind Ringer sent another cinder-hound through the Cloister. Did the bones in the Crypt not speak clearly enough?
+
+@camera focus 7.5,8.6,1.2 [duration=1200,distance=8.4,yaw=-14,pitch=26]
+KNIGHT: Sera kept the outer flame alive while you hid behind locked iron, Malakor. The Bell belongs to the valley.
+
+@camera focus 7.5,4.8,1.5 [duration=1100,distance=7.2,yaw=12,pitch=24]
+@vfx vfx/ember_nova.pxfx [target=hollow_prelate]
+@sfx audio/sfx/clang.ogg
+@camera shake 0.30 420
+@subtitle "HOLLOW PRELATE MALAKOR · Heir of the Extinguished Choir" [duration=2800]
+@subtitle clear
+
+PRELATE: The Bell is a pyre! If you mean to climb the Belfry Spire, Ash-Bearer—step across my ash first!
+
+@camera focus 7.5,8.5,1.0 [duration=1000,distance=12.5,yaw=0,pitch=34]
+@set seen_prelate_intro true
+@end

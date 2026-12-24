@@ -150,4 +150,33 @@ describe('Console LauncherView Pixoverse discovery & separation', () => {
     expect(screen.getByText('Official')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Load More/i })).toBeNull();
   });
+
+  it('shows Genre Prototypes & Starter Sandboxes tab when prototypes are split from flagships', () => {
+    const prototypes = [
+      {
+        id: 'neon-breach-fps',
+        title: 'Neon Breach FPS',
+        genre: 'First-Person Shooter',
+        origin: 'official_demo',
+        showcaseTier: 'prototype',
+        featured: false,
+      },
+    ];
+    const props = baseProps({
+      flagshipDemos: officialItems,
+      prototypeDemos: prototypes,
+      catalogTab: 'prototypes',
+      filteredCatalog: prototypes,
+    });
+    render(<LauncherView {...props} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Browse Pixoverse/i }));
+    const protoTab = screen.getByRole('tab', {
+      name: /Genre Prototypes & Starter Sandboxes \(1\)/i,
+    });
+    expect(protoTab).toBeTruthy();
+    fireEvent.click(protoTab);
+    expect(props.onSelectCatalogTab).toHaveBeenCalledWith('prototypes');
+    expect(screen.getByText('Neon Breach FPS')).toBeTruthy();
+  });
 });

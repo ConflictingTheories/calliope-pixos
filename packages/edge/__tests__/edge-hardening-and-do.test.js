@@ -552,4 +552,132 @@ describe('Edge Security Hardening & ZoneRoomDO Hibernation / Portal Teleports', 
     });
     expect(buyerStream.status).toBe(200);
   });
+
+  it('supports lockstep turns, shared-data persistence, session-role, and capabilities on ZoneRoomDO', async () => {
+    const sockets = [];
+    const storageMap = new Map();
+    const mockState = {
+      acceptWebSocket(ws) {
+        sockets.push(ws);
+      },
+      getWebSockets() {
+        return sockets;
+      },
+      storage: {
+        async get(k) {
+          return storageMap.get(k);
+        },
+        async put(k, v) {
+          storageMap.set(k, JSON.parse(JSON.stringify(v)));
+        },
+      },
+    };
+
+    const room = new ZoneRoomDO(mockState, env);
+    const wsHost = createMockSocket();
+    const wsGuest = createMockSocket();
+    room.attachSocket('host_1', wsHost, { userId: 'u1', username: 'host' });
+    room.attachSocket('guest_2', wsGuest, { userId: 'u2', username: 'guest' });
+
+    // 1. Capabilities advertised on connected frame
+    const connected = wsHost.sent.find(m => m.type === 'connected');
+    expect(connected?.payload?.capabilities).toEqual(
+      expect.arrayContaining(['zone-sync', 'turn-lockstep', 'shared-data', 'session-roles'])
+    );
+
+    // 2. Lockstep turn-commit relays to peers with clientId + timestamp
+    room.handleClientMessage(
+      'host_1',
+      JSON.stringify({
+        type: 'turn-commit',
+        payload: { turn: 3, seed: 99, commands: [{ unit: 'hero', move: [4, 5] }] },
+      }),
+      5000
+    );
+    const turnMsg = wsGuest.sent.find(m => m.type === 'turn-commit');
+    expect(turnMsg?.payload?.turn).toBe(3);
+    expect(turnMsg?.payload?.clientId).toBe('host_1');
+
+    // 3. Non-host cannot change participant roles; host can promote/demote player <-> spectator
+    room.handleClientMessage(
+      'guest_2',
+      JSON.stringify({
+        type: 'session-role',
+        payload: { targetClientId: 'host_1', role: 'spectator' },
+      }),
+      5100
+    );
+    expect(wsGuest.sent.some(m => m.type === 'error' && m.payload.message.includes('roles'))).toBe(
+      true
+    );
+
+    room.handleClientMessage(
+      'host_1',
+      JSON.stringify({
+        type: 'session-role',
+        payload: { targetClientId: 'guest_2', role: 'spectator' },
+      }),
+      5200
+    );
+    expect(room.clients.get('guest_2').role).toBe('spectator');
+    expect(
+      wsGuest.sent.some(
+        m =>
+          m.type === 'session-role-changed' &&
+          m.payload.clientId === 'guest_2' &&
+          m.payload.role === 'spectator'
+      )
+    ).toBe(true);
+
+    // 4. Shared data upload broadcasts to peers and persists across hibernation wake
+    room.handleClientMessage(
+      'host_1',
+      JSON.stringify({
+        type: 'shared-data-upload',
+        payload: { id: 'ghost_1', collection: 'ghost-runs', data: { timeMs: 41200 } },
+      }),
+      5300
+    );
+    expect(
+      wsGuest.sent.some(m => m.type === 'shared-data-upload' && m.payload.id === 'ghost_1')
+    ).toBe(true);
+
+    // Wake fresh DO instance from hibernated storage and list shared-data
+    const woken = new ZoneRoomDO(mockState, env);
+    woken.handleClientMessage(
+      'guest_2',
+      JSON.stringify({
+        type: 'shared-data-list',
+        payload: { collection: 'ghost-runs', limit: 10 },
+      }),
+      5400
+    );
+    await new Promise(resolve => setTimeout(resolve, 10));
+    const listMsg = wsGuest.sent.find(m => m.type === 'shared-data-list');
+    expect(listMsg?.payload?.collection).toBe('ghost-runs');
+    expect(listMsg?.payload?.items).toHaveLength(1);
+    expect(listMsg?.payload?.items[0].data.timeMs).toBe(41200);
+  });
+
+  it('prunes expired and closed edge_lobbies during scheduled cleanup', async () => {
+    const { runScheduledCleanup } = await import('../src/index.js');
+    const past = new Date(Date.now() - 60_000).toISOString();
+    const future = new Date(Date.now() + 600_000).toISOString();
+    const now = new Date().toISOString();
+
+    await env.DB.prepare(
+      `INSERT INTO edge_lobbies (id, zone_id, game_id, title, host_id, host_name, is_public, player_count, max_players, status, expires_at, created_at, updated_at)
+       VALUES ('lob_exp', 'z1', 'g1', 'Expired', 'u1', 'H', 1, 1, 8, 'open', ?, ?, ?),
+              ('lob_closed', 'z2', 'g1', 'Closed', 'u1', 'H', 1, 0, 8, 'closed', ?, ?, ?),
+              ('lob_live', 'z3', 'g1', 'Live', 'u1', 'H', 1, 2, 8, 'open', ?, ?, ?)`
+    )
+      .bind(past, now, now, future, now, now, future, now, now)
+      .run();
+
+    const result = await runScheduledCleanup(env);
+    expect(result.pruned).toBe(true);
+
+    const remaining = await env.DB.prepare('SELECT id FROM edge_lobbies').all();
+    expect(remaining.results.map(r => r.id)).toEqual(['lob_live']);
+  });
 });

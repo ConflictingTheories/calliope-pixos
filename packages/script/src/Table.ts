@@ -202,7 +202,9 @@ class Table {
     if (seen.has(this)) return {};
     seen.add(this);
 
-    const outputAsArray = Object.keys(this.strValues).length === 0 && this.getn() > 0;
+    const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+    const safeStrKeys = Object.keys(this.strValues).filter(k => !UNSAFE_KEYS.has(k));
+    const outputAsArray = safeStrKeys.length === 0 && this.getn() > 0;
     const result: unknown[] | Record<string, unknown> = outputAsArray ? [] : {};
 
     for (let i = 1; i < this.numValues.length; i++) {
@@ -218,7 +220,7 @@ class Table {
       }
     }
 
-    for (const key in this.strValues) {
+    for (const key of safeStrKeys) {
       if (hasOwnProperty(this.strValues, key)) {
         const propValue = this.strValues[key];
         const value = propValue instanceof Table ? propValue.toObject(seen) : propValue;

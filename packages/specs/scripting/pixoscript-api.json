@@ -481,6 +481,12 @@
       "returns": "table | nil",
       "category": "Input"
     },
+    "pixos.get_current_zone_id": {
+      "signature": "get_current_zone_id()",
+      "description": "Returns the ID of the currently active zone or nil if none is loaded.",
+      "returns": "string | nil",
+      "category": "Zone"
+    },
     "pixos.get_decal_count": {
       "signature": "get_decal_count()",
       "description": "Returns the number of currently active ground/surface decals.",
@@ -1281,6 +1287,13 @@
     "pixos.set_post_effect": {
       "signature": "set_post_effect(name: string, params?: table)",
       "description": "Enables a post-processing shader effect and sets its uniform parameters.",
+      "category": "Effects"
+    },
+    "pixos.set_post_processing": {
+      "signature": "set_post_processing(cfg: table)",
+      "description": "Applies a declarative post-processing config ({ bloom, vignette, colorGrade, focalShift, filmGrain, ... }) to the active zone.",
+      "params": ["cfg: Post-processing configuration table"],
+      "returns": "boolean",
       "category": "Effects"
     },
     "pixos.set_reverb": {

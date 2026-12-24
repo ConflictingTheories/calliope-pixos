@@ -10,6 +10,14 @@ import { openWorldZone } from '../scene/worldZoneStack.js';
 import { debugError, debugWarn } from '../../utils/debugLogger.js';
 import * as cloudSaga from './saveCloudAndSaga.js';
 
+import {
+  loadSaveMetadata,
+  reconcileMetadataFromDbForManager,
+  isQuotaExceededError,
+  saveMetadataForManager,
+  captureScreenshotForManager,
+  generateChecksumForData,
+} from './saveMetadataStore.js';
 /**
  * SaveManager handles persisting and loading game state.
  * Supports LocalStorage for metadata and IndexedDB for save data.
@@ -135,27 +143,7 @@ export default class SaveManager {
    * Loads save slot metadata from LocalStorage (scoped by active gameId).
    */
   loadMetadata() {
-    if (typeof localStorage === 'undefined') {
-      this.slots = [];
-      return;
-    }
-    try {
-      const gameId = this._getGameId();
-      const scoped = localStorage.getItem(this._getMetadataStorageKey());
-      const raw = scoped ?? localStorage.getItem(this.metadataKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          const filtered = scoped ? parsed : parsed.filter(s => !s?.gameId || s.gameId === gameId);
-          this.slots = filtered.map(s => new SaveSlot(String(s.id), s));
-          return;
-        }
-      }
-      this.slots = [];
-    } catch (e) {
-      debugError('SaveManager', 'Failed to load save metadata:', e);
-      this.slots = [];
-    }
+    return loadSaveMetadata(this);
   }
 
   /**
@@ -163,59 +151,15 @@ export default class SaveManager {
    * @returns {Promise<SaveSlot[]>}
    */
   async reconcileMetadataFromDb() {
-    const db = this.engine?.database || this.engine?.db;
-    if (!db?.db?.saves) return this.slots;
-    try {
-      const gameId = this._getGameId();
-      const rows = await db.db.saves.where('gameId').equals(gameId).toArray();
-      if (!rows.length) return this.slots;
-      const bySlot = new Map(this.slots.map(s => [String(s.id), s]));
-      let added = false;
-      for (const row of rows) {
-        const key = String(row.slotId);
-        if (!bySlot.has(key) && row.data) {
-          const d = row.data;
-          bySlot.set(
-            key,
-            new SaveSlot(key, {
-              name: d.slotName || `Slot ${key}`,
-              timestamp: row.timestamp || Date.parse(d.timestamp) || Date.now(),
-              zone: d.player?.zone || 'unknown',
-              gameId: d.gameId || gameId,
-              version: d.version,
-              namespace: d.namespace,
-              branch: d.branch,
-              parentId: d.parentId,
-              label: d.label,
-            })
-          );
-          added = true;
-        }
-      }
-      if (added) {
-        this.slots = Array.from(bySlot.values());
-        this.saveMetadata();
-      }
-    } catch {
-      // Keep existing slots if IndexedDB query is unavailable
-    }
-    return this.slots;
+    return reconcileMetadataFromDbForManager(this);
   }
-
   /**
    * Returns true when a storage exception represents a browser quota limit.
    * @param {unknown} err
    * @returns {boolean}
    */
   _isQuotaExceededError(err) {
-    if (!err || typeof err !== 'object') return false;
-    const e = /** @type {{ name?: string, code?: number }} */ (err);
-    return (
-      e.name === 'QuotaExceededError' ||
-      e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
-      e.code === 22 ||
-      e.code === 1014
-    );
+    return isQuotaExceededError(err);
   }
 
   /**
@@ -223,45 +167,7 @@ export default class SaveManager {
    * and falls back to thumbnail-free compact metadata on QuotaExceededError).
    */
   saveMetadata() {
-    if (typeof localStorage === 'undefined') return;
-    const key = this._getMetadataStorageKey();
-    const serialized = this.slots.map(s => {
-      const item = s.serialize();
-      if (typeof item.thumbnail === 'string' && item.thumbnail.length > 32768) {
-        item.thumbnail = null;
-      }
-      return item;
-    });
-    try {
-      localStorage.setItem(key, JSON.stringify(serialized));
-    } catch (e) {
-      if (this._isQuotaExceededError(e)) {
-        // Retry without thumbnails so save slot indices remain intact on tight mobile/Safari quotas
-        const compact = serialized.map(item => ({ ...item, thumbnail: null }));
-        try {
-          localStorage.setItem(key, JSON.stringify(compact));
-          this.engine?._callbackManager?.emit?.('save:quota-warning', {
-            gameId: this._getGameId(),
-            recovered: true,
-            reason: 'Thumbnails omitted to fit localStorage quota',
-          });
-          return;
-        } catch (retryErr) {
-          this.engine?._callbackManager?.emit?.('save:quota-warning', {
-            gameId: this._getGameId(),
-            recovered: false,
-            reason: retryErr?.message || 'localStorage quota exceeded',
-          });
-          debugError(
-            'SaveManager',
-            'Failed to save compact save metadata after quota error:',
-            retryErr
-          );
-          return;
-        }
-      }
-      debugError('SaveManager', 'Failed to save save metadata:', e);
-    }
+    return saveMetadataForManager(this);
   }
 
   /**
@@ -279,57 +185,7 @@ export default class SaveManager {
    * @returns {Promise<string|null>} - Base64-encoded thumbnail or null.
    */
   async captureScreenshot() {
-    try {
-      const canvas = this.engine.canvas;
-      if (!canvas) return null;
-
-      const encodeCanvas = sourceCanvas => {
-        // Downscale to a compact thumbnail (240x135) so it stays well under the 32 KB
-        // localStorage metadata budget instead of being generated at full-res and discarded.
-        if (typeof document !== 'undefined' && sourceCanvas.width > 240) {
-          const thumbW = 240;
-          const thumbH = Math.max(
-            1,
-            Math.round((sourceCanvas.height / Math.max(1, sourceCanvas.width)) * thumbW)
-          );
-          const off = document.createElement('canvas');
-          off.width = thumbW;
-          off.height = thumbH;
-          const ctx = off.getContext?.('2d');
-          if (ctx) {
-            ctx.drawImage(sourceCanvas, 0, 0, thumbW, thumbH);
-            const jpeg = off.toDataURL('image/jpeg', 0.72);
-            if (jpeg && jpeg.startsWith('data:image/')) return jpeg;
-          }
-        }
-        return sourceCanvas.toDataURL('image/png');
-      };
-
-      // Prefer zero-hitch post-frame capture on the live render loop (includes post-FX).
-      if (typeof this.engine.requestFrameCapture === 'function') {
-        const liveShot = await this.engine.requestFrameCapture(encodeCanvas, 120);
-        if (liveShot) return liveShot;
-      }
-
-      // Fallback when paused/stopped/headless: render once synchronously if needed.
-      if (
-        this.engine.gl &&
-        this.engine.spritz?.loaded &&
-        typeof this.engine.spritz?.render === 'function'
-      ) {
-        try {
-          this.engine.renderManager?.clearScreen?.();
-          this.engine.spritz.render(this.engine, performance.now());
-        } catch {
-          // Fall back to direct readback if synchronous draw is unavailable
-        }
-      }
-
-      return encodeCanvas(canvas);
-    } catch (e) {
-      debugWarn('SaveManager', 'Failed to capture screenshot:', e);
-      return null;
-    }
+    return captureScreenshotForManager(this);
   }
 
   /**
@@ -338,18 +194,7 @@ export default class SaveManager {
    * @returns {Promise<string>} - Checksum in format "sha256:hex".
    */
   async generateChecksum(data) {
-    try {
-      const encoder = new TextEncoder();
-      const dataStr = JSON.stringify(data);
-      const dataBuffer = encoder.encode(dataStr);
-      const hashBuffer = await crypto.subtle.digest('SHA-256', dataBuffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-      return `sha256:${hashHex}`;
-    } catch (e) {
-      debugWarn('SaveManager', 'Failed to generate checksum:', e);
-      return null;
-    }
+    return generateChecksumForData(data);
   }
 
   /**

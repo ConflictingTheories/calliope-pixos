@@ -32,6 +32,14 @@ import {
   rehydrateRenderManagerContext,
 } from './RenderContextRecovery.js';
 import {
+  createBufferForRenderManager,
+  updateBufferForRenderManager,
+  bindBufferForRenderManager,
+  bindChunkVaoForRenderManager,
+  getStatsForRenderManager,
+  precacheShadersForRenderManager,
+} from './renderBuffersAndStats.js';
+import {
   initProjectionForRenderManager,
   applyPixelFrustumForRenderManager,
   renderSkyboxForRenderManager,
@@ -673,98 +681,15 @@ export default class RenderManager {
    * @param {number} itemSize - The number of components per item (e.g., 3 for vec3, 2 for vec2).
    * @returns {WebGLBuffer} The created WebGL buffer.
    */
-  createBuffer = (contents, type, itemSize) => {
-    /** @type {WebGL2RenderingContext} */
-    let { gl } = this.engine;
-    /** @type {WebGLBuffer} */
-    let buf = gl.createBuffer();
-    this.stats.trackBuffer();
-    buf.itemSize = itemSize;
-    // Fast path: callers passing a Float32Array skip the per-call copy.
-    const data = contents instanceof Float32Array ? contents : new Float32Array(contents);
-    buf.numItems = data.length / itemSize;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, data, type);
-    gl.bindBuffer(gl.ARRAY_BUFFER, null);
-    return buf;
-  };
+  createBuffer = (contents, type, itemSize) =>
+    createBufferForRenderManager(this, contents, type, itemSize);
 
-  /**
-   * Updates the data in an existing WebGL buffer.
-   * @param {WebGLBuffer} buffer - The buffer to update.
-   * @param {number[]} contents - The new data to put into the buffer.
-   * @returns {void}
-   */
-  updateBuffer = (buffer, contents) => {
-    /** @type {WebGL2RenderingContext} */
-    let { gl } = this.engine;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferSubData(
-      gl.ARRAY_BUFFER,
-      0,
-      contents instanceof Float32Array ? contents : new Float32Array(contents)
-    );
-    gl.bindBuffer(gl.ARRAY_BUFFER, null);
-  };
+  updateBuffer = (buffer, contents) => updateBufferForRenderManager(this, buffer, contents);
 
-  /**
-   * Binds a WebGL buffer to an attribute location.
-   * @param {WebGLBuffer} buffer - The buffer to bind.
-   * @param {number} attribute - The attribute location to bind the buffer to.
-   * @returns {void}
-   */
-  bindBuffer = (buffer, attribute) => {
-    /** @type {WebGL2RenderingContext} */
-    let { gl } = this.engine;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.enableVertexAttribArray(attribute);
-    gl.vertexAttribPointer(attribute, buffer.itemSize, gl.FLOAT, false, 0, 0);
-  };
+  bindBuffer = (buffer, attribute) => bindBufferForRenderManager(this, buffer, attribute);
 
-  /**
-   * Binds a static terrain chunk's buffers via a cached WebGL2 VAO (or falls back to
-   * direct buffer binding for animated/WebGL1 chunks). Returns true if a VAO was bound.
-   * @param {Record<string, any>} chunk
-   * @param {Record<string, any>} shaderProgram
-   * @param {{ hasNorm?: boolean, hasAO?: boolean, hasEm?: boolean, hasSurface?: boolean }} [flags]
-   * @returns {boolean}
-   */
-  bindChunkVao = (
-    chunk,
-    shaderProgram,
-    { hasNorm = false, hasAO = false, hasEm = false, hasSurface = false } = {}
-  ) => {
-    const gl = this.engine?.gl;
-    if (!gl || !chunk) return false;
-    const canUseVao =
-      typeof gl.createVertexArray === 'function' && typeof gl.bindVertexArray === 'function';
-    const bindAttrs = () => {
-      this.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
-      this.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
-      if (chunk.vNorm && hasNorm) this.bindBuffer(chunk.vNorm, shaderProgram.aVertexNormal);
-      if (chunk.vAO && hasAO) this.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
-      if (chunk.vEmissive && hasEm) this.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
-      if (chunk.vSurface && hasSurface) {
-        this.bindBuffer(chunk.vSurface, shaderProgram.aVertexSurface);
-      }
-    };
-    if (!canUseVao) {
-      bindAttrs();
-      return false;
-    }
-    const key = `${shaderProgram.aVertexPosition}:${shaderProgram.aTextureCoord}:${hasNorm ? shaderProgram.aVertexNormal : -1}:${hasAO ? shaderProgram.aVertexAO : -1}:${hasEm ? shaderProgram.aVertexEmissive : -1}:${hasSurface ? shaderProgram.aVertexSurface : -1}`;
-    if (!chunk._vaoCache) chunk._vaoCache = new Map();
-    let vao = chunk._vaoCache.get(key);
-    if (!vao) {
-      vao = gl.createVertexArray();
-      gl.bindVertexArray(vao);
-      bindAttrs();
-      chunk._vaoCache.set(key, vao);
-    } else {
-      gl.bindVertexArray(vao);
-    }
-    return true;
-  };
+  bindChunkVao = (chunk, shaderProgram, flags) =>
+    bindChunkVaoForRenderManager(this, chunk, shaderProgram, flags);
 
   /**
    * Builds the CPU-side instance data for a batched sprite draw. The GL
@@ -910,12 +835,7 @@ export default class RenderManager {
    * for the dev HUD; the returned object is a copy.
    * @returns {object} stats snapshot including per-frame debug counters
    */
-  getStats = () => ({
-    ...this.stats.snapshot(),
-    tilesDrawn: this.debug?.tilesDrawn ?? 0,
-    spritesDrawn: this.debug?.spritesDrawn ?? 0,
-    objectsDrawn: this.debug?.objectsDrawn ?? 0,
-  });
+  getStats = () => getStatsForRenderManager(this);
 
   /**
    * Resets per-frame counters. Call once per frame alongside resetDebugCounters.
@@ -948,22 +868,7 @@ export default class RenderManager {
    * @param {string[]} [effectNames=['bloom', 'vignette', 'colorGrade', 'focalShift']]
    * @returns {string[]} List of precached effect names.
    */
-  precacheShaders = (effectNames = ['bloom', 'vignette', 'colorGrade', 'focalShift']) => {
-    const em = this.effectManager;
-    if (!em || typeof em.getEffectProgram !== 'function') return [];
-    const warmed = [];
-    for (const name of effectNames) {
-      if (!name) continue;
-      try {
-        if (em.getEffectProgram(String(name))) {
-          warmed.push(String(name));
-        }
-      } catch {
-        // Ignore unavailable effect shader in headless/partial contexts
-      }
-    }
-    return warmed;
-  };
+  precacheShaders = effectNames => precacheShadersForRenderManager(this, effectNames);
 
   /**
    * Effect-program cache lookup with hit/miss instrumentation.

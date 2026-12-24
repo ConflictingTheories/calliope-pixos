@@ -1,0 +1,7 @@
+{
+  "id": "professor_hale",
+  "name": "Professor Julian Hale",
+  "title": "Conservatory Astronomer",
+  "sprite": "professor_hale",
+  "portrait": "textures/portraits/professor_hale.png"
+}

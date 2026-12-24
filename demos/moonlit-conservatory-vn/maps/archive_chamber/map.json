@@ -1,6 +1,6 @@
 {
   "id": "archive_chamber",
-  "name": "Moonlit Conservatory — Eclipse Archive Chamber",
+  "name": "Moonlit Conservatory \u2014 Eclipse Archive Chamber",
   "mode": "visual_novel",
   "tileset": "garden",
   "bounds": [0, 0, 14, 12],
@@ -108,7 +108,7 @@
   "portals": [
     {
       "id": "to_atrium",
-      "pos": [6.8, 10.6, 0],
+      "pos": [7, 10, 0],
       "targetMap": "conservatory_hall",
       "targetPortal": "to_balcony",
       "transition": "fade"

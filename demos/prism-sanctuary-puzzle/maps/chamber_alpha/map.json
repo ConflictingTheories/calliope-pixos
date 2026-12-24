@@ -1,6 +1,6 @@
 {
   "id": "chamber_alpha",
-  "name": "Prism Sanctuary — Marble Sanctum",
+  "name": "Prism Sanctuary \u2014 Marble Sanctum",
   "mode": "puzzle",
   "tileset": "garden",
   "bounds": [0, 0, 13, 11],
@@ -98,9 +98,26 @@
       "scripts": {
         "onInteract": "sprite/prism_b_talk"
       }
+    },
+    {
+      "id": "prism_oracle",
+      "type": "prism_oracle",
+      "pos": [2.4, 2.4, 1],
+      "facing": "SE",
+      "scripts": {
+        "onInteract": "sprite/oracle_hint"
+      }
     }
   ],
-  "portals": [],
+  "portals": [
+    {
+      "id": "to_beta",
+      "pos": [10, 5, 1],
+      "targetMap": "chamber_beta",
+      "targetPortal": "from_alpha",
+      "transition": "fade"
+    }
+  ],
   "lights": [
     {
       "id": "pad_light_1",
@@ -148,7 +165,7 @@
     {
       "id": "pillar_nw",
       "type": "column-large",
-      "pos": [1.5, 1.5, 2],
+      "pos": [1.5, 1.5, 1],
       "scale": 1.1
     },
     {
@@ -160,7 +177,7 @@
     {
       "id": "pillar_sw",
       "type": "column-large",
-      "pos": [1.5, 9, 2],
+      "pos": [1.5, 9, 1],
       "scale": 1.1
     },
     {
@@ -202,25 +219,25 @@
     {
       "id": "pa_obelisk_nw",
       "type": "prism-crystal-obelisk",
-      "pos": [2.2, 2, 0],
+      "pos": [2.2, 2, 1],
       "scale": 1
     },
     {
       "id": "pa_obelisk_ne",
       "type": "prism-crystal-obelisk",
-      "pos": [10.6, 2, 0],
+      "pos": [10.6, 2, 2],
       "scale": 1
     },
     {
       "id": "pa_obelisk_sw",
       "type": "prism-crystal-obelisk",
-      "pos": [2.2, 8.8, 0],
+      "pos": [2.2, 8.8, 1],
       "scale": 1
     },
     {
       "id": "pa_obelisk_se",
       "type": "prism-crystal-obelisk",
-      "pos": [10.6, 8.8, 0],
+      "pos": [10.6, 8.8, 2],
       "scale": 1
     }
   ]

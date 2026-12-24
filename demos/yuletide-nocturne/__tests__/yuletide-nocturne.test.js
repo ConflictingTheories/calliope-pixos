@@ -46,7 +46,7 @@ describe('Yuletide Nocturne: The Stolen Solstice Showcase Demo', () => {
     expect(tileset.animations.CANDY_LANTERN_1.frames.length).toBe(4);
     expect(tileset.animations.ICE_CRYSTAL_1.frames.length).toBe(4);
     expect(tileset.emissive.CANDY_LANTERN_1).toBe(1);
-    expect(tileset.tileLights.HEARTH_FIRE_1.radius).toBeGreaterThan(0);
+    expect(tileset.tileLights.HEARTH_FIRE_1.range).toBeGreaterThan(0);
 
     // All 4 core areas exist with distinct atmospheres & 3D holiday models
     for (const zoneId of [

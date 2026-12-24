@@ -1,0 +1,19 @@
+-- Interrogation: Lady Evelyn Vane
+pixos.play_sfx("audio/sfx/clue.ogg")
+local c = pixos.show_choice(
+  "Lady Evelyn: Inspector Finch... Father's study was locked from within. What do you make of this?",
+  {
+    "Ask about her alibi at 11:45 PM",
+    "Ask about Professor Hale & the patent ledger",
+    "Leave her to her thoughts"
+  }
+)
+if c == 1 then
+  pixos.show_dialogue("Lady Evelyn", "I arrived at 10:15 PM and sat by the foyer hearth with Butler Graves until midnight. Check the guestbook if you doubt me.")
+elseif c == 2 then
+  if pixos.get_flag("clue_ledger") then
+    pixos.show_dialogue("Lady Evelyn", "You found the torn ledger? Father threatened to revoke Hale's observatory grant tonight—Hale went pale and vanished into the East Conservatory.")
+  else
+    pixos.show_dialogue("Lady Evelyn", "Professor Hale has been obsessed with Father's pendulum patents for months. Search the Study desk—Father kept every contract locked there.")
+  end
+end

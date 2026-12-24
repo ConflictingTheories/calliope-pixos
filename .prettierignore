@@ -16,3 +16,4 @@ packages/*/build
 .vscode
 *.min.js
 *.min.css
+packages/editor/src/data/templates/*.json

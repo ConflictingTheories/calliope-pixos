@@ -420,7 +420,7 @@ if (!templates.some(t => t.id === 'action-platformer')) {
       update: 'update.pxs',
     },
     'modes/platformer/setup.pxs':
-      '-- Platformer mode setup (canonical contract)\nPlatformer = Platformer or { walkSpeed = 0.12, z = 0, vz = 0, gravity = 0.018, jumpForce = 0.26, groundZ = 0 }\npixos.register_mode("platformer", {\n  setup = function()\n    pixos.set_flag("crystals", 0)\n    pixos.play_cutscene("cutscenes/intro.pxc")\n    return {}\n  end,\n  cleanup = function() end,\n})\n',
+      '-- Platformer mode setup (canonical contract)\nPlatformer = Platformer or { walkSpeed = 0.12, z = 0, vz = 0, gravity = 0.018, jumpForce = 0.26, groundZ = 0 }\npixos.register_mode("platformer", {\n  setup = function()\n    pixos.set_flag("crystals", 0)\n    pixos.play_cutscene("cutscenes/intro.pxc")\n    return {}\n  end,\n  teardown = function() end,\n})\n',
     'modes/platformer/update.pxs':
       '-- Platformer mode per-frame movement, jump & gravity physics\nreturn function(time, params)\n  local pos = pixos.get_sprite_pos("avatar")\n  if not pos then return end\n  local dx, dy = 0, 0\n  if pixos.input_down("right") or pixos.input_down("d") then dx = Platformer.walkSpeed end\n  if pixos.input_down("left") or pixos.input_down("a") then dx = -Platformer.walkSpeed end\n  if pixos.input_down("down") or pixos.input_down("s") then dy = Platformer.walkSpeed end\n  if pixos.input_down("up") or pixos.input_down("w") then dy = -Platformer.walkSpeed end\n  if pixos.input_pressed("space") and Platformer.z <= Platformer.groundZ then\n    Platformer.vz = Platformer.jumpForce\n  end\n  Platformer.z = math.max(Platformer.groundZ, Platformer.z + Platformer.vz)\n  if Platformer.z > Platformer.groundZ then Platformer.vz = Platformer.vz - Platformer.gravity else Platformer.vz = 0 end\n  if dx ~= 0 or dy ~= 0 or Platformer.z > Platformer.groundZ then pixos.move_sprite("avatar", dx, dy) end\nend\n',
     'triggers/collect_crystal.pxs':
@@ -545,7 +545,7 @@ if (!templates.some(t => t.id === 'cinema-short')) {
       update: 'update.pxs',
     },
     'modes/cinema/setup.pxs':
-      '-- Cinema mode setup: auto-roll the opening SpritzCut 2.0 reel\npixos.register_mode("cinema", {\n  setup = function()\n    pixos.play_cutscene("cutscenes/opening_reel.pxc")\n    return {}\n  end,\n  cleanup = function() end,\n})\n',
+      '-- Cinema mode setup: auto-roll the opening SpritzCut 2.0 reel\npixos.register_mode("cinema", {\n  setup = function()\n    pixos.play_cutscene("cutscenes/opening_reel.pxc")\n    return {}\n  end,\n  teardown = function() end,\n})\n',
     'modes/cinema/update.pxs':
       '-- Cinema mode per-frame tick (camera rails driven by SpritzCut 2.0)\nreturn function(time, params)\n  if pixos.input_pressed("space") then\n    pixos.play_cutscene("cutscenes/opening_reel.pxc")\n  end\nend\n',
     'cutscenes/opening_reel.pxc':
@@ -668,7 +668,7 @@ if (!templates.some(t => t.id === 'animated-podcast')) {
       update: 'update.pxs',
     },
     'modes/podcast/setup.pxs':
-      '-- Podcast mode setup: launch Episode 01 on the live 2.5HD stage\npixos.register_mode("podcast", {\n  setup = function()\n    pixos.play_cutscene("cutscenes/episode_01.pxc")\n    return {}\n  end,\n  cleanup = function() end,\n})\n',
+      '-- Podcast mode setup: launch Episode 01 on the live 2.5HD stage\npixos.register_mode("podcast", {\n  setup = function()\n    pixos.play_cutscene("cutscenes/episode_01.pxc")\n    return {}\n  end,\n  teardown = function() end,\n})\n',
     'modes/podcast/update.pxs':
       '-- Podcast mode tick: press Space to replay the episode segment\nreturn function(time, params)\n  if pixos.input_pressed("space") then\n    pixos.play_cutscene("cutscenes/episode_01.pxc")\n  end\nend\n',
     'cutscenes/episode_01.pxc':
@@ -1218,16 +1218,6 @@ for (const tmpl of templates) {
       tmpl.files[filePath] = scriptText;
     }
   }
-  // Normalize legacy `cleanup =` key in action-platformer setup to canonical `teardown =`
-  if (
-    tmpl.id === 'action-platformer' &&
-    typeof tmpl.files?.['modes/platformer/setup.pxs'] === 'string'
-  ) {
-    tmpl.files['modes/platformer/setup.pxs'] = tmpl.files['modes/platformer/setup.pxs'].replace(
-      /\bcleanup\s*=/g,
-      'teardown ='
-    );
-  }
   // Ensure every template metadata entry in templates-index.json carries canonical tierOrder & learningGoals
   const meta = TEMPLATE_METADATA[tmpl.id];
   if (meta) {
@@ -1367,11 +1357,22 @@ for (const gs of GENRE_STARTER_SPECS) {
   // Keep starter templates lean (<400 KB): full 3D .obj/.mtl dioramas and
   // megabyte texture packs stay in demos/ and the Pixoverse Remix Gallery.
   const embeddedModels = [];
+  const demoZoneIds = new Set(demo.zones.map(z => z.id));
+  const demoSpriteIds = new Set((demo.sprites || []).map(s => s.id));
   for (const z of demo.zones || []) {
     const zMap = JSON.parse(fs.readFileSync(path.join(demoDir, 'maps', z.id, 'map.json'), 'utf8'));
     delete zMap.audioSrc;
     delete zMap.skyboxTexture;
     zMap.objects = [];
+    if (Array.isArray(zMap.portals)) {
+      zMap.portals = zMap.portals.filter(p => {
+        const dest = p?.targetMap || p?.targetZone || p?.target;
+        return !dest || demoZoneIds.has(dest);
+      });
+    }
+    if (Array.isArray(zMap.sprites)) {
+      zMap.sprites = zMap.sprites.filter(s => !s?.type || demoSpriteIds.has(s.type));
+    }
     files[`maps/${z.id}/map.json`] = zMap;
     files[`maps/${z.id}/cells.json`] = z.cells;
     files[`maps/${z.id}/heights.json`] = z.heights;

@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createEnv } from 'pixoscript';
 import SpritzPlayer from '../../../packages/core-js/src/spritz/player.js';
 import PixoScriptInterpreter from '../../../packages/core-js/src/engine/scripting/PixoScriptInterpreter.js';
-import { parseObjAsset } from '../../../packages/editor/src/previews/model-preview/gltfWebGLRenderer.js';
+import { parseObjAsset } from '../../../packages/editor/src/previews/model-preview/gltfAssetParser.js';
 
 vi.stubGlobal('FontFace', class FontFace {});
 vi.stubGlobal('CanvasRenderingContext2D', class CanvasRenderingContext2D {});

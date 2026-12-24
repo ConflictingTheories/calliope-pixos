@@ -637,7 +637,7 @@ export function mergeMapPortalsIntoSprites(parsedMap) {
       return {
         id: p.id || `portal_${target}`,
         type: p.type || 'portal',
-        pos: Array.isArray(p.pos) ? p.pos : [Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 0],
+        pos: Array.isArray(p.pos) ? p.pos : [0, 0, 0],
         zones: Array.isArray(p.zones)
           ? p.zones
           : [

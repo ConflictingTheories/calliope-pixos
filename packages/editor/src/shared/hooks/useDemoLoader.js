@@ -323,7 +323,7 @@ export function useDemoLoader({ handleLoadPackageFile, toast, onPackLoaded }) {
     }
   }, [loadDemo, handleLoadRemoteCartridge, onPackLoaded, toast]);
 
-  // Subscribe to Electron Desktop OS/menu file opens (`window.pixosDesktop.onLoadGame`).
+  // Subscribe to Tauri v2 Desktop OS/menu file opens (`window.pixosDesktop.onLoadGame`).
   useEffect(() => {
     const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
     if (!desktop?.onLoadGame || !desktop?.readLocalFile) return undefined;

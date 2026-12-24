@@ -1,0 +1,69 @@
+{
+  "type": "object",
+  "src": "sprites/bloodstain.png",
+  "sheetSize": [192, 96],
+  "tileSize": [96, 96],
+  "worldSize": [1.15, 1.15],
+  "defaultAnimation": "idle",
+  "billboard": true,
+  "blocking": false,
+  "anchor": [0.5, 0.92],
+  "hotspotOffset": [0.5, 0.5, 0],
+  "drawOffset": {
+    "S": [0, 0, 0],
+    "W": [0, 0, 0],
+    "E": [0, 0, 0],
+    "N": [0, 0, 0]
+  },
+  "frames": {
+    "S": [
+      [0, 0],
+      [96, 0]
+    ],
+    "W": [
+      [0, 0],
+      [96, 0]
+    ],
+    "E": [
+      [0, 0],
+      [96, 0]
+    ],
+    "N": [
+      [0, 0],
+      [96, 0]
+    ],
+    "SE": [
+      [0, 0],
+      [96, 0]
+    ],
+    "SW": [
+      [0, 0],
+      [96, 0]
+    ],
+    "NE": [
+      [0, 0],
+      [96, 0]
+    ],
+    "NW": [
+      [0, 0],
+      [96, 0]
+    ]
+  },
+  "animations": {
+    "idle": {
+      "frames": [0, 1],
+      "speed": 3.0,
+      "loop": true
+    },
+    "talk": {
+      "frames": [0, 1],
+      "speed": 5.5,
+      "loop": true
+    },
+    "walk": {
+      "frames": [0, 1],
+      "speed": 6.0,
+      "loop": true
+    }
+  }
+}

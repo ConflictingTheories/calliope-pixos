@@ -1,0 +1,10 @@
+-- Environmental Lore Plaques across the Cathedral
+local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or "cinder_courtyard"
+pixos.play_pixel_vfx("sparkle", { count = 12 })
+if zone == "cinder_courtyard" then
+  pixos.show_dialogue("Weathered Inscription", "'Here stood the Pilgrims' Arch. When the Great Bell tolled, every lantern from the harbor to the ridge answered in kind.'")
+elseif zone == "cloister_walk" then
+  pixos.show_dialogue("Cloister Chronicle", "'Below the south stair lies the Ossuary Crypt, where Warden Vael sealed the Sacred Ember. Only those who master the Iron Deflect leave unscathed.'")
+elseif zone == "ossuary_crypt" then
+  pixos.show_dialogue("Ossuary Epitaph", "'Warden Vael swore never to surrender the Sacred Ember to the hollowing. Strike his posture until he kneels.'")
+end

@@ -6,14 +6,21 @@
   "kind": "game",
   "formatVersion": "1.2.0",
   "genre": "Point-n-Click Adventure",
-  "description": "Flagship point-and-click detective mystery in a richly furnished Victorian manor study. Powered by tile picking, A* click-to-walk pathfinding, hotspot highlights, painted clue props, inventory combination, and a hidden bookcase vault.",
+  "description": "Flagship 4-zone 2.5HD Noir Detective Mystery across Grand Foyer, Lord Vane's Study, Clockwork Conservatory, and the Secret Vault. Features click-to-walk pathfinding, toggleable Silver-Noir post-processing, a 5-clue Case Board, an 11:45 cipher riddle lock, and 3 SpritzCut 2.0 cutscenes with branching accusations.",
   "author": "PixoSpritz",
-  "tags": ["Point-n-Click", "Adventure", "Mystery", "Inventory", "Pathfinding"],
-  "initialZones": ["manor_study"],
-  "maps": ["manor_study"],
+  "tags": ["Point-n-Click", "Noir Mystery", "Detective", "Puzzle", "Multi-Zone", "Cutscenes"],
+  "initialZones": ["manor_foyer"],
+  "maps": ["manor_foyer", "manor_study", "clockwork_conservatory", "vault_sanctum"],
   "modes": ["point_and_click"],
   "tilesets": ["emberfall"],
-  "sprites": ["detective", "desk_clue", "clock_gear", "secret_shelf"],
+  "sprites": [
+    "detective",
+    "desk_clue",
+    "clock_gear",
+    "secret_shelf",
+    "lady_evelyn",
+    "professor_hale"
+  ],
   "models": [
     "models/bookcaseClosed.obj",
     "models/bookcaseOpen.obj",
@@ -36,7 +43,11 @@
     "models/Textures/diorama_buildings.png",
     "models/Textures/diorama_foliage.png",
     "models/Textures/diorama_props.png",
-    "models/Textures/clockwork_props.png"
+    "models/Textures/clockwork_props.png",
+    "textures/sprites/lady_evelyn.png",
+    "textures/portraits/lady_evelyn.png",
+    "textures/sprites/professor_hale.png",
+    "textures/portraits/professor_hale.png"
   ],
   "audio": [
     "audio/music/manor_mystery.ogg",
@@ -44,12 +55,21 @@
     "audio/sfx/vault_open.ogg",
     "audio/sfx/step.ogg"
   ],
-  "cutscenes": ["cutscenes/manor_intro.pxc"],
+  "cutscenes": [
+    "cutscenes/manor_intro.pxc",
+    "cutscenes/vault_reveal.pxc",
+    "cutscenes/manor_finale.pxc"
+  ],
   "vfx": ["vfx/clue_glint.pxfx"],
   "triggers": [
+    "triggers/sprite/foyer_guestbook.pxs",
     "triggers/sprite/desk_clue_talk.pxs",
     "triggers/sprite/clock_gear_talk.pxs",
-    "triggers/sprite/secret_shelf_talk.pxs"
+    "triggers/sprite/orrery_riddle.pxs",
+    "triggers/sprite/secret_shelf_talk.pxs",
+    "triggers/sprite/vault_dossier.pxs",
+    "triggers/sprite/lady_evelyn_talk.pxs",
+    "triggers/sprite/professor_hale_talk.pxs"
   ],
   "theme": {
     "preset": "storybook-walnut"
@@ -63,7 +83,7 @@
     "click": "Left Click (Walk / Examine / Interact)",
     "move": "WASD / Arrows (Optional)",
     "use": "E / Space (Interact Nearest Hotspot)",
-    "menu": "Esc"
+    "noir": "N (Toggle Silver-Noir Vision) \u00b7 C (Case Board)"
   },
   "menus": {
     "start": {

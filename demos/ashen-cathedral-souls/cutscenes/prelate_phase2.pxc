@@ -1,0 +1,14 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# ASHEN CATHEDRAL · PHASE II · "The Choir's Last Cinder"
+# ─────────────────────────────────────────────────────────────────────────────
+@char PRELATE portrait=textures/portraits/hollow_prelate.png
+@mode live
+@camera focus 7.5,5.5,1.5 [duration=700,distance=7.6,yaw=-18,pitch=22]
+@vfx vfx/ember_nova.pxfx [target=hollow_prelate]
+@sfx audio/sfx/clang.ogg
+@camera shake 0.42 520
+@subtitle "PHASE II · MALAKOR KINDLES THE CHOIR'S LAST CINDER" [duration=2400]
+@subtitle clear
+PRELATE: Enough! Feel the weight of every hymn that burned in this nave!
+@camera focus 7.5,7.5,1.0 [duration=700,distance=12.5,yaw=0,pitch=34]
+@end

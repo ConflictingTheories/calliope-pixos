@@ -1,0 +1,20 @@
+[
+  {
+    "id": "brass_key",
+    "name": "Brass Desk Key",
+    "type": "evidence",
+    "description": "Taped beneath Lord Vane's study blotter."
+  },
+  {
+    "id": "winding_crank",
+    "name": "Oiled Winding Crank",
+    "type": "evidence",
+    "description": "Coated in dark observatory oil from the Conservatory Orrery."
+  },
+  {
+    "id": "stopped_watch",
+    "name": "Stopped Pocketwatch (11:45)",
+    "type": "evidence",
+    "description": "Wedged under the Conservatory pendulum, proving the grand clock was set 15 minutes fast."
+  }
+]

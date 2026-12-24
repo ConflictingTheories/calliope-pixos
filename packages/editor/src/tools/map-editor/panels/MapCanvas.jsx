@@ -16,6 +16,7 @@
 
 import React from 'react';
 import WebGL3DCanvas from '../../../shared/WebGL3DCanvas.jsx';
+import { ViewportFrameOverlay } from '../../../shared/components/ViewportFrameSwitcher.jsx';
 import './MapCanvas.css';
 
 /**
@@ -33,6 +34,8 @@ function propsEqual(prev, next) {
     prev.cameraPreset === next.cameraPreset &&
     prev.paintDragEnabled === next.paintDragEnabled &&
     prev.showGrid === next.showGrid &&
+    prev.viewportFrame === next.viewportFrame &&
+    prev.showSafeGuides === next.showSafeGuides &&
     prev.skyboxBackground === next.skyboxBackground &&
     prev.onRender === next.onRender &&
     prev.onInit === next.onInit &&
@@ -57,6 +60,8 @@ export const MapCanvas = React.memo(function MapCanvas({
   paintDragEnabled = false,
   showGrid = true,
   onShowGridChange,
+  viewportFrame = 'free',
+  showSafeGuides = false,
   skyboxBackground = null,
 }) {
   return (
@@ -84,6 +89,7 @@ export const MapCanvas = React.memo(function MapCanvas({
         onShowGridChange={onShowGridChange}
         transparentBackground={Boolean(skyboxBackground)}
       />
+      <ViewportFrameOverlay presetId={viewportFrame} showSafeGuides={showSafeGuides} />
     </div>
   );
 }, propsEqual);

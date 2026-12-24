@@ -389,6 +389,16 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       const world = engine.world || engine.spritz?.world;
       return Array.isArray(world?._zoneStack) ? world._zoneStack.length : 0;
     },
+    get_current_zone_id: () => {
+      const world = engine.world || engine.spritz?.world;
+      return (
+        world?.currentZoneId ||
+        world?.currentZone?.id ||
+        envScope?.zone?.id ||
+        envScope?.map?.id ||
+        null
+      );
+    },
     check_hit_cone: (originRef, targetRef, optsTable = null) => {
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope?.zone;

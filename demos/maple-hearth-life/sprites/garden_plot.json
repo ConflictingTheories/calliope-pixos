@@ -1,0 +1,59 @@
+{
+  "type": "object",
+  "src": "sprites/garden_plot.png",
+  "sheetSize": [224, 96],
+  "tileSize": [112, 96],
+  "worldSize": [1.85, 1.55],
+  "defaultAnimation": "idle",
+  "billboard": true,
+  "blocking": true,
+  "anchor": [0.5, 0.92],
+  "hotspotOffset": [0.5, 0.5, 0],
+  "drawOffset": {
+    "S": [0, 0, 0],
+    "W": [0, 0, 0],
+    "E": [0, 0, 0],
+    "N": [0, 0, 0]
+  },
+  "frames": {
+    "S": [
+      [0, 0],
+      [112, 0]
+    ],
+    "W": [
+      [0, 0],
+      [112, 0]
+    ],
+    "E": [
+      [0, 0],
+      [112, 0]
+    ],
+    "N": [
+      [0, 0],
+      [112, 0]
+    ],
+    "SE": [
+      [0, 0],
+      [112, 0]
+    ],
+    "SW": [
+      [0, 0],
+      [112, 0]
+    ],
+    "NE": [
+      [0, 0],
+      [112, 0]
+    ],
+    "NW": [
+      [0, 0],
+      [112, 0]
+    ]
+  },
+  "animations": {
+    "idle": {
+      "frames": [0, 1],
+      "speed": 2.4,
+      "loop": true
+    }
+  }
+}

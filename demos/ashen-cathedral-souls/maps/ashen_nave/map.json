@@ -1,6 +1,6 @@
 {
   "id": "ashen_nave",
-  "name": "Ashen Cathedral — Ruined Nave",
+  "name": "Ashen Cathedral \u2014 Ruined Nave",
   "mode": "souls_action",
   "tileset": "emberfall",
   "bounds": [0, 0, 16, 14],
@@ -82,7 +82,7 @@
     {
       "id": "ashen_knight",
       "type": "ashen_knight",
-      "pos": [7.5, 11, 0],
+      "pos": [7.5, 11.0, 0],
       "bindCamera": true,
       "facing": "N"
     },
@@ -95,6 +95,14 @@
       }
     },
     {
+      "id": "shortcut_lever",
+      "type": "iron_lever",
+      "pos": [11.8, 10.8, 0],
+      "scripts": {
+        "onInteract": "sprite/shortcut_lever"
+      }
+    },
+    {
       "id": "hollow_prelate",
       "type": "hollow_prelate",
       "pos": [7.5, 4.5, 0],
@@ -104,7 +112,29 @@
       }
     }
   ],
-  "portals": [],
+  "portals": [
+    {
+      "id": "from_cloister",
+      "pos": [1.5, 10.5, 0],
+      "targetMap": "cloister_walk",
+      "targetPortal": "to_nave",
+      "transition": "fade"
+    },
+    {
+      "id": "from_courtyard_shortcut",
+      "pos": [7.5, 12.2, 0],
+      "targetMap": "cinder_courtyard",
+      "targetPortal": "to_nave_shortcut",
+      "transition": "fade"
+    },
+    {
+      "id": "to_belfry",
+      "pos": [7.5, 2.4, 1],
+      "targetMap": "belfry_spire",
+      "targetPortal": "from_nave",
+      "transition": "cross"
+    }
+  ],
   "lights": [
     {
       "id": "bonfire_glow",
@@ -201,7 +231,7 @@
     {
       "id": "nave_arch",
       "type": "diorama-stone-arch",
-      "pos": [7.5, 3.2, 0.5],
+      "pos": [7.5, 3.6, 0],
       "scale": 1.3
     },
     {

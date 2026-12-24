@@ -1,0 +1,27 @@
+-- Reliquary Shrine Loot (Cinder Ring in Cloister, Sacred Ember in Ossuary Crypt)
+local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or ""
+if zone == "cloister_walk" then
+  if not pixos.get_flag("relic_cinder_ring") then
+    pixos.set_flag("relic_cinder_ring", true)
+    Souls.stamRegen = 0.62
+    pixos.play_pixel_vfx("heal_aura", { targetId = "ashen_knight" })
+    pixos.play_sfx("audio/sfx/clang.ogg")
+    pixos.show_banner("OBTAINED: CINDER RING (+45% STAMINA REGEN)", "#fb923c", 2200)
+    pixos.show_dialogue("Reliquary Shrine", "You slip the Cinder Ring onto your gauntlet. Warmth steadies your breath—stamina recovers far faster.")
+  else
+    pixos.show_dialogue("Reliquary Shrine", "The reliquary niche is empty, warm with lingering soot.")
+  end
+elseif zone == "ossuary_crypt" then
+  if not pixos.get_flag("relic_sacred_ember") then
+    pixos.set_flag("relic_sacred_ember", true)
+    Souls.maxFlasks = 5
+    Souls.flasks = 5
+    pixos.play_pixel_vfx("fire", { targetId = "ashen_knight" })
+    pixos.play_sfx("audio/sfx/clang.ogg")
+    pixos.show_banner("OBTAINED: SACRED EMBER (MAX FLASKS: 5)", "#f97316", 2400)
+    pixos.show_dialogue("Sacred Ember Altar", "The Warden's Sacred Ember fuses into your flask. You can now carry 5 Ember Flasks into the Nave.")
+    if souls_hud then souls_hud() end
+  else
+    pixos.show_dialogue("Sacred Ember Altar", "Only silver ash remains upon the altar.")
+  end
+end

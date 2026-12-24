@@ -1,0 +1,101 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+.ps-vframe-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated);
+}
+
+.ps-vframe-switcher__btn {
+  appearance: none;
+  border: 0;
+  border-radius: calc(var(--radius-md, 6px) - 2px);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 4px 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.ps-vframe-switcher.is-compact .ps-vframe-switcher__btn {
+  font-size: 10px;
+  padding: 3px 6px;
+}
+
+.ps-vframe-switcher__btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.ps-vframe-switcher__btn.is-active {
+  background: var(--color-brand-secondary-muted);
+  color: var(--color-brand-secondary);
+}
+
+.ps-vframe-switcher__safe {
+  border-left: 1px solid var(--color-border-subtle);
+  margin-left: 2px;
+  padding-left: 7px;
+}
+
+.ps-vframe-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+  overflow: hidden;
+}
+
+.ps-vframe-overlay__matte {
+  position: absolute;
+  background: color-mix(in srgb, var(--color-bg-base) 74%, black 26%);
+}
+
+.ps-vframe-overlay__frame {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.ps-vframe-overlay__frame.is-constrained {
+  border: 1.5px solid color-mix(in srgb, var(--color-brand-secondary) 82%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-bg-base) 65%, transparent) inset;
+}
+
+.ps-vframe-overlay__badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm, 4px);
+  background: color-mix(in srgb, var(--color-bg-base) 82%, transparent);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-primary);
+  font: 600 10px/1.2 var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+.ps-vframe-overlay__guide {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.ps-vframe-overlay__guide--action {
+  border: 1px dashed color-mix(in srgb, var(--color-brand-secondary) 70%, transparent);
+}
+
+.ps-vframe-overlay__guide--title {
+  border: 1px dotted color-mix(in srgb, var(--color-warning-text, var(--color-brand-warm)) 75%, transparent);
+}

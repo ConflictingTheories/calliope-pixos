@@ -1,14 +1,15 @@
--- Maple Hearth — Cozy Sims-Like Life Sim
+-- Maple Hearth — Cozy Multi-Zone Life Sim
 Life = Life or {
   energy = 85, hunger = 80, fun = 75, social = 70,
-  hearts = 0, hour = 9, tickAccum = 0,
+  hearts = 0, crops = 0, coins = 25, plotStage = 0,
+  day = 1, hour = 9, tickAccum = 0,
 }
 
 function life_apply_time()
   local h = Life.hour % 24
-  if h >= 6 and h < 17 then
+  if h >= 6 and h < 16 then
     pixos.set_atmosphere({ sunColor = { 1.0, 0.94, 0.82 }, sunIntensity = 0.58, fogColor = { 0.58, 0.72, 0.84 } })
-  elseif h >= 17 and h < 20 then
+  elseif h >= 16 and h < 20 then
     pixos.set_atmosphere({ sunColor = { 1.0, 0.56, 0.34 }, sunIntensity = 0.35, fogColor = { 0.35, 0.22, 0.3 } })
   else
     pixos.set_atmosphere({ sunColor = { 0.35, 0.48, 0.85 }, sunIntensity = 0.16, fogColor = { 0.08, 0.1, 0.2 } })
@@ -16,16 +17,18 @@ function life_apply_time()
 end
 
 function life_hud()
+  local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or 'hearth_cottage'
   pixos.ui.meter('energy', { label = 'Energy', value = math.floor(Life.energy), max = 100, color = '#38bdf8' })
   pixos.ui.meter('hunger', { label = 'Hunger', value = math.floor(Life.hunger), max = 100, color = '#f59e0b' })
   pixos.ui.meter('fun', { label = 'Fun', value = math.floor(Life.fun), max = 100, color = '#c084fc' })
   pixos.ui.meter('social', { label = 'Social', value = math.floor(Life.social), max = 100, color = '#4ade80' })
   pixos.ui.counter('hearts', { label = 'Cozy Hearts', value = Life.hearts, icon = '♥' })
+  pixos.ui.counter('crops', { label = 'Sunberries', value = Life.crops or 0, icon = '🍓' })
   pixos.ui.panel('life_info', {
-    title = string.format('MAPLE HEARTH · %02d:00', math.floor(Life.hour % 24)),
+    title = string.format('MAPLE HEARTH · DAY %d · %02d:00 · %s', Life.day or 1, math.floor(Life.hour % 24), string.upper(string.gsub(zone, '_', ' '))),
     lines = {
-      'Stand near Bed (NW), Kitchen (SW), Bookshelf (NE), or Lin (Garden) + [E]',
-      '[T] Advance Time of Day  |  Keep all Needs happy to earn Cozy Hearts!'
+      'Coins: ' .. tostring(Life.coins or 0) .. '  |  [E] Interact / Garden / Market / Friends  |  [T] Advance Time',
+      (Life.hearts >= 5) and 'Festival Ready! Visit Lantern Overlook (East of Village Square)!' or ('Goal: Earn ' .. tostring(5 - Life.hearts) .. ' more Cozy Hearts to unlock the Autumn Lantern Festival!')
     }
   })
 end
@@ -37,6 +40,10 @@ pixos.register_mode('life_sim', {
     pixos.bind_camera('resident')
     pixos.play_bgm('audio/music/cozy_day.ogg', { volume = 0.5 })
     life_apply_time(); life_hud()
+    if not pixos.get_flag('seen_welcome_home') then
+      pixos.set_flag('seen_welcome_home', true)
+      pixos.play_cutscene('cutscenes/welcome_home.pxc')
+    end
     return {}
   end,
   teardown = function() end,

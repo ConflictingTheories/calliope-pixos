@@ -142,5 +142,6 @@
     "directions": 8,
     "framesPerClip": 4,
     "anchor": [0.5, 0.92]
-  }
+  },
+  "portraitSrc": "portraits/neighbor_lin.png"
 }

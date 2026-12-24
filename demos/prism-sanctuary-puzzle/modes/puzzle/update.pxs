@@ -1,16 +1,24 @@
-local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked()) end
+local function _pixos_locked()
+  local _w = pixos.get_world and pixos.get_world()
+  return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked())
+end
+
 return function(time, params)
   if _pixos_locked() then return end
   if Puz.cool > 0 then Puz.cool = math.max(0, Puz.cool - 16.67); return end
+
+  if Puz.solved and Puz.nextZone and pixos.input_pressed('n') then
+    pixos.transition_zone(Puz.nextZone, 'fade', 500)
+    return
+  end
+
   if pixos.input_pressed('r') then
-    Puz.px, Puz.py = 3, 5
-    Puz.blocks[1].x, Puz.blocks[1].y = 5, 4
-    Puz.blocks[2].x, Puz.blocks[2].y = 5, 6
-    Puz.moves = 0; Puz.solved = false; Puz.history = {}
+    puz_load_chamber(Puz.zone)
     puz_sync_sprites(); puz_hud()
     pixos.show_banner('CHAMBER RESET', '#38bdf8', 900)
     return
   end
+
   if pixos.input_pressed('z') and #Puz.history > 0 then
     local snap = table.remove(Puz.history)
     Puz.px, Puz.py = snap.px, snap.py
@@ -28,7 +36,13 @@ return function(time, params)
   elseif pixos.input_pressed('up') or pixos.input_pressed('w') then dy = -1 end
   if dx == 0 and dy == 0 then return end
 
-  local function is_wall(x, y) return x <= 1 or y <= 1 or x >= 11 or y >= 9 or (x == 6 and y == 5) end
+  local function is_wall(x, y)
+    if x <= 1 or y <= 1 or x >= 11 or y >= 9 then return true end
+    for _, w in ipairs(Puz.walls) do
+      if w[1] == x and w[2] == y then return true end
+    end
+    return false
+  end
   local function block_at(x, y)
     for _, b in ipairs(Puz.blocks) do if b.x == x and b.y == y then return b end end
     return nil
@@ -51,12 +65,21 @@ return function(time, params)
   Puz.px, Puz.py = nx, ny
   Puz.moves = Puz.moves + 1; Puz.cool = 110
   puz_sync_sprites()
+
   if not Puz.solved and puz_count_aligned() == #Puz.pads then
     Puz.solved = true
+    pixos.set_flag('cleared_' .. Puz.zone, true)
     pixos.play_sfx('audio/sfx/lock.ogg')
     pixos.play_pixel_vfx('holy_beam', { targetId = 'prism_a' })
     pixos.play_pixel_vfx('holy_beam', { targetId = 'prism_b' })
-    pixos.show_banner('PRISM SANCTUARY CLEARED IN ' .. tostring(Puz.moves) .. ' MOVES!', '#38bdf8', 2500)
+    local star = Puz.moves <= Puz.par and ' ★ PAR MASTERED!' or ''
+    pixos.show_banner(Puz.title .. ' CLEARED IN ' .. tostring(Puz.moves) .. ' MOVES!' .. star, '#38bdf8', 2400)
+    if Puz.zone == 'chamber_beta' and not pixos.get_flag('seen_chamber_resonance') then
+      pixos.set_flag('seen_chamber_resonance', true)
+      pixos.play_cutscene('cutscenes/chamber_resonance.pxc')
+    elseif Puz.zone == 'sanctum_apex' then
+      pixos.play_cutscene('cutscenes/sanctuary_awakening.pxc')
+    end
   end
   puz_hud()
 end

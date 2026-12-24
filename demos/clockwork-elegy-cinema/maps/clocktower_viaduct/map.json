@@ -1,6 +1,6 @@
 {
   "id": "clocktower_viaduct",
-  "name": "Clockwork Elegy — Rain Viaduct",
+  "name": "Clockwork Elegy \u2014 Rain Viaduct",
   "mode": "cinema",
   "tileset": "emberfall",
   "bounds": [0, 0, 16, 12],
@@ -111,7 +111,7 @@
   "portals": [
     {
       "id": "to_sanctum",
-      "pos": [8, 3, 1],
+      "pos": [6.8, 3, 1],
       "targetMap": "clockwork_sanctum",
       "targetPortal": "from_viaduct",
       "transition": "fade"

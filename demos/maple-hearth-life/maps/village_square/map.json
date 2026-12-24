@@ -1,0 +1,169 @@
+{
+  "id": "village_square",
+  "name": "Maple Village \u2014 Fountain Square & Market",
+  "mode": "life_sim",
+  "tileset": "garden",
+  "bounds": [0, 0, 16, 14],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/cozy_day.ogg",
+  "atmosphere": {
+    "fogNear": 16,
+    "fogFar": 58,
+    "fogHeightFalloff": 0.16,
+    "bounceStrength": 0.18,
+    "windStrength": 0.18,
+    "windDirection": [0.8, 0.4],
+    "sunDirection": [-0.3, 0.45, 0.78],
+    "sunColor": [1.0, 0.92, 0.78],
+    "sunIntensity": 0.56,
+    "skyAmbient": [0.52, 0.65, 0.82],
+    "groundAmbient": [0.26, 0.28, 0.24],
+    "fogColor": [0.55, 0.68, 0.82],
+    "fogDensity": 0.012,
+    "rimLightColor": [1.0, 0.86, 0.58],
+    "rimLightStrength": 0.44,
+    "wetness": 0.16,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.6,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.55,
+      "intensity": 0.54,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.4,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.05,
+      "contrast": 1.14,
+      "saturation": 1.14
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.3,
+      "softness": 0.54
+    }
+  },
+  "decals": [],
+  "sprites": [
+    {
+      "id": "resident",
+      "type": "resident",
+      "pos": [7.5, 2.4, 0],
+      "bindCamera": true,
+      "facing": "S"
+    },
+    {
+      "id": "neighbor_lin",
+      "type": "neighbor_lin",
+      "pos": [5.2, 6.8, 0],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/neighbor_lin_talk"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.4,
+          "speed": 0.32,
+          "pauseChance": 0.65,
+          "intervalMs": 2900
+        }
+      }
+    },
+    {
+      "id": "market_stall",
+      "type": "market_stall",
+      "pos": [10.8, 6.6, 0],
+      "scripts": {
+        "onInteract": "sprite/market_stall"
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_cottage",
+      "pos": [7.5, 1.2, 0],
+      "targetMap": "hearth_cottage",
+      "targetPortal": "to_village",
+      "transition": "fade"
+    },
+    {
+      "id": "to_overlook",
+      "pos": [14.2, 7.0, 0],
+      "targetMap": "lantern_overlook",
+      "targetPortal": "from_village",
+      "transition": "fade"
+    }
+  ],
+  "lights": [
+    {
+      "id": "vs_fountain_glow",
+      "pos": [7.5, 6.8, 3.0],
+      "color": [1.0, 0.86, 0.56],
+      "range": 11,
+      "intensity": 1.4
+    },
+    {
+      "id": "vs_market_lamp",
+      "pos": [11.2, 6.2, 2.4],
+      "color": [1.0, 0.72, 0.38],
+      "range": 9,
+      "intensity": 1.3
+    }
+  ],
+  "emitters": [
+    {
+      "id": "vs_petals",
+      "pos": [7.5, 6.8, 2.0],
+      "preset": "petals",
+      "rate": 8,
+      "radius": 6.0
+    }
+  ],
+  "objects": [
+    {
+      "id": "vs_fountain",
+      "type": "diorama-fountain",
+      "pos": [7.5, 6.8, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "vs_lamp",
+      "type": "lampRoundTable",
+      "pos": [11.2, 5.6, 0.8],
+      "scale": 1.0
+    },
+    {
+      "id": "vs_bench_w",
+      "type": "diorama-bench",
+      "pos": [3.2, 6.8, 0],
+      "scale": 1.0
+    },
+    {
+      "id": "vs_oak_sw",
+      "type": "diorama-oak-tree",
+      "pos": [2.6, 11.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "vs_oak_se",
+      "type": "diorama-oak-tree",
+      "pos": [13.0, 11.2, 0],
+      "scale": 1.1
+    }
+  ]
+}

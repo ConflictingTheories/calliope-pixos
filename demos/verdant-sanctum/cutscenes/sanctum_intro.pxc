@@ -2,6 +2,11 @@
 @char Aurelia sprite=sprites/aurelia.json portrait=textures/portraits/aurelia.png
 @char Elder_Rowan sprite=sprites/elder_rowan.json portrait=textures/portraits/elder_rowan.png
 @transition bayer_fade [duration=550]
+@parallel
+@camera rail (8.0,11.5,3.2) (8.0,7.5,2.0) [duration=3200,distance=12.8,yaw=12,pitch=34]
+@subtitle "VERDANT SANCTUM · Sunlit Terrace of the Conservatory" [duration=2600]
+@endparallel
+@subtitle clear
 @camera zoom 10.4 [duration=700]
 @vfx vfx/verdant_bloom.vfx.json
 Aurelia: The morning breeze still carries rosemary across the terrace... yet the roots beneath Rosewood Bastion are groaning. The Blight has returned to the eastern stones.

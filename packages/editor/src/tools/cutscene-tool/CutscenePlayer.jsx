@@ -24,10 +24,7 @@ import {
 } from './cutsceneInteractionHelpers.js';
 import CutsceneHudOverlay from './CutsceneHudOverlay.jsx';
 import CutsceneStageOverlay from './CutsceneStageOverlay.jsx';
-import {
-  CutsceneSpeechAndFallbackActors,
-  CutsceneDamagePopupsLayer,
-} from './CutsceneFallbackLayers.jsx';
+import CutsceneStageViewport from './CutsceneStageViewport.jsx';
 import { buildStagePostFxStyle } from './cutsceneStageCompositor.js';
 import {
   resolveCutsceneEditorAsset,
@@ -37,7 +34,6 @@ import { runCutsceneVideoExport } from './cutsceneExportController.js';
 import { buildCutsceneStageCallbacks } from './cutsceneStageCallbacks.js';
 import { applyCutsceneStageCamera } from './cutsceneCameraController.js';
 import { startCutsceneVfxOverlayLoop } from './cutsceneVfxCanvasRenderer.js';
-import { buildTransitionOverlayStyle } from './model/transitionPreviewStyle.js';
 import { buildMapSeedActors, buildDefaultMapCamera } from './cutscenePlayerHelpers.js';
 
 /**
@@ -861,129 +857,33 @@ const CutscenePlayer = forwardRef(
 
     return (
       <div ref={stageRef} data-cutscene-stage="true" className="cutscene-player__stage">
-        {/* Inner scene viewport (WebGL2 renders terrain, 3D billboard actors, shadows, lights, and native 3D camera roll in-scene; CSS drives fallback/backdrop mode) */}
-        <div
-          data-scene-viewport="true"
-          data-webgl-3d={hasWebGLMap ? 'true' : 'false'}
-          data-camera-roll={Math.round(composedRoll)}
-          className={`cutscene-player__viewport${isShaking ? ' is-shaking' : ''}`}
-          style={{
-            ...(hasWebGLMap
-              ? {}
-              : {
-                  transform: `translate(${composedX}px, ${composedY}px) scale(${composedScale}) rotate(${composedRoll}deg)`,
-                }),
-            ...(postFxStyle || {}),
-          }}
-        >
-          <div
-            id="backdrop"
-            className={`cutscene-player__backdrop${backdropSrc ? ' is-visible' : ''}`}
-            style={{
-              backgroundImage: backdropSrc ? `url("${backdropSrc}")` : 'none',
-              backgroundSize: backdropOptions?.fit === 'contain' ? 'contain' : 'cover',
-              transitionDuration: backdropOptions?.fadeIn
-                ? `${Number(backdropOptions.fadeIn)}ms`
-                : undefined,
-            }}
-          />
-          {sceneMode === 'live' && !backdropSrc && !(liveMapData?.cells?.length > 0) && (
-            <div className="world cutscene-player__world">
-              <div className="platform cutscene-player__platform" />
-            </div>
-          )}
-          {hasWebGLMap && (
-            <div
-              aria-label="In-context 3D map backdrop"
-              className="cutscene-player__map-backdrop"
-              style={
-                liveMapData?.skyboxTextureUrl
-                  ? {
-                      backgroundImage: `url("${liveMapData.skyboxTextureUrl}")`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                    }
-                  : undefined
-              }
-            >
-              <canvas
-                ref={webglStageCanvasRef}
-                data-webgl-stage="true"
-                width={640}
-                height={360}
-                aria-label="2.5HD WebGL cutscene stage"
-                className="cutscene-player__webgl-stage"
-              />
-              {liveMapName && <div className="cutscene-player__map-badge">Map: {liveMapName}</div>}
-            </div>
-          )}
-          <CutsceneSpeechAndFallbackActors
-            hasWebGLMap={hasWebGLMap}
-            sceneMode={sceneMode}
-            backdropSrc={backdropSrc}
-            liveBubbles={liveBubbles}
-            liveActors={liveActors}
-            actorSprites={actorSprites}
-            mapWidth={mapWidth}
-            mapHeight={mapHeight}
-            projectWorldPoint3D={projectWorldPoint3D}
-          />
-
-          {/* Focal Shift (tilt-shift DoF) visual preview band */}
-          {livePostProcessing?.focal?.enabled && (
-            <div
-              className="cutscene-player__focal-overlay"
-              aria-hidden="true"
-              style={{
-                '--focal-y': `${Math.round((livePostProcessing.focal.focusY ?? 0.5) * 100)}%`,
-                '--focal-blur': `${Math.min(6, Number(livePostProcessing.focal.blurAmount ?? 1.8))}px`,
-              }}
-            />
-          )}
-
-          {/* Vignette / Fog atmospheric tint overlay */}
-          {(livePostProcessing?.effects?.vignette || liveAtmosphere?.vignette > 0) && (
-            <div className="cutscene-player__vignette-overlay" aria-hidden="true" />
-          )}
-
-          {/* Screen flash overlay */}
-          {screenFlash && (
-            <div
-              className="cutscene-player__flash-overlay"
-              aria-hidden="true"
-              style={{
-                background: screenFlash.color || '#ffffff',
-                opacity: screenFlash.opacity ?? 0.85,
-              }}
-            />
-          )}
-
-          {/* Animated Transition overlay */}
-          {transitionOverlay && (
-            <div
-              data-transition-effect={transitionOverlay.effect}
-              className={`cutscene-player__transition-overlay cutscene-player__transition-overlay--${transitionOverlay.effect}`}
-              aria-hidden="true"
-              style={buildTransitionOverlayStyle(
-                transitionOverlay.effect,
-                transitionOverlay.direction,
-                transitionOverlay.progress ?? 0.65
-              )}
-            />
-          )}
-
-          {/* Concurrent particle VFX canvas overlay */}
-          <canvas
-            ref={vfxCanvasRef}
-            aria-label="VFX preview layer"
-            className="cutscene-player__vfx-canvas"
-          />
-          <CutsceneDamagePopupsLayer
-            damagePopups={damagePopups}
-            hasWebGLMap={hasWebGLMap}
-            projectWorldPoint3D={projectWorldPoint3D}
-          />
-        </div>
+        <CutsceneStageViewport
+          hasWebGLMap={hasWebGLMap}
+          composedX={composedX}
+          composedY={composedY}
+          composedScale={composedScale}
+          composedRoll={composedRoll}
+          isShaking={isShaking}
+          postFxStyle={postFxStyle}
+          backdropSrc={backdropSrc}
+          backdropOptions={backdropOptions}
+          sceneMode={sceneMode}
+          liveMapData={liveMapData}
+          liveMapName={liveMapName}
+          webglStageCanvasRef={webglStageCanvasRef}
+          liveBubbles={liveBubbles}
+          liveActors={liveActors}
+          actorSprites={actorSprites}
+          mapWidth={mapWidth}
+          mapHeight={mapHeight}
+          projectWorldPoint3D={projectWorldPoint3D}
+          livePostProcessing={livePostProcessing}
+          liveAtmosphere={liveAtmosphere}
+          screenFlash={screenFlash}
+          transitionOverlay={transitionOverlay}
+          vfxCanvasRef={vfxCanvasRef}
+          damagePopups={damagePopups}
+        />
 
         {/* Interactive Director Gizmo Overlay (Diorama/Game View Switch, 3D Camera Frustum, Quick Camera & Transition Controls, Actor Drag, Splines) */}
         <CutsceneStageOverlay

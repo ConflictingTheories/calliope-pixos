@@ -23,11 +23,15 @@ export function getSpriteFootSampleCoords(sprite, x, y, zone = null) {
     const [ox, oy] = sprite.getDrawOffsetArray();
     hx = x + 0.5 + ox;
     hy = y + 0.5 + oy;
+  } else if (
+    typeof sprite?.hotspotOffset?.x === 'number' ||
+    typeof sprite?.hotspotOffset?.y === 'number'
+  ) {
+    hx = x + (Number(sprite.hotspotOffset.x) || 0);
+    hy = y + (Number(sprite.hotspotOffset.y) || 0);
   } else {
-    const ox = typeof sprite?.hotspotOffset?.x === 'number' ? sprite.hotspotOffset.x : 0.5;
-    const oy = typeof sprite?.hotspotOffset?.y === 'number' ? sprite.hotspotOffset.y : 0.5;
-    hx = x + ox;
-    hy = y + oy;
+    hx = x;
+    hy = y;
   }
   const bounds = zone?.bounds;
   if (Array.isArray(bounds) && bounds.length >= 4) {

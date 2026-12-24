@@ -64,41 +64,17 @@ const MEDIUM_BY_DEMO = {
 
 const FLAGSHIP_TIER_DEMOS = new Set([
   'emberfall-haven',
-  'astral-sanctum',
   'verdant-sanctum',
-  'aether-chronicles',
+  'astral-sanctum',
   'skyward-citadel',
-  'lantern-plaza-mp',
+  'aether-chronicles',
   'yuletide-nocturne',
+  'lantern-plaza-mp',
   'moonlit-conservatory-vn',
-  'clockwork-elegy-cinema',
-  'midnight-frequency-podcast',
   'warden',
 ]);
 
-const FEATURED_DEMOS = new Set([
-  'astral-sanctum',
-  'emberfall-haven',
-  'lantern-plaza-mp',
-  'skyward-citadel',
-  'verdant-sanctum',
-  'aether-chronicles',
-  'yuletide-nocturne',
-  'moonlit-conservatory-vn',
-  'clockwork-elegy-cinema',
-  'midnight-frequency-podcast',
-  'clockwork-manor-pnc',
-  'prism-sanctuary-puzzle',
-  'maple-hearth-life',
-  'harborcrest-builder',
-  'ashen-cathedral-souls',
-  'blackwood-asylum-horror',
-  'velvet-heist-stealth',
-  'horizon-drift-infinite',
-  'starwing-corridor-rail',
-  'neon-breach-fps',
-  'warden',
-]);
+const FEATURED_DEMOS = new Set(FLAGSHIP_TIER_DEMOS);
 
 function sha256File(filePath) {
   const hash = createHash('sha256');
@@ -208,9 +184,7 @@ function scanDemoCapabilities(dir, manifest) {
     hasCutscenes: false,
     hasVfx: false,
     hasCharacters: false,
-    hasMultiplayer: Boolean(
-      manifest?.network?.enabled || manifest?.network?.wsUrl || manifest?.multiplayer
-    ),
+    hasMultiplayer: Boolean(manifest?.network?.enabled || manifest?.network?.wsUrl),
     hasSaveConfig: Boolean(manifest?.saveConfig),
   };
   const walk = cur => {
@@ -272,12 +246,7 @@ export function buildCatalog({ root = repoRoot } = {}) {
     const archiveUrl = archive ? `/demos/${id}/${archive.filename}` : undefined;
 
     const medium = manifest.medium || MEDIUM_BY_DEMO[id] || 'game';
-    const showcaseTier =
-      id === 'example-spritz'
-        ? 'reference'
-        : FLAGSHIP_TIER_DEMOS.has(id)
-          ? 'flagship'
-          : 'showcase';
+    const showcaseTier = FLAGSHIP_TIER_DEMOS.has(id) ? 'flagship' : 'prototype';
     const listing = {
       id,
       packageKind: 'spritz',

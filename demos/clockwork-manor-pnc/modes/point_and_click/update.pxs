@@ -1,83 +1,91 @@
-local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked()) end
+local function _pixos_locked()
+  local _w = pixos.get_world and pixos.get_world()
+  return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked())
+end
+
+local ZONE_HOTSPOTS = {
+  manor_foyer = {
+    { id = 'foyer_guestbook', x = 4.5, y = 6.0, ax = 5, ay = 6, trigger = 'sprite/foyer_guestbook', label = 'Foyer Guestbook' },
+    { id = 'lady_evelyn', x = 10.6, y = 6.2, ax = 10, ay = 7, trigger = 'sprite/lady_evelyn_talk', label = 'Lady Evelyn Vane' },
+  },
+  manor_study = {
+    { id = 'desk_clue', x = 3.2, y = 5.2, ax = 4, ay = 5, trigger = 'sprite/desk_clue_talk', label = 'Ledger Desk' },
+    { id = 'clock_gear', x = 10.5, y = 5.5, ax = 10, ay = 6, trigger = 'sprite/clock_gear_talk', label = 'Clock Sundial' },
+    { id = 'secret_shelf', x = 7.0, y = 2.2, ax = 7, ay = 3, trigger = 'sprite/secret_shelf_talk', label = 'Secret Bookcase Vault' },
+  },
+  clockwork_conservatory = {
+    { id = 'orrery_clue', x = 8.0, y = 5.5, ax = 7, ay = 6, trigger = 'sprite/orrery_riddle', label = 'Pendulum Orrery' },
+    { id = 'professor_hale', x = 9.8, y = 6.4, ax = 9, ay = 7, trigger = 'sprite/professor_hale_talk', label = 'Professor Julian Hale' },
+  },
+  vault_sanctum = {
+    { id = 'vault_dossier', x = 6.5, y = 4.2, ax = 6, ay = 5, trigger = 'sprite/vault_dossier', label = 'Lord Vane Dossier' },
+  },
+}
+
 return function(time, params)
   if _pixos_locked() then return end
+
+  if pixos.input_pressed('n') then
+    PnC.noirMode = not PnC.noirMode
+    if pixos.set_post_processing then
+      pixos.set_post_processing({
+        toneMap = { enabled = true, mode = 'aces', contrast = PnC.noirMode and 1.55 or 1.30, saturation = PnC.noirMode and 0.12 or 0.78 },
+        vignette = { enabled = true, intensity = PnC.noirMode and 0.78 or 0.58 }
+      })
+    end
+    pixos.show_banner(PnC.noirMode and 'SILVER-NOIR VISION ENABLED' or 'WARM GASLIGHT VISION', '#e2e8f0', 1100)
+    pnc_refresh_hud(nil)
+  end
+
+  if pixos.input_pressed('c') then
+    local summary = 'Clues (' .. tostring(pnc_clue_count()) .. '/5): '
+      .. (PnC.clues.guestbook and '[Guestbook] ' or '')
+      .. (PnC.clues.ledger and '[Patent Ledger] ' or '')
+      .. (PnC.clues.crank and '[Oiled Crank] ' or '')
+      .. (PnC.clues.watch and '[11:45 Watch] ' or '')
+      .. (PnC.clues.vault and '[Vault Open] ' or '')
+    pixos.show_dialogue('Detective Case Board', summary)
+  end
+
   local pos = pixos.get_sprite_pos('detective')
   if not pos then return end
   local px, py = pos[1], pos[2]
+  local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or 'manor_foyer'
+  local hotspots = ZONE_HOTSPOTS[zone] or {}
 
-  local HOTSPOT_BY_ENTITY = {
-    desk_clue = 'desk',
-    study_desk = 'desk',
-    desk_chair = 'desk',
-    study_lamp = 'desk',
-    clock_gear = 'gear',
-    secret_shelf = 'shelf',
-    study_shelf_c = 'shelf',
-  }
-  local HOTSPOT_APPROACH = {
-    desk = { x = 4, y = 5 },
-    gear = { x = 10, y = 6 },
-    shelf = { x = 7, y = 3 },
-  }
+  local function live_hs_pos(h)
+    local sp = pixos.get_sprite_pos and pixos.get_sprite_pos(h.id)
+    if sp then return sp[1], sp[2] end
+    return h.x, h.y
+  end
 
   local function resolve_hotspot(target)
     if not target then return nil end
-    if target.id and HOTSPOT_BY_ENTITY[target.id] then
-      return HOTSPOT_BY_ENTITY[target.id]
-    end
-    local tx, ty = target.x or target[1], target.y or target[2]
-    if tx and ty then
-      if math.abs(tx - 3.2) <= 1.2 and math.abs(ty - 5.2) <= 1.2 then return 'desk'
-      elseif math.abs(tx - 10.5) <= 1.2 and math.abs(ty - 5.5) <= 1.2 then return 'gear'
-      elseif math.abs(tx - 7) <= 1.4 and math.abs(ty - 2.2) <= 1.4 then return 'shelf' end
+    for _, h in ipairs(hotspots) do
+      if target.id and target.id == h.id then return h end
+      local tx, ty = target.x or target[1], target.y or target[2]
+      if tx and ty then
+        local hx, hy = live_hs_pos(h)
+        if math.abs(tx - hx) <= 1.3 and math.abs(ty - hy) <= 1.3 then return h end
+      end
     end
     return nil
   end
 
-  local function interact_hotspot(name)
-    if name == 'desk' then
-      if not PnC.hasKey then
-        PnC.hasKey = true
-        pixos.play_sfx('audio/sfx/clue.ogg')
-        pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = 'desk_clue' })
-        pixos.show_dialogue('Detective', 'Found a Tarnished Brass Key tucked inside the ledger drawer!')
-      else
-        pixos.show_dialogue('Detective', 'The ledger mentions a Winding Crank hidden inside the eastern sundial mechanism.')
-      end
-    elseif name == 'gear' then
-      if not PnC.hasKey then
-        pixos.show_dialogue('Detective', 'The sundial casing is locked. I need a Brass Key to open it.')
-      elseif not PnC.hasCrank then
-        PnC.hasCrank = true
-        pixos.play_sfx('audio/sfx/clue.ogg')
-        pixos.play_pixel_vfx('sparkle', { targetId = 'clock_gear' })
-        pixos.show_dialogue('Detective', 'Used the Brass Key! Retrieved the Clockwork Winding Crank.')
-      else
-        pixos.show_dialogue('Detective', 'The sundial mechanism is empty now.')
-      end
-    elseif name == 'shelf' then
-      if PnC.vaultOpen then
-        pixos.show_dialogue('Detective', 'The secret vault stands open—the heirloom pocketwatch is safe!')
-      elseif PnC.hasCrank then
-        PnC.vaultOpen = true
-        pixos.play_sfx('audio/sfx/vault_open.ogg')
-        pixos.play_pixel_vfx('portal_ring', { targetId = 'secret_shelf' })
-        pixos.screen_shake(0.28, 300)
-        pixos.show_banner('SECRET VAULT UNLOCKED! CASE SOLVED!', '#fbbf24', 2400)
-      else
-        pixos.show_dialogue('Detective', 'A hidden keyhole behind the north bookcases—looks like it needs a Winding Crank.')
-      end
+  local function trigger_hotspot(h)
+    if h and h.trigger then
+      pixos.run_trigger(h.trigger)
+      pnc_refresh_hud(h.label)
     end
-    pnc_refresh_hud(nil)
   end
 
   local hovered = (pixos.get_hovered_target and pixos.get_hovered_target()) or pixos.get_hovered_tile()
   pixos.clear_tile_highlights()
   if hovered then
     local hx, hy = hovered.x or hovered[1], hovered.y or hovered[2]
-    local isHotspot = resolve_hotspot(hovered) ~= nil
+    local hs = resolve_hotspot(hovered)
     if hx and hy then
-      pixos.highlight_tile(hx, hy, isHotspot and 'targetable' or 'move')
+      pixos.highlight_tile(hx, hy, hs and 'targetable' or 'move')
     end
   end
 
@@ -85,18 +93,17 @@ return function(time, params)
   if clicked then
     local hs = resolve_hotspot(clicked)
     local tx, ty = clicked.x or clicked[1], clicked.y or clicked[2]
-    if hs and HOTSPOT_APPROACH[hs] then
+    if hs then
       PnC.targetHotspot = hs
-      tx, ty = HOTSPOT_APPROACH[hs].x, HOTSPOT_APPROACH[hs].y
+      tx, ty = hs.ax, hs.ay
     else
       PnC.targetHotspot = nil
     end
     if tx and ty then
       local sx, sy = math.floor(px + 0.5), math.floor(py + 0.5)
-      if sx == tx and sy == ty and PnC.targetHotspot then
-        local immediate = PnC.targetHotspot
-        PnC.targetHotspot = nil
-        interact_hotspot(immediate)
+      if math.abs(sx - tx) <= 1 and math.abs(sy - ty) <= 1 and PnC.targetHotspot then
+        local immediate = PnC.targetHotspot; PnC.targetHotspot = nil
+        trigger_hotspot(immediate)
       else
         local route = pixos.find_path(sx, sy, tx, ty)
         if route and #route > 0 then PnC.path = route; PnC.pathIdx = 1 end
@@ -109,10 +116,11 @@ return function(time, params)
     local wx, wy = wp.x or wp[1], wp.y or wp[2]
     local dx, dy = wx - px, wy - py
     local dist = math.sqrt(dx * dx + dy * dy)
-    if dist < 0.14 then
+    if dist < 0.16 then
       PnC.pathIdx = PnC.pathIdx + 1
       if PnC.pathIdx > #PnC.path and PnC.targetHotspot then
-        local hs = PnC.targetHotspot; PnC.targetHotspot = nil; interact_hotspot(hs)
+        local hs = PnC.targetHotspot; PnC.targetHotspot = nil
+        trigger_hotspot(hs)
       end
     else
       pixos.move_sprite('detective', (dx / dist) * 0.09, (dy / dist) * 0.09)
@@ -125,9 +133,13 @@ return function(time, params)
     if pixos.input_down('up') or pixos.input_down('w') then my = -0.085 end
     if mx ~= 0 or my ~= 0 then pixos.move_sprite('detective', mx, my) end
     if pixos.input_pressed('e') or pixos.input_pressed('space') then
-      if math.abs(px - 3.2) + math.abs(py - 5.2) < 2.4 then interact_hotspot('desk')
-      elseif math.abs(px - 10.5) + math.abs(py - 5.5) < 2.4 then interact_hotspot('gear')
-      elseif math.abs(px - 7) + math.abs(py - 2.2) < 2.8 then interact_hotspot('shelf') end
+      local best, bestD = nil, 2.6
+      for _, h in ipairs(hotspots) do
+        local hx, hy = live_hs_pos(h)
+        local d = math.sqrt((px - hx)^2 + (py - hy)^2)
+        if d < bestD then best, bestD = h, d end
+      end
+      if best then trigger_hotspot(best) end
     end
   end
 end

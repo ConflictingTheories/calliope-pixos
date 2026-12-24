@@ -12,8 +12,8 @@ import {
   buildBakedSpriteDefinition,
   buildSpritePixoscriptDeclaration,
   selectCoreRpgClips,
-} from '../../editor/src/model-preview/spriteBakerEngine.js';
-import { parse3DModelAsset } from '../../editor/src/model-preview/gltfWebGLRenderer.js';
+} from '../../packages/editor/src/previews/model-preview/spriteBakerEngine.js';
+import { parse3DModelAsset } from '../../packages/editor/src/previews/model-preview/gltfWebGLRenderer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;

@@ -105,24 +105,120 @@ for (const dir of pkgDirs) {
   }
 }
 
-// First-party demo manifests and templates must not contain deprecated fields
-const DEPRECATED_MANIFEST_FIELDS = ['consoleVersion', 'supportedConsoleVersions', 'callbacks'];
-const demosDir = join(root, 'demos');
-if (existsSync(demosDir)) {
-  for (const entry of readdirSync(demosDir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name === 'packs' || entry.name === 'avatars') continue;
-    const mfPath = join(demosDir, entry.name, 'manifest.json');
-    if (!existsSync(mfPath)) continue;
+// First-party demo manifests, packs, and templates must not contain deprecated fields or legacy idioms
+const DEPRECATED_MANIFEST_FIELDS = [
+  'consoleVersion',
+  'supportedConsoleVersions',
+  'callbacks',
+  'pixozine',
+  'multiplayer',
+];
+
+function checkTileLights(label, tilesetObj) {
+  const lights = tilesetObj?.tileLights;
+  if (!lights || typeof lights !== 'object') return;
+  for (const [key, spec] of Object.entries(lights)) {
+    if (spec && typeof spec === 'object' && 'radius' in spec) {
+      errors.push(`${label}: tileLights.${key} uses legacy "radius" (use canonical "range")`);
+    }
+  }
+}
+
+function checkPortals(label, mapObj) {
+  const portals = mapObj?.portals;
+  if (!Array.isArray(portals)) return;
+  for (const portal of portals) {
+    if (!portal || typeof portal !== 'object') continue;
+    if ('x' in portal || 'y' in portal) {
+      errors.push(
+        `${label}: portal "${portal.id || '?'}" uses legacy "x"/"y" (use canonical "pos")`
+      );
+    }
+    if (!Array.isArray(portal.pos) || portal.pos.length < 2) {
+      errors.push(`${label}: portal "${portal.id || '?'}" is missing canonical "pos" array`);
+    }
+  }
+}
+
+function checkModeSetupScript(label, text) {
+  if (typeof text === 'string' && /\bcleanup\s*=\s*function\b/.test(text)) {
+    errors.push(`${label}: uses legacy "cleanup =" hook (use canonical "teardown =")`);
+  }
+}
+
+function checkDemoTree(baseDir, labelPrefix) {
+  const mfPath = join(baseDir, 'manifest.json');
+  if (existsSync(mfPath)) {
     try {
       const mf = JSON.parse(readFileSync(mfPath, 'utf8'));
       for (const field of DEPRECATED_MANIFEST_FIELDS) {
         if (field in mf) {
-          errors.push(`demos/${entry.name}/manifest.json: uses deprecated field "${field}"`);
+          errors.push(`${labelPrefix}/manifest.json: uses deprecated field "${field}"`);
         }
       }
     } catch (err) {
-      errors.push(`demos/${entry.name}/manifest.json: invalid JSON (${err.message})`);
+      errors.push(`${labelPrefix}/manifest.json: invalid JSON (${err.message})`);
     }
+  }
+  const tilesetsDir = join(baseDir, 'tilesets');
+  if (existsSync(tilesetsDir)) {
+    for (const ts of readdirSync(tilesetsDir, { withFileTypes: true })) {
+      if (!ts.isDirectory()) continue;
+      const tsPath = join(tilesetsDir, ts.name, 'tileset.json');
+      if (!existsSync(tsPath)) continue;
+      try {
+        checkTileLights(
+          `${labelPrefix}/tilesets/${ts.name}/tileset.json`,
+          JSON.parse(readFileSync(tsPath, 'utf8'))
+        );
+      } catch (err) {
+        errors.push(`${labelPrefix}/tilesets/${ts.name}/tileset.json: invalid JSON (${err.message})`);
+      }
+    }
+  }
+  const mapsDir = join(baseDir, 'maps');
+  if (existsSync(mapsDir)) {
+    for (const mp of readdirSync(mapsDir, { withFileTypes: true })) {
+      if (!mp.isDirectory()) continue;
+      const mpPath = join(mapsDir, mp.name, 'map.json');
+      if (!existsSync(mpPath)) continue;
+      try {
+        checkPortals(
+          `${labelPrefix}/maps/${mp.name}/map.json`,
+          JSON.parse(readFileSync(mpPath, 'utf8'))
+        );
+      } catch (err) {
+        errors.push(`${labelPrefix}/maps/${mp.name}/map.json: invalid JSON (${err.message})`);
+      }
+    }
+  }
+  const modesDir = join(baseDir, 'modes');
+  if (existsSync(modesDir)) {
+    for (const md of readdirSync(modesDir, { withFileTypes: true })) {
+      if (!md.isDirectory()) continue;
+      const setupPath = join(modesDir, md.name, 'setup.pxs');
+      if (!existsSync(setupPath)) continue;
+      checkModeSetupScript(
+        `${labelPrefix}/modes/${md.name}/setup.pxs`,
+        readFileSync(setupPath, 'utf8')
+      );
+    }
+  }
+}
+
+const demosDir = join(root, 'demos');
+if (existsSync(demosDir)) {
+  for (const entry of readdirSync(demosDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === 'avatars') continue;
+    if (entry.name === 'packs') {
+      const packsDir = join(demosDir, 'packs');
+      for (const pack of readdirSync(packsDir, { withFileTypes: true })) {
+        if (!pack.isDirectory()) continue;
+        checkDemoTree(join(packsDir, pack.name), `demos/packs/${pack.name}`);
+      }
+      continue;
+    }
+    checkDemoTree(join(demosDir, entry.name), `demos/${entry.name}`);
   }
 }
 
@@ -145,11 +241,22 @@ if (existsSync(templatesIndexPath) && existsSync(templatesDir)) {
         continue;
       }
       const tpl = JSON.parse(readFileSync(chunkPath, 'utf8'));
-      const mf = tpl?.files?.['manifest.json'] || tpl?.manifest;
-      if (!mf || typeof mf !== 'object') continue;
-      for (const field of DEPRECATED_MANIFEST_FIELDS) {
-        if (field in mf) {
-          errors.push(`templates/${meta.id}.json: uses deprecated manifest field "${field}"`);
+      const files = tpl?.files || {};
+      const mf = files['manifest.json'] || tpl?.manifest;
+      if (mf && typeof mf === 'object') {
+        for (const field of DEPRECATED_MANIFEST_FIELDS) {
+          if (field in mf) {
+            errors.push(`templates/${meta.id}.json: uses deprecated manifest field "${field}"`);
+          }
+        }
+      }
+      for (const [relPath, content] of Object.entries(files)) {
+        if (relPath.endsWith('/tileset.json') && content && typeof content === 'object') {
+          checkTileLights(`templates/${meta.id}.json:${relPath}`, content);
+        } else if (relPath.endsWith('/map.json') && content && typeof content === 'object') {
+          checkPortals(`templates/${meta.id}.json:${relPath}`, content);
+        } else if (relPath.startsWith('modes/') && relPath.endsWith('/setup.pxs')) {
+          checkModeSetupScript(`templates/${meta.id}.json:${relPath}`, content);
         }
       }
     }
@@ -172,12 +279,16 @@ if (existsSync(canonicalTokensPath) && existsSync(websiteTokensPath)) {
 
 for (const cssRel of [
   'packages/website/css/styles.css',
+  'packages/website/css/styles-base.css',
+  'packages/website/css/styles-catalog.css',
   'packages/ui/src/runtime/TacticalHudOverlay.css',
   'packages/ui/src/runtime/RuntimeHudShell.css',
+  'packages/ui/src/runtime/RuntimeHudBase.css',
   'packages/ui/src/runtime/modules/TacticalBattleHud.css',
   'packages/console/src/App.css',
   'packages/console/src/styles/console-shell.css',
   'packages/console/src/styles/library-deck.css',
+  'packages/console/src/styles/library-deck-base.css',
   'packages/console/src/styles/player-overlays.css',
   'packages/console/src/styles/theme-light.css',
   'packages/console/src/styles/responsive-mobile.css',

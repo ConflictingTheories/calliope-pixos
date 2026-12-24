@@ -1,0 +1,297 @@
+.console-frame.is-embed .console-controls-popover,
+.console-frame.is-standalone .console-controls-popover,
+.console-frame.is-fullscreen .console-controls-popover,
+.console-frame:fullscreen .console-controls-popover,
+.console-frame:-webkit-full-screen .console-controls-popover {
+  position: fixed;
+  top: 46px;
+  right: 12px;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  z-index: 520;
+  margin-bottom: 0;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+}
+
+.console-controls-popover {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--color-bg-elevated);
+  border: 1px solid rgba(78, 205, 196, 0.25);
+  color: var(--color-text-primary);
+  font-size: 11px;
+}
+.console-controls-popover strong {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-brand-secondary);
+}
+.console-controls-popover ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.console-controls-popover li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.console-controls-popover li span:last-child {
+  color: var(--color-text-secondary);
+}
+
+.console-controls-popover--wide {
+  width: min(480px, calc(100vw - 24px)) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.controls-cfg__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.controls-cfg__pad-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--px-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.controls-cfg__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+.controls-cfg__dot.is-connected {
+  background: var(--color-success);
+  box-shadow: 0 0 8px var(--color-success);
+}
+
+.controls-cfg__mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.controls-cfg__section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.controls-cfg__segmented {
+  display: inline-flex;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+}
+
+.controls-cfg__seg-btn {
+  padding: 4px 10px;
+  border: none;
+  background: var(--color-bg-base);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.controls-cfg__seg-btn.is-active {
+  background: var(--color-brand-secondary);
+  color: var(--color-text-inverse);
+}
+
+.controls-cfg__sliders {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--px-bg-subtle);
+}
+
+.controls-cfg__slider-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.controls-cfg__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.controls-cfg__table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.controls-cfg__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 82px minmax(0, 1.25fr);
+  gap: 8px;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--px-bg-subtle);
+}
+
+.controls-cfg__row--head {
+  background: transparent;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+  padding-bottom: 2px;
+}
+
+.controls-cfg__action-name {
+  font-size: 11px;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.controls-cfg__bind-btn {
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.controls-cfg__bind-btn.is-listening,
+.controls-cfg__capture-btn.is-listening {
+  border-color: var(--color-brand-secondary);
+  background: rgba(78, 205, 196, 0.2);
+  color: var(--color-brand-secondary);
+}
+
+.controls-cfg__pad-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.controls-cfg__pad-select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 10.5px;
+}
+
+.controls-cfg__capture-btn {
+  padding: 3px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.controls-cfg__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.controls-cfg__hint {
+  font-size: 10.5px;
+  color: var(--color-text-tertiary);
+}
+
+@media (max-width: 520px) {
+  .launcher-shell {
+    padding: 18px 10px;
+  }
+  .manifest-input-row {
+    flex-direction: column;
+  }
+  .console-status {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .App {
+    padding: 0;
+    min-height: 100dvh;
+  }
+  .console-frame {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+  .console-header {
+    margin-bottom: 0;
+    padding: 4px 8px;
+    border-radius: 0;
+    flex-shrink: 0;
+  }
+  .console-header .status-text,
+  .console-header .title-version {
+    display: none;
+  }
+  .screen-container {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto !important;
+    border-radius: 0;
+  }
+}
+

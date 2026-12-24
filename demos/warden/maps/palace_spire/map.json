@@ -1,6 +1,6 @@
 {
   "id": "palace_spire",
-  "name": "Warden — The Governor's Balcony",
+  "name": "Warden \u2014 The Governor's Balcony",
   "description": "The highest balcony of the Palace, above the smog and the slums. Governor Bracton takes his evening air here after Last Call, and no one is permitted to disturb him. Tonight, someone is already waiting.",
   "mode": "cinema",
   "tileset": "emberfall",
@@ -80,7 +80,17 @@
       "name": "Palace Guard",
       "pos": [19.5, 2.5, 0],
       "facing": "S",
-      "blocking": false
+      "blocking": false,
+      "behaviors": {
+        "patrol": {
+          "waypoints": [
+            [18.5, 2.5],
+            [18.5, 6.5]
+          ],
+          "speed": 0.35,
+          "pauseMs": 1800
+        }
+      }
     }
   ],
   "lights": [
@@ -168,110 +178,110 @@
       "id": "col_w1",
       "type": "column-large",
       "pos": [5.5, 2.5, 0],
-      "scale": 2.6
+      "scale": 1.55
     },
     {
       "id": "col_w2",
       "type": "column-large",
       "pos": [5.5, 11.5, 0],
-      "scale": 2.6
+      "scale": 1.55
     },
     {
       "id": "col_e1",
       "type": "column-large",
       "pos": [16.5, 2.5, 0],
-      "scale": 2.6
+      "scale": 1.55
     },
     {
       "id": "col_e2",
       "type": "column-large",
       "pos": [16.5, 11.5, 0],
-      "scale": 2.6
+      "scale": 1.55
     },
     {
       "id": "plinth",
       "type": "altar-stone",
       "pos": [8, 5.2, 0],
-      "scale": 1.1
+      "scale": 1.15
     },
     {
       "id": "tower_w",
       "type": "diorama-lantern-tower",
       "pos": [2.5, 12.5, 0],
-      "scale": 0.55,
+      "scale": 0.92,
       "emissiveStrength": 1.2
     },
     {
       "id": "tower_e",
       "type": "diorama-lantern-tower",
       "pos": [19.5, 12.5, 0],
-      "scale": 0.55,
+      "scale": 0.92,
       "emissiveStrength": 1.2
     },
     {
       "id": "lamp_w",
       "type": "diorama-streetlamp",
       "pos": [4.5, 12.8, 0],
-      "scale": 1.35,
+      "scale": 0.92,
       "emissiveStrength": 1.2
     },
     {
       "id": "lamp_e",
       "type": "diorama-streetlamp",
       "pos": [17.5, 12.8, 0],
-      "scale": 1.35,
+      "scale": 0.92,
       "emissiveStrength": 1.2
     },
     {
       "id": "city_cottage_1",
       "type": "diorama-cottage-slate",
-      "pos": [4, 16, -2.4],
-      "scale": 0.5,
+      "pos": [4, 16, -2.0],
+      "scale": 0.72,
       "emissiveStrength": 1.3
     },
     {
       "id": "city_cottage_2",
       "type": "diorama-cottage-mid",
-      "pos": [9, 16.4, -2.8],
-      "scale": 0.46,
+      "pos": [9, 16.4, -2.0],
+      "scale": 0.7,
       "emissiveStrength": 1.25
     },
     {
       "id": "city_cottage_3",
       "type": "diorama-cottage-slate",
-      "pos": [14, 16, -2.5],
-      "scale": 0.48,
+      "pos": [14, 16, -2.0],
+      "scale": 0.72,
       "emissiveStrength": 1.3
     },
     {
       "id": "city_tower",
       "type": "diorama-lantern-tower",
-      "pos": [19, 16.2, -2.9],
-      "scale": 0.42,
+      "pos": [19, 16.2, -2.0],
+      "scale": 0.92,
       "emissiveStrength": 1.1
     },
     {
       "id": "ps_brazier_nw",
       "type": "warden-brazier-pedestal",
-      "pos": [5.5, 4.5, 1],
+      "pos": [5.5, 4.5, 0],
       "scale": 1
     },
     {
       "id": "ps_brazier_ne",
       "type": "warden-brazier-pedestal",
-      "pos": [16.5, 4.5, 1],
+      "pos": [16.5, 4.5, 0],
       "scale": 1
     },
     {
       "id": "ps_brazier_sw",
       "type": "warden-brazier-pedestal",
-      "pos": [5.5, 12.5, 1],
+      "pos": [5.5, 12.5, 0],
       "scale": 1
     },
     {
       "id": "ps_brazier_se",
       "type": "warden-brazier-pedestal",
-      "pos": [16.5, 12.5, 1],
+      "pos": [16.5, 12.5, 0],
       "scale": 1
     }
   ]

@@ -1,0 +1,11 @@
+# Clockwork Manor — The Hidden Bookcase Vault
+@mode live
+@camera pan [x=10.5,y=2.5,duration=1100]
+@camera zoom [zoom=1.28,duration=900]
+@vfx vfx/clue_glint.pxfx [target=secret_shelf]
+@subtitle "Brass gears mesh behind the oak panels—the Secret Vault slides open." [duration=2300]
+@subtitle clear
+@char Detective portrait=textures/portraits/detective.png
+Detective: "11:45 on the stopped watch... and the missing winding crank fits like a confession. Let's see what Lord Vane hid inside."
+@camera zoom [zoom=1.0,duration=800]
+@end

@@ -1,0 +1,15 @@
+{
+  "id": "grave_warden",
+  "name": "Grave Warden Vael",
+  "class": "crypt_sentinel",
+  "title": "Keeper of the Ossuary Seal",
+  "sprite": "grave_warden",
+  "portrait": "textures/portraits/grave_warden.png",
+  "stats": {
+    "hp": 260,
+    "stamina": 120,
+    "attack": 28,
+    "poise": 80
+  },
+  "bio": "Bound to the Ossuary Crypt to guard the Sacred Ember from grave-robbers and desperate pilgrims alike."
+}

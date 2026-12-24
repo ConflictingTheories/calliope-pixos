@@ -3,12 +3,13 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { renderQrSvgDataUri } from '../../shared/utils/qrSvg.js';
 
 const DEFAULT_NETWORK = {
   enabled: false,
@@ -167,6 +168,28 @@ export default function NetworkEditor({
     enabled: embedded,
   });
 
+  const lanJoinUrl = useMemo(() => {
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
+        ? window.location.origin
+        : 'http://localhost:8080';
+    const params = new URLSearchParams();
+    if (config.url) params.set('server', config.url);
+    if (config.room) params.set('room', config.room);
+    return `${origin}/console/?${params.toString()}`;
+  }, [config.url, config.room]);
+
+  const lanQrDataUri = useMemo(() => renderQrSvgDataUri(lanJoinUrl, { size: 112 }), [lanJoinUrl]);
+
+  const handleCopyJoinLink = async () => {
+    try {
+      await navigator.clipboard?.writeText?.(lanJoinUrl);
+      toast.success('Copied LAN join link');
+    } catch {
+      toast.info?.(lanJoinUrl);
+    }
+  };
+
   return (
     <Modal
       title="Network & Multiplayer"
@@ -320,6 +343,69 @@ export default function NetworkEditor({
       </label>
 
       {error && <div className="ps-field-error">{error}</div>}
+
+      <section
+        aria-label="Self-Hosted Server, LAN QR and Local Git Sync"
+        style={{
+          marginTop: 14,
+          padding: 12,
+          borderRadius: 'var(--radius-md, 8px)',
+          border: '1px solid var(--color-border-subtle)',
+          background: 'var(--color-bg-elevated)',
+          display: 'grid',
+          gridTemplateColumns: 'auto minmax(0, 1fr)',
+          gap: 12,
+          alignItems: 'center',
+        }}
+      >
+        <img
+          src={lanQrDataUri}
+          alt="LAN Join QR code"
+          width={112}
+          height={112}
+          style={{
+            borderRadius: 6,
+            border: '1px solid var(--color-border-subtle)',
+            background: '#ffffff',
+          }}
+        />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+          <strong style={{ fontSize: 13 }}>Self-Hosted Server, LAN QR &amp; Local Git Sync</strong>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <code
+              style={{
+                fontSize: 11,
+                padding: '3px 6px',
+                borderRadius: 4,
+                background: 'var(--color-bg-base)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                maxWidth: '100%',
+              }}
+            >
+              {lanJoinUrl}
+            </code>
+            <Button variant="secondary" size="small" onClick={handleCopyJoinLink}>
+              Copy Join Link
+            </Button>
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+            Export a ready-to-run <strong>Self-Hosted Multiplayer Server Bundle (.zip)</strong> from
+            Export (includes <code>Dockerfile</code>, <code>docker-compose.yml</code>, and{' '}
+            <code>server.mjs</code>), or launch directly with{' '}
+            <code>npx pixospritz-server --port 8080</code>.
+          </div>
+          <details style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+              Local Folder Git Sync Tip
+            </summary>
+            <p style={{ margin: '4px 0 0' }}>
+              Unzip your <code>.pxz</code> cartridge into a local folder and track it with Git:{' '}
+              <code>unzip game.pxz -d project &amp;&amp; cd project &amp;&amp; git init</code>.
+            </p>
+          </details>
+        </div>
+      </section>
     </Modal>
   );
 }

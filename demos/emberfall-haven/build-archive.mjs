@@ -16,8 +16,8 @@ import {
   buildBakedSpriteDefinition,
   buildSpritePixoscriptDeclaration,
   selectCoreRpgClips,
-} from '../../editor/src/model-preview/spriteBakerEngine.js';
-import { parse3DModelAsset } from '../../editor/src/model-preview/gltfWebGLRenderer.js';
+} from '../../packages/editor/src/previews/model-preview/spriteBakerEngine.js';
+import { parse3DModelAsset } from '../../packages/editor/src/previews/model-preview/gltfWebGLRenderer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
@@ -398,8 +398,8 @@ putJson('tilesets/emberfall/tileset.json', {
   },
   emissive: { LANTERN_1: 1.0, RUNE_PAD: 0.72, SANCTUM_FLOOR: 0.35 },
   tileLights: {
-    LANTERN_1: { color: [1.0, 0.78, 0.36], radius: 4.8, intensity: 1.3 },
-    RUNE_PAD: { color: [0.35, 0.85, 1.0], radius: 3.6, intensity: 0.9 },
+    LANTERN_1: { color: [1.0, 0.78, 0.36], range: 4.8, intensity: 1.3 },
+    RUNE_PAD: { color: [0.35, 0.85, 1.0], range: 3.6, intensity: 0.9 },
   },
   tileMetadata: {
     GRASS: { flags: { solid: false } },
@@ -2441,7 +2441,7 @@ putJson('manifest.json', {
   version: '1.0.0',
   format: 'spritz',
   kind: 'game',
-  formatVersion: '1.1.0',
+  formatVersion: '1.2.0',
   description:
     'Flagship PixoSpritz 2.5HD spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.',
   author: 'PixoSpritz',

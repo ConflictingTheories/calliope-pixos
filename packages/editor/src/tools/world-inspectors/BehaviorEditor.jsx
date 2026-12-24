@@ -4,9 +4,14 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { Box, DoorOpen, Footprints, MessageSquare, Zap } from 'lucide-react';
+import { Box, DoorOpen, Footprints, MessageSquare, Route, Zap } from 'lucide-react';
 import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 import { VfxPicker } from '../../shared/components/VfxPicker.jsx';
+import {
+  BUILT_IN_BEHAVIORS as CANONICAL_BEHAVIORS,
+  SCRIPT_HOOKS,
+  VFX_HOOKS,
+} from '../../shared/builtInBehaviors.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { keymap } from '../../shell/commands/keymap.js';
@@ -15,55 +20,19 @@ import { keymap } from '../../shell/commands/keymap.js';
  * BehaviorEditor: attach behaviors, declarative VFX hooks, and scripts to scene objects visually.
  */
 
-const BUILT_IN_BEHAVIORS = [
-  {
-    id: 'wander',
-    label: 'Wander',
-    Icon: Footprints,
-    description: 'NPC moves randomly within a radius',
-    params: [
-      { key: 'radius', label: 'Radius', type: 'number', default: 3, min: 1, max: 10 },
-      { key: 'speed', label: 'Speed', type: 'number', default: 1, min: 0.1, max: 5, step: 0.1 },
-    ],
-  },
-  {
-    id: 'dialog',
-    label: 'Dialog',
-    Icon: MessageSquare,
-    description: 'Talk with greeting and options',
-    params: [{ key: 'greeting', label: 'Greeting', type: 'text', default: 'Hello!' }],
-  },
-  {
-    id: 'chest',
-    label: 'Chest',
-    Icon: Box,
-    description: 'Openable container with items',
-    params: [
-      { key: 'items', label: 'Items (comma-separated)', type: 'text', default: '' },
-      { key: 'locked', label: 'Locked', type: 'checkbox', default: false },
-    ],
-  },
-  {
-    id: 'trigger',
-    label: 'Trigger',
-    Icon: Zap,
-    description: 'Fires when player enters area',
-    params: [
-      { key: 'once', label: 'Fire once', type: 'checkbox', default: true },
-      { key: 'radius', label: 'Radius', type: 'number', default: 1, min: 1, max: 5 },
-    ],
-  },
-  {
-    id: 'door',
-    label: 'Door',
-    Icon: DoorOpen,
-    description: 'Open/close, optionally linked to portal',
-    params: [{ key: 'portalId', label: 'Linked Portal ID', type: 'text', default: '' }],
-  },
-];
+const BEHAVIOR_ICONS = {
+  wander: Footprints,
+  patrol: Route,
+  dialog: MessageSquare,
+  chest: Box,
+  trigger: Zap,
+  door: DoorOpen,
+};
 
-const SCRIPT_HOOKS = ['onInteract', 'onEnter', 'onExit', 'onUpdate'];
-const VFX_HOOKS = ['onInteract', 'onEnter', 'onExit', 'ambient'];
+const BUILT_IN_BEHAVIORS = CANONICAL_BEHAVIORS.map(b => ({
+  ...b,
+  Icon: BEHAVIOR_ICONS[b.iconKey] || Footprints,
+}));
 
 /**
  * @param {{ object: Record<string, any>, objects?: Array<any>, projectVfxFiles?: Array<any>, onSelectObject: Function, [key: string]: any }} props - Component props.

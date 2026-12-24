@@ -1,0 +1,16 @@
+{
+  "id": "ashen_knight",
+  "name": "Ashen Knight",
+  "class": "ember_vanguard",
+  "title": "Ash-Bearer of the Bell",
+  "sprite": "ashen_knight",
+  "portrait": "textures/portraits/ashen_knight.png",
+  "stats": {
+    "hp": 140,
+    "stamina": 100,
+    "attack": 24,
+    "poise": 40,
+    "flasks": 3
+  },
+  "bio": "A sworn bell-pilgrim returned to the silent cathedral to either re-kindle the First Ember or grant the Choir eternal rest."
+}

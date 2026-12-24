@@ -36,7 +36,7 @@ const ROUTE_HANDLERS = [
 ];
 
 /**
- * Hourly scheduled retention cleanup for expired tokens in D1 (atomic batch).
+ * Hourly scheduled retention cleanup for expired tokens and stale lobbies in D1 (atomic batch).
  * @param {any} env
  */
 export async function runScheduledCleanup(env) {
@@ -48,6 +48,7 @@ export async function runScheduledCleanup(env) {
       now
     ),
     env.DB.prepare('DELETE FROM download_tokens WHERE expires_at <= ?').bind(now),
+    env.DB.prepare("DELETE FROM edge_lobbies WHERE expires_at <= ? OR status = 'closed'").bind(now),
   ]);
   return { pruned: true, timestamp: now };
 }

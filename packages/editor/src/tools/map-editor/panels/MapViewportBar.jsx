@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LAYER_LEGEND, getEditorModeLabel, getEditorModeHint } from '../model/mapUi.js';
 import { ATMOSPHERE_LOOK_PRESETS } from './atmospherePresets.js';
+import { ViewportFrameSwitcher } from '../../../shared/components/ViewportFrameSwitcher.jsx';
 
 /**
  * Renders the map editor viewport toolbar strip (view presets, Grid quick toggle,
@@ -45,6 +46,10 @@ export function MapViewportBar({
   onToggleViewFlag,
   activeLookPresetId = null,
   onApplyLookPreset = null,
+  viewportFrame = 'free',
+  onChangeViewportFrame = null,
+  showSafeGuides = false,
+  onToggleSafeGuides = null,
 }) {
   const [displayOpen, setDisplayOpen] = useState(false);
   const displayMenuRef = useRef(null);
@@ -192,6 +197,16 @@ export function MapViewportBar({
             </div>
           )}
         </div>
+        {onChangeViewportFrame && (
+          <ViewportFrameSwitcher
+            value={viewportFrame}
+            onChange={onChangeViewportFrame}
+            showSafeGuides={showSafeGuides}
+            onToggleSafeGuides={onToggleSafeGuides}
+            includeFree
+            compact
+          />
+        )}
         {onApplyLookPreset && (
           <select
             className="map-segmented__btn map-segmented__btn--compact map-editor__look-select"

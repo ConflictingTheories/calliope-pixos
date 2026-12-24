@@ -56,7 +56,7 @@ export default class PortalManager {
    */
   constructor(world) {
     this.world = world;
-    this.portalsByMap = {}; // mapId -> [{id, x, y, targetMap, targetPortal, targetUri}]
+    this.portalsByMap = {}; // mapId -> [{id, pos, targetMap, targetPortal, targetUri}]
     this.universe = null;
   }
 
@@ -171,8 +171,8 @@ export default class PortalManager {
   getPortalAt(mapId, x, y) {
     return (
       this.getPortals(mapId).find(p => {
-        const px = p.x !== undefined ? p.x : p.pos?.[0];
-        const py = p.y !== undefined ? p.y : p.pos?.[1];
+        const px = p.pos?.[0];
+        const py = p.pos?.[1];
         return (
           px !== undefined &&
           py !== undefined &&

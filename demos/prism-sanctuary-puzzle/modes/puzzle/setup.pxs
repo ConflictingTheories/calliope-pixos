@@ -1,10 +1,56 @@
--- Prism Sanctuary — Grid Sokoban Spatial Puzzle
-Puz = Puz or {
-  px = 3, py = 5,
-  blocks = { { id = 'prism_a', x = 5, y = 4 }, { id = 'prism_b', x = 5, y = 6 } },
-  pads = { { x = 9, y = 4 }, { x = 9, y = 6 } },
-  moves = 0, solved = false, history = {}, cool = 0,
+-- Prism Sanctuary — Multi-Chamber Spatial Puzzle Engine
+CHAMBERS = {
+  chamber_alpha = {
+    title = 'I. MARBLE SANCTUM', par = 18, nextZone = 'chamber_beta',
+    start = { 3, 5 },
+    blocks = { { id = 'prism_a', x = 5, y = 4 }, { id = 'prism_b', x = 5, y = 6 } },
+    pads = { { x = 9, y = 4 }, { x = 9, y = 6 } },
+    walls = { { 6, 5 } },
+  },
+  chamber_beta = {
+    title = 'II. HALL OF TWIN PILLARS', par = 25, nextZone = 'chamber_gamma',
+    start = { 3, 5 },
+    blocks = { { id = 'prism_a', x = 4, y = 4 }, { id = 'prism_b', x = 4, y = 6 } },
+    pads = { { x = 9, y = 3 }, { x = 9, y = 7 } },
+    walls = { { 6, 3 }, { 6, 7 }, { 7, 5 } },
+  },
+  chamber_gamma = {
+    title = 'III. TWILIGHT CLOISTER', par = 23, nextZone = 'sanctum_apex',
+    start = { 3, 5 },
+    blocks = { { id = 'prism_a', x = 4, y = 3 }, { id = 'prism_b', x = 4, y = 7 } },
+    pads = { { x = 9, y = 3 }, { x = 9, y = 7 } },
+    walls = { { 5, 4 }, { 5, 6 }, { 8, 5 } },
+  },
+  sanctum_apex = {
+    title = 'IV. APEX OF LIGHT', par = 26, nextZone = nil,
+    start = { 3, 5 },
+    blocks = { { id = 'prism_a', x = 5, y = 5 }, { id = 'prism_b', x = 7, y = 5 } },
+    pads = { { x = 9, y = 3 }, { x = 9, y = 7 } },
+    walls = { { 6, 4 }, { 6, 6 }, { 8, 4 }, { 8, 6 } },
+  },
 }
+
+Puz = Puz or {
+  zone = 'chamber_alpha', px = 3, py = 5,
+  blocks = {}, pads = {}, walls = {}, par = 14, nextZone = 'chamber_beta', title = 'I. MARBLE SANCTUM',
+  moves = 0, totalCleared = 0, solved = false, history = {}, cool = 0,
+}
+
+function puz_load_chamber(zoneId)
+  local cfg = CHAMBERS[zoneId] or CHAMBERS.chamber_alpha
+  Puz.zone = zoneId
+  Puz.title = cfg.title
+  Puz.par = cfg.par
+  Puz.nextZone = cfg.nextZone
+  Puz.px, Puz.py = cfg.start[1], cfg.start[2]
+  Puz.blocks = {}
+  for _, b in ipairs(cfg.blocks) do table.insert(Puz.blocks, { id = b.id, x = b.x, y = b.y }) end
+  Puz.pads = cfg.pads
+  Puz.walls = cfg.walls
+  Puz.moves = 0
+  Puz.solved = false
+  Puz.history = {}
+end
 
 function puz_sync_sprites()
   pixos.set_sprite_pos('seeker', Puz.px, Puz.py, 1)
@@ -21,13 +67,16 @@ end
 
 function puz_hud()
   local aligned = puz_count_aligned()
-  pixos.ui.counter('moves', { label = 'Moves', value = Puz.moves, icon = '◆' })
+  pixos.ui.counter('moves', { label = 'Moves (Par ' .. tostring(Puz.par) .. ')', value = Puz.moves, icon = '◆' })
   pixos.ui.meter('prisms', { label = 'Prisms Aligned', value = aligned, max = #Puz.pads, color = '#38bdf8' })
+  local statusLine = Puz.solved
+    and (Puz.nextZone and 'CHAMBER CLEARED! Press [N] to enter the Next Chamber!' or 'APEX HARMONIZED! All 4 Chambers Cleared!')
+    or 'Push both Eclipse Crystals onto the glowing Geo Pads.'
   pixos.ui.panel('puz_info', {
-    title = 'PRISM SANCTUARY · MARBLE SANCTUM',
+    title = 'PRISM SANCTUARY · ' .. Puz.title,
     lines = {
-      Puz.solved and 'SANCTUM CLEARED! Prismatic resonance restored!' or 'Push both Crystal Prisms onto the glowing East Geo Pads.',
-      '[WASD/Arrows] Step & Push  |  [Z] Undo  |  [R] Reset'
+      statusLine,
+      '[WASD/Arrows] Step & Push  |  [Z] Undo  |  [R] Reset' .. (Puz.solved and Puz.nextZone and '  |  [N] Next Chamber' or '')
     }
   })
 end
@@ -35,10 +84,16 @@ end
 pixos.register_mode('puzzle', {
   picker = false,
   setup = function()
+    local zoneId = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or 'chamber_alpha'
+    puz_load_chamber(zoneId)
     pixos.camera_set_angle(0, 50, 15.5, 0)
     pixos.camera_focus(6.5, 5.5, 1)
     pixos.play_bgm('audio/music/sanctuary.ogg', { volume = 0.55 })
     puz_sync_sprites(); puz_hud()
+    if zoneId == 'chamber_alpha' and not pixos.get_flag('seen_sanctuary_entry') then
+      pixos.set_flag('seen_sanctuary_entry', true)
+      pixos.play_cutscene('cutscenes/sanctuary_entry.pxc')
+    end
     return {}
   end,
   teardown = function() end,

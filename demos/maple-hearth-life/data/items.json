@@ -1,0 +1,23 @@
+[
+  {
+    "id": "sunberry",
+    "name": "Golden Sunberry",
+    "type": "crop",
+    "value": 30,
+    "description": "Warm, sweet berries grown in Maple Meadow."
+  },
+  {
+    "id": "honey_scone",
+    "name": "Maple Honey Scone",
+    "type": "food",
+    "hungerRestore": 40,
+    "cost": 20,
+    "description": "Baked fresh at the Village Square Market Stall."
+  },
+  {
+    "id": "sky_lantern",
+    "name": "Autumn Sky Lantern",
+    "type": "festival",
+    "description": "Released from Lantern Overlook during the Autumn Lantern Festival."
+  }
+]

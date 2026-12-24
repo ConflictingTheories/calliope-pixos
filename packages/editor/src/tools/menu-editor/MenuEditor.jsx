@@ -18,143 +18,29 @@
  */
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Code2, Copy, List, Palette, Settings, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, List, Palette, Settings, X } from 'lucide-react';
 import { Button, Input, Tabs, ToolInspectorLayout } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
-import {
-  ContextMenu,
-  copyTextToClipboard,
-  useContextMenu,
-} from '../../shared/components/ContextMenu.jsx';
+import { useContextMenu } from '../../shared/components/ContextMenu.jsx';
 import './menu-editor.css';
+import {
+  ENGINE_ACTIONS,
+  SLUG,
+  DEFAULT_UI_THEME,
+  normalizeMenusDocument,
+  uniqueItemId,
+} from './menuDocumentModel.js';
+import { MenuEditorContextMenu, MenuIdField } from './MenuEditorContextMenus.jsx';
 
-/**
- * @returns {{ title: string, items: Array<any> }}
- */
-const BLANK_MENU = () => ({
-  title: 'Main Menu',
-  items: [
-    { id: 'new-game', label: 'New Game', action: 'new_game' },
-    { id: 'continue', label: 'Continue', action: 'continue' },
-    { id: 'settings', label: 'Settings', action: 'open_settings' },
-  ],
-});
+export { normalizeMenusDocument };
 
-const ENGINE_ACTIONS = [
-  { value: 'new_game', label: 'New Game (new_game)' },
-  { value: 'continue', label: 'Continue (continue)' },
-  { value: 'open_settings', label: 'Open Settings (open_settings)' },
-  { value: 'close_menu', label: 'Close Menu (close_menu)' },
-  { value: 'resume', label: 'Resume (resume)' },
-  { value: 'save_game', label: 'Save Game (save_game)' },
-  { value: 'load_game', label: 'Load Game (load_game)' },
-  { value: 'load_map', label: 'Load Map (load_map)' },
-  { value: 'open_menu', label: 'Open Submenu (open_menu)' },
-  { value: 'script:scripts/on_menu.pxs', label: 'Run PixoScript (script:…)' },
-  { value: 'cutscene:cutscenes/intro.pxc', label: 'Play Cutscene (cutscene:…)' },
-  { value: 'quit', label: 'Quit Game (quit)' },
-];
-
-/**
- * @param {*} value - Value.
- * @returns {string}
- */
-const SLUG = value => slugify(value, { separator: '-', fallback: 'item' });
-
-/**
- * Normalise any accepted menu document into `{ menus: { [id]: menu } }`.
- * @param {string} raw - Raw.
- * @returns {{ menus: { main-menu: any } }|{ menus: Record<string, any> }|{ isZoneMenu: boolean, menus: Record<string, any> }}
- */
-export function normalizeMenusDocument(raw) {
-  if (!raw || typeof raw !== 'object') return { menus: { 'main-menu': BLANK_MENU() } };
-  // Canonical shape.
-  if (raw.menus && !Array.isArray(raw.menus) && typeof raw.menus === 'object') {
-    const menus = {};
-    for (const [id, menu] of Object.entries(raw.menus)) {
-      menus[id] = {
-        title: menu?.title || id,
-        items: sanitizeItems(menu?.items),
-        ...sanitizeMenuMeta(menu),
-      };
-    }
-    return { menus: Object.keys(menus).length ? menus : { 'main-menu': BLANK_MENU() } };
-  }
-  // Array of menus.
-  if (Array.isArray(raw.menus)) {
-    const menus = {};
-    raw.menus.forEach((menu, index) => {
-      const id = menu?.id || `menu-${index + 1}`;
-      menus[id] = {
-        title: menu?.title || id,
-        items: sanitizeItems(menu?.items),
-        ...sanitizeMenuMeta(menu),
-      };
-    });
-    return { menus: Object.keys(menus).length ? menus : { 'main-menu': BLANK_MENU() } };
-  }
-  // Zone `map.menu` dictionary format: `{ start: { text, x, y, w, h, trigger, children }, ... }`
-  const entries = Object.entries(raw).filter(
-    ([, val]) => val && typeof val === 'object' && ('text' in val || 'x' in val || 'trigger' in val)
-  );
-  if (entries.length > 0) {
-    return {
-      isZoneMenu: true,
-      menus: {
-        'zone-menu': {
-          title: raw.start?.text || 'Zone Menu',
-          items: entries.map(([id, section]) => ({
-            id,
-            label: section.text || id,
-            action: typeof section.trigger === 'string' ? section.trigger : '',
-            _zoneMeta: section,
-          })),
-        },
-      },
-    };
-  }
-  return { menus: { 'main-menu': BLANK_MENU() } };
-}
-
-/**
- * Preserve menu-level metadata the engine understands (never drop fields).
- * @param {Object} menu - Menu.
- * @returns {Record<string, any>}
- */
-function sanitizeMenuMeta(menu) {
-  const meta = {};
-  if (menu?.id && typeof menu.id === 'string') meta.id = menu.id;
-  if (menu && typeof menu.transparent === 'boolean') meta.transparent = menu.transparent;
-  if (menu && Number.isFinite(menu.z)) meta.z = menu.z;
-  return meta;
-}
-
-/**
- * Sanitizes items.
- * @param {Array} items - Items.
- * @returns {Array<any>}
- */
-function sanitizeItems(items) {
-  if (!Array.isArray(items)) return [];
-  return items.map((item, index) => ({
-    id: item?.id || `item-${index + 1}`,
-    label: item?.label || '',
-    action: item?.action || '',
-    ...(item?.enabled === false ? { enabled: false } : {}),
-    ...(item?._zoneMeta ? { _zoneMeta: item._zoneMeta } : {}),
-  }));
-}
-
-import { DEFAULT_HUD_THEME, stripThemePresetMeta } from '@pixospritz/ui/runtime';
+import { stripThemePresetMeta } from '@pixospritz/ui/runtime';
 import MenuPreviewPanel from './MenuPreviewPanel.jsx';
 import ThemeControlsPanel from '../hud-editor/ThemeControlsPanel.jsx';
 import '@pixospritz/ui/runtime/TacticalHudOverlay.css';
-import { slugify } from '../../shared/utils/slugify.js';
-
-const DEFAULT_UI_THEME = { ...DEFAULT_HUD_THEME };
 
 /**
  * @param {{ content: string, onSave: Function, tabId?: string, documentPath?: string, [key: string]: any }} props - Component props.
@@ -876,183 +762,21 @@ export default function MenuEditor({
         }
       />
 
-      {ctxMenu?.data &&
-        (() => {
-          const data = ctxMenu.data;
-          if (data.kind === 'menu') {
-            const { id, menu: targetMenu } = data;
-            return (
-              <ContextMenu
-                x={ctxMenu.x}
-                y={ctxMenu.y}
-                ariaLabel={`Menu actions for ${targetMenu.title || id}`}
-                header={{
-                  title: targetMenu.title || id,
-                  subtitle: id,
-                  badge: `${targetMenu.items?.length || 0} items`,
-                  icon: <List size={13} />,
-                }}
-                items={[
-                  {
-                    id: 'select-menu',
-                    label: 'Open Menu',
-                    icon: <List size={13} />,
-                    onClick: () => {
-                      setSelectedMenuId(id);
-                      setSelectedItem(0);
-                      setPreviewSelection(0);
-                    },
-                  },
-                  {
-                    id: 'dup-menu',
-                    label: 'Duplicate Menu',
-                    icon: <Copy size={13} />,
-                    onClick: () => {
-                      setSelectedMenuId(id);
-                      duplicateMenu();
-                    },
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'copy-menu-id',
-                    label: `Copy Menu ID (${id})`,
-                    icon: <Copy size={13} />,
-                    onClick: () => copyTextToClipboard(id, toast, `Copied ${id}`),
-                  },
-                  {
-                    id: 'copy-menu-pxs',
-                    label: 'Copy PixoScript Call',
-                    icon: <Code2 size={13} />,
-                    onClick: () =>
-                      copyTextToClipboard(
-                        `pixos.open_menu("${id}")`,
-                        toast,
-                        `Copied pixos.open_menu("${id}")`
-                      ),
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'del-menu',
-                    label: 'Delete Menu',
-                    icon: <Trash2 size={13} />,
-                    danger: true,
-                    disabled: menuIds.length <= 1,
-                    onClick: () => {
-                      setSelectedMenuId(id);
-                      removeMenu();
-                    },
-                  },
-                ]}
-                onClose={closeContextMenu}
-              />
-            );
-          }
-          if (data.kind === 'item') {
-            const { row, index } = data;
-            return (
-              <ContextMenu
-                x={ctxMenu.x}
-                y={ctxMenu.y}
-                ariaLabel={`Menu item actions for ${row.label || row.id}`}
-                header={{
-                  title: row.label || '(untitled)',
-                  subtitle: row.id || undefined,
-                  badge: `Item #${index + 1}`,
-                  icon: <List size={13} />,
-                }}
-                info={[{ label: 'Action', value: row.action || 'none' }]}
-                items={[
-                  {
-                    id: 'select-item',
-                    label: 'Select & Edit Item',
-                    icon: <Settings size={13} />,
-                    onClick: () => setSelectedItem(index),
-                  },
-                  {
-                    id: 'dup-item',
-                    label: 'Duplicate Item',
-                    icon: <Copy size={13} />,
-                    shortcut: 'Ctrl+D',
-                    onClick: () => duplicateItem(index),
-                  },
-                  {
-                    id: 'move-up',
-                    label: 'Move Up',
-                    icon: <ArrowUp size={13} />,
-                    disabled: index <= 0,
-                    onClick: () => moveItem(index, -1),
-                  },
-                  {
-                    id: 'move-down',
-                    label: 'Move Down',
-                    icon: <ArrowDown size={13} />,
-                    disabled: index >= (menu?.items?.length || 1) - 1,
-                    onClick: () => moveItem(index, 1),
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'copy-item-json',
-                    label: 'Copy Item JSON',
-                    icon: <Code2 size={13} />,
-                    onClick: () =>
-                      copyTextToClipboard(JSON.stringify(row, null, 2), toast, 'Copied item JSON'),
-                  },
-                  { type: 'separator' },
-                  {
-                    id: 'del-item',
-                    label: 'Remove Item',
-                    icon: <Trash2 size={13} />,
-                    shortcut: 'Del',
-                    danger: true,
-                    onClick: () => removeItem(index),
-                  },
-                ]}
-                onClose={closeContextMenu}
-              />
-            );
-          }
-          return null;
-        })()}
+      <MenuEditorContextMenu
+        ctxMenu={ctxMenu}
+        menuIds={menuIds}
+        menu={menu}
+        setSelectedMenuId={setSelectedMenuId}
+        setSelectedItem={setSelectedItem}
+        setPreviewSelection={setPreviewSelection}
+        duplicateMenu={duplicateMenu}
+        removeMenu={removeMenu}
+        duplicateItem={duplicateItem}
+        moveItem={moveItem}
+        removeItem={removeItem}
+        toast={toast}
+        onClose={closeContextMenu}
+      />
     </div>
-  );
-}
-
-/**
- * @param {Array} items - Items.
- * @param {string} base - Base.
- * @returns {string}
- */
-function uniqueItemId(items, base) {
-  let id = base;
-  let n = 1;
-  const ids = new Set(items.map(item => item.id));
-  while (ids.has(id)) id = `${base}-${++n}`;
-  return id;
-}
-
-/**
- * A menu-id field that keeps its own draft while typing and only commits
- * (slugs + renames) on blur / Enter. Binding straight to the slugged key
- * made the field erase itself on every keystroke.
- * @param {{ value: string, onCommit: Function }} props - Component props.
- * @returns {JSX.Element}
- */
-function MenuIdField({ value, onCommit }) {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  const commit = () => onCommit(draft);
-  return (
-    <Input
-      value={draft}
-      onChange={e => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={event => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          commit();
-        }
-      }}
-      placeholder="main-menu"
-    />
   );
 }

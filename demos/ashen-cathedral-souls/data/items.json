@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ember_flask",
+    "name": "Ember Flask",
+    "type": "consumable",
+    "healPct": 0.55,
+    "description": "Restores 55% Vigor. Refills at any kindled Bonfire."
+  },
+  {
+    "id": "cinder_ring",
+    "name": "Cinder Ring",
+    "type": "relic",
+    "stamRegenBonus": 0.22,
+    "description": "Forged from choir chains. Boosts stamina recovery by 45%."
+  },
+  {
+    "id": "sacred_ember",
+    "name": "Sacred Ember",
+    "type": "relic",
+    "flaskBonus": 2,
+    "description": "Fuses with your Ember Flask to expand capacity from 3 to 5 charges."
+  },
+  {
+    "id": "choir_medallion",
+    "name": "Choir Medallion",
+    "type": "relic",
+    "riposteMult": 3.0,
+    "description": "Sera's keepsake. Raises Riposte critical multiplier to 3.0x."
+  }
+]

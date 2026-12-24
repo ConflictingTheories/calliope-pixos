@@ -1,0 +1,196 @@
+{
+  "id": "manor_foyer",
+  "name": "Clockwork Manor \u2014 Grand Foyer",
+  "mode": "point_and_click",
+  "tileset": "emberfall",
+  "bounds": [0, 0, 16, 12],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/manor_mystery.ogg",
+  "atmosphere": {
+    "fogNear": 12,
+    "fogFar": 42,
+    "fogHeightFalloff": 0.2,
+    "bounceStrength": 0.14,
+    "windStrength": 0.08,
+    "windDirection": [1, 0.2],
+    "sunDirection": [-0.3, 0.4, 0.72],
+    "sunColor": [0.75, 0.66, 0.54],
+    "sunIntensity": 0.2,
+    "skyAmbient": [0.12, 0.13, 0.2],
+    "groundAmbient": [0.06, 0.06, 0.09],
+    "fogColor": [0.06, 0.07, 0.12],
+    "fogDensity": 0.02,
+    "rimLightColor": [0.95, 0.76, 0.44],
+    "rimLightStrength": 0.5,
+    "wetness": 0.35,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.6,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.48,
+      "intensity": 0.68,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.55,
+      "radius": 2.4,
+      "bias": 0.08,
+      "maxDistance": 5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.0,
+      "contrast": 1.32,
+      "saturation": 0.72
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.62,
+      "softness": 0.44
+    }
+  },
+  "decals": [
+    {
+      "id": "foyer_rain",
+      "pos": [7.5, 9.2, 0.01],
+      "shape": "puddle",
+      "size": [2.2, 1.3],
+      "color": [0.42, 0.48, 0.68],
+      "opacity": 0.28,
+      "wetness": 0.95
+    }
+  ],
+  "sprites": [
+    {
+      "id": "detective",
+      "type": "detective",
+      "pos": [7.5, 9.2, 0],
+      "bindCamera": true,
+      "facing": "N"
+    },
+    {
+      "id": "foyer_guestbook",
+      "type": "desk_clue",
+      "pos": [4.5, 6.0, 0],
+      "scripts": {
+        "onInteract": "sprite/foyer_guestbook"
+      }
+    },
+    {
+      "id": "lady_evelyn",
+      "type": "lady_evelyn",
+      "pos": [10.6, 6.2, 0],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/lady_evelyn_talk"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.3,
+          "speed": 0.32,
+          "pauseChance": 0.65,
+          "intervalMs": 3000
+        }
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "to_study",
+      "pos": [7.5, 2.4, 0],
+      "targetMap": "manor_study",
+      "targetPortal": "from_foyer",
+      "transition": "fade"
+    },
+    {
+      "id": "to_conservatory",
+      "pos": [14.2, 6.0, 0],
+      "targetMap": "clockwork_conservatory",
+      "targetPortal": "from_foyer",
+      "transition": "fade"
+    }
+  ],
+  "lights": [
+    {
+      "id": "foyer_lamp_w",
+      "pos": [4.5, 5.5, 2.2],
+      "color": [1.0, 0.72, 0.36],
+      "range": 9,
+      "intensity": 1.45,
+      "flicker": {
+        "speed": 0.09,
+        "amount": 0.05
+      }
+    },
+    {
+      "id": "foyer_moon_n",
+      "pos": [7.5, 2.0, 3.2],
+      "color": [0.56, 0.66, 0.96],
+      "range": 11,
+      "intensity": 1.15
+    },
+    {
+      "id": "foyer_lamp_e",
+      "pos": [13.5, 6.0, 2.4],
+      "color": [1.0, 0.68, 0.34],
+      "range": 8,
+      "intensity": 1.2
+    }
+  ],
+  "emitters": [
+    {
+      "id": "foyer_dust",
+      "pos": [7.5, 5.5, 2.0],
+      "preset": "dust",
+      "rate": 10,
+      "radius": 6.0
+    }
+  ],
+  "objects": [
+    {
+      "id": "f_arch_n",
+      "type": "diorama-stone-arch",
+      "pos": [7.5, 1.4, 0],
+      "scale": 1.25
+    },
+    {
+      "id": "f_desk",
+      "type": "desk",
+      "pos": [4.5, 5.2, 0],
+      "scale": 1.0
+    },
+    {
+      "id": "f_lamp",
+      "type": "lampRoundTable",
+      "pos": [3.8, 5.2, 0.7],
+      "scale": 1.0
+    },
+    {
+      "id": "f_bookcase_w",
+      "type": "bookcaseClosed",
+      "pos": [2.2, 2.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "f_bookcase_e",
+      "type": "bookcaseClosed",
+      "pos": [13.0, 2.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "f_chair",
+      "type": "chairCushion",
+      "pos": [11.2, 8.2, 0],
+      "scale": 1.0
+    }
+  ]
+}

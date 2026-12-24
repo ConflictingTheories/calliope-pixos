@@ -1,0 +1,10 @@
+-- Clue 4: Conservatory Pendulum Orrery (Stopped Watch -> 1145 Code)
+pixos.play_sfx("audio/sfx/clue.ogg")
+pixos.play_pixel_vfx("vfx/clue_glint.pxfx", { targetId = "orrery_clue" })
+if not pixos.get_flag("clue_watch") then
+  pixos.set_flag("clue_watch", true)
+  PnC.clues.watch = true
+  pixos.show_banner("CLUE LOGGED: STOPPED POCKETWATCH (11:45)", "#fde047", 2000)
+end
+pixos.show_dialogue("Detective", "The Conservatory Orrery was deliberately set 15 minutes ahead to midnight! Wedged under the pendulum is a shattered pocketwatch frozen at 11:45. The vault cipher must be 1145.")
+if pnc_refresh_hud then pnc_refresh_hud("Discovered 11:45 Cipher") end

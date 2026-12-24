@@ -38,6 +38,9 @@ export default function EditorShellStatusBar({
   formatMode,
   activeFormatMeta,
   onSelectFormatMode,
+  runtimeCaps = null,
+  onToggleLocalStealth = null,
+  onOpenNetworkEditor = null,
   pocketProfile,
   hasIssues,
   errorCount,
@@ -96,6 +99,33 @@ export default function EditorShellStatusBar({
             aria-label={`Studio format: ${activeFormatMeta.label}. Click to cycle format mode.`}
           >
             Format: {activeFormatMeta.label}
+          </button>
+        )}
+        {runtimeCaps && onToggleLocalStealth && (
+          <button
+            type="button"
+            className={`editor-shell__statusbar__btn${runtimeCaps.isOffline ? ' is-on' : ''}`}
+            onClick={onToggleLocalStealth}
+            disabled={runtimeCaps.isDesktop && !runtimeCaps.isStealthMode && runtimeCaps.isOffline}
+            title={
+              runtimeCaps.disabledReason ||
+              'Switch between Cloud Studio and 100% Local / Self-Hosted mode'
+            }
+            aria-pressed={Boolean(runtimeCaps.isStealthMode)}
+            aria-label={`Runtime mode: ${runtimeCaps.modeLabel}`}
+          >
+            {runtimeCaps.modeLabel}
+          </button>
+        )}
+        {zip && onOpenNetworkEditor && (
+          <button
+            type="button"
+            className="editor-shell__statusbar__btn"
+            onClick={onOpenNetworkEditor}
+            title="Open Self-Hosted Server, LAN QR Join & Multiplayer settings"
+            aria-label="Self-Hosted & LAN settings"
+          >
+            Self-Hosted / LAN
           </button>
         )}
         {zip && pocketProfile?.ready && (

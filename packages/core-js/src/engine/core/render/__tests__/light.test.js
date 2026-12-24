@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { normalizeAttenuation, normalizeZoneLight } from '../LightManager.js';
 import { activateZone } from '../../scene/zone/ZoneLifecycle.js';
+import { spawnZoneEmitters } from '../../scene/zone/ZoneRenderer.js';
 
 describe('light normalization & zone reactivation parity', () => {
   it('normalizes canonical 0-1 RGB lights with range and intensity', () => {
@@ -164,5 +165,109 @@ describe('light normalization & zone reactivation parity', () => {
     expect(uniforms.density_0).toBeCloseTo(0.6);
     expect(uniforms.color_0[0]).toBeCloseTo(1.0);
     expect(uniforms.color_0[1]).toBeCloseTo(0.5);
+  });
+
+  it('normalizes tileLights via normalizeZoneLight in spawnZoneEmitters using range and intensity', () => {
+    const addLight = vi.fn();
+    const removeByPrefix = vi.fn();
+    const zone = {
+      id: 'ember_square',
+      size: [2, 1],
+      bounds: [0, 0, 2, 1],
+      cells: [
+        ['CUBE', 'LANTERN_1', 0],
+        ['CUBE', 'OLD_RADIUS', 0],
+      ],
+      tileset: {
+        getTileHeight: () => 0,
+        tileLights: {
+          LANTERN_1: {
+            color: [1.0, 0.72, 0.3],
+            range: 5,
+            intensity: 0.9,
+          },
+          OLD_RADIUS: {
+            color: [0.5, 0.8, 1.0],
+            radius: 7,
+          },
+        },
+      },
+      engine: {
+        renderManager: {
+          lightManager: { addLight, removeByPrefix },
+        },
+      },
+    };
+
+    spawnZoneEmitters(zone);
+
+    expect(removeByPrefix).toHaveBeenCalledWith('tile:ember_square:');
+    expect(addLight).toHaveBeenCalledTimes(2);
+
+    const [id0, , col0, atten0, , dens0, , , , type0, angle0] = addLight.mock.calls[0];
+    expect(id0).toBe('tile:ember_square:0_0_0');
+    expect(col0).toEqual([1.0, 0.72, 0.3]);
+    expect(atten0).toEqual([1.0, 0.4, 0.04]);
+    expect(dens0).toBe(0.9);
+    expect(type0).toBe('point');
+    expect(angle0).toBe(45);
+
+    const [id1, , col1, atten1, , dens1] = addLight.mock.calls[1];
+    expect(id1).toBe('tile:ember_square:1_0_0');
+    expect(col1).toEqual([0.5, 0.8, 1.0]);
+    expect(atten1).toEqual([0.15, 0.28, 0.16]);
+    expect(dens1).toBe(0.35);
+  });
+
+  it('exposes pixos.get_current_zone_id and pixos.set_post_processing bindings', async () => {
+    const { createZoneBindings } = await import('../../../scripting/bindings/zoneBindings.js');
+    const { createRenderBindings } =
+      await import('../../../scripting/bindings/cameraVfxBindings.js');
+
+    const applyEffect = vi.fn(() => true);
+    const clearEffects = vi.fn();
+    const zone = { id: 'clockwork_bridge', atmosphere: {}, postProcessing: null };
+    const engine = {
+      world: { currentZoneId: 'clockwork_bridge', currentZone: zone },
+      spritz: { world: { currentZoneId: 'clockwork_bridge', currentZone: zone } },
+      renderManager: { effectManager: { applyEffect, clearEffects } },
+    };
+
+    const zBindings = createZoneBindings({
+      engine,
+      envScope: { zone },
+      pixoscript: {},
+      toPlainVal: v => v,
+      toLuaVal: v => v,
+      lib: {},
+    });
+    expect(zBindings.get_current_zone_id()).toBe('clockwork_bridge');
+
+    const rBindings = createRenderBindings({
+      engine,
+      toPlainVal: v => v,
+      toLuaVal: v => v,
+    });
+    const cfg = {
+      bloom: { intensity: 0.4, threshold: 0.85, radius: 1.8 },
+      vignette: { intensity: 0.5 },
+      colorGrade: { saturation: 0.35 },
+    };
+    expect(rBindings.set_post_processing(cfg)).toBe(true);
+    expect(zone.postProcessing).toMatchObject({
+      bloom: { enabled: true, intensity: 0.4, threshold: 0.85, radius: 1.8 },
+      vignette: { enabled: true, intensity: 0.5 },
+      colorGrade: { enabled: true, saturation: 0.35 },
+    });
+    expect(clearEffects).toHaveBeenCalledTimes(1);
+    expect(applyEffect).toHaveBeenCalledWith('bloom', expect.objectContaining({ uIntensity: 0.4 }));
+    expect(applyEffect).toHaveBeenCalledWith(
+      'vignette',
+      expect.objectContaining({ uIntensity: 0.5 })
+    );
+    expect(applyEffect).toHaveBeenCalledWith(
+      'colorGrade',
+      expect.objectContaining({ uSaturation: 0.35 })
+    );
   });
 });

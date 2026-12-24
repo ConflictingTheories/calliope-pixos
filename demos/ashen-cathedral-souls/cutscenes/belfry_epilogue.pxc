@@ -1,0 +1,51 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# ASHEN CATHEDRAL · EPILOGUE · "The Bell of Ash"
+# ─────────────────────────────────────────────────────────────────────────────
+@char KNIGHT portrait=textures/portraits/ashen_knight.png
+@char SERA portrait=textures/portraits/blind_ringer.png
+@mode live
+@transition fade_in [duration=1200]
+@parallel
+@camera rail (6.5,9.5,3.6) (6.5,4.2,2.8) [duration=3600,distance=11.5,yaw=12,pitch=28]
+@subtitle "THE BELFRY OF ASH · Summit of the Cathedral" [duration=2800]
+@endparallel
+@subtitle clear
+
+@vfx vfx/ember_nova.pxfx [target=bell_of_ash]
+@camera focus 5.8,5.2,2.2 [duration=1200,distance=8.0,yaw=-16,pitch=24]
+@sprite blind_ringer animate talk
+SERA: I heard Malakor's halberd fall from three stories below... He was my brother once, before the fire took his mercy.
+
+SERA: The rope is in your hand, Ash-Bearer. Strike the bronze and wake the valley—or cut the cord and let the ash sleep forever.
+
+@choice "What fate will you toll from the Belfry Spire?"
+  - "Ring the Bell & Re-Kindle the Second Ember" -> rekindle
+  - "Snuff the Ember & Grant the Cathedral Quiet Ash" -> silence
+
+@label rekindle
+@sfx audio/sfx/clang.ogg
+@camera shake 0.38 600
+@vfx supernova [target=bell_of_ash]
+@parallel
+@camera rail (6.5,4.2,2.8) (6.5,8.8,4.6) [duration=4200,distance=14.0,yaw=0,pitch=26]
+@subtitle "ENDING I · DAWN OF THE SECOND EMBER" [duration=3400]
+@endparallel
+@subtitle clear
+KNIGHT: Let the bronze carry across the hills. The long night breaks at last.
+@set ending_rekindle true
+@jump finale
+
+@label silence
+@sfx audio/sfx/roll.ogg
+@vfx dash_blink [target=bell_of_ash]
+@parallel
+@camera rail (6.5,4.2,2.8) (6.5,8.8,4.6) [duration=4200,distance=14.0,yaw=0,pitch=26]
+@subtitle "ENDING II · AGE OF QUIET ASH" [duration=3400]
+@endparallel
+@subtitle clear
+KNIGHT: No more endless burnings, Malakor. Rest in peace.
+@set ending_silence true
+
+@label finale
+@transition fade_out [duration=1600]
+@end

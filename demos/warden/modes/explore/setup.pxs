@@ -167,11 +167,21 @@ end
 pixos.register_mode('explore', {
   picker = false,
   setup = function(params)
+    local world = pixos.get_world and pixos.get_world()
+    local zone = (world and pixos.from(world, 'currentZoneId')) or 'slum_market'
+    if zone == 'resistance_hideout' then
+      pixos.camera_set_angle(-6, 36, 12.8, 0)
+      if pixos.set_hud_theme then pixos.set_hud_theme('cobalt-filigree') end
+    else
+      pixos.camera_set_angle(0, 35, 13.8, 0)
+      if pixos.set_hud_theme then pixos.set_hud_theme('storybook-walnut') end
+    end
     pixos.bind_camera('avatar')
     pixos.show_hud('explore')
     WardenExplore.cooldown = 0
     WardenExplore.lastPrompt = nil
-    WardenExplore.chatterCool = 5000
+    WardenExplore.chatterCool = 4500
+    warden_reset_ambient(zone)
     return {}
   end,
   teardown = function(params)

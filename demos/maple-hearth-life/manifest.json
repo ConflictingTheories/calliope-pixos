@@ -6,14 +6,21 @@
   "kind": "game",
   "formatVersion": "1.2.0",
   "genre": "Life Sim",
-  "description": "Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters (Energy, Hunger, Fun, Social), furniture routines, and dynamic Dawn/Day/Dusk/Night atmosphere lighting.",
+  "description": "Flagship 4-zone cozy 2.5HD Life Sim across Hearth Cottage, Maple Meadow, Village Square, and Lantern Overlook. Features real-time Needs meters, Sunberry gardening & market trading, dynamic Dawn/Day/Dusk/Night lighting, evolving friendships with Lin & Marmalade, and 3 SpritzCut 2.0 cutscenes.",
   "author": "PixoSpritz",
-  "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD"],
+  "tags": ["Life Sim", "Cozy", "Gardening", "Day-Night Cycle", "Multi-Zone", "Cutscenes"],
   "initialZones": ["hearth_cottage"],
-  "maps": ["hearth_cottage"],
+  "maps": ["hearth_cottage", "maple_meadow", "village_square", "lantern_overlook"],
   "modes": ["life_sim"],
   "tilesets": ["garden"],
-  "sprites": ["resident", "neighbor_lin", "hearth_cat"],
+  "sprites": [
+    "resident",
+    "neighbor_lin",
+    "hearth_cat",
+    "garden_plot",
+    "market_stall",
+    "festival_lantern"
+  ],
   "models": [
     "models/bedDouble.obj",
     "models/bookcaseOpen.obj",
@@ -37,12 +44,26 @@
     "textures/portraits/hearth_cat.png",
     "models/Textures/diorama_buildings.png",
     "models/Textures/diorama_foliage.png",
-    "models/Textures/diorama_props.png"
+    "models/Textures/diorama_props.png",
+    "textures/portraits/neighbor_lin.png",
+    "textures/sprites/garden_plot.png",
+    "textures/sprites/market_stall.png",
+    "textures/sprites/festival_lantern.png"
   ],
   "audio": ["audio/music/cozy_day.ogg", "audio/sfx/happy.ogg"],
-  "cutscenes": [],
+  "cutscenes": [
+    "cutscenes/welcome_home.pxc",
+    "cutscenes/lin_tea_party.pxc",
+    "cutscenes/lantern_festival.pxc"
+  ],
   "vfx": ["vfx/cozy_hearts.pxfx"],
-  "triggers": ["triggers/sprite/neighbor_lin_talk.pxs", "triggers/sprite/hearth_cat_talk.pxs"],
+  "triggers": [
+    "triggers/sprite/neighbor_lin_talk.pxs",
+    "triggers/sprite/hearth_cat_talk.pxs",
+    "triggers/sprite/garden_plot.pxs",
+    "triggers/sprite/market_stall.pxs",
+    "triggers/sprite/festival_lantern.pxs"
+  ],
   "theme": {
     "preset": "illuminated-parchment"
   },

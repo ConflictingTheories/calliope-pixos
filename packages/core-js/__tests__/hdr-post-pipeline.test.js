@@ -418,7 +418,7 @@ describe('Phase 1 HDR WebGL2 Post-Processing Pipeline', () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const src = readFileSync(
-      join(process.cwd(), 'packages/core-js/src/engine/core/render/ShaderManager.js'),
+      join(process.cwd(), 'packages/core-js/src/engine/core/render/mainShaderInit.js'),
       'utf8'
     );
     expect(src).toContain('const cp = self.camera.eyePosition || self.camera.cameraPosition;');

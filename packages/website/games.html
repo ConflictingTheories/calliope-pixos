@@ -99,6 +99,41 @@
       <section id="games" class="section section--compact-top">
         <div class="container">
           <div
+            class="tier-tabs"
+            id="gameTierTabs"
+            role="tablist"
+            aria-label="Filter by curation tier"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              class="filter-pill is-active"
+              data-tier-tab="flagship"
+            >
+              Exemplar Flagships (9)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              class="filter-pill"
+              data-tier-tab="prototype"
+            >
+              Genre Prototypes &amp; Starter Sandboxes (13)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              class="filter-pill"
+              data-tier-tab="all"
+            >
+              All Cartridges (22)
+            </button>
+          </div>
+
+          <div
             class="filter-pills"
             id="gameUniversePills"
             aria-label="Filter by Shared Universe"
@@ -224,6 +259,7 @@
 
     <script src="config.js"></script>
     <script src="js/site.js"></script>
+    <script src="js/ecosystem-cards.js"></script>
     <script src="js/ecosystem-portal.js"></script>
     <script src="js/ecosystem.js"></script>
   </body>

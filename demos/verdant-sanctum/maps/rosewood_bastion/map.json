@@ -81,7 +81,7 @@
     {
       "id": "bastion_parapet_w2",
       "type": "diorama-parapet",
-      "pos": [1.5, 8.5, 0],
+      "pos": [1.5, 8.5, 1],
       "scale": 0.9,
       "rotation": 90
     },

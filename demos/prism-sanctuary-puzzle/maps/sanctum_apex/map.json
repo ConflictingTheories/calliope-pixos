@@ -1,0 +1,184 @@
+{
+  "id": "sanctum_apex",
+  "name": "Prism Sanctuary \u2014 IV. Apex of Light",
+  "mode": "puzzle",
+  "tileset": "garden",
+  "bounds": [0, 0, 13, 11],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/sanctuary.ogg",
+  "atmosphere": {
+    "fogNear": 12,
+    "fogFar": 46,
+    "fogHeightFalloff": 0.2,
+    "bounceStrength": 0.15,
+    "windStrength": 0.26,
+    "windDirection": [1, 0.25],
+    "sunDirection": [0.1, 0.35, 0.85],
+    "sunColor": [0.58, 0.76, 1.0],
+    "sunIntensity": 0.3,
+    "skyAmbient": [0.16, 0.22, 0.38],
+    "groundAmbient": [0.08, 0.1, 0.18],
+    "fogColor": [0.08, 0.12, 0.24],
+    "fogDensity": 0.018,
+    "rimLightColor": [0.48, 0.88, 1.0],
+    "rimLightStrength": 0.66,
+    "wetness": 0.34,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.6,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.45,
+      "intensity": 0.72,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.44,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.05,
+      "contrast": 1.18,
+      "saturation": 1.16
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.34,
+      "softness": 0.52
+    }
+  },
+  "decals": [],
+  "sprites": [
+    {
+      "id": "seeker",
+      "type": "seeker",
+      "pos": [3, 5, 1],
+      "facing": "E"
+    },
+    {
+      "id": "prism_a",
+      "type": "prism_a",
+      "pos": [5, 5, 1],
+      "scripts": {
+        "onInteract": "sprite/prism_a_talk"
+      }
+    },
+    {
+      "id": "prism_b",
+      "type": "prism_b",
+      "pos": [7, 5, 1],
+      "scripts": {
+        "onInteract": "sprite/prism_b_talk"
+      }
+    },
+    {
+      "id": "prism_oracle",
+      "type": "prism_oracle",
+      "pos": [2.4, 2.4, 1],
+      "facing": "SE",
+      "scripts": {
+        "onInteract": "sprite/oracle_hint"
+      }
+    },
+    {
+      "id": "apex_altar",
+      "type": "apex_altar",
+      "pos": [10.4, 5.0, 1]
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_gamma",
+      "pos": [2, 5, 1],
+      "targetMap": "chamber_gamma",
+      "targetPortal": "to_apex",
+      "transition": "fade"
+    }
+  ],
+  "lights": [
+    {
+      "id": "sanctum_apex_l1",
+      "pos": [9, 3, 2.6],
+      "color": [0.35, 0.78, 1.0],
+      "range": 9,
+      "intensity": 1.5
+    },
+    {
+      "id": "sanctum_apex_l2",
+      "pos": [9, 7, 2.6],
+      "color": [0.32, 0.96, 0.65],
+      "range": 9,
+      "intensity": 1.5
+    }
+  ],
+  "emitters": [
+    {
+      "id": "sanctum_apex_motes",
+      "pos": [6.5, 5.5, 2.2],
+      "preset": "sparkles",
+      "rate": 10,
+      "radius": 5.5
+    }
+  ],
+  "objects": [
+    {
+      "id": "sanctum_apex_arch",
+      "type": "diorama-stone-arch",
+      "pos": [6.5, 1.4, 2],
+      "scale": 1.25
+    },
+    {
+      "id": "sanctum_apex_ob_w",
+      "type": "prism-crystal-obelisk",
+      "pos": [2.2, 2.2, 1],
+      "scale": 0.9
+    },
+    {
+      "id": "sanctum_apex_ob_e",
+      "type": "prism-crystal-obelisk",
+      "pos": [10.4, 2.2, 1],
+      "scale": 0.9
+    },
+    {
+      "id": "sanctum_apex_fountain",
+      "type": "diorama-fountain",
+      "pos": [10.2, 8.2, 1],
+      "scale": 0.85
+    },
+    {
+      "id": "sanctum_apex_col_0",
+      "type": "column-large",
+      "pos": [6, 4, 2],
+      "scale": 0.95
+    },
+    {
+      "id": "sanctum_apex_col_1",
+      "type": "column-large",
+      "pos": [6, 6, 2],
+      "scale": 0.95
+    },
+    {
+      "id": "sanctum_apex_col_2",
+      "type": "column-large",
+      "pos": [8, 4, 2],
+      "scale": 0.95
+    },
+    {
+      "id": "sanctum_apex_col_3",
+      "type": "column-large",
+      "pos": [8, 6, 2],
+      "scale": 0.95
+    }
+  ]
+}

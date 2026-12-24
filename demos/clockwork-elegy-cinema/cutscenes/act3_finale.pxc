@@ -1,6 +1,11 @@
 # Clockwork Elegy — Act III: Dawn Over the Viaduct
 @mode live
 @transition fade_in [duration=700]
+@parallel
+@camera rail (8.0,5.5,2.2) (8.0,9.5,3.8) [duration=4000,distance=14.0,yaw=0,pitch=26]
+@subtitle "CLOCKWORK ELEGY · Act III: Dawn Over the Viaduct" [duration=3000]
+@endparallel
+@subtitle clear
 @camera pan [x=8,y=5.5,duration=1400]
 @subtitle "ACT III · Dawn Over the Viaduct" [duration=2200]
 @subtitle clear

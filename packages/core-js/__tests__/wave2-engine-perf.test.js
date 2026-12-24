@@ -44,7 +44,7 @@ describe('Wave 2 Engine Performance & Cleanup Regressions', () => {
     expect(zone.cellVertexTexBuf).toBeUndefined();
     expect(zone.chunks.length).toBeGreaterThan(0);
     expect(zone.walkability.length).toBe(16);
-    expect(zone.cellPickingId.length).toBe(4);
+    expect(zone.cellPickingId).toBeUndefined();
   });
 
   it('H2: Camera reuses uViewMat, changeAngle rotates yaw, and follow lerp is dt-independent', () => {

@@ -1,0 +1,7 @@
+{
+  "id": "detective",
+  "name": "Inspector Arthur Finch",
+  "title": "Consulting Detective",
+  "sprite": "detective",
+  "portrait": "textures/portraits/detective.png"
+}

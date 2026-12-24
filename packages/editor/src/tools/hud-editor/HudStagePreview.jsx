@@ -158,7 +158,7 @@ export default function HudStagePreview({
   const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const [activeWidgets, setActiveWidgets] = useState(INITIAL_WIDGET_STATE);
   const [showSafeGrid, setShowSafeGrid] = useState(false);
-  const [viewportPreset, setViewportPreset] = useState('16:9'); // '16:9' | '4:3' | 'mobile'
+  const [viewportPreset, setViewportPreset] = useState('16:9'); // '16:9' | '4:3' | '9:16' | '21:9' | 'mobile'
   const [localControllerPreview, setLocalControllerPreview] = useState(false);
 
   const controllerVisible = onToggleControllerPreview
@@ -240,6 +240,22 @@ export default function HudStagePreview({
             </button>
             <button
               type="button"
+              className={`ps-hud-stage-tab${viewportPreset === '9:16' ? ' is-active' : ''}`}
+              aria-pressed={viewportPreset === '9:16'}
+              onClick={() => setViewportPreset('9:16')}
+            >
+              9:16 Vertical
+            </button>
+            <button
+              type="button"
+              className={`ps-hud-stage-tab${viewportPreset === '21:9' ? ' is-active' : ''}`}
+              aria-pressed={viewportPreset === '21:9'}
+              onClick={() => setViewportPreset('21:9')}
+            >
+              21:9 Ultrawide
+            </button>
+            <button
+              type="button"
               className={`ps-hud-stage-tab${viewportPreset === 'mobile' ? ' is-active' : ''}`}
               aria-pressed={viewportPreset === 'mobile'}
               onClick={() => {
@@ -270,7 +286,7 @@ export default function HudStagePreview({
       </div>
 
       <div
-        className={`ps-hud-stage${viewportPreset === '4:3' ? ' ps-hud-stage--4x3' : ''}${viewportPreset === 'mobile' ? ' ps-hud-stage--mobile' : ''}`}
+        className={`ps-hud-stage${viewportPreset === '4:3' ? ' ps-hud-stage--4x3' : ''}${viewportPreset === '9:16' ? ' ps-hud-stage--9x16' : ''}${viewportPreset === '21:9' ? ' ps-hud-stage--21x9' : ''}${viewportPreset === 'mobile' ? ' ps-hud-stage--mobile' : ''}`}
         data-testid="hud-stage-viewport"
         data-aspect={viewportPreset}
         onContextMenu={e => openContextMenu(e, { kind: 'stage' })}
@@ -375,6 +391,20 @@ export default function HudStagePreview({
                     icon: <Monitor size={13} />,
                     active: viewportPreset === '4:3',
                     onClick: () => setViewportPreset('4:3'),
+                  },
+                  {
+                    id: 'vp-9-16',
+                    label: '9:16 Vertical Clip',
+                    icon: <Smartphone size={13} />,
+                    active: viewportPreset === '9:16',
+                    onClick: () => setViewportPreset('9:16'),
+                  },
+                  {
+                    id: 'vp-21-9',
+                    label: '21:9 Ultrawide',
+                    icon: <Monitor size={13} />,
+                    active: viewportPreset === '21:9',
+                    onClick: () => setViewportPreset('21:9'),
                   },
                   {
                     id: 'vp-mobile',

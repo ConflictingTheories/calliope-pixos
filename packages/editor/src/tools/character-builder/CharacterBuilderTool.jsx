@@ -1,11 +1,9 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Plus, Save, Sliders, Trash2, UserCog } from 'lucide-react';
 import {
   CharacterSheet,
   resolveCharacterSchema,
 } from 'pixospritz-core/engine/core/character/index.js';
-import { Button } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
@@ -19,12 +17,9 @@ import {
   resolvePreviewSpriteFrame,
 } from './characterPreviewRenderer.js';
 import { CharacterPreviewStage } from './CharacterPreviewStage.jsx';
-import { CharacterRolePanel } from './CharacterRolePanel.jsx';
 import { CharacterSchemaEditor } from './CharacterSchemaEditor.jsx';
-import { CharacterAppearanceTab } from './CharacterAppearanceTab.jsx';
-import { CharacterCastTab } from './CharacterCastTab.jsx';
-import { CharacterEquipmentTab } from './CharacterEquipmentTab.jsx';
-import { CharacterStatusTab } from './CharacterStatusTab.jsx';
+import CharacterBuilderHeader from './CharacterBuilderHeader.jsx';
+import CharacterBuilderTabs from './CharacterBuilderTabs.jsx';
 import './CharacterBuilderTool.css';
 import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 
@@ -759,102 +754,27 @@ export default function CharacterBuilderTool({
   return (
     <div className="char-builder">
       {/* Compact Single-Row Top Bar */}
-      <header className="char-builder__bar">
-        <div className="char-builder__bar-left">
-          <UserCog size={15} className="char-builder__icon" aria-hidden="true" />
-          {viewMode === 'schema' ? (
-            <h2 className="char-builder__heading">Schema &amp; Party Rules</h2>
-          ) : rosterEntries.length > 0 ? (
-            <select
-              className="ps-input char-builder__switcher"
-              aria-label="Switch character"
-              value={currentRosterPath}
-              onChange={e => {
-                const targetPath = e.target.value;
-                if (!targetPath) return;
-                setViewMode('character');
-                if (typeof onSelectCharacter === 'function') onSelectCharacter(targetPath);
-                else onOpenAsset?.(targetPath);
-              }}
-            >
-              {rosterEntries.map(entry => (
-                <option key={entry.path} value={entry.path}>
-                  {entry.name} (Lv.{entry.level})
-                </option>
-              ))}
-            </select>
-          ) : (
-            <h2 className="char-builder__heading">
-              {charData.name || charData.id || 'Character Designer'}
-            </h2>
-          )}
-          <Button size="small" variant="ghost" onClick={handleNewCharacter} title="New character">
-            <Plus size={13} />
-          </Button>
-          {viewMode === 'character' && (
-            <>
-              <Button
-                size="small"
-                variant="ghost"
-                onClick={handleDuplicateCharacter}
-                title="Duplicate character"
-              >
-                <Copy size={13} />
-              </Button>
-              {typeof deleteFile === 'function' &&
-                (filePath || documentPath)?.startsWith('characters/') && (
-                  <Button
-                    size="small"
-                    variant="ghost"
-                    aria-label="Delete character"
-                    title="Delete character"
-                    onClick={async () => {
-                      const targetPath = filePath || documentPath;
-                      const label = charData.name || charData.id || targetPath;
-                      const ok = await confirm(`Delete character "${label}" (${targetPath})?`);
-                      if (!ok) return;
-                      try {
-                        await deleteFile(targetPath);
-                        await onRefresh?.();
-                        setDirty(false);
-                        toast.success(`Deleted ${targetPath}`);
-                        const nextEntry = rosterEntries.find(r => r.path !== targetPath);
-                        if (nextEntry) {
-                          if (typeof onSelectCharacter === 'function')
-                            onSelectCharacter(nextEntry.path);
-                          else onOpenAsset?.(nextEntry.path);
-                        }
-                      } catch (err) {
-                        toast.error(`Failed to delete character: ${err?.message || err}`);
-                      }
-                    }}
-                  >
-                    <Trash2 size={13} />
-                  </Button>
-                )}
-            </>
-          )}
-        </div>
-
-        <div className="char-builder__bar-right">
-          <Button
-            size="small"
-            variant={viewMode === 'schema' ? 'primary' : 'ghost'}
-            onClick={() => setViewMode(m => (m === 'schema' ? 'character' : 'schema'))}
-          >
-            <Sliders size={13} /> Schema &amp; Party{schemaDirty ? '*' : ''}
-          </Button>
-          {viewMode === 'character' && (
-            <Button
-              size="small"
-              variant={dirty ? 'primary' : 'secondary'}
-              onClick={handleSaveCharacter}
-            >
-              <Save size={13} /> {dirty ? 'Save*' : 'Save'}
-            </Button>
-          )}
-        </div>
-      </header>
+      <CharacterBuilderHeader
+        viewMode={viewMode}
+        setViewMode={setViewMode}
+        rosterEntries={rosterEntries}
+        currentRosterPath={currentRosterPath}
+        filePath={filePath}
+        documentPath={documentPath}
+        charData={charData}
+        onSelectCharacter={onSelectCharacter}
+        onOpenAsset={onOpenAsset}
+        handleNewCharacter={handleNewCharacter}
+        handleDuplicateCharacter={handleDuplicateCharacter}
+        deleteFile={deleteFile}
+        onRefresh={onRefresh}
+        setDirty={setDirty}
+        confirm={confirm}
+        toast={toast}
+        schemaDirty={schemaDirty}
+        dirty={dirty}
+        handleSaveCharacter={handleSaveCharacter}
+      />
 
       {/* Spacious 2-Column Studio Body (or single column in Schema mode) */}
       <div
@@ -904,104 +824,42 @@ export default function CharacterBuilderTool({
               standaloneSchemaFile={isStandaloneSchema}
             />
           ) : (
-            <>
-              <nav className="char-tabs" role="tablist" aria-label="Character Editor Tabs">
-                {[
-                  { id: 'role', label: 'Overview' },
-                  { id: 'appearance', label: 'Visuals' },
-                  { id: 'cast', label: 'Cast & Voice' },
-                  { id: 'equipment', label: 'Gear' },
-                  { id: 'status', label: 'Stats & Skills' },
-                ].map(t => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === t.id}
-                    className={`char-tabs__btn${activeTab === t.id ? ' is-active' : ''}`}
-                    onClick={() => setActiveTab(t.id)}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </nav>
-
-              <div className="char-builder__scroll">
-                {activeTab === 'role' && (
-                  <CharacterRolePanel
-                    charData={charData}
-                    playerConfig={playerConfig}
-                    linkedMaps={linkedMaps}
-                    availableClasses={availableClasses}
-                    renamingId={renamingId}
-                    setRenamingId={setRenamingId}
-                    renameIdDraft={renameIdDraft}
-                    setRenameIdDraft={setRenameIdDraft}
-                    handleCommitRenameId={handleCommitRenameId}
-                    onMutateChar={mutateChar}
-                    onUpdatePlayerConfig={handleQuickPlayerAction}
-                    onOpenProjectRules={() => setViewMode('schema')}
-                    onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
-                    onOpenAsset={onOpenAsset}
-                    toast={toast}
-                  />
-                )}
-
-                {activeTab === 'appearance' && (
-                  <CharacterAppearanceTab
-                    charData={charData}
-                    schema={schema}
-                    customizationMode={customizationMode}
-                    availableSpriteChoices={availableSpriteChoices}
-                    baseSpriteDef={baseSpriteDef}
-                    spriteDefs={spriteDefs}
-                    previewDir={previewDir}
-                    mutateChar={mutateChar}
-                    setAppearanceLayer={setAppearanceLayer}
-                    removeAppearanceLayer={removeAppearanceLayer}
-                    onOpenAsset={onOpenAsset}
-                    onOpenTool={onOpenTool}
-                  />
-                )}
-
-                {activeTab === 'cast' && (
-                  <CharacterCastTab
-                    charData={charData}
-                    packageImagePaths={packageImagePaths}
-                    packageAudioPaths={packageAudioPaths}
-                    mutateChar={mutateChar}
-                    toast={toast}
-                  />
-                )}
-
-                {activeTab === 'equipment' && (
-                  <CharacterEquipmentTab
-                    charData={charData}
-                    schema={schema}
-                    itemsCatalog={itemsCatalog}
-                    handleEquipSlot={handleEquipSlot}
-                    mutateChar={mutateChar}
-                    setViewMode={setViewMode}
-                    onOpenAsset={onOpenAsset}
-                  />
-                )}
-
-                {activeTab === 'status' && (
-                  <CharacterStatusTab
-                    charData={charData}
-                    schema={schema}
-                    derivedStats={derivedStats}
-                    sheet={sheet}
-                    skillsCatalog={skillsCatalog}
-                    handleToggleSandboxStatus={handleToggleSandboxStatus}
-                    handleSimulateTickTurn={handleSimulateTickTurn}
-                    mutateChar={mutateChar}
-                    setViewMode={setViewMode}
-                    onOpenAsset={onOpenAsset}
-                  />
-                )}
-              </div>
-            </>
+            <CharacterBuilderTabs
+              activeTab={activeTab}
+              setActiveTab={setActiveTab}
+              charData={charData}
+              playerConfig={playerConfig}
+              linkedMaps={linkedMaps}
+              availableClasses={availableClasses}
+              renamingId={renamingId}
+              setRenamingId={setRenamingId}
+              renameIdDraft={renameIdDraft}
+              setRenameIdDraft={setRenameIdDraft}
+              handleCommitRenameId={handleCommitRenameId}
+              mutateChar={mutateChar}
+              handleQuickPlayerAction={handleQuickPlayerAction}
+              setViewMode={setViewMode}
+              onOpenTool={onOpenTool}
+              onOpenAsset={onOpenAsset}
+              toast={toast}
+              schema={schema}
+              customizationMode={customizationMode}
+              availableSpriteChoices={availableSpriteChoices}
+              baseSpriteDef={baseSpriteDef}
+              spriteDefs={spriteDefs}
+              previewDir={previewDir}
+              setAppearanceLayer={setAppearanceLayer}
+              removeAppearanceLayer={removeAppearanceLayer}
+              packageImagePaths={packageImagePaths}
+              packageAudioPaths={packageAudioPaths}
+              itemsCatalog={itemsCatalog}
+              handleEquipSlot={handleEquipSlot}
+              derivedStats={derivedStats}
+              sheet={sheet}
+              skillsCatalog={skillsCatalog}
+              handleToggleSandboxStatus={handleToggleSandboxStatus}
+              handleSimulateTickTurn={handleSimulateTickTurn}
+            />
           )}
         </main>
       </div>

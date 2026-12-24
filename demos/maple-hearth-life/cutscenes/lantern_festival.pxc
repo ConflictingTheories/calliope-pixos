@@ -1,0 +1,47 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# MAPLE HEARTH · FINALE · "The Autumn Lantern Festival"
+# ─────────────────────────────────────────────────────────────────────────────
+@char LIN portrait=textures/portraits/neighbor_lin.png
+@char MARMALADE portrait=textures/portraits/hearth_cat.png
+@mode live
+@transition fade_in [duration=1200]
+@parallel
+@camera rail (4.0,7.5,3.2) (7.2,5.2,2.6) [duration=3600,distance=11.5,yaw=28,pitch=34]
+@subtitle "THE AUTUMN LANTERN FESTIVAL · Lantern Overlook" [duration=2800]
+@endparallel
+@subtitle clear
+
+@vfx vfx/cozy_hearts.pxfx [target=festival_lantern]
+@sfx audio/sfx/happy.ogg
+LIN: Look across the valley—every cottage lit a warm paper lantern to welcome you home to Maple Hearth.
+
+MARMALADE: Purrr... Go ahead! Write your wish on the sky lantern and let the autumn breeze carry it above the oaks!
+
+@choice "What wish will you send into the twilight sky?"
+  - "A bountiful harvest & warm hearth for every neighbor" -> wish_hearth
+  - "Slow mornings, sweet tea & cozy seasons with Lin & Marmalade" -> wish_friends
+
+@label wish_hearth
+@vfx sparkle [target=festival_lantern]
+@parallel
+@camera rail (7.2,5.2,2.6) (7.2,8.4,4.2) [duration=3800,distance=14.0,yaw=20,pitch=30]
+@subtitle "ENDING I · BLESSING OF THE GOLDEN HARVEST" [duration=3200]
+@endparallel
+@subtitle clear
+LIN: Your golden lantern rises higher than the oak crowns. Here's to a wonderful year in the valley!
+@set festival_wish_hearth true
+@jump finish
+
+@label wish_friends
+@vfx vfx/cozy_hearts.pxfx [target=festival_lantern]
+@parallel
+@camera rail (7.2,5.2,2.6) (7.2,8.4,4.2) [duration=3800,distance=14.0,yaw=20,pitch=30]
+@subtitle "ENDING II · BLESSING OF KINDRED HEARTS" [duration=3200]
+@endparallel
+@subtitle clear
+MARMALADE: Mrrrow! Home is wherever the kettle is warm and friends are near.
+@set festival_wish_friends true
+
+@label finish
+@transition fade_out [duration=1500]
+@end

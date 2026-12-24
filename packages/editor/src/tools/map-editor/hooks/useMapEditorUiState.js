@@ -16,6 +16,8 @@ const INITIAL_UI_STATE = {
   sidebarTab: 'tools',
   localRightOpen: true,
   gizmoMode: 'translate',
+  viewportFrame: 'free',
+  showSafeGuides: false,
 };
 
 function mapUiReducer(state, action) {
@@ -68,6 +70,10 @@ export function useMapEditorUiState() {
     setLocalRightOpen: setField('localRightOpen'),
     gizmoMode: ui.gizmoMode,
     setGizmoMode: setField('gizmoMode'),
+    viewportFrame: ui.viewportFrame,
+    setViewportFrame: setField('viewportFrame'),
+    showSafeGuides: ui.showSafeGuides,
+    setShowSafeGuides: setField('showSafeGuides'),
   };
 }
 

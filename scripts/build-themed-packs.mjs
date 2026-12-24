@@ -983,19 +983,19 @@ function buildThemeDescriptors(theme) {
     tileLights: {
       [`${P}_PORTAL_PAD`]: {
         color: theme.lightColor,
-        radius: 4.0,
+        range: 4.0,
         intensity: 0.65,
         flicker: { speed: 2.5, amount: 0.1 },
       },
       [`${P}_CRYSTAL`]: {
         color: theme.lightColor,
-        radius: 3.6,
+        range: 3.6,
         intensity: 0.58,
         flicker: { speed: 1.8, amount: 0.08 },
       },
       [`${P}_TORCH_1`]: {
         color: [1.0, 0.68, 0.25],
-        radius: 3.2,
+        range: 3.2,
         intensity: 0.6,
         flicker: { speed: 5.5, amount: 0.16 },
       },

@@ -129,12 +129,11 @@ export function pickInspectTarget(
       [];
     for (const portal of portals) {
       const pPos =
-        portal?.pos ||
-        (Array.isArray(portal?.from)
-          ? { x: portal.from[0], y: portal.from[1], z: portal.from[2] ?? 0 }
-          : portal && typeof portal.x === 'number' && typeof portal.y === 'number'
-            ? { x: portal.x, y: portal.y, z: portal.z ?? 0 }
-            : null);
+        portal?.pos && typeof portal.pos === 'object'
+          ? portal.pos
+          : Array.isArray(portal?.from)
+            ? { x: portal.from[0], y: portal.from[1], z: portal.from[2] ?? 0 }
+            : null;
       if (!pPos) continue;
       const pt = projectWorldToCanvas(pPos, viewMat, projMat, width, height);
       if (!pt) continue;

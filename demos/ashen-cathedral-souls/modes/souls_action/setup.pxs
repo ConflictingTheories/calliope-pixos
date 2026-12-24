@@ -1,21 +1,67 @@
--- Ashen Cathedral — Souls-Lite Action Combat
+-- Ashen Cathedral — Flagship Souls-Like Action RPG Runtime
 Souls = Souls or {
-  hp = 100, maxHp = 100, stam = 100, maxStam = 100, flasks = 3,
-  rollTimer = 0, atkCool = 0, invuln = 0, faceX = 0, faceY = -1,
-  boss = { hp = 260, maxHp = 260, x = 7.5, y = 4.5, windup = 0, cool = 1100, alive = true },
-  souls = 0,
+  hp = 140, maxHp = 140, stam = 100, maxStam = 100, stamRegen = 0.44,
+  flasks = 3, maxFlasks = 3, level = 1, levelCost = 400, atkBonus = 0, riposteMult = 2.5,
+  rollTimer = 0, atkCool = 0, parryWindow = 0, parryCool = 0, invuln = 0,
+  comboStep = 0, comboTimer = 0, faceX = 0, faceY = -1,
+  souls = 0, droppedSouls = 0, droppedZone = nil, droppedX = 0, droppedY = 0,
+  lastBonfireZone = 'cinder_courtyard',
+  zone = 'cinder_courtyard',
+  enemies = {},
 }
+
+function souls_build_zone_enemies(zoneId)
+  local list = {}
+  if zoneId == 'cinder_courtyard' then
+    table.insert(list, { id = 'courtyard_sentinel', name = 'Hollow Sentinel', hp = 115, maxHp = 115, poise = 50, maxPoise = 50, x = 8.5, y = 5.2, atk = 18, souls = 250, windup = 0, cool = 900, staggered = 0, alive = true, isBoss = false, moveIdx = 0 })
+    table.insert(list, { id = 'courtyard_acolyte', name = 'Ashen Acolyte', hp = 90, maxHp = 90, poise = 35, maxPoise = 35, x = 13.2, y = 6.8, atk = 15, souls = 200, windup = 0, cool = 1100, staggered = 0, alive = true, isBoss = false, moveIdx = 0 })
+  elseif zoneId == 'cloister_walk' then
+    table.insert(list, { id = 'cloister_knight', name = 'Cloister Executioner', hp = 175, maxHp = 175, poise = 70, maxPoise = 70, x = 8.8, y = 5.5, atk = 24, souls = 450, windup = 0, cool = 950, staggered = 0, alive = true, isBoss = false, moveIdx = 0 })
+  elseif zoneId == 'ossuary_crypt' then
+    if not pixos.get_flag('grave_warden_defeated') then
+      table.insert(list, { id = 'grave_warden', name = 'Grave Warden Vael', hp = 260, maxHp = 260, poise = 90, maxPoise = 90, x = 7.5, y = 6.8, atk = 28, souls = 950, windup = 0, cool = 1000, staggered = 0, alive = true, isBoss = true, flag = 'grave_warden_defeated', moveIdx = 0 })
+    end
+  elseif zoneId == 'ashen_nave' then
+    if not pixos.get_flag('hollow_prelate_defeated') then
+      table.insert(list, { id = 'hollow_prelate', name = 'Hollow Prelate Malakor', hp = 420, maxHp = 420, poise = 110, maxPoise = 110, x = 7.5, y = 4.5, atk = 32, souls = 5000, windup = 0, cool = 1050, staggered = 0, alive = true, isBoss = true, phase = 1, flag = 'hollow_prelate_defeated', moveIdx = 0 })
+    end
+  end
+  Souls.enemies = list
+  for _, e in ipairs(list) do
+    local sp = pixos.get_sprite_pos(e.id)
+    if sp then e.x, e.y = sp[1], sp[2] end
+  end
+end
+
+function souls_respawn_regular_enemies()
+  souls_build_zone_enemies(Souls.zone)
+end
 
 function souls_hud()
   pixos.ui.meter('hp', { label = 'Vigor', value = math.floor(Souls.hp), max = Souls.maxHp, color = '#dc2626' })
   pixos.ui.meter('stam', { label = 'Stamina', value = math.floor(Souls.stam), max = Souls.maxStam, color = '#22c55e' })
-  pixos.ui.counter('flasks', { label = 'Ember Flasks', value = Souls.flasks, icon = '🜂' })
-  if Souls.boss.alive then pixos.update_health_bar('Hollow Prelate', Souls.boss.hp, Souls.boss.maxHp) end
+  pixos.ui.counter('flasks', { label = 'Ember Flasks', value = Souls.flasks, icon = '🔥' })
+  pixos.ui.counter('souls', { label = 'Souls (Lv.' .. tostring(Souls.level) .. ')', value = Souls.souls, icon = '✦' })
+
+  local activeBoss = nil
+  for _, e in ipairs(Souls.enemies) do
+    if e.alive and e.isBoss then activeBoss = e; break end
+  end
+  if activeBoss then
+    local label = activeBoss.name .. (activeBoss.phase == 2 and ' · EMBER AWAKENED' or '')
+    pixos.update_health_bar(label, activeBoss.hp, activeBoss.maxHp)
+  end
+
+  local relics = ''
+  if pixos.get_flag('relic_cinder_ring') then relics = relics .. ' [Cinder Ring]' end
+  if pixos.get_flag('relic_sacred_ember') then relics = relics .. ' [Sacred Ember]' end
+  if pixos.get_flag('relic_choir_medallion') then relics = relics .. ' [Choir Medallion]' end
+
   pixos.ui.panel('souls_tip', {
-    title = 'ASHEN CATHEDRAL · SOULS-LITE',
+    title = 'ASHEN CATHEDRAL · ' .. string.upper(string.gsub(Souls.zone, '_', ' ')),
     lines = {
-      '[Space/J] Light Swing  [K] Heavy Cleave  [Shift] Dodge Roll (i-frames)',
-      '[H] Ember Flask  |  Rest near Brazier Bonfire (SW) + [E] to Restore'
+      '[Space/J] 3-Hit Combo  [K] Heavy Cleave  [F] Ember Thrust  [L/Q] Parry  [Shift] Roll',
+      '[H] Flask  [E] Interact / Bonfire Level-Up' .. relics
     }
   })
 end
@@ -25,13 +71,37 @@ pixos.register_mode('souls_action', {
   setup = function()
     pixos.camera_hd2d_preset()
     pixos.bind_camera('ashen_knight')
-    if pixos.get_flag('hollow_prelate_defeated') then
-      Souls.boss.alive = false
-      Souls.boss.hp = 0
-      if pixos.destroy_sprite then pixos.destroy_sprite('hollow_prelate') end
+    Souls.zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or 'cinder_courtyard'
+
+    -- Dynamic Per-Zone HUD Theme (parity with Balamb Garden)
+    if pixos.set_hud_theme then
+      if Souls.zone == 'ossuary_crypt' then pixos.set_hud_theme('cobalt-filigree')
+      elseif Souls.zone == 'belfry_spire' then pixos.set_hud_theme('illuminated-parchment')
+      else pixos.set_hud_theme('obsidian-forge') end
     end
-    pixos.play_bgm('audio/music/cathedral_boss.ogg', { volume = 0.62 })
+
+    if pixos.get_flag('relic_cinder_ring') then Souls.stamRegen = 0.64 end
+    if pixos.get_flag('relic_sacred_ember') then Souls.maxFlasks = 5 end
+    if pixos.get_flag('relic_choir_medallion') then Souls.riposteMult = 3.0 end
+
+    souls_build_zone_enemies(Souls.zone)
+
+    if Souls.zone == 'ashen_nave' and pixos.get_flag('hollow_prelate_defeated') then
+      if pixos.destroy_sprite then pixos.destroy_sprite('hollow_prelate') end
+    elseif Souls.zone == 'ossuary_crypt' and pixos.get_flag('grave_warden_defeated') then
+      if pixos.destroy_sprite then pixos.destroy_sprite('grave_warden') end
+    end
+
+    pixos.play_bgm('audio/music/cathedral_boss.ogg', { volume = 0.60 })
     souls_hud()
+
+    if Souls.zone == 'cinder_courtyard' and not pixos.get_flag('seen_cathedral_arrival') then
+      pixos.set_flag('seen_cathedral_arrival', true)
+      pixos.play_cutscene('cutscenes/cathedral_arrival.pxc')
+    elseif Souls.zone == 'ashen_nave' and not pixos.get_flag('seen_prelate_intro') and not pixos.get_flag('hollow_prelate_defeated') then
+      pixos.set_flag('seen_prelate_intro', true)
+      pixos.play_cutscene('cutscenes/prelate_intro.pxc')
+    end
     return {}
   end,
   teardown = function() end,

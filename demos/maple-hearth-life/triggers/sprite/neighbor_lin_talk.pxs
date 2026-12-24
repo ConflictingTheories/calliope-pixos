@@ -1,9 +1,22 @@
--- Interactive trigger for Neighbor Lin (Maple Hearth)
-local seen = pixos.get_flag("met_neighbor_lin")
-local count = pixos.get_flag("interactions_count") or 0
-if not seen then
-  pixos.set_flag("met_neighbor_lin", true)
-  pixos.set_flag("interactions_count", count + 1)
-  pixos.play_pixel_vfx("sparkle", { count = 18 })
+-- Neighbor Lin — Evolving Friendship & Tea Party
+pixos.play_sfx("audio/sfx/happy.ogg")
+pixos.play_pixel_vfx("vfx/cozy_hearts.pxfx", { targetId = "neighbor_lin" })
+Life.social = math.min(100, (Life.social or 70) + 25)
+if (Life.crops or 0) > 0 then
+  local c = pixos.show_choice("Neighbor Lin: Oh, fresh Sunberries from your meadow!", { "Gift 1 Sunberry (+3 Cozy Hearts)", "Chat about the Lantern Festival" })
+  if c == 1 then
+    Life.crops = Life.crops - 1
+    Life.hearts = (Life.hearts or 0) + 3
+    pixos.show_banner("GIFTED SUNBERRY TO LIN! +3 COZY HEARTS", "#4ade80", 1800)
+    if not pixos.get_flag("seen_tea_party") then
+      pixos.set_flag("seen_tea_party", true)
+      pixos.play_cutscene("cutscenes/lin_tea_party.pxc")
+    end
+  else
+    pixos.show_dialogue("Neighbor Lin", "Once you earn 5 Cozy Hearts, head east from the Square up to Lantern Overlook for the Autumn Lantern Festival!")
+  end
+else
+  Life.hearts = (Life.hearts or 0) + 1
+  pixos.show_dialogue("Neighbor Lin", "Good to see you! If you plant and harvest Sunberries in Maple Meadow, bring one by—I'll brew maple tea!")
 end
-pixos.show_dialogue("Neighbor Lin", "Maple Hearth: Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time ")
+if life_hud then life_hud() end

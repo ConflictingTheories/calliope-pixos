@@ -1,0 +1,158 @@
+{
+  "id": "belfry_spire",
+  "name": "Belfry of Ash \u2014 Summit Altar",
+  "mode": "souls_action",
+  "tileset": "emberfall",
+  "bounds": [0, 0, 14, 14],
+  "voidZ": -1.2,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/cathedral_boss.ogg",
+  "atmosphere": {
+    "fogNear": 16,
+    "fogFar": 56,
+    "fogHeightFalloff": 0.14,
+    "bounceStrength": 0.16,
+    "windStrength": 0.45,
+    "windDirection": [1, 0.25],
+    "sunDirection": [-0.2, 0.45, 0.78],
+    "sunColor": [1.0, 0.78, 0.56],
+    "sunIntensity": 0.34,
+    "skyAmbient": [0.18, 0.16, 0.26],
+    "groundAmbient": [0.08, 0.07, 0.12],
+    "fogColor": [0.12, 0.1, 0.18],
+    "fogDensity": 0.015,
+    "rimLightColor": [1.0, 0.75, 0.42],
+    "rimLightStrength": 0.65,
+    "wetness": 0.2,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.6,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.42,
+      "intensity": 0.85,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.48,
+      "radius": 2.4,
+      "bias": 0.08,
+      "maxDistance": 5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.08,
+      "contrast": 1.24,
+      "saturation": 1.15
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.45,
+      "softness": 0.5
+    }
+  },
+  "decals": [],
+  "sprites": [
+    {
+      "id": "ashen_knight",
+      "type": "ashen_knight",
+      "pos": [6.5, 10.2, 1],
+      "bindCamera": true,
+      "facing": "N"
+    },
+    {
+      "id": "blind_ringer",
+      "type": "blind_ringer",
+      "pos": [4.6, 6.4, 2],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/blind_ringer_talk"
+      }
+    },
+    {
+      "id": "bell_of_ash",
+      "type": "bell_of_ash",
+      "pos": [6.5, 4.0, 2],
+      "scripts": {
+        "onInteract": "sprite/bell_of_ash"
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_nave",
+      "pos": [6.5, 11.4, 1],
+      "targetMap": "ashen_nave",
+      "targetPortal": "to_belfry",
+      "transition": "fade"
+    }
+  ],
+  "lights": [
+    {
+      "id": "bs_bell_flame",
+      "pos": [6.5, 4.0, 4.2],
+      "color": [1.0, 0.72, 0.3],
+      "range": 14,
+      "intensity": 1.9,
+      "flicker": {
+        "speed": 0.09,
+        "amount": 0.06
+      }
+    },
+    {
+      "id": "bs_moon",
+      "pos": [6.5, 2.0, 5.5],
+      "color": [0.68, 0.74, 1.0],
+      "range": 16,
+      "intensity": 1.15
+    }
+  ],
+  "emitters": [
+    {
+      "id": "bs_embers",
+      "pos": [6.5, 4.0, 2.8],
+      "preset": "embers",
+      "rate": 24
+    },
+    {
+      "id": "bs_ash",
+      "pos": [6.5, 7.0, 3.0],
+      "preset": "ash",
+      "rate": 16,
+      "radius": 6.0
+    }
+  ],
+  "objects": [
+    {
+      "id": "bs_altar",
+      "type": "altar-stone",
+      "pos": [6.5, 3.0, 2],
+      "scale": 1.4
+    },
+    {
+      "id": "bs_arch",
+      "type": "diorama-stone-arch",
+      "pos": [6.5, 5.8, 2],
+      "scale": 1.25
+    },
+    {
+      "id": "bs_brazier_w",
+      "type": "ashen-gothic-brazier",
+      "pos": [4.4, 4.2, 2],
+      "scale": 1.05
+    },
+    {
+      "id": "bs_brazier_e",
+      "type": "ashen-gothic-brazier",
+      "pos": [8.6, 4.2, 2],
+      "scale": 1.05
+    }
+  ]
+}

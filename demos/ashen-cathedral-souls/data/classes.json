@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ember_vanguard",
+    "name": "Ember Vanguard",
+    "hp": 140,
+    "stamina": 100,
+    "attack": 24,
+    "parryWindowMs": 260
+  },
+  {
+    "id": "crypt_sentinel",
+    "name": "Crypt Sentinel",
+    "hp": 260,
+    "stamina": 120,
+    "attack": 28,
+    "poise": 80
+  },
+  {
+    "id": "cinder_lord",
+    "name": "Cinder Lord",
+    "hp": 420,
+    "stamina": 160,
+    "attack": 32,
+    "poise": 110
+  }
+]

@@ -73,6 +73,23 @@ function App() {
   );
   const [showControls, setShowControls] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [localOnlyMode, setLocalOnlyMode] = useState(() => {
+    try {
+      return (
+        typeof localStorage !== 'undefined' &&
+        localStorage.getItem('pixos:console-local-mode') === '1'
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [lanServerInfo] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const server = params.get('server');
+    const room = params.get('room');
+    return server ? { server, room: room || 'default' } : null;
+  });
   const {
     accountSession,
     setAccountSession,
@@ -83,6 +100,8 @@ function App() {
   const apiBase = getApiBase();
   const {
     officialDemos,
+    flagshipDemos,
+    prototypeDemos,
     communityCatalog,
     communityTotal,
     communityHasMore,
@@ -108,6 +127,21 @@ function App() {
     fetchCommunityPage,
     loadMoreCommunity,
   } = useDemoCatalog({ accountSession, apiBase });
+  const handleToggleLocalOnlyMode = useCallback(() => {
+    setLocalOnlyMode(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('pixos:console-local-mode', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      if (next) {
+        setCatalogTab('official');
+        setSelectedGenre('All');
+      }
+      return next;
+    });
+  }, [setCatalogTab, setSelectedGenre]);
   const [embedModalItem, setEmbedModalItem] = useState(null);
   const [copiedEmbed, setCopiedEmbed] = useState(null);
   const [showSaveDrawer, setShowSaveDrawer] = useState(false);
@@ -288,6 +322,13 @@ function App() {
     loadDemoCatalog(() => active);
 
     (async () => {
+      if (localOnlyMode) {
+        if (active) {
+          setHubAvailable(false);
+          setCatalogTab('official');
+        }
+        return;
+      }
       const result = await fetchCommunityPage({ isActive: () => active });
       if (active) {
         if (result.available) {
@@ -355,6 +396,7 @@ function App() {
     loadLocalPath,
     loadManifest,
     loadRemotePackage,
+    localOnlyMode,
     requestId,
     setAccountSession,
     setActiveAvatarName,
@@ -368,7 +410,7 @@ function App() {
       hasMountedDiscoveryRef.current = true;
       return undefined;
     }
-    if (!hubAvailable || catalogTab !== 'community') return undefined;
+    if (localOnlyMode || !hubAvailable || catalogTab !== 'community') return undefined;
     let active = true;
     const timer = setTimeout(() => {
       void fetchCommunityPage({
@@ -387,6 +429,7 @@ function App() {
     catalogTab,
     fetchCommunityPage,
     hubAvailable,
+    localOnlyMode,
     pocketOnly,
     searchQuery,
     selectedMedium,
@@ -617,7 +660,10 @@ function App() {
           cardAvatars={cardAvatars}
           cardSaves={cardSaves}
           recentCartridges={recentCartridges}
-          hubAvailable={hubAvailable}
+          hubAvailable={localOnlyMode ? false : hubAvailable}
+          localOnlyMode={localOnlyMode}
+          onToggleLocalOnlyMode={handleToggleLocalOnlyMode}
+          lanServerInfo={lanServerInfo}
           accountSession={accountSession}
           activeAvatarName={activeAvatarName}
           launcherNotice={launcherNotice}
@@ -627,6 +673,8 @@ function App() {
           onOpenAccount={() => setShowAccountModal(true)}
           demoCatalog={demoCatalog}
           officialDemos={officialDemos}
+          flagshipDemos={flagshipDemos}
+          prototypeDemos={prototypeDemos}
           communityCatalog={communityCatalog}
           communityTotal={communityTotal}
           communityHasMore={communityHasMore}

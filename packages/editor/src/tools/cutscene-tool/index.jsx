@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { debug } from '../../shared/debugLogger.js';
-import { Loader2, Maximize2, Minimize2, Video } from 'lucide-react';
+import { Video } from 'lucide-react';
 import { Button, Message, Nav } from '@pixospritz/ui';
 import Editor, { loader } from '@monaco-editor/react';
 
@@ -22,6 +22,8 @@ import { getMonacoTheme, registerAllEditorLanguages } from '../../shared/monacoL
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import CutscenePlayer from './CutscenePlayer';
 import CutsceneTimelinePanel from './CutsceneTimelinePanel.jsx';
+import CutsceneStageHeader from './CutsceneStageHeader.jsx';
+import CutsceneQuickInsertDrawer from './CutsceneQuickInsertDrawer.jsx';
 import FlowView from './FlowView.jsx';
 import StoryboardEditor from './StoryboardEditor.jsx';
 import { exportSubtitlesSrt, exportSubtitlesVtt } from './model/subtitleExport.js';
@@ -42,74 +44,6 @@ loader.config({ monaco });
 
 // Register all custom languages and unified themes
 registerAllEditorLanguages(monaco);
-
-const QUICK_INSERT_TEMPLATES = [
-  { label: 'Live Scene', template: '@mode live\n@backdrop none' },
-  {
-    label: 'Backdrop',
-    template: '@mode backdrop\n@backdrop textures/room.png [fadeIn=500]',
-  },
-  { label: 'Live 3D', template: '@live3d on' },
-  { label: 'Cam Zoom', template: '@camera zoom [distance=10] [duration=350]' },
-  { label: 'Cam Focus', template: '@camera focus [x=5] [y=5] [duration=400]' },
-  { label: 'Cam Roll', template: '@camera roll 12 [duration=350]' },
-  { label: 'Cam Rail', template: '@camera rail (4,6,0) (10,6,0) (14,9,0) [duration=1400]' },
-  { label: 'Cam Shake', template: '@camera shake [intensity=6] [duration=300]' },
-  { label: 'Atmosphere', template: '@atmosphere dusk [duration=600]' },
-  { label: 'Fog', template: '@fog [color=#1e293b] [near=8] [far=28]' },
-  { label: 'Bloom', template: '@bloom [intensity=0.8] [threshold=0.6]' },
-  { label: 'Focal Shift', template: '@focal [distance=12] [blur=2.5]' },
-  { label: 'Light', template: '@light [color=#fbbf24] [intensity=1.2]' },
-  { label: 'Skybox', template: '@skybox twilight' },
-  { label: 'VFX Burst', template: '@vfx fire [x=5] [y=5] [z=1] [count=48]' },
-  { label: 'Screen FX', template: '@effect flash [duration=180]' },
-  { label: 'Hitstop', template: '@hitstop 140' },
-  { label: 'Time Scale', template: '@timescale 0.35 [duration=400]' },
-  { label: 'Walk Sprite', template: '@sprite npc walk 10 13 [duration=550,ease=smoothstep]' },
-  {
-    label: 'Sprite Path',
-    template: '@sprite hero path (4,6) (8,5) (12,8) [duration=1200,ease=smoothstep]',
-  },
-  { label: 'Face Sprite', template: '@sprite hero face N' },
-  { label: 'Character', template: '@char HERO sprite=characters/hero' },
-  {
-    label: 'Cast Slot',
-    template: '@char HOST sprite=characters/host portrait=textures/portraits/host.png [slot=right]',
-  },
-  { label: 'Voice Line', template: '@voice audio/voice/line_01.wav [actor=HOST]' },
-  { label: 'Emotion', template: '@emotion HOST smile' },
-  { label: 'Subtitle', template: '@subtitle "Caption text here" [speaker=HOST,duration=2500]' },
-  {
-    label: 'Speaker',
-    template: '@speaker Guide [portrait=textures/portraits/guide.png]\nHello!',
-  },
-  { label: 'Bubble', template: '@bubble hero "!" [duration=900]' },
-  {
-    label: 'Branch Choice',
-    template:
-      '@choice "Ready to go" -> ready_branch | "Tell me more" -> info_branch\n@label ready_branch\nHERO: Let us move.\n@goto end_scene\n@label info_branch\nHERO: Explain the plan first.\n@label end_scene',
-  },
-  {
-    label: 'If Flag',
-    template:
-      '@if quest_started\nHERO: We already began the quest.\n@else\nHERO: Let us get started.\n@endif',
-  },
-  {
-    label: 'Parallel',
-    template:
-      '@parallel\n@camera zoom [distance=10] [duration=400]\n@vfx fire [x=5] [y=5] [z=1] [count=48]\n@endparallel',
-  },
-  { label: 'Label', template: '@label branch_a' },
-  { label: 'Goto', template: '@goto end_scene' },
-  { label: 'Zone Transition', template: '@zone next_zone [effect=fade,duration=500]' },
-  { label: 'BGM', template: '@do playBgm [name=audio/music/bgm_theme.wav]' },
-  { label: 'SFX', template: '@do playSfx [name=audio/sfx/impact.wav]' },
-  { label: 'Set Flag', template: '@do setFlag [name=briefing_done,value=true]' },
-  { label: 'Run Script', template: '@script scripts/event.pxs' },
-  { label: 'Wait', template: 'wait 1000' },
-  { label: 'Wait Input', template: 'waitInput' },
-  { label: 'Transition', template: '@transition fade [direction=out,duration=500]' },
-];
 
 /**
  * @param {{ content: string, documentPath?: string, onSave: Function, assets?: Array<any>, [key: string]: any }} props - Component props.
@@ -663,145 +597,30 @@ function CutsceneTool({
           className="cutscene-tool__pane cutscene-tool__pane--stage"
           style={{ flex: stageMaximized ? '1 1 100%' : `0 0 ${splitRatio}%` }}
         >
-          <div className="cutscene-tool__pane-header cutscene-tool__pane-header--compact">
-            <h4 className="cutscene-tool__pane-title">Preview Stage</h4>
-            <div className="cutscene-tool__stage-controls">
-              {mapIds.length > 0 && typeof onSelectLiveMap === 'function' && (
-                <select
-                  aria-label="Live stage map"
-                  value={
-                    resolvedLiveMap?.id ||
-                    (mapIds.includes(resolvedLiveMapName) ? resolvedLiveMapName : '')
-                  }
-                  onChange={async e => {
-                    const id = e.target.value;
-                    if (!id) return;
-                    const bundle = await onSelectLiveMap(id);
-                    if (bundle) {
-                      setResolvedLiveMap(bundle);
-                      setResolvedLiveMapName(bundle.name || bundle.id || id);
-                    }
-                  }}
-                  className="ps-input"
-                  title="Select 2.5HD map for live cutscene preview"
-                >
-                  {mapIds.map(id => (
-                    <option key={id} value={id}>
-                      Map: {id}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <div className="cutscene-tool__speed-group">
-                <label className="cutscene-tool__control-label">Speed</label>
-                <input
-                  type="range"
-                  min="8"
-                  max="200"
-                  value={speed}
-                  onChange={e => setSpeed(Number(e.target.value))}
-                  className="cutscene-tool__speed-slider"
-                />
-                <span className="cutscene-tool__speed-val">{speed}</span>
-              </div>
-              <label className="cutscene-tool__auto-label">
-                <input
-                  type="checkbox"
-                  checked={autoAdvance}
-                  onChange={e => setAutoAdvance(e.target.checked)}
-                  className="cutscene-tool__auto-checkbox"
-                />
-                Auto
-              </label>
-
-              <select
-                aria-label="Export aspect ratio"
-                value={exportAspect}
-                onChange={e => setExportAspect(e.target.value)}
-                disabled={isExporting}
-                className="ps-input"
-                title="Output aspect ratio (16:9 landscape, 9:16 vertical short, 1:1 square, 4:5 portrait)"
-              >
-                <option value="16:9">16:9</option>
-                <option value="9:16">9:16</option>
-                <option value="1:1">1:1</option>
-                <option value="4:5">4:5</option>
-              </select>
-              <select
-                aria-label="Export video format"
-                value={exportFormat}
-                onChange={e => setExportFormat(e.target.value)}
-                disabled={isExporting}
-                className="ps-input"
-                title="Output container format (auto falls back cleanly if codec unsupported)"
-              >
-                <option value="auto">Auto</option>
-                <option value="webm">WebM</option>
-                <option value="mp4">MP4</option>
-              </select>
-              <button
-                type="button"
-                aria-pressed={showSafeZones}
-                onClick={() => setShowSafeZones(v => !v)}
-                className={`cutscene-tool__quick-btn${showSafeZones ? ' is-active' : ''}`}
-                title="Toggle broadcast safe-zone guides (action 90%, title 80%)"
-              >
-                Safe Zones
-              </button>
-              <button
-                type="button"
-                onClick={() => handleExportSubtitles('srt')}
-                className="cutscene-tool__quick-btn"
-                title="Export captions as .srt"
-              >
-                .SRT
-              </button>
-              <button
-                type="button"
-                onClick={() => handleExportSubtitles('vtt')}
-                className="cutscene-tool__quick-btn"
-                title="Export captions as WebVTT (.vtt)"
-              >
-                .VTT
-              </button>
-              <button
-                onClick={handleExportVideo}
-                disabled={isExporting}
-                className={`cutscene-tool__export-btn ${isExporting ? 'cutscene-tool__export-btn--busy' : ''}`}
-                title="Export cutscene video"
-              >
-                {isExporting ? (
-                  <>
-                    <Loader2 size={12} className="cutscene-tool__spinner" aria-hidden="true" />
-                    {exportProgress?.progress || 0}%
-                  </>
-                ) : (
-                  <>
-                    <Video size={12} aria-hidden="true" /> Export
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                aria-pressed={stageMaximized}
-                aria-label={stageMaximized ? 'Restore split editor' : 'Maximize preview stage'}
-                onClick={() => setStageMaximized(v => !v)}
-                className={`cutscene-tool__quick-btn cutscene-tool__maximize-btn${stageMaximized ? ' is-active' : ''}`}
-                title={
-                  stageMaximized
-                    ? 'Show script editor pane'
-                    : 'Maximize preview stage (Theater Mode)'
-                }
-              >
-                {stageMaximized ? (
-                  <Minimize2 size={12} aria-hidden="true" />
-                ) : (
-                  <Maximize2 size={12} aria-hidden="true" />
-                )}
-                <span>{stageMaximized ? 'Split' : 'Expand'}</span>
-              </button>
-            </div>
-          </div>
+          <CutsceneStageHeader
+            mapIds={mapIds}
+            onSelectLiveMap={onSelectLiveMap}
+            resolvedLiveMap={resolvedLiveMap}
+            resolvedLiveMapName={resolvedLiveMapName}
+            setResolvedLiveMap={setResolvedLiveMap}
+            setResolvedLiveMapName={setResolvedLiveMapName}
+            speed={speed}
+            setSpeed={setSpeed}
+            autoAdvance={autoAdvance}
+            setAutoAdvance={setAutoAdvance}
+            exportAspect={exportAspect}
+            setExportAspect={setExportAspect}
+            exportFormat={exportFormat}
+            setExportFormat={setExportFormat}
+            isExporting={isExporting}
+            exportProgress={exportProgress}
+            showSafeZones={showSafeZones}
+            setShowSafeZones={setShowSafeZones}
+            handleExportSubtitles={handleExportSubtitles}
+            handleExportVideo={handleExportVideo}
+            stageMaximized={stageMaximized}
+            setStageMaximized={setStageMaximized}
+          />
 
           <div className="cutscene-tool__stage-wrap">
             <div className="cutscene-tool__stage-aspect" data-aspect={exportAspect}>
@@ -905,170 +724,15 @@ function CutsceneTool({
               </Nav>
             </div>
 
-            <details className="cutscene-tool__quick-insert">
-              <summary className="cutscene-tool__quick-summary">Quick Insert Commands</summary>
-              <div className="cutscene-tool__quick-grid">
-                {QUICK_INSERT_TEMPLATES.map(({ label, template }) => (
-                  <button
-                    key={label}
-                    onClick={() => insertTemplate(template)}
-                    className="cutscene-tool__quick-btn"
-                    title={template}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {(vfxFiles.length > 0 ||
-                scriptFiles.length > 0 ||
-                audioFiles.length > 0 ||
-                mapIds.length > 0) && (
-                <div className="cutscene-tool__asset-grid">
-                  {vfxFiles.length > 0 && (
-                    <div className="ps-row-xs">
-                      <select
-                        aria-label="Insert VFX asset"
-                        value=""
-                        onChange={e => {
-                          const p = e.target.value;
-                          if (!p) return;
-                          if (/\.pxfx$/i.test(p)) {
-                            const defaultTarget = resolvedLiveMap?.sprites?.[0]?.id || 'hero';
-                            insertTemplate(`@vfx ${p} [target=${defaultTarget}]`);
-                          } else {
-                            const slug = p.replace(/^vfx\//i, '').replace(/\.vfx\.json$/i, '');
-                            insertTemplate(`@vfx ${slug} [x=5] [y=5] [z=1] [count=48]`);
-                          }
-                        }}
-                        className="ps-input ps-flex-1"
-                      >
-                        <option value="">Insert VFX ({vfxFiles.length})…</option>
-                        {vfxFiles.map(p => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </select>
-                      {onOpenAsset && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenAsset(vfxFiles[0])}
-                          title={`Open ${vfxFiles[0]}`}
-                          className="cutscene-tool__asset-open-btn"
-                        >
-                          ↗
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {scriptFiles.length > 0 && (
-                    <div className="ps-row-xs">
-                      <select
-                        aria-label="Insert Script asset"
-                        value=""
-                        onChange={e => {
-                          const p = e.target.value;
-                          if (!p) return;
-                          insertTemplate(`@do runScript [name=${p}]`);
-                        }}
-                        className="ps-input ps-flex-1"
-                      >
-                        <option value="">Insert Script ({scriptFiles.length})…</option>
-                        {scriptFiles.map(p => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </select>
-                      {onOpenAsset && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenAsset(scriptFiles[0])}
-                          title={`Open ${scriptFiles[0]}`}
-                          className="cutscene-tool__asset-open-btn"
-                        >
-                          ↗
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {audioFiles.length > 0 && (
-                    <>
-                      <div className="ps-row-xs">
-                        <select
-                          aria-label="Insert Audio asset"
-                          value=""
-                          onChange={e => {
-                            const p = e.target.value;
-                            if (!p) return;
-                            const fn = /sfx/i.test(p) ? 'playSfx' : 'playBgm';
-                            insertTemplate(`@do ${fn} [name=${p}]`);
-                          }}
-                          className="ps-input ps-flex-1"
-                        >
-                          <option value="">Insert Audio ({audioFiles.length})…</option>
-                          {audioFiles.map(p => (
-                            <option key={p} value={p}>
-                              {p}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="ps-row-xs">
-                        <select
-                          aria-label="Insert Voice clip"
-                          value=""
-                          onChange={e => {
-                            const p = e.target.value;
-                            if (!p) return;
-                            insertTemplate(`@voice ${p}`);
-                          }}
-                          className="ps-input ps-flex-1"
-                        >
-                          <option value="">Insert Voice (@voice)…</option>
-                          {audioFiles.map(p => (
-                            <option key={p} value={p}>
-                              {p}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </>
-                  )}
-                  {mapIds.length > 0 && (
-                    <div className="ps-row-xs">
-                      <select
-                        aria-label="Insert Map zone transition"
-                        value=""
-                        onChange={e => {
-                          const id = e.target.value;
-                          if (!id) return;
-                          insertTemplate(`@zone ${id} [effect=fade,duration=500]`);
-                        }}
-                        className="ps-input ps-flex-1"
-                      >
-                        <option value="">Insert Map Zone ({mapIds.length})…</option>
-                        {mapIds.map(id => (
-                          <option key={id} value={id}>
-                            {id}
-                          </option>
-                        ))}
-                      </select>
-                      {onOpenAsset && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenAsset(`maps/${mapIds[0]}/map.json`)}
-                          title={`Open maps/${mapIds[0]}/map.json`}
-                          className="cutscene-tool__asset-open-btn"
-                        >
-                          ↗
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </details>
+            <CutsceneQuickInsertDrawer
+              insertTemplate={insertTemplate}
+              vfxFiles={vfxFiles}
+              scriptFiles={scriptFiles}
+              audioFiles={audioFiles}
+              mapIds={mapIds}
+              resolvedLiveMap={resolvedLiveMap}
+              onOpenAsset={onOpenAsset}
+            />
 
             <div className="cutscene-tool__body">
               {editorMode === 'text' && (

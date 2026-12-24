@@ -1,0 +1,30 @@
+-- Village Square Market Stall
+local choice = pixos.show_choice(
+  "Maple Market · " .. tostring(Life.coins or 0) .. " Coins · " .. tostring(Life.crops or 0) .. " Sunberries",
+  {
+    "Sell 1 Sunberry (+30 Coins)",
+    "Buy Honey Scone (+40 Hunger · 20 Coins)",
+    "Browse & Leave"
+  }
+)
+if choice == 1 then
+  if (Life.crops or 0) > 0 then
+    Life.crops = Life.crops - 1
+    Life.coins = (Life.coins or 0) + 30
+    pixos.play_sfx("audio/sfx/happy.ogg")
+    pixos.show_banner("SOLD SUNBERRY FOR +30 COINS!", "#fde047", 1500)
+  else
+    pixos.show_dialogue("Market Keeper", "No Sunberries in your basket yet—try harvesting in Maple Meadow east of your cottage!")
+  end
+elseif choice == 2 then
+  if (Life.coins or 0) >= 20 then
+    Life.coins = Life.coins - 20
+    Life.hunger = math.min(100, (Life.hunger or 70) + 40)
+    Life.hearts = (Life.hearts or 0) + 1
+    pixos.play_sfx("audio/sfx/happy.ogg")
+    pixos.show_banner("ENJOYED HONEY SCONE! +40 HUNGER & +1 HEART", "#f59e0b", 1600)
+  else
+    pixos.show_dialogue("Market Keeper", "A fresh Honey Scone is 20 Coins.")
+  end
+end
+if life_hud then life_hud() end

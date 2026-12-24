@@ -105,3 +105,161 @@ export function buildDesktopReleaseBundle({ name, meta = {}, pxzBytes }) {
   );
   return bundle;
 }
+
+/**
+ * Packages a `.pxz` cartridge into a self-hosted multiplayer server bundle
+ * with Node/Docker `pixospritz-server` config, LAN join instructions, and `.gitignore`.
+ * @param {{ name: string, meta?: any, pxzBytes: any, networkConfig?: any }} options
+ * @returns {JSZip}
+ */
+export function buildSelfHostedMultiplayerBundle({
+  name,
+  meta = {},
+  pxzBytes,
+  networkConfig = null,
+}) {
+  const bundle = new JSZip();
+  const title = meta.title || name;
+  const net = {
+    room: 'default',
+    maxPlayers: 16,
+    tickRate: 20,
+    ...(meta.network || {}),
+    ...(networkConfig || {}),
+  };
+  let port = 8080;
+  try {
+    if (net.url && /^wss?:\/\//i.test(net.url)) {
+      const parsed = new URL(net.url);
+      if (parsed.port) port = Number(parsed.port) || 8080;
+    }
+  } catch {
+    port = 8080;
+  }
+
+  bundle.file('game.pxz', pxzBytes, { date: DETERMINISTIC_DATE, compression: 'DEFLATE' });
+  bundle.file(
+    'package.json',
+    `${JSON.stringify(
+      {
+        name: `${name.toLowerCase().replace(/[^a-z0-9-]+/g, '-')}-server`,
+        version: meta.version || '1.0.0',
+        private: true,
+        type: 'module',
+        scripts: {
+          start: 'node server.mjs',
+        },
+        dependencies: {
+          'pixospritz-server': '^1.1.0',
+        },
+      },
+      null,
+      2
+    )}\n`,
+    { date: DETERMINISTIC_DATE }
+  );
+  bundle.file(
+    'server.mjs',
+    `import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || ${port});
+const ROOM = process.env.ROOM || ${JSON.stringify(String(net.room || 'default'))};
+const MAX_PLAYERS = Number(process.env.MAX_PLAYERS || ${Number(net.maxPlayers) || 16});
+const TICK_RATE = Number(process.env.TICK_RATE || ${Number(net.tickRate) || 20});
+
+const cartridge = readFileSync(path.join(__dirname, 'game.pxz'));
+
+const server = createServer((req, res) => {
+  if (req.url === '/game.pxz') {
+    res.writeHead(200, {
+      'Content-Type': 'application/zip',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(cartridge);
+    return;
+  }
+  res.writeHead(200, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+  });
+  res.end(JSON.stringify({ ok: true, title: ${JSON.stringify(title)}, room: ROOM, maxPlayers: MAX_PLAYERS, tickRate: TICK_RATE }));
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('[pixospritz] Self-hosted server listening on http://0.0.0.0:' + PORT + ' (room=' + ROOM + ', maxPlayers=' + MAX_PLAYERS + ', tickRate=' + TICK_RATE + ')');
+  console.log('[pixospritz] Tip: run "npx pixospritz-server --port ' + PORT + '" for full WebSocket room relay.');
+});
+`,
+    { date: DETERMINISTIC_DATE }
+  );
+  bundle.file(
+    'Dockerfile',
+    `FROM node:22-alpine
+WORKDIR /app
+COPY package.json server.mjs game.pxz ./
+ENV PORT=${port}
+ENV ROOM=${String(net.room || 'default')}
+ENV MAX_PLAYERS=${Number(net.maxPlayers) || 16}
+ENV TICK_RATE=${Number(net.tickRate) || 20}
+EXPOSE ${port}
+CMD ["node", "server.mjs"]
+`,
+    { date: DETERMINISTIC_DATE }
+  );
+  bundle.file(
+    'docker-compose.yml',
+    `services:
+  pixospritz-server:
+    build: .
+    ports:
+      - "${port}:${port}"
+    environment:
+      PORT: "${port}"
+      ROOM: "${String(net.room || 'default')}"
+      MAX_PLAYERS: "${Number(net.maxPlayers) || 16}"
+      TICK_RATE: "${Number(net.tickRate) || 20}"
+    restart: unless-stopped
+`,
+    { date: DETERMINISTIC_DATE }
+  );
+  bundle.file('.gitignore', 'node_modules/\n.env\n*.log\n.DS_Store\n', {
+    date: DETERMINISTIC_DATE,
+  });
+  bundle.file(
+    'README-SELF-HOST.md',
+    `# Self-Hosted Multiplayer Bundle — ${title}
+
+This bundle lets you run **${title}** 100% locally or on your own server with zero cloud lock-in.
+
+## Option 1: Docker Compose (Recommended)
+\`\`\`bash
+docker compose up -d
+\`\`\`
+
+## Option 2: Node.js
+\`\`\`bash
+npm start
+# Or launch the full PixoSpritz WebSocket relay:
+npx pixospritz-server --port ${port}
+\`\`\`
+
+## LAN / QR Code Join
+Share this URL with players on your LAN (replace \`localhost\` with your LAN IP):
+\`http://<YOUR_LAN_IP>:${port}/?server=ws://<YOUR_LAN_IP>:${port}&room=${String(net.room || 'default')}\`
+
+## Local Folder Git Sync
+Unpack \`game.pxz\` (it is a standard ZIP archive) into a local folder to version-control your world with Git:
+\`\`\`bash
+mkdir -p project && unzip game.pxz -d project
+cd project && git init && git add . && git commit -m "Initial cartridge import"
+\`\`\`
+Re-pack anytime with \`zip -r ../game.pxz .\` or open in PixoSpritz Studio.
+`,
+    { date: DETERMINISTIC_DATE }
+  );
+  return bundle;
+}

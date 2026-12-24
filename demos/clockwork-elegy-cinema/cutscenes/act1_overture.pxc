@@ -1,6 +1,11 @@
 # Clockwork Elegy — Act I: The Final Winding
 @mode live
 @transition fade_in [duration=900]
+@parallel
+@camera rail (4.5,7.2,3.0) (8.0,5.5,2.0) [duration=3600,distance=12.4,yaw=-14,pitch=30]
+@subtitle "CLOCKWORK ELEGY · Act I: The Final Winding" [duration=2800]
+@endparallel
+@subtitle clear
 @camera pan [x=4.5,y=5.5,duration=1300]
 @subtitle "ACT I · The Final Winding" [duration=2200]
 @subtitle clear

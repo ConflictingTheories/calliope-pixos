@@ -13,8 +13,8 @@
  * No console side effects: validation is pure. Pass `{ verbose: false }`
  * (default); callers format issues themselves.
  *
- * Compatibility policy (P1-02, decided 2026-10-06): the validator defaults to
- * the migrate-on-load policy in `./compat.js` (`DEFAULT_COMPAT_POLICY`).
+ * Compatibility policy (v1.2.0 clean break): the validator defaults to
+ * the format-version policy in `./compat.js` (`DEFAULT_COMPAT_POLICY`).
  * Pass an explicit `{ compatPolicy }` to override, or `compatPolicy: null`
  * to disable version checking. Unknown top-level fields are allowed but
  * reported as `unknown-field` info issues.
@@ -401,7 +401,7 @@ function compile(schema, name, compileOpts = {}) {
   /**
    * @param {*} data - document to validate
    * @param {object} [opts] - { compatPolicy?: { checkFormatVersion?: (data) => issue[] } | null, reportUnknownFields?: boolean }
-   *   compatPolicy defaults to the migrate-on-load policy (./compat.js);
+   *   compatPolicy defaults to the v1.2.0 clean-break format-version policy (./compat.js);
    *   pass `compatPolicy: null` to disable version checking.
    * @returns {{ valid: boolean, issues: Array }}
    */
@@ -417,7 +417,7 @@ function compile(schema, name, compileOpts = {}) {
       return { valid: false, issues };
     }
     validateNode(data, schema, '', issues, { ...compileOpts, ...opts, rootSchema: schema });
-    // P1-02 (decided 2026-10-06): migrate-on-load is the default policy for manifests.
+    // v1.2.0 clean break: reject pre-1.2.0 format versions by default.
     const defaultPolicy = compileOpts.checkFormatVersion === false ? null : DEFAULT_COMPAT_POLICY;
     const policy = 'compatPolicy' in opts ? opts.compatPolicy : defaultPolicy;
     if (policy && typeof policy.checkFormatVersion === 'function') {

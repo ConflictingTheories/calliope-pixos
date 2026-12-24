@@ -1,0 +1,176 @@
+{
+  "id": "ossuary_crypt",
+  "name": "Ossuary Crypt \u2014 Reliquary of the Warden",
+  "mode": "souls_action",
+  "tileset": "emberfall",
+  "bounds": [0, 0, 16, 14],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/cathedral_boss.ogg",
+  "atmosphere": {
+    "fogNear": 9,
+    "fogFar": 34,
+    "fogHeightFalloff": 0.26,
+    "bounceStrength": 0.09,
+    "windStrength": 0.1,
+    "windDirection": [0.5, 0.2],
+    "sunDirection": [0.1, 0.2, 0.9],
+    "sunColor": [0.45, 0.42, 0.72],
+    "sunIntensity": 0.14,
+    "skyAmbient": [0.08, 0.08, 0.16],
+    "groundAmbient": [0.04, 0.03, 0.07],
+    "fogColor": [0.05, 0.04, 0.1],
+    "fogDensity": 0.028,
+    "rimLightColor": [0.62, 0.48, 1.0],
+    "rimLightStrength": 0.62,
+    "wetness": 0.48,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.6,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.42,
+      "intensity": 0.82,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.62,
+      "radius": 2.4,
+      "bias": 0.08,
+      "maxDistance": 5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.0,
+      "contrast": 1.32,
+      "saturation": 1.14
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.62,
+      "softness": 0.44
+    }
+  },
+  "decals": [],
+  "sprites": [
+    {
+      "id": "ashen_knight",
+      "type": "ashen_knight",
+      "pos": [7.5, 2.4, 0],
+      "bindCamera": true,
+      "facing": "S"
+    },
+    {
+      "id": "grave_warden",
+      "type": "grave_warden",
+      "pos": [7.5, 6.8, 0],
+      "facing": "N"
+    },
+    {
+      "id": "sacred_ember_altar",
+      "type": "reliquary_chest",
+      "pos": [7.5, 10.6, 1],
+      "scripts": {
+        "onInteract": "sprite/reliquary_loot"
+      }
+    },
+    {
+      "id": "crypt_plaque",
+      "type": "lore_plaque",
+      "pos": [3.5, 4.0, 0],
+      "scripts": {
+        "onInteract": "sprite/lore_plaque_talk"
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_cloister",
+      "pos": [7.5, 1.2, 0],
+      "targetMap": "cloister_walk",
+      "targetPortal": "to_crypt",
+      "transition": "fade"
+    }
+  ],
+  "lights": [
+    {
+      "id": "oc_altar_gold",
+      "pos": [7.5, 10.6, 2.8],
+      "color": [1.0, 0.68, 0.22],
+      "range": 10,
+      "intensity": 1.7,
+      "flicker": {
+        "speed": 0.1,
+        "amount": 0.08
+      }
+    },
+    {
+      "id": "oc_crypt_w",
+      "pos": [3.0, 6.5, 2.4],
+      "color": [0.55, 0.42, 0.98],
+      "range": 8,
+      "intensity": 1.15
+    },
+    {
+      "id": "oc_crypt_e",
+      "pos": [12.5, 6.5, 2.4],
+      "color": [0.55, 0.42, 0.98],
+      "range": 8,
+      "intensity": 1.15
+    }
+  ],
+  "emitters": [
+    {
+      "id": "oc_mist",
+      "pos": [7.5, 6.5, 0.5],
+      "preset": "mist",
+      "rate": 12,
+      "size": 1.6
+    },
+    {
+      "id": "oc_embers",
+      "pos": [7.5, 10.6, 1.6],
+      "preset": "embers",
+      "rate": 16
+    }
+  ],
+  "objects": [
+    {
+      "id": "oc_crypt1",
+      "type": "crypt-a",
+      "pos": [2.2, 5.2, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "oc_crypt2",
+      "type": "crypt-a",
+      "pos": [13.2, 5.2, 0],
+      "scale": 1.05
+    },
+    {
+      "id": "oc_coffin1",
+      "type": "coffin-old",
+      "pos": [3.2, 9.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "oc_coffin2",
+      "type": "coffin-old",
+      "pos": [12.2, 9.2, 0],
+      "scale": 1.1
+    },
+    {
+      "id": "oc_altar",
+      "type": "altar-stone",
+      "pos": [7.5, 11.4, 1],
+      "scale": 1.2
+    }
+  ]
+}

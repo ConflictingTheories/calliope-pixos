@@ -38,6 +38,9 @@ export function WelcomeEmptyState({
     templateFormat === 'all'
       ? tierFiltered
       : tierFiltered.filter(t => (t.formatMode || 'game') === templateFormat);
+  const starterCount = hasTieredCatalog
+    ? templatesList.filter(t => t.tier === 'starter').length
+    : templatesList.length;
   const remixCount = hasTieredCatalog ? templatesList.filter(t => t.tier !== 'starter').length : 0;
 
   useEffect(() => {
@@ -335,7 +338,9 @@ export function WelcomeEmptyState({
                   aria-pressed={showRemixGallery}
                   onClick={() => setShowRemixGallery(v => !v)}
                 >
-                  {showRemixGallery ? 'Core 6 Starters' : `Remix Gallery (+${remixCount})`}
+                  {showRemixGallery
+                    ? `Core ${starterCount} Starters`
+                    : `Remix Gallery (+${remixCount})`}
                 </UIButton>
               )}
             </div>

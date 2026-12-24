@@ -19,15 +19,11 @@ export function parseTintColor(tint, opacity = 1) {
   if (!tint) return [1, 1, 1, alphaMul];
 
   if (Array.isArray(tint) && tint.length >= 3) {
-    const isByteScale = tint.some(v => Number(v) > 1);
-    const div = isByteScale ? 255 : 1;
-    const r = Math.max(0, Math.min(1, (Number(tint[0]) || 0) / div));
-    const g = Math.max(0, Math.min(1, (Number(tint[1]) || 0) / div));
-    const b = Math.max(0, Math.min(1, (Number(tint[2]) || 0) / div));
+    const r = Math.max(0, Math.min(1, Number(tint[0]) || 0));
+    const g = Math.max(0, Math.min(1, Number(tint[1]) || 0));
+    const b = Math.max(0, Math.min(1, Number(tint[2]) || 0));
     const a =
-      tint.length >= 4 && tint[3] !== undefined
-        ? Math.max(0, Math.min(1, Number(tint[3]) / (Number(tint[3]) > 1 ? 255 : 1)))
-        : 1;
+      tint.length >= 4 && tint[3] !== undefined ? Math.max(0, Math.min(1, Number(tint[3]))) : 1;
     return [r, g, b, a * alphaMul];
   }
 

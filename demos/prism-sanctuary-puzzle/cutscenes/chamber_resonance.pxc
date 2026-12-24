@@ -1,0 +1,12 @@
+# Prism Sanctuary — Mid-Journey Prismatic Bridge
+@mode live
+@camera pan [x=6.5,y=5.5,duration=1100]
+@camera zoom [zoom=1.25,duration=900]
+@vfx vfx/prism_resonance.pxfx [target=prism_a]
+@vfx vfx/prism_resonance.pxfx [target=prism_b]
+@char Seeker portrait=textures/portraits/seeker.png
+@subtitle "RESONANCE HARMONIZED · The Twilight Cloister Opens" [duration=2200]
+@subtitle clear
+Seeker: "Two chambers singing in unison—only the Twilight Cloister and the Apex of Light remain."
+@camera zoom [zoom=1.0,duration=800]
+@end

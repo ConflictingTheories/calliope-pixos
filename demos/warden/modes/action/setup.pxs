@@ -38,6 +38,11 @@ pixos.register_mode('action', {
     Action.lastPrompt = nil
 
     for _, e in pairs(Action.enemies) do
+      local sp = pixos.get_sprite_pos and pixos.get_sprite_pos(e.id)
+      if sp then
+        e.x, e.y = sp[1], sp[2]
+        e.homeX, e.homeY = sp[1], sp[2]
+      end
       if pixos.get_flag('defeated_' .. e.id) then
         e.alive = false
         if pixos.destroy_sprite then pcall(function() pixos.destroy_sprite(e.id) end) end
@@ -45,7 +50,8 @@ pixos.register_mode('action', {
     end
     Action.sentinelDown = pixos.get_flag('defeated_wall_sentinel') or false
 
-    pixos.camera_hd2d_preset()
+    if pixos.set_hud_theme then pixos.set_hud_theme('obsidian-forge') end
+    pixos.camera_set_angle(0, 38, 14.8, 0)
     pixos.bind_camera('avatar')
     pixos.update_health_bar('Reed', Action.hp, Action.maxHp)
     pixos.play_bgm('audio/deep-unknown-beat.mp3', { volume = 0.62, loop = true })

@@ -11,7 +11,7 @@ import { generateCompositeCharacterSheet } from '../emberfall-haven/overlay-rend
 import {
   buildBakedSpriteDefinition,
   buildSpritePixoscriptDeclaration,
-} from '../../editor/src/model-preview/spriteBakerEngine.js';
+} from '../../packages/editor/src/previews/model-preview/spriteBakerEngine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
@@ -130,8 +130,8 @@ putJson('tilesets/plaza/tileset.json', {
   },
   emissive: { LANTERN_1: 1.0, RUNE_PAD: 0.85 },
   tileLights: {
-    LANTERN_1: { color: [1.0, 0.8, 0.38], radius: 5.0, intensity: 1.35 },
-    RUNE_PAD: { color: [0.35, 0.9, 1.0], radius: 4.0, intensity: 1.0 },
+    LANTERN_1: { color: [1.0, 0.8, 0.38], range: 5.0, intensity: 1.35 },
+    RUNE_PAD: { color: [0.35, 0.9, 1.0], range: 4.0, intensity: 1.0 },
   },
 });
 
@@ -653,7 +653,7 @@ putJson('manifest.json', {
   version: '1.0.0',
   format: 'spritz',
   kind: 'game',
-  formatVersion: '1.1.0',
+  formatVersion: '1.2.0',
   description:
     'Real-time multiplayer PixoSpritz demo featuring live WebSocket avatar sync, cooperative lantern beacons, emotes, and cross-zone portals between Lantern Plaza Hub and Duel Courtyard.',
   author: 'PixoSpritz',

@@ -271,13 +271,15 @@ return function(time, params)
   local onInteract = nil
   local function near(x, y, r) return math.sqrt((px - x) ^ 2 + (py - y) ^ 2) <= r end
 
-  if near(10.5, 13.4, 1.6) then
+  local tomPos = pixos.get_sprite_pos and pixos.get_sprite_pos('tom')
+  local sarahPos = pixos.get_sprite_pos and pixos.get_sprite_pos('sarah')
+  if tomPos and near(tomPos[1], tomPos[2], 1.9) then
     prompt = '[E] Rally with Tom'
     onInteract = function() pixos.run_trigger('sprite/tom_wall_talk') end
-  elseif near(15.5, 13.4, 1.6) then
+  elseif sarahPos and near(sarahPos[1], sarahPos[2], 1.9) then
     prompt = '[E] Report to Sarah'
     onInteract = function() pixos.run_trigger('sprite/sarah_wall_talk') end
-  elseif near(13, 3.4, 1.8) then
+  elseif near(13.5, 3.4, 2.1) then
     if Action.sentinelDown then
       prompt = '[E] Breach the Wall'
       onInteract = function() pixos.run_trigger('event/wall_breach') end

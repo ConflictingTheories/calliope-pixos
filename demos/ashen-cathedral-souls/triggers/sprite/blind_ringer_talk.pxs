@@ -1,0 +1,32 @@
+-- Sera, the Blind Bell-Ringer — Multi-Zone NPC Questline
+local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or "cinder_courtyard"
+if zone == "belfry_spire" then
+  pixos.show_dialogue("Sera, the Blind Bell-Ringer", "The Bell waits before you, Ash-Bearer. Whatever you choose, I will bear witness.")
+  return
+end
+
+if pixos.get_flag("grave_warden_defeated") and not pixos.get_flag("relic_choir_medallion") then
+  pixos.set_flag("relic_choir_medallion", true)
+  Souls.riposteMult = 3.0
+  pixos.play_pixel_vfx("heal_aura", { targetId = "ashen_knight" })
+  pixos.play_sfx("audio/sfx/clang.ogg")
+  pixos.show_banner("OBTAINED: CHOIR MEDALLION (RIPOSTE CRIT 3.0x)", "#fde047", 2400)
+  pixos.show_dialogue("Sera, the Blind Bell-Ringer", "You laid Warden Vael to rest in the Ossuary? Take my Choir Medallion—when you deflect Malakor's halberd with [L/Q], your riposte will strike with triple force.")
+  if souls_hud then souls_hud() end
+elseif pixos.get_flag("hollow_prelate_defeated") then
+  pixos.show_dialogue("Sera, the Blind Bell-Ringer", "The Nave is quiet at last. Ascend the altar stairs behind Malakor's dais to reach the Belfry Spire.")
+else
+  local c = pixos.show_choice(
+    "Sera, the Blind Bell-Ringer: The embers whisper of your footsteps, Ash-Bearer.",
+    {
+      "Ask about Prelate Malakor",
+      "Ask for combat guidance (Parry & Poise)",
+      "Farewell"
+    }
+  )
+  if c == 1 then
+    pixos.show_dialogue("Sera, the Blind Bell-Ringer", "Malakor was High Cantor when the Bell cracked. He locked the Nave to keep the fire from spreading—and went hollow guarding the key.")
+  elseif c == 2 then
+    pixos.show_dialogue("Sera, the Blind Bell-Ringer", "Heavy Cleaves [K] and Ember Thrusts [F] shatter enemy Poise. Better still—tap [L/Q] the instant a crimson ring flashes to deflect and trigger a devastating Riposte!")
+  end
+end

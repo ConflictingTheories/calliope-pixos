@@ -1,0 +1,69 @@
+{
+  "type": "object",
+  "src": "sprites/bell_of_ash.png",
+  "sheetSize": [224, 128],
+  "tileSize": [112, 128],
+  "worldSize": [2.1, 2.4],
+  "defaultAnimation": "idle",
+  "billboard": true,
+  "blocking": true,
+  "anchor": [0.5, 0.92],
+  "hotspotOffset": [0.5, 0.5, 0],
+  "drawOffset": {
+    "S": [0, 0, 0],
+    "W": [0, 0, 0],
+    "E": [0, 0, 0],
+    "N": [0, 0, 0]
+  },
+  "frames": {
+    "S": [
+      [0, 0],
+      [112, 0]
+    ],
+    "W": [
+      [0, 0],
+      [112, 0]
+    ],
+    "E": [
+      [0, 0],
+      [112, 0]
+    ],
+    "N": [
+      [0, 0],
+      [112, 0]
+    ],
+    "SE": [
+      [0, 0],
+      [112, 0]
+    ],
+    "SW": [
+      [0, 0],
+      [112, 0]
+    ],
+    "NE": [
+      [0, 0],
+      [112, 0]
+    ],
+    "NW": [
+      [0, 0],
+      [112, 0]
+    ]
+  },
+  "animations": {
+    "idle": {
+      "frames": [0, 1],
+      "speed": 3.0,
+      "loop": true
+    },
+    "talk": {
+      "frames": [0, 1],
+      "speed": 5.5,
+      "loop": true
+    },
+    "walk": {
+      "frames": [0, 1],
+      "speed": 6.0,
+      "loop": true
+    }
+  }
+}

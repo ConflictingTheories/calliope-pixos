@@ -66,7 +66,7 @@ export const updateWebglDebugInformation = self => {
     const info = self._cachedGlDebugInfo || { renderer: '', vendor: '', version: '' };
 
     const debug = self.renderManager.debug || {};
-    self.webglDebugDiv.style.whiteSpace = 'pre-line';
+    if (self.webglDebugDiv.style) self.webglDebugDiv.style.whiteSpace = 'pre-line';
     self.webglDebugDiv.textContent = [
       `FPS: ${fps}`,
       `Tiles Drawn: ${debug.tilesDrawn || 0}`,

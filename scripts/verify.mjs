@@ -142,12 +142,17 @@ function secretScan() {
 const PXZ_MIN_BYTES = 10 * 1024;
 const PXZ_MAX_BYTES = 6 * 1024 * 1024;
 const PXZ_SIZE_OVERRIDES = new Set([
+  'demos/aether-chronicles/aether-chronicles.pxz',
+  'demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz',
   'demos/astral-sanctum/astral-sanctum.pxz',
   'demos/balamb-garden/balamb-garden.pxz',
   'demos/emberfall-haven/emberfall-haven.pxz',
   'demos/example-spritz/elemental-trials.pxz',
+  'demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz',
+  'demos/skyward-citadel/skyward-citadel.pxz',
   'demos/traverse-town/traverse-town.pxz',
   'demos/verdant-sanctum/verdant-sanctum.pxz',
+  'demos/warden/warden.pxz',
   'demos/yuletide-nocturne/yuletide-nocturne.pxz',
 ]);
 

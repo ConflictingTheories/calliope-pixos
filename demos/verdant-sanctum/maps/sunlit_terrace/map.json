@@ -215,6 +215,14 @@
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/elder_rowan"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.3,
+          "speed": 0.34,
+          "pauseChance": 0.6,
+          "intervalMs": 2800
+        }
       }
     },
     {

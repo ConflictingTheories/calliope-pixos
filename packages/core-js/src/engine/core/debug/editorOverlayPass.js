@@ -504,8 +504,7 @@ export function renderEditorOverlays(
       if (!dec || typeof dec !== 'object') return;
       const dp = Array.isArray(dec.pos) ? dec.pos : [0, 0, 0];
       const col = Array.isArray(dec.color) ? dec.color : LAYER_MARKER_COLORS.effects;
-      const is255 = col.some(c => typeof c === 'number' && c > 1);
-      const rgb = is255 ? [col[0] / 255, col[1] / 255, col[2] / 255] : col;
+      const rgb = col.slice(0, 3).map(c => Math.max(0, Math.min(1, Number(c) || 0)));
       renderDebugMarker(state, gl, info, [dp[0] ?? 0, dp[1] ?? 0, (dp[2] ?? 0) + 0.02], rgb, {
         size: Math.max(0.35, Number(dec.size) || 1.0),
         height: 0.025,

@@ -1,0 +1,21 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# MAPLE HEARTH · INTERLUDE · "Sunberry Tea at the Fountain"
+# ─────────────────────────────────────────────────────────────────────────────
+@char LIN portrait=textures/portraits/neighbor_lin.png
+@char MARMALADE portrait=textures/portraits/hearth_cat.png
+@mode live
+@parallel
+@camera rail (7.5,8.6,2.8) (5.8,6.8,1.6) [duration=2600,distance=10.5,yaw=26,pitch=36]
+@subtitle "MAPLE VILLAGE · Afternoon Tea with Neighbor Lin" [duration=2400]
+@endparallel
+@subtitle clear
+
+@vfx vfx/cozy_hearts.pxfx [target=neighbor_lin]
+@sfx audio/sfx/happy.ogg
+LIN: Fresh Sunberries from your very own meadow! Nothing warms an autumn afternoon like sweet berry tea by the fountain.
+
+LIN: Everyone is gathering lanterns up at Lantern Overlook to the east—come join us once you've gathered 5 Cozy Hearts!
+
+@camera focus 7.5,6.8,1.0 [duration=900,distance=14.5,yaw=35,pitch=44]
+@set seen_tea_party true
+@end

@@ -210,17 +210,6 @@ export function useDemoCatalog({ accountSession, apiBase = '/api' }) {
     void fetchCommunityPage({ cursor: communityNextCursor, append: true });
   }, [communityHasMore, communityLoading, communityNextCursor, fetchCommunityPage]);
 
-  // Backward-compatible helper for merging external community items
-  const mergeCatalogEntries = useCallback(entries => {
-    if (!Array.isArray(entries) || entries.length === 0) return;
-    setCommunityCatalog(prev => {
-      const seen = new Set(prev.map(d => d.id));
-      const additions = entries.filter(d => d.id && !seen.has(d.id));
-      return additions.length > 0 ? [...prev, ...additions] : prev;
-    });
-    setCatalogStatus('ready');
-  }, []);
-
   const ownedSpritzIds = useMemo(() => {
     const set = new Set();
     for (const id of accountSession?.user?.purchasedItemIds || []) {
@@ -243,15 +232,44 @@ export function useDemoCatalog({ accountSession, apiBase = '/api' }) {
     return combined;
   }, [officialDemos, communityCatalog]);
 
+  const flagshipDemos = useMemo(() => {
+    const hasExplicitTier = officialDemos.some(
+      d => d.showcaseTier === 'flagship' || d.showcaseTier === 'prototype'
+    );
+    if (!hasExplicitTier) return officialDemos;
+    return officialDemos.filter(d => d.showcaseTier === 'flagship' || Boolean(d.featured));
+  }, [officialDemos]);
+
+  const prototypeDemos = useMemo(() => {
+    const hasExplicitTier = officialDemos.some(
+      d => d.showcaseTier === 'flagship' || d.showcaseTier === 'prototype'
+    );
+    if (!hasExplicitTier) return [];
+    return officialDemos.filter(d => d.showcaseTier !== 'flagship' && !d.featured);
+  }, [officialDemos]);
+
   const activeSourceList = useMemo(() => {
-    if (catalogTab === 'official') return officialDemos;
+    if (catalogTab === 'official') {
+      return flagshipDemos.length > 0 ? flagshipDemos : officialDemos;
+    }
+    if (catalogTab === 'prototypes') {
+      return prototypeDemos;
+    }
     if (catalogTab === 'library') {
       return demoCatalog.filter(
         d => ownedSpritzIds.has(d.id) || ownedSpritzIds.has(`game-${d.id}`)
       );
     }
     return communityCatalog;
-  }, [catalogTab, officialDemos, communityCatalog, demoCatalog, ownedSpritzIds]);
+  }, [
+    catalogTab,
+    flagshipDemos,
+    prototypeDemos,
+    officialDemos,
+    communityCatalog,
+    demoCatalog,
+    ownedSpritzIds,
+  ]);
 
   const genres = useMemo(() => {
     const set = new Set(activeSourceList.map(d => d.genre).filter(Boolean));
@@ -300,6 +318,8 @@ export function useDemoCatalog({ accountSession, apiBase = '/api' }) {
 
   return {
     officialDemos,
+    flagshipDemos,
+    prototypeDemos,
     communityCatalog,
     communityTotal,
     communityHasMore,
@@ -324,6 +344,5 @@ export function useDemoCatalog({ accountSession, apiBase = '/api' }) {
     loadDemoCatalog,
     fetchCommunityPage,
     loadMoreCommunity,
-    mergeCatalogEntries,
   };
 }

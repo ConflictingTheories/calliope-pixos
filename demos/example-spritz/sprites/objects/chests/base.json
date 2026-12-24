@@ -17,6 +17,14 @@
   "bindCamera": false,
   "enableSpeech": true,
   "state": "closed",
+  "defaultAnimation": "idle",
+  "animations": {
+    "idle": {
+      "frames": [0],
+      "speed": 1,
+      "loop": true
+    }
+  },
   "inventory": [],
   "states": [
     {

@@ -624,9 +624,10 @@ export function buildCutsceneStageCallbacks(
             const dur = Number(ev.params?.[0] ?? ev.args?.duration ?? 200);
             let color = ev.args?.color || '#ffffff';
             if (typeof color === 'string' && !color.startsWith('#') && color.includes(',')) {
-              const rgb = parseVec(color, [1, 1, 1]);
-              const scale = rgb.some(v => v > 1) ? 1 : 255;
-              color = `rgb(${Math.round((rgb[0] ?? 1) * scale)}, ${Math.round((rgb[1] ?? 1) * scale)}, ${Math.round((rgb[2] ?? 1) * scale)})`;
+              const rgb = parseVec(color, [1, 1, 1]).map(v =>
+                Math.max(0, Math.min(1, Number(v) || 0))
+              );
+              color = `rgb(${Math.round(rgb[0] * 255)}, ${Math.round(rgb[1] * 255)}, ${Math.round(rgb[2] * 255)})`;
             }
             setScreenFlash({ color, opacity: Number(ev.args?.intensity ?? 0.85) });
             scheduleTimer(() => setScreenFlash(null), dur);

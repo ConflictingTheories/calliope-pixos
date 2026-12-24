@@ -22,6 +22,19 @@ const MAX_STEP_DISTANCE = 12;
 const PORTAL_TELEPORT_COOLDOWN_MS = 1500;
 const MAX_FRAME_BYTES = 4096;
 const MAX_ROOM_PLAYERS = 64;
+const MAX_SHARED_COLLECTIONS = 20;
+const MAX_SHARED_ITEMS_PER_COLLECTION = 50;
+const ROOM_CAPABILITIES = Object.freeze([
+  'zone-sync',
+  'avatar-delta',
+  'chat',
+  'speech-bubble',
+  'session-cues',
+  'session-roles',
+  'turn-lockstep',
+  'shared-data',
+  'custom-events',
+]);
 
 export class ZoneRoomDO {
   /**
@@ -44,6 +57,9 @@ export class ZoneRoomDO {
     /** @type {{ lastCue: object|null, lastCommentary: object|null }} */
     this.roomMeta = { lastCue: null, lastCommentary: null };
     this._metaLoaded = false;
+    /** @type {Map<string, Array<object>>} */
+    this.sharedCollections = new Map();
+    this._sharedLoaded = false;
 
     // Rehydrate hibernated WebSockets if the DO woke from hibernation
     if (typeof this.state?.getWebSockets === 'function') {
@@ -196,6 +212,7 @@ export class ZoneRoomDO {
       zoneId: this.zoneId,
       hostId: this.hostId,
       role: entry.role,
+      capabilities: ROOM_CAPABILITIES,
     });
 
     if (!useHibernation && typeof ws.addEventListener === 'function') {
@@ -476,6 +493,93 @@ export class ZoneRoomDO {
         break;
       }
 
+      case 'session-role': {
+        if (client.role !== 'director' && clientId !== this.hostId) {
+          this._send(client.ws, 'error', {
+            message: 'Only the room host or a director can change participant roles.',
+          });
+          return;
+        }
+        const targetClientId = String(payload.targetClientId || '');
+        const nextRole = payload.role;
+        const target = this.clients.get(targetClientId);
+        if (!target || (nextRole !== 'player' && nextRole !== 'spectator')) {
+          this._send(client.ws, 'error', { message: 'Invalid target client or role.' });
+          return;
+        }
+        target.role = nextRole;
+        this._persistAttachment(targetClientId);
+        this._broadcast(
+          'session-role-changed',
+          { zoneId: this.zoneId, clientId: targetClientId, role: nextRole },
+          null
+        );
+        break;
+      }
+
+      case 'turn-command-batch':
+      case 'turn-commit': {
+        if (!this._consumeActionBudget(client, nowMs)) {
+          this._send(client.ws, 'error', { message: 'Action rate limit exceeded.' });
+          return;
+        }
+        this._broadcast(type, { ...payload, clientId, timestamp: nowMs }, clientId);
+        break;
+      }
+
+      case 'shared-data-upload': {
+        if (!this._consumeActionBudget(client, nowMs)) {
+          this._send(client.ws, 'error', { message: 'Action rate limit exceeded.' });
+          return;
+        }
+        const collection = this._sanitizeCollectionKey(payload.collection);
+        if (
+          !this.sharedCollections.has(collection) &&
+          this.sharedCollections.size >= MAX_SHARED_COLLECTIONS
+        ) {
+          this._send(client.ws, 'error', {
+            message: 'Maximum shared collections reached for this room.',
+          });
+          return;
+        }
+        const list = this.sharedCollections.get(collection) || [];
+        const entry = {
+          id: String(payload.id || `${collection}_${nowMs}`).slice(0, 80),
+          collection,
+          clientId,
+          data: payload.data && typeof payload.data === 'object' ? payload.data : {},
+          uploadedAt: Number(payload.uploadedAt) || nowMs,
+        };
+        const existingIdx = list.findIndex(item => item.id === entry.id);
+        if (existingIdx >= 0) {
+          list[existingIdx] = entry;
+        } else {
+          list.push(entry);
+        }
+        this.sharedCollections.set(collection, list.slice(-MAX_SHARED_ITEMS_PER_COLLECTION));
+        this._persistSharedCollections();
+        this._broadcast('shared-data-upload', entry, clientId);
+        break;
+      }
+
+      case 'shared-data-list': {
+        const collection = this._sanitizeCollectionKey(payload.collection);
+        const limit = Math.max(
+          1,
+          Math.min(MAX_SHARED_ITEMS_PER_COLLECTION, Number(payload.limit) || 20)
+        );
+        if (this._sharedLoaded || typeof this.state?.storage?.get !== 'function') {
+          const items = (this.sharedCollections.get(collection) || []).slice(-limit);
+          this._send(client.ws, 'shared-data-list', { collection, items });
+        } else {
+          this._ensureSharedLoaded().then(() => {
+            const items = (this.sharedCollections.get(collection) || []).slice(-limit);
+            this._send(client.ws, 'shared-data-list', { collection, items });
+          });
+        }
+        break;
+      }
+
       case 'session-vote':
       case 'action':
       case 'custom-event': {
@@ -490,6 +594,56 @@ export class ZoneRoomDO {
       default:
         break;
     }
+  }
+
+  /**
+   * Sanitizes a shared-data collection name.
+   * @private
+   */
+  _sanitizeCollectionKey(collection) {
+    return String(collection || 'default')
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 64);
+  }
+
+  /**
+   * Loads persisted shared-data collections from Durable Object storage once per wake.
+   * @private
+   */
+  async _ensureSharedLoaded() {
+    if (this._sharedLoaded || typeof this.state?.storage?.get !== 'function') {
+      this._sharedLoaded = true;
+      return;
+    }
+    try {
+      const saved = await this.state.storage.get('sharedCollections');
+      if (saved && typeof saved === 'object') {
+        for (const [k, v] of Object.entries(saved)) {
+          if (Array.isArray(v)) {
+            const key = this._sanitizeCollectionKey(k);
+            const existing = this.sharedCollections.get(key) || [];
+            const merged = [...v, ...existing].slice(-MAX_SHARED_ITEMS_PER_COLLECTION);
+            this.sharedCollections.set(key, merged);
+          }
+        }
+      }
+    } catch {
+      // Ignore storage read errors in mock environments
+    }
+    this._sharedLoaded = true;
+  }
+
+  /**
+   * Persists shared-data collections to Durable Object storage so they survive hibernation.
+   * @private
+   */
+  _persistSharedCollections() {
+    if (typeof this.state?.storage?.put !== 'function') return;
+    const plain = {};
+    for (const [k, v] of this.sharedCollections.entries()) {
+      plain[k] = v;
+    }
+    Promise.resolve(this.state.storage.put('sharedCollections', plain)).catch(() => {});
   }
 
   /**

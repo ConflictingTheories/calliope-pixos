@@ -58,7 +58,7 @@ function detectRamGB(env = {}) {
       return env.navigator.deviceMemory;
     }
 
-    // Node / Electron (desktop)
+    // Node / Desktop runtime
     if (env.nodeOs && typeof env.nodeOs.totalmem === 'function') {
       return env.nodeOs.totalmem() / 1024 ** 3;
     }
@@ -163,7 +163,7 @@ async function detectGpu(env = {}) {
 export async function profileHardware(env = {}) {
   const notes = [];
 
-  // Resolve node:os dynamically when running under Node/Electron and no
+  // Resolve node:os dynamically when running under Node/Desktop and no
   // injected override was provided. Skip this in a browser-like environment
   // (a real `navigator` is present) so browser bundles never pull in node:os
   // and detection degrades to the documented conservative default instead.

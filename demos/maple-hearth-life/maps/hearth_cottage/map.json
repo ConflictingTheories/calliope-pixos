@@ -1,6 +1,6 @@
 {
   "id": "hearth_cottage",
-  "name": "Maple Hearth — Cozy Cottage & Garden",
+  "name": "Maple Hearth \u2014 Cozy Cottage & Garden",
   "mode": "life_sim",
   "tileset": "garden",
   "bounds": [0, 0, 16, 12],
@@ -90,6 +90,14 @@
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/neighbor_lin_talk"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.4,
+          "speed": 0.34,
+          "pauseChance": 0.65,
+          "intervalMs": 3000
+        }
       }
     },
     {
@@ -99,10 +107,33 @@
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/hearth_cat_talk"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.8,
+          "speed": 0.42,
+          "pauseChance": 0.55,
+          "intervalMs": 2400
+        }
       }
     }
   ],
-  "portals": [],
+  "portals": [
+    {
+      "id": "to_meadow",
+      "pos": [14.0, 6.0, 0],
+      "targetMap": "maple_meadow",
+      "targetPortal": "from_cottage",
+      "transition": "fade"
+    },
+    {
+      "id": "to_village",
+      "pos": [7.5, 11.2, 0],
+      "targetMap": "village_square",
+      "targetPortal": "from_cottage",
+      "transition": "fade"
+    }
+  ],
   "lights": [
     {
       "id": "cottage_warm",
@@ -259,7 +290,7 @@
     {
       "id": "bush_2",
       "type": "diorama-bush",
-      "pos": [14, 6.5, 0],
+      "pos": [13.2, 4.2, 0],
       "scale": 1
     },
     {

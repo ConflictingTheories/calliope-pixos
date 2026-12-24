@@ -1,0 +1,10 @@
+-- Clue 1: Foyer Guestbook
+pixos.play_sfx("audio/sfx/clue.ogg")
+pixos.play_pixel_vfx("vfx/clue_glint.pxfx", { targetId = "foyer_guestbook" })
+if not pixos.get_flag("clue_guestbook") then
+  pixos.set_flag("clue_guestbook", true)
+  PnC.clues.guestbook = true
+  pixos.show_banner("CLUE LOGGED: RAIN-STAINED GUESTBOOK", "#fde047", 1800)
+end
+pixos.show_dialogue("Detective", "Three signatures tonight: Lady Evelyn (10:15 PM), Professor Hale (11:10 PM, smudged with observatory oil), and Butler Graves.")
+if pnc_refresh_hud then pnc_refresh_hud("Examined Foyer Guestbook") end

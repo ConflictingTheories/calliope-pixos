@@ -40,6 +40,7 @@ import {
   normalizeToolId,
 } from './perspectives.js';
 import { resolveToolForFile } from './toolRegistry.js';
+import { getRuntimeCapabilities, setLocalStealthMode } from '../shared/runtimeCapabilities.js';
 
 const EMPTY_ISSUES = [];
 
@@ -134,6 +135,28 @@ function EditorShellInner({
   const hasToolInspector = Boolean(shellInspector?.hasToolInspector);
   const toolInspectorTitle = shellInspector?.toolInspectorTitle || null;
   const setInspectorSlotEl = shellInspector?.setSlotEl || null;
+  const [runtimeCaps, setRuntimeCaps] = useState(() => getRuntimeCapabilities());
+  useEffect(() => {
+    const sync = () => setRuntimeCaps(getRuntimeCapabilities());
+    window.addEventListener('px:runtime-mode-changed', sync);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('px:runtime-mode-changed', sync);
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
+  const handleToggleLocalStealth = useCallback(() => {
+    const next = !runtimeCaps.isStealthMode;
+    setLocalStealthMode(next);
+    setRuntimeCaps(getRuntimeCapabilities());
+    toast.info?.(
+      next
+        ? 'Local / Self-Hosted mode enabled — cloud publishing paused, local export & LAN ready.'
+        : 'Cloud Studio mode enabled — online publishing and sync re-enabled.'
+    );
+  }, [runtimeCaps.isStealthMode, toast]);
   const [formatMode, setFormatMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const requested = new URLSearchParams(window.location.search).get('format');
@@ -440,7 +463,7 @@ function EditorShellInner({
         onExport={onExport}
         handleExport={handleExport}
         onExportVerticalClip={onExportVerticalClip}
-        onPublishPixoverse={onPublishPixoverse}
+        onPublishPixoverse={runtimeCaps.canPublishToStore ? onPublishPixoverse : null}
         onOpenPackage={onOpenPackage}
         onOpenGlobalSearch={onOpenGlobalSearch}
         onToggleConsole={onToggleConsole}
@@ -747,6 +770,9 @@ function EditorShellInner({
         formatMode={formatMode}
         activeFormatMeta={activeFormatMeta}
         onSelectFormatMode={handleSelectFormatMode}
+        runtimeCaps={runtimeCaps}
+        onToggleLocalStealth={handleToggleLocalStealth}
+        onOpenNetworkEditor={onToolChange ? () => onToolChange('network-editor') : null}
         pocketProfile={project?.pocketProfile}
         hasIssues={hasIssues}
         errorCount={errorCount}

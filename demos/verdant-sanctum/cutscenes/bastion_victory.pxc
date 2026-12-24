@@ -2,6 +2,11 @@
 @char Aurelia sprite=sprites/aurelia.json portrait=textures/portraits/aurelia.png
 @char Elder_Rowan sprite=sprites/elder_rowan.json portrait=textures/portraits/elder_rowan.png
 @transition bayer_fade [duration=550]
+@parallel
+@camera rail (8.0,10.0,3.0) (8.0,6.0,2.2) [duration=3000,distance=12.2,yaw=-10,pitch=32]
+@subtitle "ROSEWOOD BASTION · Purified & Renewed" [duration=2600]
+@endparallel
+@subtitle clear
 @camera zoom 10.5 [duration=650]
 @vfx vfx/verdant_bloom.vfx.json
 @do setFlag verdant_sanctum_purified true

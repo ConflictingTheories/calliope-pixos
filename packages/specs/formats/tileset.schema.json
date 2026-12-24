@@ -57,8 +57,49 @@
     },
     "tileLights": {
       "type": "object",
-      "description": "Per-texture dynamic point light descriptors",
-      "additionalProperties": { "type": "object" }
+      "description": "Per-texture dynamic point light descriptors (canonical 0-1 RGB color, range, intensity)",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "array",
+            "description": "Canonical RGB color channels in [0, 1]",
+            "items": { "type": "number", "minimum": 0, "maximum": 1 },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "range": { "type": "number", "minimum": 0 },
+          "intensity": { "type": "number", "minimum": 0 },
+          "density": { "type": "number", "minimum": 0 },
+          "offset": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "direction": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "attenuation": {
+            "type": ["number", "array"]
+          },
+          "scatteringCoefficients": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "enabled": { "type": "boolean" },
+          "flicker": { "type": ["boolean", "object", "null"] },
+          "type": { "type": "string", "enum": ["point", "directional", "spot", "ambient"] },
+          "angle": { "type": "number" }
+        },
+        "not": { "required": ["radius"] },
+        "additionalProperties": true
+      }
     },
     "tileEmitters": {
       "type": "object",

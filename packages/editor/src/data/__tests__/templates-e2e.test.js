@@ -85,7 +85,7 @@ describe('Project templates end-to-end validation', () => {
 
         // NPC / portal coordinate overlap check
         const portalCoords = new Set(
-          (mapDoc.portals || []).map(p => `${p.pos?.[0] ?? p.x},${p.pos?.[1] ?? p.y}`)
+          (mapDoc.portals || []).map(p => `${p.pos?.[0]},${p.pos?.[1]}`)
         );
         for (const sp of mapDoc.sprites || []) {
           if (sp.pos && sp.id !== 'avatar') {
@@ -105,7 +105,7 @@ describe('Project templates end-to-end validation', () => {
             const destMap = mapDocs.get(portal.targetZone);
             if (!destMap) continue;
             const destPortalCoords = new Set(
-              (destMap.portals || []).map(p => `${p.pos?.[0] ?? p.x},${p.pos?.[1] ?? p.y}`)
+              (destMap.portals || []).map(p => `${p.pos?.[0]},${p.pos?.[1]}`)
             );
             const arrKey = `${portal.targetPos[0]},${portal.targetPos[1]}`;
             expect(

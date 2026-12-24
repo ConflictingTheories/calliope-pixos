@@ -17,7 +17,11 @@ import { Button, Field, Input, Modal, ProgressBar, Radio, RadioGroup } from '@pi
 import { useToast } from '../shared/components/Toast.jsx';
 import { DETERMINISTIC_DATE } from '../core/project/repository.js';
 import { runPreflightValidation } from '../core/validation/preflightValidator.js';
-import { buildDesktopReleaseBundle, buildItchWebBundle } from './exportBundles.js';
+import {
+  buildDesktopReleaseBundle,
+  buildItchWebBundle,
+  buildSelfHostedMultiplayerBundle,
+} from './exportBundles.js';
 import './ExportDialog.css';
 
 const FORMATS = [
@@ -42,6 +46,12 @@ const FORMATS = [
     label: 'Desktop / Steam Release Bundle (.zip)',
     description:
       'Bundles assets/game.pxz, release-config.json, test steam_appid.txt (480) & player-desktop build guide.',
+  },
+  {
+    value: 'self-hosted-mp',
+    label: 'Self-Hosted Multiplayer Server Bundle (.zip)',
+    description:
+      'Bundles game.pxz, Node/Docker pixospritz-server config, LAN join guide & Git sync template.',
   },
 ];
 
@@ -222,7 +232,7 @@ export function ExportDialog({
         onClose();
         return;
       }
-      if (format === 'itch-web' || format === 'steam-desktop') {
+      if (format === 'itch-web' || format === 'steam-desktop' || format === 'self-hosted-mp') {
         setProgress({ percent: 85, label: `Packaging ${format} release bundle…` });
         const pxzBytes = new Uint8Array(await rawArchiveBlob.arrayBuffer());
         const manifestEntry = await JSZip.loadAsync(pxzBytes).then(z =>
@@ -241,14 +251,22 @@ export function ExportDialog({
         const bundle =
           format === 'itch-web'
             ? buildItchWebBundle({ name, meta, pxzBytes })
-            : buildDesktopReleaseBundle({ name, meta, pxzBytes });
+            : format === 'self-hosted-mp'
+              ? buildSelfHostedMultiplayerBundle({ name, meta, pxzBytes })
+              : buildDesktopReleaseBundle({ name, meta, pxzBytes });
         blob = await bundle.generateAsync({ type: 'blob', compression: 'DEFLATE' });
       }
 
       setProgress({ percent: 95, label: 'Downloading…' });
       const downloadExt = format === 'pxz' ? 'pxz' : 'zip';
       const downloadSuffix =
-        format === 'itch-web' ? '-itch-web' : format === 'steam-desktop' ? '-steam-desktop' : '';
+        format === 'itch-web'
+          ? '-itch-web'
+          : format === 'steam-desktop'
+            ? '-steam-desktop'
+            : format === 'self-hosted-mp'
+              ? '-self-hosted-mp'
+              : '';
       downloadBlob(blob, `${name}${downloadSuffix}.${downloadExt}`, { revokeMs: 10000 });
       const sizeLabel =
         blob.size >= 1024 * 1024

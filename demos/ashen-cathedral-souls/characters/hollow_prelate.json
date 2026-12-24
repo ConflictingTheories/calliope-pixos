@@ -1,0 +1,15 @@
+{
+  "id": "hollow_prelate",
+  "name": "Hollow Prelate Malakor",
+  "class": "cinder_lord",
+  "title": "Heir of the Extinguished Choir",
+  "sprite": "hollow_prelate",
+  "portrait": "textures/portraits/hollow_prelate.png",
+  "stats": {
+    "hp": 420,
+    "stamina": 160,
+    "attack": 32,
+    "poise": 110
+  },
+  "bio": "Once high cantor of the Ashen Cathedral, Malakor locked the Belfry stairs to stop the Bell from burning the valley again."
+}

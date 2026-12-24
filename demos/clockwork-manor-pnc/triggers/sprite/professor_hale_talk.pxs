@@ -1,0 +1,19 @@
+-- Interrogation: Professor Julian Hale
+pixos.play_sfx("audio/sfx/clue.ogg")
+local c = pixos.show_choice(
+  "Professor Hale: Careful around the Orrery, Inspector. Delicate brasswork.",
+  {
+    "Question his 11:10 PM guestbook entry",
+    "Confront him about the observatory oil & 11:45 watch",
+    "Step back"
+  }
+)
+if c == 1 then
+  pixos.show_dialogue("Professor Hale", "I was calibrating the Conservatory Orrery when the grand clock struck midnight. Surely a man cannot be in two rooms at once!")
+elseif c == 2 then
+  if pixos.get_flag("clue_watch") and pixos.get_flag("clue_crank") then
+    pixos.show_dialogue("Professor Hale", "...A stopped pocketwatch? Nonsense! That crank could belong to anyone in this house! Unlock the Study vault if you think you have proof!")
+  else
+    pixos.show_dialogue("Professor Hale", "Observatory oil? Naturally my cuffs are stained—I maintain the pendulum here. Come back when you have real evidence, Inspector.")
+  end
+end

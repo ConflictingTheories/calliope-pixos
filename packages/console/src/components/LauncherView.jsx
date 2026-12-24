@@ -40,6 +40,9 @@ export default function LauncherView({
   theme = 'light',
   onToggleTheme,
   hubAvailable = false,
+  localOnlyMode = false,
+  onToggleLocalOnlyMode = null,
+  lanServerInfo = null,
   accountSession,
   activeAvatarName,
   cardName,
@@ -53,6 +56,8 @@ export default function LauncherView({
   onOpenAccount,
   demoCatalog = [],
   officialDemos = null,
+  flagshipDemos = null,
+  prototypeDemos = null,
   communityCatalog = [],
   communityTotal = 0,
   communityHasMore = false,
@@ -97,8 +102,14 @@ export default function LauncherView({
   const [catalogExpanded, setCatalogExpanded] = useState(false);
 
   const resolvedOfficial = Array.isArray(officialDemos) ? officialDemos : demoCatalog;
+  const resolvedPrototypes = Array.isArray(prototypeDemos) ? prototypeDemos : [];
+  const hasPrototypeSplit = resolvedPrototypes.length > 0;
+  const resolvedFlagships =
+    hasPrototypeSplit && Array.isArray(flagshipDemos) && flagshipDemos.length > 0
+      ? flagshipDemos
+      : resolvedOfficial;
   const hasRecent = recentCartridges.length > 0;
-  const shelfPool = resolvedOfficial.length > 0 ? resolvedOfficial : demoCatalog;
+  const shelfPool = resolvedFlagships.length > 0 ? resolvedFlagships : demoCatalog;
   const shelfItems = hasRecent
     ? recentCartridges.slice(0, 6)
     : shelfPool.filter(d => d.featured).slice(0, 4).length > 0
@@ -133,9 +144,11 @@ export default function LauncherView({
   const activeHeading =
     catalogTab === 'official'
       ? 'Official Reference Showcases'
-      : catalogTab === 'library'
-        ? 'My Owned Library'
-        : 'Pixoverse Community Gallery';
+      : catalogTab === 'prototypes'
+        ? 'Genre Prototypes & Starter Sandboxes'
+        : catalogTab === 'library'
+          ? 'My Owned Library'
+          : 'Pixoverse Community Gallery';
 
   return (
     <main className="launcher-shell launcher-shell--hub">
@@ -202,7 +215,23 @@ export default function LauncherView({
               </Button>
             )}
           </div>
-          {(hubAvailable || accountSession?.user) && (
+          {onToggleLocalOnlyMode && (
+            <Button
+              variant="secondary"
+              size="small"
+              className="launcher-button secondary compact"
+              onClick={onToggleLocalOnlyMode}
+              aria-pressed={localOnlyMode}
+              title={
+                localOnlyMode
+                  ? 'Local / Self-Hosted mode active — click to re-enable Cloud catalog'
+                  : 'Switch to 100% Local / Self-Hosted mode (no cloud calls)'
+              }
+            >
+              {localOnlyMode ? 'Local / Self-Hosted' : 'Cloud'}
+            </Button>
+          )}
+          {!localOnlyMode && (hubAvailable || accountSession?.user) && (
             <Button
               variant="primary"
               size="small"
@@ -228,6 +257,25 @@ export default function LauncherView({
           )}
         </div>
       </header>
+
+      {lanServerInfo?.server && (
+        <div className="launcher-notice launcher-notice--info" role="status">
+          <span>
+            LAN server selected: <strong>{lanServerInfo.server}</strong> (room:{' '}
+            <code>{lanServerInfo.room}</code>) — open a multiplayer <code>.pxz</code> cartridge to
+            join.
+          </span>
+        </div>
+      )}
+
+      {localOnlyMode && (
+        <div className="launcher-notice launcher-notice--info" role="status">
+          <span>
+            100% Local / Self-Hosted mode — drop a <code>.pxz</code> cartridge or enter a LAN server
+            URL. Remote catalog sync is paused.
+          </span>
+        </div>
+      )}
 
       {launcherNotice && (
         <div
@@ -352,10 +400,12 @@ export default function LauncherView({
                 <div>
                   <span className="console-stage-kicker">
                     {catalogTab === 'official'
-                      ? 'FIRST-PARTY ENGINE REFERENCE'
-                      : catalogTab === 'library'
-                        ? 'ACCOUNT ENTITLEMENTS'
-                        : 'PIXOVERSE MARKETPLACE'}
+                      ? 'EXEMPLAR FLAGSHIPS'
+                      : catalogTab === 'prototypes'
+                        ? 'GENRE PROTOTYPES & STARTER SANDBOXES'
+                        : catalogTab === 'library'
+                          ? 'ACCOUNT ENTITLEMENTS'
+                          : 'PIXOVERSE MARKETPLACE'}
                   </span>
                   <h3>{activeHeading}</h3>
                 </div>
@@ -379,8 +429,19 @@ export default function LauncherView({
                       onClick={() => onSelectCatalogTab('official')}
                     >
                       Official Showcases
-                      {resolvedOfficial.length > 0 ? ` (${resolvedOfficial.length})` : ''}
+                      {resolvedFlagships.length > 0 ? ` (${resolvedFlagships.length})` : ''}
                     </button>
+                    {hasPrototypeSplit && (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={catalogTab === 'prototypes'}
+                        className={`hub-pill${catalogTab === 'prototypes' ? ' is-active' : ''}`}
+                        onClick={() => onSelectCatalogTab('prototypes')}
+                      >
+                        Genre Prototypes &amp; Starter Sandboxes ({resolvedPrototypes.length})
+                      </button>
+                    )}
                     {accountSession?.user && (
                       <button
                         type="button"

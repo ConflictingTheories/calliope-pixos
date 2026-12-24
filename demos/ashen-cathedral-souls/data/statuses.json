@@ -1,0 +1,14 @@
+[
+  {
+    "id": "staggered",
+    "name": "Posture Broken",
+    "durationMs": 2400,
+    "damageMult": 2.5
+  },
+  {
+    "id": "ember_awakened",
+    "name": "Ember Awakened",
+    "atkBonus": 10,
+    "speedMult": 1.25
+  }
+]

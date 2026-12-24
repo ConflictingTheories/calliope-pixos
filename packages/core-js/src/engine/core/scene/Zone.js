@@ -452,20 +452,13 @@ export default class Zone extends Loadable {
       return;
     }
 
-    this.cellPickingId = Array.from({ length: height }, () => new Array(width));
     this.walkability = new Uint16Array(width * height);
 
-    // Precompute lightweight walkability + picking IDs; terrain always renders via 16x16 chunks.
+    // Precompute lightweight walkability; terrain always renders via 16x16 chunks.
     let k = 0;
     for (let j = 0; j < height; j++) {
       for (let i = 0; i < width; i++, k++) {
         const cell = this.cells[k];
-        this.cellPickingId[j][i] = [
-          (i & 0xff) / 255,
-          (j & 0xff) / 255,
-          (this.objId & 0x3f) / 255,
-          1.0,
-        ];
         if (!cell || !Array.isArray(cell)) {
           debugWarn('Zone', `[Zone] Cell [${j},${i}] is undefined - missing tile in tileset`);
           this.walkability[k] = 0;

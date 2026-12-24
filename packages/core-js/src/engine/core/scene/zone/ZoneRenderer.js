@@ -1,6 +1,7 @@
 import { drawZoneSpritesBatched } from './ZoneSpriteBatcher.js';
 import { getCellTopZ, updateAnimatedChunks } from '../ZoneMeshBuilder.js';
 import { resolveAtmosphereConfig } from '../atmospherePresets.js';
+import { normalizeZoneLight } from '@Engine/core/render/LightManager.js';
 import { applyPostEffects } from './ZonePostEffects.js';
 import {
   SORT_LAYERS,
@@ -184,16 +185,22 @@ export function spawnZoneEmitters(zone) {
         const lightSpec = tileLights?.[variant];
         if (lightSpec && lm?.addLight) {
           const [ox = 0.5, oy = 0.5, oz = 0.85] = lightSpec.offset || [];
+          const nl = normalizeZoneLight({
+            color: [1.0, 0.78, 0.42],
+            ...lightSpec,
+          });
           lm.addLight(
             `tile:${zone.id}:${i}_${j}_${l}`,
             [bx + i + ox, by + j + oy, zTop + oz],
-            lightSpec.color || [1.0, 0.78, 0.42],
-            lightSpec.attenuation || [0.15, 0.28, 0.16],
-            lightSpec.direction || [0, 0, -1],
-            lightSpec.density ?? 0.35,
-            lightSpec.scatteringCoefficients || [0.35, 0.28, 0.18],
-            lightSpec.enabled ?? true,
-            lightSpec.flicker || null
+            nl.color,
+            nl.attenuation || [0.15, 0.28, 0.16],
+            nl.direction || [0, 0, -1],
+            nl.density ?? 0.35,
+            nl.scatteringCoefficients || [0.35, 0.28, 0.18],
+            nl.enabled ?? true,
+            nl.flicker || null,
+            nl.type,
+            nl.angle
           );
         }
         const emitterSpec = tileEmitters?.[variant];

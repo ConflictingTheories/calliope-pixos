@@ -1,9 +1,46 @@
--- Interactive trigger for Bonfire (Ashen Cathedral)
-local seen = pixos.get_flag("met_bonfire")
-local count = pixos.get_flag("interactions_count") or 0
-if not seen then
-  pixos.set_flag("met_bonfire", true)
-  pixos.set_flag("interactions_count", count + 1)
-  pixos.play_pixel_vfx("sparkle", { count = 18 })
+-- Bonfire Checkpoint: Rest, Level Up with Souls, or Inspect Journey
+local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or "cinder_courtyard"
+Souls.lastBonfireZone = zone
+Souls.hp = Souls.maxHp
+Souls.stam = Souls.maxStam
+Souls.flasks = Souls.maxFlasks
+pixos.play_pixel_vfx("fire", { targetId = "bonfire" })
+pixos.play_sfx("audio/sfx/roll.ogg")
+pixos.show_banner("BONFIRE KINDLED — VIGOR & FLASKS RESTORED", "#f97316", 1600)
+if souls_respawn_regular_enemies then souls_respawn_regular_enemies() end
+if souls_hud then souls_hud() end
+
+local cost = Souls.levelCost or 400
+local choice = pixos.show_choice(
+  "Bonfire · Level " .. tostring(Souls.level or 1) .. " (" .. tostring(Souls.souls or 0) .. " Souls · Next Level: " .. tostring(cost) .. ")",
+  {
+    "Level Up Vigor (+25 Max HP · " .. tostring(cost) .. " Souls)",
+    "Level Up Endurance (+20 Max Stamina · " .. tostring(cost) .. " Souls)",
+    "Level Up Strength (+6 Attack · " .. tostring(cost) .. " Souls)",
+    "Leave Bonfire"
+  }
+)
+
+if choice == 1 or choice == 2 or choice == 3 then
+  if (Souls.souls or 0) >= cost then
+    Souls.souls = Souls.souls - cost
+    Souls.level = (Souls.level or 1) + 1
+    Souls.levelCost = math.floor(cost * 1.35)
+    if choice == 1 then
+      Souls.maxHp = Souls.maxHp + 25
+      Souls.hp = Souls.maxHp
+      pixos.show_banner("VIGOR INCREASED (" .. tostring(Souls.maxHp) .. " MAX HP)", "#22c55e", 1600)
+    elseif choice == 2 then
+      Souls.maxStam = Souls.maxStam + 20
+      Souls.stam = Souls.maxStam
+      pixos.show_banner("ENDURANCE INCREASED (" .. tostring(Souls.maxStam) .. " MAX STAMINA)", "#22c55e", 1600)
+    else
+      Souls.atkBonus = (Souls.atkBonus or 0) + 6
+      pixos.show_banner("STRENGTH INCREASED (+" .. tostring(Souls.atkBonus) .. " ATK)", "#fde047", 1600)
+    end
+    pixos.play_pixel_vfx("heal_aura", { targetId = "ashen_knight" })
+    if souls_hud then souls_hud() end
+  else
+    pixos.show_dialogue("Bonfire", "Not enough Souls. Defeat Hollow enemies across the Courtyard, Cloister, and Crypt to gather " .. tostring(cost) .. " Souls.")
+  end
 end
-pixos.show_dialogue("Bonfire", "Ashen Cathedral: Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollo")

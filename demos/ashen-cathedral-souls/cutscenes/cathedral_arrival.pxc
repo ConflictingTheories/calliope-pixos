@@ -1,0 +1,62 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# ASHEN CATHEDRAL · PROLOGUE · "The Silent Precinct"
+# Shot plan: rain-slicked courtyard establish -> bonfire ember push-in ->
+# Sera walks forward with her lantern staff -> dialogue & quest hook ->
+# sentinel reveal across the courtyard -> handoff to player.
+# ─────────────────────────────────────────────────────────────────────────────
+@char KNIGHT portrait=textures/portraits/ashen_knight.png
+@char SERA portrait=textures/portraits/blind_ringer.png
+@mode live
+@music play audio/music/cathedral_boss.ogg [volume=0.55]
+@transition fade_in [duration=1600]
+@sprite ashen_knight teleport 8.5 11.4 0
+@sprite blind_ringer teleport 11.8 9.2 0
+@sprite ashen_knight face N
+@sprite blind_ringer face W
+@sprite ashen_knight animate idle
+@sprite blind_ringer animate idle
+
+# ── 1. Establish: sweeping rail across the rain-slicked outer precinct ───────
+@parallel
+@camera rail (8.5,13.5,4.2) (8.5,8.2,2.6) [duration=4800,distance=14.5,yaw=-10,pitch=34]
+@subtitle "ASHEN CATHEDRAL" [duration=2400]
+@endparallel
+@parallel
+@camera rail (8.5,8.2,2.6) (5.5,9.8,1.8) [duration=3400,distance=10.5,yaw=14,pitch=28]
+@subtitle "Cinder Courtyard · Three Winters After the Bell Cracked" [duration=3000]
+@endparallel
+@wait 300
+@subtitle clear
+
+# ── 2. Bonfire & Sera's Approach ─────────────────────────────────────────────
+@vfx fire [target=bonfire]
+@sfx audio/sfx/roll.ogg
+@parallel
+@sprite blind_ringer walk 10.2 9.8 [duration=2400,anim=walk]
+@camera focus 9.4,10.2,1.2 [duration=2000,distance=8.2,yaw=-18,pitch=26]
+@endparallel
+@sprite blind_ringer face W
+@sprite blind_ringer animate talk
+
+SERA: Heavy boots on wet cobbles... and the smell of cold iron. Another Ash-Bearer comes to the Courtyard.
+
+@sprite ashen_knight face E
+KNIGHT: You are Sera—the last Bell-Ringer of the Choir. Why has the Belfry gone silent?
+
+@emotion SERA sad
+SERA: Because Prelate Malakor barred the Nave from within. He swore the Bell would never burn this valley a second time.
+
+@camera focus 8.5,5.2,1.4 [duration=1600,distance=9.4,yaw=8,pitch=28]
+@vfx vfx/boss_telegraph.pxfx [target=courtyard_sentinel]
+@subtitle "Hollow Sentinels patrol the nave road — steel yourself." [duration=2600]
+@subtitle clear
+
+@camera focus 9.4,10.2,1.2 [duration=1100,distance=7.8,yaw=-12,pitch=26]
+SERA: The direct gate to the Nave is bolted from the far side. Take the East Cloister, descend into the Ossuary Crypt for the Sacred Ember, and watch your footing.
+
+KNIGHT: Then I will carve a path through the Cloister—and answer Malakor blade to blade.
+
+@sprite blind_ringer animate idle
+@camera focus 8.5,11.0,1.0 [duration=1100,distance=12.0,yaw=0,pitch=34]
+@set seen_cathedral_arrival true
+@end

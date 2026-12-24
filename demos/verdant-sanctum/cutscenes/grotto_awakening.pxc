@@ -1,6 +1,11 @@
 # Verdant Sanctum — Act II: Blade of the Whispering Grotto
 @char Aurelia sprite=sprites/aurelia.json portrait=textures/portraits/aurelia.png
 @transition bayer_fade [duration=550]
+@parallel
+@camera rail (7.0,9.5,2.8) (7.0,5.5,1.8) [duration=2800,distance=11.4,yaw=14,pitch=30]
+@subtitle "WHISPERING GROTTO · Relic of the First Summer" [duration=2500]
+@endparallel
+@subtitle clear
 @camera zoom 10.4 [duration=650]
 @vfx vfx/grotto_resonance.vfx.json
 @do setFlag sunblade_awakened true

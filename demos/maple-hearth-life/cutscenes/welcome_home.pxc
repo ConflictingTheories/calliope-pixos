@@ -1,0 +1,27 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# MAPLE HEARTH · PROLOGUE · "First Morning in the Valley"
+# ─────────────────────────────────────────────────────────────────────────────
+@char LIN portrait=textures/portraits/neighbor_lin.png
+@char MARMALADE portrait=textures/portraits/hearth_cat.png
+@mode live
+@music play audio/music/cozy_day.ogg [volume=0.52]
+@transition fade_in [duration=1400]
+
+@parallel
+@camera rail (7.5,9.5,3.2) (7.5,5.6,1.8) [duration=3800,distance=13.5,yaw=32,pitch=40]
+@subtitle "MAPLE HEARTH · Day 1 · A Quiet Homestead in the Valley" [duration=2800]
+@endparallel
+@subtitle clear
+
+@camera focus 6.8,6.2,1.0 [duration=1200,distance=8.6,yaw=24,pitch=34]
+@vfx vfx/cozy_hearts.pxfx [target=hearth_cat]
+@sfx audio/sfx/happy.ogg
+MARMALADE: Mrrrow! The kettle is humming, the garden trellis is sunlit, and Maple Meadow to the east is ready for Sunberries!
+
+LIN: Welcome to the valley! Once you harvest a basket of Sunberries, drop by Village Square to the south—I'll brew fresh maple-blossom tea!
+
+@subtitle "Explore Hearth Cottage, Maple Meadow (East), Village Square (South) & Lantern Overlook" [duration=2800]
+@subtitle clear
+@camera focus 7.5,6.8,1.0 [duration=1000,distance=14.5,yaw=35,pitch=44]
+@set seen_welcome_home true
+@end

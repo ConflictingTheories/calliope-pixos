@@ -177,6 +177,14 @@
       "facing": "N",
       "scripts": {
         "onInteract": "sprite/harbor_triad"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.3,
+          "speed": 0.34,
+          "pauseChance": 0.6,
+          "intervalMs": 2800
+        }
       }
     },
     {
@@ -186,6 +194,14 @@
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/town_innkeeper"
+      },
+      "behaviors": {
+        "wander": {
+          "radius": 1.3,
+          "speed": 0.34,
+          "pauseChance": 0.6,
+          "intervalMs": 2800
+        }
       }
     },
     {

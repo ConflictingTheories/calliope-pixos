@@ -9,7 +9,7 @@ import {
 describe('SpriteLayerStack', () => {
   it('parses hex and array tints and sorts layers with direction-aware z-order', () => {
     expect(parseTintColor('#ff0000')).toEqual([1, 0, 0, 1]);
-    expect(parseTintColor([255, 128, 0], 0.5)[3]).toBeCloseTo(0.5, 4);
+    expect(parseTintColor([1, 0.5, 0], 0.5)).toEqual([1, 0.5, 0, 0.5]);
 
     const stack = new SpriteLayerStack(null);
     stack.setLayerSync('back', { src: 'sprites/overlays/back/cape.png', tint: '#991b1b' });

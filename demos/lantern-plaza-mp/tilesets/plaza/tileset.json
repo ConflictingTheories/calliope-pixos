@@ -44,12 +44,12 @@
   "tileLights": {
     "LANTERN_1": {
       "color": [1, 0.8, 0.38],
-      "radius": 5,
+      "range": 5,
       "intensity": 1.35
     },
     "RUNE_PAD": {
       "color": [0.35, 0.9, 1],
-      "radius": 4,
+      "range": 4,
       "intensity": 1
     }
   },

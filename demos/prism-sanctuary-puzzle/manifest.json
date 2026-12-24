@@ -6,14 +6,14 @@
   "kind": "puzzle",
   "formatVersion": "1.2.0",
   "genre": "Spatial Puzzle",
-  "description": "Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Eclipse Crystals onto glowing Azure/Emerald Geo Pads with full undo stack, reset, and prismatic beam VFX.",
+  "description": "Flagship 4-chamber 2.5HD Spatial Puzzle Adventure across Marble Sanctum, Hall of Twin Pillars, Twilight Cloister, and the Apex of Light. Features crystal pushing, infinite Undo/Reset, Par Move mastery ratings, shifting day-to-moonlit atmospheres, and 3 SpritzCut 2.0 cutscenes.",
   "author": "PixoSpritz",
-  "tags": ["Puzzle", "Sokoban", "Spatial", "Undo", "VFX"],
+  "tags": ["Puzzle", "Spatial Adventure", "Sokoban", "Undo", "Multi-Chamber", "Cutscenes"],
   "initialZones": ["chamber_alpha"],
-  "maps": ["chamber_alpha"],
+  "maps": ["chamber_alpha", "chamber_beta", "chamber_gamma", "sanctum_apex"],
   "modes": ["puzzle"],
   "tilesets": ["garden"],
-  "sprites": ["seeker", "prism_a", "prism_b"],
+  "sprites": ["seeker", "prism_a", "prism_b", "prism_oracle", "apex_altar"],
   "models": [
     "models/flag-banner-short.obj",
     "models/column-large.obj",
@@ -33,12 +33,23 @@
     "models/Textures/diorama_buildings.png",
     "models/Textures/diorama_foliage.png",
     "models/Textures/diorama_props.png",
-    "models/Textures/prism_props.png"
+    "models/Textures/prism_props.png",
+    "textures/portraits/prism_oracle.png",
+    "textures/sprites/prism_oracle.png",
+    "textures/sprites/apex_altar.png"
   ],
   "audio": ["audio/music/sanctuary.ogg", "audio/sfx/push.ogg", "audio/sfx/lock.ogg"],
-  "cutscenes": [],
+  "cutscenes": [
+    "cutscenes/sanctuary_entry.pxc",
+    "cutscenes/chamber_resonance.pxc",
+    "cutscenes/sanctuary_awakening.pxc"
+  ],
   "vfx": ["vfx/prism_resonance.pxfx"],
-  "triggers": ["triggers/sprite/prism_a_talk.pxs", "triggers/sprite/prism_b_talk.pxs"],
+  "triggers": [
+    "triggers/sprite/prism_a_talk.pxs",
+    "triggers/sprite/prism_b_talk.pxs",
+    "triggers/sprite/oracle_hint.pxs"
+  ],
   "theme": {
     "preset": "classic-crystal"
   },
@@ -51,7 +62,7 @@
     "move": "WASD / Arrow Keys (Step & Push)",
     "undo": "Z (Undo Move)",
     "reset": "R (Reset Chamber)",
-    "menu": "Esc"
+    "next": "N (Advance to Next Chamber when Cleared)"
   },
   "menus": {
     "start": {

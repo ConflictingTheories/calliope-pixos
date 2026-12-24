@@ -2,6 +2,11 @@
 @char Hero sprite=sprites/hero.json portrait=textures/portraits/hero.png
 @char Lyra sprite=sprites/lyra_npc.json portrait=textures/portraits/lyra_npc.png
 @transition bayer_fade [duration=500]
+@parallel
+@camera rail (8.0,6.0,2.8) (8.0,10.5,4.2) [duration=3400,distance=14.2,yaw=0,pitch=30]
+@subtitle "CROWN OF THE CLOUDS · Summit Beacon Lit" [duration=2800]
+@endparallel
+@subtitle clear
 @camera zoom 10.5 [duration=650]
 @vfx vfx/sun_relic_burst.vfx.json
 @do setFlag skyward_victory_seen true

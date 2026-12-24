@@ -49,15 +49,9 @@ export {
   pickViewportTarget,
 };
 
-export const BUILT_IN_BEHAVIORS = [
-  { id: 'wander', label: 'Wander', defaults: { radius: 3, speed: 1 } },
-  { id: 'dialog', label: 'Dialog', defaults: { greeting: 'Hello!' } },
-  { id: 'chest', label: 'Chest', defaults: { items: [], locked: false } },
-  { id: 'trigger', label: 'Trigger', defaults: { once: true, radius: 1 } },
-  { id: 'door', label: 'Door', defaults: { portalId: '' } },
-];
+import { BUILT_IN_BEHAVIORS, SCRIPT_HOOKS } from '../../../shared/builtInBehaviors.js';
 
-export const SCRIPT_HOOKS = ['onInteract', 'onEnter', 'onExit', 'onUpdate'];
+export { BUILT_IN_BEHAVIORS, SCRIPT_HOOKS };
 
 /** @returns {Record<string, any>} */
 export function createMapGLState() {

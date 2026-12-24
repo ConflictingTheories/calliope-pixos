@@ -6,14 +6,26 @@
   "kind": "game",
   "formatVersion": "1.2.0",
   "genre": "Souls-Lite Action RPG",
-  "description": "Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollow Prelate boss, stamina-managed light/heavy swings, i-frame dodge rolls, Ember Flask healing at a glowing Brazier Bonfire, and telegraphed boss strikes.",
+  "description": "Flagship 5-zone gothic 2.5HD Souls-like Action RPG across Cinder Courtyard, Cloister of Embers, Ossuary Crypt, Ashen Nave, and the Belfry Spire. Features light/heavy combos, i-frame dodge rolls, perfect parry & 2.5x riposte crits, Bonfire leveling, bloodstain soul recovery, relic upgrades, a 2-phase Hollow Prelate boss, and 4 SpritzCut 2.0 cutscenes with branching endings.",
   "author": "PixoSpritz",
-  "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina"],
-  "initialZones": ["ashen_nave"],
-  "maps": ["ashen_nave"],
+  "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Parry & Riposte", "Multi-Zone", "Cutscenes"],
+  "initialZones": ["cinder_courtyard"],
+  "maps": ["cinder_courtyard", "cloister_walk", "ossuary_crypt", "ashen_nave", "belfry_spire"],
   "modes": ["souls_action"],
   "tilesets": ["emberfall"],
-  "sprites": ["ashen_knight", "hollow_prelate", "bonfire"],
+  "sprites": [
+    "ashen_knight",
+    "hollow_prelate",
+    "grave_warden",
+    "hollow_sentinel",
+    "blind_ringer",
+    "bonfire",
+    "iron_lever",
+    "reliquary_chest",
+    "bell_of_ash",
+    "lore_plaque",
+    "bloodstain"
+  ],
   "models": [
     "models/altar-stone.obj",
     "models/column-large.obj",
@@ -32,7 +44,17 @@
     "textures/portraits/ashen_knight.png",
     "textures/sprites/hollow_prelate.png",
     "textures/portraits/hollow_prelate.png",
+    "textures/sprites/grave_warden.png",
+    "textures/portraits/grave_warden.png",
+    "textures/sprites/hollow_sentinel.png",
+    "textures/sprites/blind_ringer.png",
+    "textures/portraits/blind_ringer.png",
     "textures/sprites/bonfire.png",
+    "textures/sprites/iron_lever.png",
+    "textures/sprites/reliquary_chest.png",
+    "textures/sprites/bell_of_ash.png",
+    "textures/sprites/lore_plaque.png",
+    "textures/sprites/bloodstain.png",
     "models/Textures/colormap.png",
     "models/Textures/diorama_buildings.png",
     "models/Textures/diorama_foliage.png",
@@ -45,9 +67,22 @@
     "audio/sfx/slash.ogg",
     "audio/sfx/roll.ogg"
   ],
-  "cutscenes": [],
-  "vfx": ["vfx/boss_telegraph.pxfx"],
-  "triggers": ["triggers/sprite/bonfire_talk.pxs", "triggers/sprite/hollow_prelate_talk.pxs"],
+  "cutscenes": [
+    "cutscenes/cathedral_arrival.pxc",
+    "cutscenes/prelate_intro.pxc",
+    "cutscenes/prelate_phase2.pxc",
+    "cutscenes/belfry_epilogue.pxc"
+  ],
+  "vfx": ["vfx/boss_telegraph.pxfx", "vfx/parry_spark.pxfx", "vfx/ember_nova.pxfx"],
+  "triggers": [
+    "triggers/sprite/bonfire_talk.pxs",
+    "triggers/sprite/blind_ringer_talk.pxs",
+    "triggers/sprite/lore_plaque_talk.pxs",
+    "triggers/sprite/hollow_prelate_talk.pxs",
+    "triggers/sprite/shortcut_lever.pxs",
+    "triggers/sprite/reliquary_loot.pxs",
+    "triggers/sprite/bell_of_ash.pxs"
+  ],
   "theme": {
     "preset": "obsidian-forge"
   },
@@ -58,9 +93,10 @@
   },
   "controls": {
     "move": "WASD / Arrows",
-    "attack": "Space / J (Light) · K (Heavy)",
+    "attack": "Space / J (3-Hit Combo) \u00b7 K (Heavy Cleave) \u00b7 F (Ember Thrust)",
+    "parry": "L / Q (Perfect Parry \u2192 2.5x\u20133.0x Riposte)",
     "dodge": "Shift (Dodge Roll i-frames)",
-    "heal": "H (Ember Flask · Refills at Bonfire)"
+    "heal": "H (Ember Flask) \u00b7 E (Bonfire, Sera & Relics)"
   },
   "menus": {
     "start": {
