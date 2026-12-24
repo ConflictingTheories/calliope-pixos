@@ -11,7 +11,9 @@ return function(time, params)
   local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
   local dtScale = math.min(2.5, math.max(0.25, dt / 16.67))
 
+  local prevStamInt = math.floor(Souls.stam)
   Souls.stam = math.min(Souls.maxStam, Souls.stam + (Souls.stamRegen or 0.44) * dtScale)
+  local stamChanged = math.floor(Souls.stam) ~= prevStamInt
   if Souls.rollTimer > 0 then Souls.rollTimer = math.max(0, Souls.rollTimer - dt) end
   if Souls.atkCool > 0 then Souls.atkCool = math.max(0, Souls.atkCool - dt) end
   if Souls.parryWindow > 0 then Souls.parryWindow = math.max(0, Souls.parryWindow - dt) end
@@ -49,17 +51,23 @@ return function(time, params)
     Souls.stam = Souls.stam - 20; Souls.rollTimer = 260; Souls.invuln = 340
     pixos.play_sfx('audio/sfx/roll.ogg')
     pixos.play_pixel_vfx('dash_blink', { targetId = 'ashen_knight' })
+    stamChanged = true
   end
 
   if (pixos.input_pressed('parry') or pixos.input_pressed('l') or pixos.input_pressed('q')) and Souls.parryCool <= 0 and Souls.atkCool <= 0 and Souls.stam >= 12 then
     Souls.stam = Souls.stam - 12; Souls.parryWindow = 260; Souls.parryCool = 500
     pixos.play_sfx('audio/sfx/roll.ogg')
     pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { targetId = 'ashen_knight' })
+    stamChanged = true
   end
 
   local spd = (Souls.rollTimer > 0 and 0.195 or 0.088) * dtScale
-  if (dx ~= 0 or dy ~= 0) and Souls.atkCool <= 0 and Souls.parryWindow <= 0 then
-    pixos.move_sprite('ashen_knight', dx * spd, dy * spd)
+  local moveX, moveY = dx, dy
+  if Souls.rollTimer > 0 and moveX == 0 and moveY == 0 then
+    moveX, moveY = Souls.faceX or 0, Souls.faceY or -1
+  end
+  if (moveX ~= 0 or moveY ~= 0) and Souls.atkCool <= 0 and Souls.parryWindow <= 0 then
+    pixos.move_sprite('ashen_knight', moveX * spd, moveY * spd)
   end
 
   if (pixos.input_pressed('heal') or pixos.input_pressed('h')) and Souls.flasks > 0 and Souls.hp < Souls.maxHp then
@@ -118,6 +126,7 @@ return function(time, params)
             e.hp = math.max(0, e.hp - dmg)
             if isRiposte then
               e.staggered = 0; e.poise = e.maxPoise
+              if pixos.unlock_trophy then pixos.unlock_trophy('ashen_parry') end
               pixos.show_banner('RIPOSTE CRITICAL (' .. tostring(mult) .. 'x)!', '#fde047', 1000)
               pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { targetId = e.id })
             else
@@ -135,6 +144,7 @@ return function(time, params)
 
             if e.id == 'hollow_prelate' and e.phase == 1 and e.hp > 0 and e.hp <= math.floor(e.maxHp * 0.5) then
               e.phase = 2; e.atk = 40; e.windup = 0; e.cool = 650; e.poise = e.maxPoise
+              pixos.set_flag('prelate_phase2', true)
               pixos.play_cutscene('cutscenes/prelate_phase2.pxc')
             end
 
@@ -142,6 +152,10 @@ return function(time, params)
               e.alive = false
               Souls.souls = Souls.souls + e.souls
               if e.flag then pixos.set_flag(e.flag, true) end
+              if e.id == 'hollow_prelate' then
+                pixos.set_flag('prelate_defeated', true)
+                if pixos.unlock_trophy then pixos.unlock_trophy('ashen_prelate') end
+              end
               pixos.play_pixel_vfx(e.isBoss and 'supernova' or 'fire', { targetId = e.id })
               if pixos.destroy_sprite then pixos.destroy_sprite(e.id) end
               if e.isBoss then
@@ -154,6 +168,7 @@ return function(time, params)
           end
         end
       end
+      stamChanged = true
       if hitAny then souls_hud() end
     end
   end
@@ -213,9 +228,14 @@ return function(time, params)
           elseif dist <= 2.5 and e.cool <= 0 then
             e.windup = e.phase == 2 and 540 or 650
             pixos.play_pixel_vfx('vfx/boss_telegraph.pxfx', { targetId = e.id })
+            if e.isBoss and pixos.show_bubble and (e.moveIdx % 2 == 0) then
+              local bark = e.phase == 2 and 'Burn to ash!' or 'Yield, cinder-hound!'
+              pixos.show_bubble(e.id, bark, { duration = 900, style = 'shout' })
+            end
           end
         end
       end
     end
   end
+  if stamChanged then souls_hud() end
 end

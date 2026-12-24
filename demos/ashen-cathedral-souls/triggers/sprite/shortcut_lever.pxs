@@ -3,6 +3,7 @@ if pixos.get_flag("nave_shortcut_open") then
   pixos.show_dialogue("Iron Gate Lever", "The iron portcullis to the Cinder Courtyard stands raised.")
 else
   pixos.set_flag("nave_shortcut_open", true)
+  pixos.set_flag("shortcut_opened", true)
   pixos.play_sfx("audio/sfx/clang.ogg")
   pixos.screen_shake(0.28, 300)
   pixos.play_pixel_vfx("sparkle", { targetId = "shortcut_lever" })

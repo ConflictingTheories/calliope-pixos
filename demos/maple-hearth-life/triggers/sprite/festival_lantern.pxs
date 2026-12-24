@@ -3,4 +3,6 @@ if (Life.hearts or 0) < 5 then
   pixos.show_dialogue("Neighbor Lin", "We're still lighting the hillside lanterns! Earn " .. tostring(5 - (Life.hearts or 0)) .. " more Cozy Hearts (pet Marmalade, harvest Sunberries, or share tea) to start the Festival!")
   return
 end
+pixos.set_flag("festival_lit", true)
+if pixos.unlock_trophy then pixos.unlock_trophy("hearth_festival") end
 pixos.play_cutscene("cutscenes/lantern_festival.pxc")

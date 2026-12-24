@@ -251,6 +251,9 @@ return function(time, params)
       return
     else
       local defeatedId = FF8Battle.enemySpriteId
+      if FF8Battle.enemyId == 'ifrit' and pixos.unlock_trophy then
+        pixos.unlock_trophy('seed_ifrit')
+      end
       if defeatedId and pixos.get_sprite_pos(defeatedId) then
         if FF8Battle.enemyId == 'bomb' then
           pixos.set_flag('cavern_bomb_defeated', true)

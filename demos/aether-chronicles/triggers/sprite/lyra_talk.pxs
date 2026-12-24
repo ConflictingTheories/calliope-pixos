@@ -1,2 +1,3 @@
 -- Lyra Symbologist Interaction
+if pixos.unlock_trophy then pixos.unlock_trophy("aether_oath") end
 pixos.play_cutscene("cutscenes/sanctuary_intro.pxc")

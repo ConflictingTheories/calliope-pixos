@@ -43,10 +43,12 @@ return function(time, params)
       return
     elseif choice == 'Crack the Midnight Cipher (Input)' then
       if pixos.prompt_input then
-        local ans = pixos.prompt_input('Vault Dial Cipher: At what minute past 11 did the rigged clock stop? (Enter 2 digits)', { placeholder = '45' })
+        local ans = pixos.prompt_input('Vault Dial Cipher: At what minute past 11 did the rigged clock stop? (Enter 2 digits)', { placeholder = '00' })
         if ans and string.find(tostring(ans), '45') then
           PnC.cipherSolved = true
           pixos.set_flag('cipher_solved', true)
+          pixos.set_flag('orrery_solved', true)
+          if pixos.unlock_trophy then pixos.unlock_trophy('manor_cipher') end
           pixos.play_sfx('audio/sfx/vault_open.ogg')
           pixos.show_banner('CIPHER CRACKED: 11:45 ESCAPEMENT CODE', '#38bdf8', 1800)
           pnc_refresh_hud('Cipher cracked! The Secret Bookcase in the Study will yield.')
@@ -111,15 +113,139 @@ return function(time, params)
   if pixos.input_down('move_left') or pixos.input_down('left') or pixos.input_down('a') then dx = -1 end
   if pixos.input_down('move_down') or pixos.input_down('down') or pixos.input_down('s') then dy = 1 end
   if pixos.input_down('move_up') or pixos.input_down('up') or pixos.input_down('w') then dy = -1 end
+  local spots = ZONE_HOTSPOTS[zone] or {}
+
+  -- Live hover tile highlight + hotspot cursor label
+  if pixos.get_hovered_tile and pixos.clear_tile_highlights and pixos.highlight_tile then
+    local hov = pixos.get_hovered_tile()
+    pixos.clear_tile_highlights()
+    if hov then
+      local hx = hov.x or hov[1]
+      local hy = hov.y or hov[2]
+      if hx ~= nil and hy ~= nil then
+        local hovSpot = nil
+        for _, h in ipairs(spots) do
+          if (hov.targetId and hov.targetId == h.id) or math.sqrt((hx - h.x)^2 + (hy - h.y)^2) <= 1.6 then
+            hovSpot = h
+            break
+          end
+        end
+        pixos.highlight_tile(math.floor(hx), math.floor(hy), hovSpot and '#fbbf24' or '#38bdf8')
+      end
+    end
+  end
+
+  -- Point-and-Click: handle left-click on sprites, hotspots, or floor tiles with A* pathfinding
+  local clicked = nil
+  if pixos.consume_clicked_target then
+    clicked = pixos.consume_clicked_target()
+  end
+  if not clicked and pixos.consume_clicked_tile then
+    clicked = pixos.consume_clicked_tile()
+  end
+  if clicked then
+    local tx = clicked.x or clicked[1]
+    local ty = clicked.y or clicked[2]
+    local hitId = clicked.id or clicked.targetId
+    if tx ~= nil and ty ~= nil then
+      local chosenSpot = nil
+      for _, h in ipairs(spots) do
+        if (hitId and hitId == h.id) or math.sqrt((tx - h.x)^2 + (ty - h.y)^2) <= 2.0 then
+          chosenSpot = h
+          tx = h.ax or math.floor(h.x)
+          ty = h.ay or math.floor(h.y)
+          break
+        end
+      end
+      PnC.targetHotspot = chosenSpot
+      PnC.stuckFrames = 0
+      -- If already standing beside the clicked hotspot, interact immediately
+      if chosenSpot and math.sqrt((px - chosenSpot.x)^2 + (py - chosenSpot.y)^2) <= 2.6 then
+        PnC.path = {}
+        PnC.targetHotspot = nil
+        pixos.play_sfx('audio/sfx/clue.ogg')
+        pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = chosenSpot.id })
+        if pixos.run_trigger then pixos.run_trigger(chosenSpot.trigger) end
+        pnc_refresh_hud('Inspected ' .. chosenSpot.label)
+        return
+      end
+      local computed = pixos.find_path and pixos.find_path(math.floor(px), math.floor(py), math.floor(tx), math.floor(ty))
+      if computed and #computed > 0 then
+        PnC.path = computed
+        -- Skip first waypoint if it is the tile we are already standing on
+        if #computed > 1 and computed[1].x == math.floor(px) and computed[1].y == math.floor(py) then
+          PnC.pathIdx = 2
+        else
+          PnC.pathIdx = 1
+        end
+      else
+        PnC.path = { { x = math.floor(tx), y = math.floor(ty) } }
+        PnC.pathIdx = 1
+      end
+      pixos.play_sfx('audio/sfx/step.ogg')
+      if chosenSpot then
+        pnc_refresh_hud('Walking to ' .. chosenSpot.label .. '...')
+      else
+        pnc_refresh_hud('Moving to (' .. tostring(math.floor(tx)) .. ', ' .. tostring(math.floor(ty)) .. ')')
+      end
+    end
+  end
+
   if dx ~= 0 or dy ~= 0 then
     local invLen = 1 / math.sqrt(dx * dx + dy * dy)
     local spd = 0.092 * dtScale
     pixos.move_sprite('detective', dx * invLen * spd, dy * invLen * spd)
     PnC.path = {}
     PnC.targetHotspot = nil
+    PnC.stuckFrames = 0
+  elseif PnC.path and PnC.pathIdx <= #PnC.path then
+    local wp = PnC.path[PnC.pathIdx]
+    local wx, wy = (wp.x or px) + 0.5, (wp.y or py) + 0.5
+    local vx, vy = wx - px, wy - py
+    local dist = math.sqrt(vx * vx + vy * vy)
+    local spd = 0.105 * dtScale
+    if dist <= spd + 0.18 then
+      PnC.pathIdx = PnC.pathIdx + 1
+      PnC.stuckFrames = 0
+      if PnC.pathIdx > #PnC.path then
+        PnC.path = {}
+        if PnC.targetHotspot then
+          local target = PnC.targetHotspot
+          PnC.targetHotspot = nil
+          pixos.play_sfx('audio/sfx/clue.ogg')
+          pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = target.id })
+          if pixos.run_trigger then pixos.run_trigger(target.trigger) end
+          pnc_refresh_hud('Inspected ' .. target.label)
+          return
+        end
+      end
+    else
+      local beforeX, beforeY = px, py
+      pixos.move_sprite('detective', (vx / dist) * spd, (vy / dist) * spd)
+      local afterPos = pixos.get_sprite_pos('detective')
+      local moved = afterPos and math.sqrt((afterPos[1] - beforeX)^2 + (afterPos[2] - beforeY)^2) or 0
+      if moved < 0.005 then
+        PnC.stuckFrames = (PnC.stuckFrames or 0) + 1
+        if PnC.stuckFrames >= 8 then
+          PnC.path = {}
+          PnC.stuckFrames = 0
+          if PnC.targetHotspot and math.sqrt((px - PnC.targetHotspot.x)^2 + (py - PnC.targetHotspot.y)^2) <= 3.0 then
+            local target = PnC.targetHotspot
+            PnC.targetHotspot = nil
+            pixos.play_sfx('audio/sfx/clue.ogg')
+            pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = target.id })
+            if pixos.run_trigger then pixos.run_trigger(target.trigger) end
+            pnc_refresh_hud('Inspected ' .. target.label)
+            return
+          end
+          PnC.targetHotspot = nil
+        end
+      else
+        PnC.stuckFrames = 0
+      end
+    end
   end
 
-  local spots = ZONE_HOTSPOTS[zone] or {}
   local nearest, nearestDist = nil, 999
   for _, h in ipairs(spots) do
     local d = math.sqrt((px - h.x)^2 + (py - h.y)^2)

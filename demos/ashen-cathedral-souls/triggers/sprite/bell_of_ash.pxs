@@ -1,6 +1,8 @@
 -- Belfry Summit — Bell of Ash Epilogue
-if not pixos.get_flag("hollow_prelate_defeated") then
+if not pixos.get_flag("hollow_prelate_defeated") and not pixos.get_flag("prelate_defeated") then
   pixos.show_dialogue("Bell of Ash", "A seal of cold soot binds the clapper. The Hollow Prelate in the Nave must fall first.")
   return
 end
+pixos.set_flag("bell_rung", true)
+if pixos.unlock_trophy then pixos.unlock_trophy("ashen_belfry") end
 pixos.play_cutscene("cutscenes/belfry_epilogue.pxc")

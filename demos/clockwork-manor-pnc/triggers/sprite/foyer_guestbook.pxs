@@ -3,6 +3,7 @@ pixos.play_sfx("audio/sfx/clue.ogg")
 pixos.play_pixel_vfx("vfx/clue_glint.pxfx", { targetId = "foyer_guestbook" })
 if not pixos.get_flag("clue_guestbook") then
   pixos.set_flag("clue_guestbook", true)
+  pixos.set_flag("guestbook_read", true)
   PnC.clues.guestbook = true
   pixos.show_banner("CLUE LOGGED: RAIN-STAINED GUESTBOOK", "#fde047", 1800)
 end

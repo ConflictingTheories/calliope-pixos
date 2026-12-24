@@ -121,6 +121,20 @@ return function(time, params)
   if not Puz.solved and puz_count_aligned() == #Puz.pads then
     Puz.solved = true
     pixos.set_flag('cleared_' .. Puz.zone, true)
+    if Puz.zone == 'chamber_alpha' then
+      pixos.set_flag('chamber_alpha_cleared', true)
+      if pixos.unlock_trophy then pixos.unlock_trophy('prism_alpha') end
+    elseif Puz.zone == 'chamber_beta' then
+      pixos.set_flag('chamber_beta_cleared', true)
+    elseif Puz.zone == 'chamber_gamma' then
+      pixos.set_flag('chamber_gamma_cleared', true)
+    elseif Puz.zone == 'sanctum_apex' then
+      pixos.set_flag('sanctum_awakened', true)
+      if pixos.unlock_trophy then pixos.unlock_trophy('prism_apex') end
+    end
+    if Puz.moves <= Puz.par and pixos.unlock_trophy then
+      pixos.unlock_trophy('prism_par')
+    end
     pixos.play_sfx('audio/sfx/lock.ogg')
     pixos.play_pixel_vfx('holy_beam', { targetId = 'prism_a' })
     pixos.play_pixel_vfx('holy_beam', { targetId = 'prism_b' })

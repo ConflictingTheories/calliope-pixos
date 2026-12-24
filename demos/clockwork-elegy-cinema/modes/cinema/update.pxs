@@ -86,11 +86,16 @@ return function(time, params)
     if pick == 'Play 90s Opening Film' then
       Cinema.act = 0; cinema_hide_hud(); pixos.play_cutscene('cutscenes/opening_cinematic.pxc'); return
     elseif pick == 'Play Act I · Overture' then
-      Cinema.act = 1; cinema_hide_hud(); pixos.play_cutscene('cutscenes/act1_overture.pxc'); return
+      Cinema.act = 1; pixos.set_flag('overture_watched', true)
+      if pixos.unlock_trophy then pixos.unlock_trophy('elegy_overture') end
+      cinema_hide_hud(); pixos.play_cutscene('cutscenes/act1_overture.pxc'); return
     elseif pick == 'Play Act II · Ascension' then
-      Cinema.act = 2; cinema_hide_hud(); pixos.play_cutscene('cutscenes/act2_ascension.pxc'); return
+      Cinema.act = 2; pixos.set_flag('ascension_watched', true)
+      cinema_hide_hud(); pixos.play_cutscene('cutscenes/act2_ascension.pxc'); return
     elseif pick == 'Play Act III · Finale' then
-      Cinema.act = 3; cinema_hide_hud(); pixos.play_cutscene('cutscenes/act3_finale.pxc'); return
+      Cinema.act = 3; pixos.set_flag('finale_watched', true)
+      if pixos.unlock_trophy then pixos.unlock_trophy('elegy_finale') end
+      cinema_hide_hud(); pixos.play_cutscene('cutscenes/act3_finale.pxc'); return
     elseif pick == 'Director Commentary (Live Cue)' then
       if pixos.show_bubble then
         pixos.show_bubble('watchmaker', 'Every tick of the viaduct bell was hand-keyed on SpritzCut 2.0 camera rails.', { duration = 3600 })
@@ -152,11 +157,16 @@ return function(time, params)
   elseif pixos.input_pressed('0') then
     Cinema.act = 0; cinema_hide_hud(); pixos.play_cutscene('cutscenes/opening_cinematic.pxc')
   elseif pixos.input_pressed('1') then
-    Cinema.act = 1; cinema_hide_hud(); pixos.play_cutscene('cutscenes/act1_overture.pxc')
+    Cinema.act = 1; pixos.set_flag('overture_watched', true)
+    if pixos.unlock_trophy then pixos.unlock_trophy('elegy_overture') end
+    cinema_hide_hud(); pixos.play_cutscene('cutscenes/act1_overture.pxc')
   elseif pixos.input_pressed('2') then
-    Cinema.act = 2; cinema_hide_hud(); pixos.play_cutscene('cutscenes/act2_ascension.pxc')
+    Cinema.act = 2; pixos.set_flag('ascension_watched', true)
+    cinema_hide_hud(); pixos.play_cutscene('cutscenes/act2_ascension.pxc')
   elseif pixos.input_pressed('3') then
-    Cinema.act = 3; cinema_hide_hud(); pixos.play_cutscene('cutscenes/act3_finale.pxc')
+    Cinema.act = 3; pixos.set_flag('finale_watched', true)
+    if pixos.unlock_trophy then pixos.unlock_trophy('elegy_finale') end
+    cinema_hide_hud(); pixos.play_cutscene('cutscenes/act3_finale.pxc')
   elseif pixos.input_pressed('switch_set') or pixos.input_pressed('b') then
     Cinema.setIdx = (Cinema.setIdx + 1) % 2
     local z = Cinema.setIdx == 0 and 'clocktower_viaduct' or 'clockwork_sanctum'
@@ -165,7 +175,10 @@ return function(time, params)
     pixos.show_banner(Cinema.setIdx == 0 and 'SET I: RAIN VIADUCT' or 'SET II: PENDULUM SANCTUM', '#f59e0b', 1300)
     cinema_hud()
   elseif pixos.input_pressed('next_lens') or pixos.input_pressed('c') then
-    Cinema.lens = (Cinema.lens + 1) % 5; cinema_apply_lens(650); cinema_hud()
+    Cinema.lens = (Cinema.lens + 1) % 5
+    pixos.set_flag('director_lens_used', true)
+    if pixos.unlock_trophy then pixos.unlock_trophy('elegy_director') end
+    cinema_apply_lens(650); cinema_hud()
   elseif pixos.input_pressed('h') then
     Cinema.lens = 0; pixos.camera_reset(450); cinema_apply_lens(450); cinema_hud()
   elseif pixos.input_pressed('v') then

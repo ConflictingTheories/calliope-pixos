@@ -4,6 +4,7 @@ Souls.lastBonfireZone = zone
 Souls.hp = Souls.maxHp
 Souls.stam = Souls.maxStam
 Souls.flasks = Souls.maxFlasks
+pixos.set_flag("bonfire_kindled", true)
 pixos.play_pixel_vfx("fire", { targetId = "bonfire" })
 pixos.play_sfx("audio/sfx/roll.ogg")
 pixos.show_banner("BONFIRE KINDLED — VIGOR & FLASKS RESTORED", "#f97316", 1600)
@@ -38,6 +39,7 @@ if choice == 1 or choice == 2 or choice == 3 then
       Souls.atkBonus = (Souls.atkBonus or 0) + 6
       pixos.show_banner("STRENGTH INCREASED (+" .. tostring(Souls.atkBonus) .. " ATK)", "#fde047", 1600)
     end
+    if pixos.unlock_trophy then pixos.unlock_trophy("ashen_bonfire") end
     pixos.play_pixel_vfx("heal_aura", { targetId = "ashen_knight" })
     if souls_hud then souls_hud() end
   else

@@ -1,5 +1,6 @@
 -- Fade in tension stem + register 2.5D Trigger Volume along the Viaduct
 pixos.set_stem_weight('haven_bgm', 'tension', 0.65, 1.2)
+if pixos.unlock_trophy then pixos.unlock_trophy('emberfall_bridge') end
 pixos.ui.toast(pixos.t('zone.clockwork_bridge'), { kind = 'info', durationMs = 2400 })
 pixos.add_trigger_volume({
   id = 'viaduct_overlook',

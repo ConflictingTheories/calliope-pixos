@@ -6,4 +6,4 @@ if not seen then
   pixos.set_flag("interactions_count", count + 1)
   pixos.play_pixel_vfx("sparkle", { count = 18 })
 end
-pixos.show_dialogue("Prism B", "Prism Sanctuary: Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Ecl")
+pixos.show_dialogue("Lunar Prism", "A cool sapphire crystal resonating in harmony with its twin. Watch the outer marble walls—tap [Z] anytime to undo a slip.")

@@ -10,6 +10,8 @@ if (Life.crops or 0) > 0 then
     pixos.show_banner("GIFTED SUNBERRY TO LIN! +3 COZY HEARTS", "#4ade80", 1800)
     if not pixos.get_flag("seen_tea_party") then
       pixos.set_flag("seen_tea_party", true)
+      pixos.set_flag("lin_tea_hosted", true)
+      if pixos.unlock_trophy then pixos.unlock_trophy("hearth_tea") end
       pixos.play_cutscene("cutscenes/lin_tea_party.pxc")
     end
   else

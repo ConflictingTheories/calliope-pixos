@@ -3,6 +3,8 @@ pixos.play_sfx("audio/sfx/clue.ogg")
 pixos.play_pixel_vfx("vfx/clue_glint.pxfx", { targetId = "orrery_clue" })
 if not pixos.get_flag("clue_watch") then
   pixos.set_flag("clue_watch", true)
+  pixos.set_flag("orrery_solved", true)
+  if pixos.unlock_trophy then pixos.unlock_trophy("manor_cipher") end
   PnC.clues.watch = true
   pixos.show_banner("CLUE LOGGED: STOPPED POCKETWATCH (11:45)", "#fde047", 2000)
 end

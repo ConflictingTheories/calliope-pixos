@@ -3,6 +3,8 @@ pixos.play_sfx("audio/sfx/clue.ogg")
 pixos.play_pixel_vfx("vfx/clue_glint.pxfx", { targetId = "desk_clue" })
 if not pixos.get_flag("clue_ledger") then
   pixos.set_flag("clue_ledger", true)
+  pixos.set_flag("study_clue_found", true)
+  if pixos.unlock_trophy then pixos.unlock_trophy("manor_noir") end
   PnC.hasKey = true
   PnC.clues.ledger = true
   pixos.show_banner("CLUE & ITEM: BRASS KEY + PATENT LEDGER", "#fde047", 1800)

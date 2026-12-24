@@ -1,4 +1,6 @@
 -- Final Evidence Dossier in the Secret Vault
 pixos.play_sfx("audio/sfx/clue.ogg")
 pixos.play_pixel_vfx("vfx/clue_glint.pxfx", { targetId = "vault_dossier" })
+pixos.set_flag("case_closed", true)
+if pixos.unlock_trophy then pixos.unlock_trophy("manor_verdict") end
 pixos.play_cutscene("cutscenes/manor_finale.pxc")

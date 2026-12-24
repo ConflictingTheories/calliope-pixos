@@ -14,6 +14,8 @@ function vn_sync_flags()
   pixos.set_flag('vn_trust', VN.trust)
   pixos.set_flag('vn_mystery', VN.mystery)
   pixos.set_flag('vn_angle', VN.angleIdx)
+  if (VN.trust or 0) >= 65 then pixos.set_flag('rowan_trusted', true) end
+  if (VN.mystery or 0) >= 40 then pixos.set_flag('archive_secret_found', true) end
 end
 
 function vn_load_flags()
@@ -64,6 +66,15 @@ end
 
 function vn_play_act(actNum)
   VN.act = actNum
+  if actNum == 1 then
+    pixos.set_flag('act1_complete', true)
+    if pixos.unlock_trophy then pixos.unlock_trophy('vn_arrival') end
+  elseif actNum == 2 then
+    pixos.set_flag('act2_complete', true)
+    if pixos.unlock_trophy then pixos.unlock_trophy('vn_confession') end
+  elseif actNum == 3 then
+    pixos.set_flag('ending_reached', true)
+  end
   vn_sync_flags()
   vn_hide_hud()
   local path = actNum == 1 and 'cutscenes/act1_arrival.pxc'

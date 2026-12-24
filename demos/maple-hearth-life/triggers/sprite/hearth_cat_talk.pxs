@@ -4,6 +4,7 @@ pixos.play_pixel_vfx("vfx/cozy_hearts.pxfx", { targetId = "hearth_cat" })
 Life.fun = math.min(100, (Life.fun or 75) + 18)
 Life.social = math.min(100, (Life.social or 70) + 12)
 Life.hearts = (Life.hearts or 0) + 1
+pixos.set_flag("cottage_settled", true)
 pixos.show_banner("MARMALADE PURRS! +1 COZY HEART", "#f472b6", 1500)
 pixos.show_dialogue("Marmalade", "Mrrrow! Try heading east to Maple Meadow to plant Sunberries, or south to Village Square to share tea with Lin!")
 if life_hud then life_hud() end
