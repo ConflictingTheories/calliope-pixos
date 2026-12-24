@@ -50,7 +50,17 @@
     "textures/sprites/market_stall.png",
     "textures/sprites/festival_lantern.png"
   ],
-  "audio": ["audio/music/cozy_day.ogg", "audio/sfx/happy.ogg"],
+  "audio": [
+    "audio/music/cozy_day.ogg",
+    "audio/sfx/happy.ogg",
+    "audio/sfx/ui_chime.wav",
+    "audio/sfx/tea_pour.wav",
+    "audio/sfx/hearth_crackle.wav",
+    "audio/sfx/task_complete.wav",
+    "audio/sfx/footstep_wood.wav",
+    "audio/sfx/dawn_birds.wav",
+    "audio/sfx/evening_cricket.wav"
+  ],
   "cutscenes": [
     "cutscenes/welcome_home.pxc",
     "cutscenes/lin_tea_party.pxc",

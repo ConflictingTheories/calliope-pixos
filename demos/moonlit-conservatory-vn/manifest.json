@@ -54,7 +54,12 @@
     "audio/music/conservatory.ogg",
     "audio/sfx/choice.ogg",
     "audio/sfx/page.ogg",
-    "audio/sfx/chime.ogg"
+    "audio/sfx/chime.ogg",
+    "audio/sfx/choice_confirm.wav",
+    "audio/sfx/heart_pulse.wav",
+    "audio/sfx/petal_shimmer.wav",
+    "audio/sfx/trust_up.wav",
+    "audio/sfx/scene_fade.wav"
   ],
   "cutscenes": [
     "cutscenes/act1_arrival.pxc",

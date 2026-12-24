@@ -65,7 +65,12 @@
     "audio/music/cathedral_boss.ogg",
     "audio/sfx/clang.ogg",
     "audio/sfx/slash.ogg",
-    "audio/sfx/roll.ogg"
+    "audio/sfx/roll.ogg",
+    "audio/sfx/parry_ring.wav",
+    "audio/sfx/bonfire_kindle.wav",
+    "audio/sfx/ember_flask.wav",
+    "audio/sfx/boss_stomp.wav",
+    "audio/sfx/cathedral_bell.wav"
   ],
   "cutscenes": [
     "cutscenes/cathedral_arrival.pxc",

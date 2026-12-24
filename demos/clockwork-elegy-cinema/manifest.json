@@ -46,7 +46,17 @@
     "models/Textures/diorama_props.png",
     "models/Textures/clockwork_props.png"
   ],
-  "audio": ["audio/music/elegy_score.ogg", "audio/sfx/chime_bell.ogg", "audio/sfx/clock_pulse.ogg"],
+  "audio": [
+    "audio/music/elegy_score.ogg",
+    "audio/sfx/chime_bell.ogg",
+    "audio/sfx/clock_pulse.ogg",
+    "audio/sfx/gear_turn.wav",
+    "audio/sfx/lens_focus.wav",
+    "audio/sfx/rain_gust.wav",
+    "audio/sfx/act_title.wav",
+    "audio/sfx/camera_shutter.wav",
+    "audio/sfx/curtain_fall.wav"
+  ],
   "cutscenes": [
     "cutscenes/opening_cinematic.pxc",
     "cutscenes/act1_overture.pxc",

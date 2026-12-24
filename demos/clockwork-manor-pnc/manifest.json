@@ -53,7 +53,12 @@
     "audio/music/manor_mystery.ogg",
     "audio/sfx/clue.ogg",
     "audio/sfx/vault_open.ogg",
-    "audio/sfx/step.ogg"
+    "audio/sfx/step.ogg",
+    "audio/sfx/ui_select.wav",
+    "audio/sfx/door_latch.wav",
+    "audio/sfx/thunder_distant.wav",
+    "audio/sfx/magnify_ping.wav",
+    "audio/sfx/type_tick.wav"
   ],
   "cutscenes": [
     "cutscenes/manor_intro.pxc",

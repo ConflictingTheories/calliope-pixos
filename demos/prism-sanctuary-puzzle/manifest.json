@@ -38,7 +38,17 @@
     "textures/sprites/prism_oracle.png",
     "textures/sprites/apex_altar.png"
   ],
-  "audio": ["audio/music/sanctuary.ogg", "audio/sfx/push.ogg", "audio/sfx/lock.ogg"],
+  "audio": [
+    "audio/music/sanctuary.ogg",
+    "audio/sfx/push.ogg",
+    "audio/sfx/lock.ogg",
+    "audio/sfx/beam_activate.wav",
+    "audio/sfx/rune_glow.wav",
+    "audio/sfx/undo_step.wav",
+    "audio/sfx/reset_chamber.wav",
+    "audio/sfx/prism_solve.wav",
+    "audio/sfx/stone_scrape.wav"
+  ],
   "cutscenes": [
     "cutscenes/sanctuary_entry.pxc",
     "cutscenes/chamber_resonance.pxc",

@@ -16,7 +16,15 @@ Twenty-four cohesive `.pxz` (spritz) showcase packages (11 core showcases and 13
 - **`lantern-plaza-mp`** (_Lantern Plaza Online_) — Real-time multiplayer networked world (`obsidian-forge` HUD theme; inspired by _Kingdom Hearts Traverse Town_, _Chrono Trigger Millennial Fair_). Configured with `manifest.network` (`ws://localhost:8080`, `authority: "server"`) across `plaza_hub` and `duel_courtyard`, with live remote avatar sync, cooperative lantern beacons, emotes, Start/Pause menus, RPG DB, trophies, and graceful offline fallback.
 - **`example-spritz`** (_The Elemental Trials_) — Classic PixoSpritz Adventure RPG (`classic-crystal` HUD theme; inspired by _Chrono Trigger_, _Zelda: Ocarina of Time_, _Dragon Warrior VII_). Multi-zone village + dungeon progression, portals, Start/Pause menus, RPG DB, VFX timelines, trophies, SpritzCut 2.0 branching cutscenes, custom shaders, and PixoScript triggers.
 
-## Flagship Media & Multi-Genre Showcase Demos
+## Tier 2 — Genre Vertical Slices (Audio Parity Upgraded)
+
+The six genre vertical slices (`ashen-cathedral-souls`, `clockwork-manor-pnc`, `moonlit-conservatory-vn`, `clockwork-elegy-cinema`, `maple-hearth-life`, `prism-sanctuary-puzzle`) have been brought up to **9 audio assets each** with genre-matched foley/SFX WAVs registered in `manifest.json` (matching Tier-1 audio parity).
+
+## Tier 3 — Prototype & Starter Sandboxes
+
+> Keep these seven 3-map prototypes (`midnight-frequency-podcast`, `velvet-heist-stealth`, `harborcrest-builder`, `horizon-drift-infinite`, `neon-breach-fps`, `blackwood-asylum-horror`, `starwing-corridor-rail`) grouped separately under the **Prototype / Starter Sandbox** tier in the catalog and press kit until expanded with full cutscenes and deeper zones.
+
+### Media & Multi-Genre Showcase Details
 
 - **`moonlit-conservatory-vn`** (_Moonlit Conservatory_) — Flagship **Visual Novel** (`illuminated-parchment` theme) with multi-act SpritzCut 2.0 branching choices, character portraits, trust/mystery HUD meters, and custom `starlight_petals.pxfx` VFX.
 - **`clockwork-elegy-cinema`** (_Clockwork Elegy_) — Flagship **2.5HD Animated Film / Movie** (`obsidian-forge` theme) featuring 3-act SpritzCut 2.0 camera rails, rain & bloom atmosphere, custom `clockwork_pulse.pxfx` VFX, and switchable camera lenses.
