@@ -155,6 +155,21 @@ export {
 export { POCKET_PROFILE_SPEC, validatePocketProfile } from './src/pocket-profile.js';
 
 export {
+  MULTIPLAYER_PROTOCOL_VERSION,
+  CORE_ZONE_CLIENT_MESSAGES,
+  LOBBY_SESSION_CLIENT_MESSAGES,
+  SERVER_EVENTS,
+  AVATAR_DELTA_FIELDS,
+  PORTAL_ID_REGEX,
+  MAX_REGISTERED_PORTALS,
+  isCoreZoneClientMessage,
+  isLobbyOrSessionClientMessage,
+  isKnownServerEvent,
+  createProtocolEnvelope,
+  computeAvatarDelta,
+} from './src/multiplayer-protocol.js';
+
+export {
   validateSave,
   validateMemoryCard,
   validateSprite,

@@ -290,6 +290,29 @@ export function disposeInstancedSpriteBuffer(gl, batch) {
   batch.instanceCount = 0;
 }
 
+const instancedUniformLocCache = new WeakMap();
+
+/**
+ * Resolves and caches the standard instanced-sprite uniform locations for a WebGLProgram.
+ * Avoids per-frame `gl.getUniformLocation` driver stalls in `drawInstancedSprites`.
+ * @param {WebGL2RenderingContext} gl
+ * @param {WebGLProgram} program
+ * @returns {{ proj: WebGLUniformLocation|null, view: WebGLUniformLocation|null, model: WebGLUniformLocation|null, scale: WebGLUniformLocation|null }}
+ */
+function getCachedInstancedUniformLocs(gl, program) {
+  let cached = instancedUniformLocCache.get(program);
+  if (!cached) {
+    cached = {
+      proj: gl.getUniformLocation(program, 'uProjectionMatrix'),
+      view: gl.getUniformLocation(program, 'uViewMatrix'),
+      model: gl.getUniformLocation(program, 'uModelMatrix'),
+      scale: gl.getUniformLocation(program, 'u_scale'),
+    };
+    instancedUniformLocCache.set(program, cached);
+  }
+  return cached;
+}
+
 /**
  * Draw instanced sprites using a VAO and `gl.drawArraysInstanced`.
  * @param {WebGL2RenderingContext} gl
@@ -304,20 +327,27 @@ export function drawInstancedSprites(gl, program, vao, vertexCount, instanceCoun
   gl.useProgram(program);
   gl.bindVertexArray(vao);
 
-  const projLoc =
-    uniforms.uProjectionMatrixLoc ?? gl.getUniformLocation(program, 'uProjectionMatrix');
+  const locs =
+    uniforms.uProjectionMatrixLoc !== undefined &&
+    uniforms.uViewMatrixLoc !== undefined &&
+    uniforms.uModelMatrixLoc !== undefined &&
+    uniforms.uScaleLoc !== undefined
+      ? null
+      : getCachedInstancedUniformLocs(gl, program);
+
+  const projLoc = uniforms.uProjectionMatrixLoc ?? locs?.proj ?? null;
   if (uniforms.uProjectionMatrix && projLoc) {
     gl.uniformMatrix4fv(projLoc, false, uniforms.uProjectionMatrix);
   }
-  const viewLoc = uniforms.uViewMatrixLoc ?? gl.getUniformLocation(program, 'uViewMatrix');
+  const viewLoc = uniforms.uViewMatrixLoc ?? locs?.view ?? null;
   if (uniforms.uViewMatrix && viewLoc) {
     gl.uniformMatrix4fv(viewLoc, false, uniforms.uViewMatrix);
   }
-  const modelLoc = uniforms.uModelMatrixLoc ?? gl.getUniformLocation(program, 'uModelMatrix');
+  const modelLoc = uniforms.uModelMatrixLoc ?? locs?.model ?? null;
   if (uniforms.uModelMatrix && modelLoc) {
     gl.uniformMatrix4fv(modelLoc, false, uniforms.uModelMatrix);
   }
-  const scaleLoc = uniforms.uScaleLoc ?? gl.getUniformLocation(program, 'u_scale');
+  const scaleLoc = uniforms.uScaleLoc ?? locs?.scale ?? null;
   if (uniforms.u_scale && scaleLoc) {
     gl.uniform3f(
       scaleLoc,

@@ -12,8 +12,6 @@
  * replacement or unmount — the helpers below make that the default.
  */
 
-import { useEffect, useRef, useState } from 'react';
-
 /**
  * Create an object URL for binary preview content.
  * @param {Uint8Array|Blob} bytes
@@ -34,29 +32,4 @@ export function revokePreviewUrl(url) {
   if (url && typeof url === 'string' && url.startsWith('blob:')) {
     URL.revokeObjectURL(url);
   }
-}
-
-/**
- * React hook: stable preview URL for binary bytes.  Revokes the
- * previous URL whenever bytes/mime change and on unmount, so
- * repeated preview changes cannot grow retained memory.
- * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
- * @param {*} mime - Mime.
- */
-export function usePreviewUrl(bytes, mime) {
-  const urlRef = useRef('');
-  const [url, setUrl] = useState('');
-
-  useEffect(() => {
-    const next = createPreviewUrl(bytes, mime);
-    revokePreviewUrl(urlRef.current);
-    urlRef.current = next;
-    setUrl(next);
-    return () => {
-      revokePreviewUrl(urlRef.current);
-      urlRef.current = '';
-    };
-  }, [bytes, mime]);
-
-  return url;
 }

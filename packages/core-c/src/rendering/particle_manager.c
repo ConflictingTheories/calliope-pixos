@@ -153,11 +153,11 @@ void particle_manager_render(ParticleManager* pm) {
         render_manager_translate(rm, p->pos);
         render_manager_scale(rm, vec3_new(p->size, p->size, p->size));
         
-        // TODO: Update shader uniforms for color/alpha
-        // shader_set_vec4(rm->current_shader, "uColor", p->color.r, p->color.g, p->color.b, alpha);
-        
-        // Use a 1x1 white texture or default sprite quad
-        // sprite_draw_raw_quad(rm); 
+        render_manager_set_matrix_uniforms(rm);
+        if (rm->current_shader) {
+            shader_set_vec4(rm->current_shader, "uColor",
+                            p->color.r, p->color.g, p->color.b, alpha);
+        }
         
         render_manager_pop_matrix(rm);
     }

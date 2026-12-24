@@ -491,19 +491,6 @@ export const SHAPE_PRESETS = {
  */
 export const roundCoord = v => Math.round(v * 1000) / 1000;
 
-export const GEOMETRY_TYPE_OPTIONS = [
-  { value: 0, label: '0 — Solid / Blocking' },
-  { value: 2, label: '2 — North / Slope (Up)' },
-  { value: 15, label: '15 — Walkable Floor (All)' },
-];
-
-export const WALKABILITY_BITS = [
-  { bit: 1, label: 'E (Right)', short: 'E' },
-  { bit: 2, label: 'N (Up)', short: 'N' },
-  { bit: 4, label: 'W (Left)', short: 'W' },
-  { bit: 8, label: 'S (Down)', short: 'S' },
-];
-
 /**
  * Extract upward-facing triangles from shape vertices to build a default walkPoly.
  * @param {Array} [vertices] - Vertices.
@@ -714,24 +701,6 @@ export function pointInTriangle2D(px, py, a, b, c) {
   const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
   return !(hasNeg && hasPos);
 }
-
-/**
- * Formats tri summary.
- * @param {*} tri - Tri.
- * @returns {string}
- */
-export function formatTriSummary(tri) {
-  if (!Array.isArray(tri)) return '';
-  return tri
-    .slice(0, 3)
-    .map(p => `(${p[0] ?? 0},${p[1] ?? 0},${p[2] ?? 0})`)
-    .join(' ');
-}
-
-/**
- * @param {{ shape: Record<string, any>, highlightedTriangle?: number, onSelectTriangle?: Function, tilesetData?: Record<string, any>, atlasImage?: Record<string, any> }} props - Component props.
- * @returns {JSX.Element}
- */
 
 export const PRIMITIVE_PRESET_KEYS = ['FLAT_ALL', 'BLOCK', 'RAMP_N', 'WALL_N'];
 export const ARCH_PRESET_KEYS = ['STAIRS_N', 'OVERPASS_SLAB', 'LADDER_N', 'PILLAR', 'HALF_SLAB'];

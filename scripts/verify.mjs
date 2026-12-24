@@ -248,6 +248,7 @@ sh('unit', 'npm', ['test']);
 sh('build', 'npm', ['run', 'build']);
 sh('contracts', 'npm', ['run', 'contracts']);
 sh('conformance', 'node', ['packages/specs/conformance/runner.js']);
+sh('docs-sync', 'node', ['packages/website/scripts/sync-docs.mjs', '--check']);
 markdownLinkCheck();
 secretScan();
 console.log('[verify] ALL GATES PASSED');

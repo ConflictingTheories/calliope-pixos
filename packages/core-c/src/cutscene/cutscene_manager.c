@@ -341,13 +341,30 @@ static void execute_step(struct CutsceneManager* cm, CutsceneStep* step) {
             cm->waiting_for_step = false;
             break;
             
-        case CUTSCENE_STEP_SPRITE_ACTION:
-            // TODO: Implement sprite actions
-            printf("Cutscene: Sprite action '%s' on '%s'\n",
-                   step->params.sprite_action.action_name,
-                   step->params.sprite_action.sprite_id);
+        case CUTSCENE_STEP_SPRITE_ACTION: {
+            if (cm->engine && cm->engine->world) {
+                const char* sid = step->params.sprite_action.sprite_id;
+                const char* act = step->params.sprite_action.action_name;
+                Sprite* sprite = world_get_sprite(cm->engine->world, sid);
+                if (!sprite && (strcmp(sid, "player") == 0 || strcmp(sid, "avatar") == 0)) {
+                    sprite = world_get_avatar(cm->engine->world);
+                }
+                if (sprite && act && act[0] != '\0') {
+                    if (strcmp(act, "face_n") == 0) sprite_set_facing(sprite, DIR_N);
+                    else if (strcmp(act, "face_s") == 0) sprite_set_facing(sprite, DIR_S);
+                    else if (strcmp(act, "face_e") == 0) sprite_set_facing(sprite, DIR_E);
+                    else if (strcmp(act, "face_w") == 0) sprite_set_facing(sprite, DIR_W);
+                    else {
+                        strncpy(sprite->current_state, act, sizeof(sprite->current_state) - 1);
+                        sprite->current_state[sizeof(sprite->current_state) - 1] = '\0';
+                        sprite->anim_frame = 0;
+                        sprite->anim_timer = 0.0f;
+                    }
+                }
+            }
             cm->waiting_for_step = false;
             break;
+        }
             
         default:
             cm->waiting_for_step = false;

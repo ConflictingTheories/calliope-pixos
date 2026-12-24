@@ -281,10 +281,17 @@ void world_update(World* world, double timestamp) {
 void world_render(World* world, struct RenderManager* render_manager) {
     if (!world || !render_manager) return;
     
-    // Render active zone tiles (TODO - Add support for multiple zones ->active_zones)
+    // Render active zone (and any additional loaded overlay zones)
     if (world->active_zone) {
         zone_draw_tiles(world->active_zone, render_manager);
         zone_draw_sprites(world->active_zone, render_manager);
+    }
+    for (int i = 0; i < world->zone_count; i++) {
+        Zone* z = world->zones[i];
+        if (z && z != world->active_zone && z->loaded) {
+            zone_draw_tiles(z, render_manager);
+            zone_draw_sprites(z, render_manager);
+        }
     }
     
     // Render particles

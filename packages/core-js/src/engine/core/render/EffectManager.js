@@ -768,10 +768,11 @@ export default class EffectManager {
    */
   _drawFullscreenQuad(program) {
     const gl = this.gl;
-    const aPosition =
-      typeof program.aPosition === 'number'
-        ? program.aPosition
-        : gl.getAttribLocation(program, 'aPosition');
+    let aPosition = program.aPosition;
+    if (typeof aPosition !== 'number') {
+      aPosition = gl.getAttribLocation(program, 'aPosition');
+      program.aPosition = aPosition;
+    }
     if (this._quadVao && aPosition === 0 && typeof gl.bindVertexArray === 'function') {
       gl.bindVertexArray(this._quadVao);
       gl.drawArrays(gl.TRIANGLES, 0, 6);

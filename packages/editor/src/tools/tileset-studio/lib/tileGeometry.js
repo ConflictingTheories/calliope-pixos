@@ -108,19 +108,6 @@ export function buildTileTriangles(tileDef, geometry, tileset, { imageSize } = {
 }
 
 /**
- * An atlas cell in source pixels (for canvas image cropping).
- * @param {Record<string, any>} tileset - Tileset.
- * @param {string} textureName - Texture name.
- * @returns {Object|null}
- */
-export function atlasCellRect(tileset, textureName) {
-  const pos = tileset?.textures?.[textureName];
-  if (!Array.isArray(pos)) return null;
-  const tileSize = Number(tileset?.tileSize) || 16;
-  return { x: pos[0] * tileSize, y: pos[1] * tileSize, w: tileSize, h: tileSize, tileSize };
-}
-
-/**
  * Camera matrices matching WebGL3DCanvas 3D mode: Z-up, polar camera.
  * angleY = yaw (rotation about +Z), angleX = pitch/elevation.
  * @returns {{ project: (p:[number,number,number]) => [number, number, number] }}

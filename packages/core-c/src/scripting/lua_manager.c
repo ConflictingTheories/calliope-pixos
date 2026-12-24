@@ -15,6 +15,7 @@
 #include "../save_manager.h"
 #include "../input_manager.h"
 #include "../camera.h"
+#include "../hud/hud_manager.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -447,10 +448,21 @@ static int l_move_sprite(lua_State* L) {
     bool running = lua_toboolean(L, 5);
     
     Engine* engine = get_engine(L);
-    if (engine) {
-        // TODO: Implement sprite movement
-        printf("[Lua] move_sprite: %s to (%.2f, %.2f, %.2f) running=%d\n", 
-               sprite_id, x, y, z, running);
+    if (engine && engine->world) {
+        Sprite* sprite = world_get_sprite(engine->world, sprite_id);
+        if (!sprite && (strcmp(sprite_id, "player") == 0 || strcmp(sprite_id, "avatar") == 0)) {
+            sprite = world_get_avatar(engine->world);
+        }
+        if (sprite) {
+            vec3 delta = vec3_new(x - sprite->pos.x, y - sprite->pos.y, z - sprite->pos.z);
+            if (delta.x != 0.0f || delta.y != 0.0f) {
+                sprite->facing = vector_to_direction(delta);
+            }
+            sprite->pos = vec3_new(x, y, z);
+            strncpy(sprite->current_state, running ? "run" : "walk", sizeof(sprite->current_state) - 1);
+            sprite->current_state[sizeof(sprite->current_state) - 1] = '\0';
+            sprite_update_aabb(sprite);
+        }
     }
     return 0;
 }
@@ -465,9 +477,8 @@ static int l_sprite_dialogue(lua_State* L) {
     const char* dialogue = luaL_checkstring(L, 2);
     
     Engine* engine = get_engine(L);
-    if (engine) {
-        // TODO: Implement dialogue system
-        printf("[Lua] sprite_dialogue: %s says '%s'\n", sprite_id, dialogue);
+    if (engine && engine->hud) {
+        hud_show_dialogue(engine->hud, dialogue, sprite_id, 0);
     }
     return 0;
 }

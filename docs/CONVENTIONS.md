@@ -1,6 +1,6 @@
-# Calliope / PixoSpritz Naming, Composition & Architecture Conventions
+# PixoSpritz Naming, Composition & Architecture Conventions
 
-This document defines the canonical file naming, module structure, dependency injection, and documentation conventions across all packages in the PixoSpritz monorepo. Automated enforcement lives in `eslint.config.js` (`pixos-conventions/*`) and `scripts/check-contracts.mjs`.
+This document defines the canonical file naming, module structure, dependency injection, and documentation conventions across all packages in the PixoSpritz monorepo. Automated enforcement lives in `eslint.config.mjs` (`pixos-conventions/*`) and `scripts/check-contracts.mjs`.
 
 ## 1. File & Directory Naming
 
@@ -14,7 +14,7 @@ This document defines the canonical file naming, module structure, dependency in
 | **React Hooks & JSX Factories (`.js` / `.jsx`)** | `camelCase` (`use*` for hooks, named exports only for JSX factories)     | `useToolOpeners.jsx`, `useRepositoryDocument.js`, `mapOpener.jsx`                    | `UseHistory.js`, `undo-hook.js`                 |
 | **Barrel Entry Points**                          | `index.js` or `index.jsx`                                                | `map-editor/index.jsx`, `engine/core/index.js`                                       | Importing internal paths across tool boundaries |
 | **Tests**                                        | `*.test.{js,jsx,ts,tsx}` or `*.spec.{js,jsx,ts,tsx}` inside `__tests__/` | `packages/core-js/__tests__/fixed-step.test.js`                                      | Ad-hoc scripts in `src/`                        |
-| **C / Header Files (`core-c`)**                  | `snake_case` prefixed with `px_`                                         | `px_engine.c`, `px_physics.h`                                                        | Mixed camelCase in C                            |
+| **C / Header Files (`core-c`)**                  | `snake_case` (`<domain>_manager.c` for managers)                         | `engine.c`, `render_manager.c`, `hud_manager.c`                                      | Mixed camelCase in C                            |
 
 ### Rationale
 
@@ -47,7 +47,7 @@ Every tool directory under `packages/editor/src/tools/<tool-name>/` (and asset p
 
 ## 5. Automated Lint Enforcement
 
-`eslint.config.js` enforces these conventions via the built-in `pixos-conventions` plugin:
+`eslint.config.mjs` enforces these conventions via the built-in `pixos-conventions` plugin:
 
 - `pixos-conventions/no-generic-manager-filename` — fails lint if any `packages/*/src/` file is named `manager.js` or `manager.jsx`.
 - `pixos-conventions/consistent-filename` — fails lint on kebab-case `.js`/`.jsx` source modules inside `packages/*/src/`, non-PascalCase React component `.jsx` files (excluding `index.jsx`, `app.jsx`, `main.jsx`, and `use*.jsx`), and lowercase default-exported class modules in `packages/core-js/src/engine/core/`.

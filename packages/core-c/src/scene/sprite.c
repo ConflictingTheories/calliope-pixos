@@ -249,10 +249,45 @@ void sprite_get_tex_coords(Sprite* sprite, Direction camera_dir, float* out_coor
  * @param render_manager Render manager.
  */
 void sprite_draw(Sprite* sprite, struct RenderManager* render_manager) {
-    if (!sprite || !sprite->loaded) return;
-    
-    // TODO: Implement actual drawing using render_manager
-    // This will be filled in when we integrate with the render system
+    if (!sprite || !sprite->loaded || !render_manager || !sprite->vao) return;
+
+    if (render_manager->is_picker_pass) {
+        render_manager_activate_picker_shader(render_manager);
+        if (render_manager->current_shader) {
+            float pick_color[4];
+            sprite_get_picking_id(sprite, pick_color);
+            shader_set_vec4(render_manager->current_shader, "uPickColor",
+                            pick_color[0], pick_color[1], pick_color[2], pick_color[3]);
+        }
+    } else {
+        render_manager_activate_sprite_shader(render_manager);
+        if (sprite->texture && sprite->texture->loaded) {
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, sprite->texture->id);
+        }
+    }
+
+    float texcoords[12];
+    sprite_get_tex_coords(sprite, DIR_S, texcoords);
+    glBindBuffer(GL_ARRAY_BUFFER, sprite->vbo_texcoord);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(texcoords), texcoords);
+
+    render_manager_push_matrix(render_manager);
+    vec3 draw_pos = vec3_new(
+        sprite->pos.x + (sprite->definition ? sprite->definition->draw_offset.x : 0.0f),
+        sprite->pos.z + (sprite->definition ? sprite->definition->draw_offset.z : 0.0f),
+        sprite->pos.y + (sprite->definition ? sprite->definition->draw_offset.y : 0.0f)
+    );
+    render_manager_translate(render_manager, draw_pos);
+    render_manager_scale(render_manager, sprite->scale);
+    render_manager_set_matrix_uniforms(render_manager);
+
+    glBindVertexArray(sprite->vao);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+
+    render_manager_pop_matrix(render_manager);
+    render_manager->debug_sprites_count++;
 }
 
 /**

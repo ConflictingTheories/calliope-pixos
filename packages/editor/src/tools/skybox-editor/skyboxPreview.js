@@ -1,5 +1,6 @@
 import { fetchSkyboxShaderFiles } from 'pixospritz-core/engine/core/render/shaders.js';
 import { createPxslPreview } from '../shader-editor/shaderPreview.js';
+import { isPlaytestActive, subscribePlaytestActive } from '../../playtest/playtestState.js';
 
 /**
  * Creates fallback cubemap.
@@ -173,7 +174,7 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
 
   const shouldPause = () =>
     Boolean(
-      (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
+      isPlaytestActive() ||
       (typeof document !== 'undefined' && document.hidden) ||
       (typeof canvas.closest === 'function' && canvas.closest('[hidden]'))
     );
@@ -222,8 +223,8 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
     }
   };
 
+  const unsubscribePlaytest = subscribePlaytestActive(syncPause);
   if (typeof window !== 'undefined') {
-    window.addEventListener('pixos:playtest-active', syncPause);
     window.addEventListener('pixos:tab-activated', syncPause);
   }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', syncPause);
@@ -238,8 +239,8 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
     destroy() {
       destroyed = true;
       resizeObserver?.disconnect();
+      unsubscribePlaytest();
       if (typeof window !== 'undefined') {
-        window.removeEventListener('pixos:playtest-active', syncPause);
         window.removeEventListener('pixos:tab-activated', syncPause);
       }
       if (typeof document !== 'undefined')

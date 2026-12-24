@@ -15,7 +15,6 @@ import { debug } from '../../../shared/debugLogger.js';
 import { evaluateGLTFAnimation } from '../model/mapModels.js';
 import {
   IDENTITY_4,
-  MAX_VIEWPORT_LIGHTS,
   SKYBOX_PRESETS,
   faceNormal,
   buildUnitCube,
@@ -32,8 +31,6 @@ import {
   initViewportProgram,
   renderViewportFrame,
 } from 'pixospritz-core/engine/core/render/UnifiedViewportRenderer.js';
-
-export const PREVIEW_MAX_LIGHTS = MAX_VIEWPORT_LIGHTS;
 
 export {
   IDENTITY_4,

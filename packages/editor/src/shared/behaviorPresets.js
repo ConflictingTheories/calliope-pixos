@@ -277,12 +277,3 @@ pixos.set_mode("battle", { enemy = "${enemyId}", sourceId = "${id}" })
 `,
   },
 ]);
-
-export function listBehaviorPresets(category = null) {
-  if (!category || category === 'all') return BEHAVIOR_PRESETS;
-  return BEHAVIOR_PRESETS.filter(p => p.category.toLowerCase() === String(category).toLowerCase());
-}
-
-export function getBehaviorPreset(id) {
-  return BEHAVIOR_PRESETS.find(p => p.id === id) || null;
-}

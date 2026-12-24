@@ -13,6 +13,7 @@
  */
 
 import { verifyJwt } from '../lib/crypto.js';
+import { computeAvatarDelta, PORTAL_ID_REGEX, MAX_REGISTERED_PORTALS } from 'pixospritz-specs';
 
 const MAX_UPDATES_PER_SEC = 30;
 const MAX_ACTIONS_PER_SEC = 20;
@@ -21,8 +22,6 @@ const CHAT_WINDOW_MS = 5000;
 const MAX_STEP_DISTANCE = 12;
 const PORTAL_TELEPORT_COOLDOWN_MS = 1500;
 const MAX_PORTAL_TELEPORTS_PER_MIN = 10;
-const MAX_REGISTERED_PORTALS = 128;
-const PORTAL_ID_REGEX = /^[a-zA-Z0-9_:-]{1,64}$/;
 const MAX_FRAME_BYTES = 4096;
 const MAX_ROOM_PLAYERS = 64;
 const MAX_SHARED_COLLECTIONS = 20;
@@ -445,16 +444,16 @@ export class ZoneRoomDO {
           client.lastPortalTeleportMs = nowMs;
           client.portalTeleportCount = (client.portalTeleportCount || 0) + 1;
         }
-        const delta = {};
-        if (nx !== client.avatar.x) delta.x = nx;
-        if (ny !== client.avatar.y) delta.y = ny;
-        if (nz !== client.avatar.z) delta.z = nz;
-        if (nextRaw.facing !== undefined && nextRaw.facing !== client.avatar.facing) {
-          delta.facing = nextRaw.facing;
-        }
-        if (nextRaw.animFrame !== undefined && nextRaw.animFrame !== client.avatar.animFrame) {
-          delta.animFrame = nextRaw.animFrame;
-        }
+        const nextAvatar = {
+          x: nx,
+          y: ny,
+          z: nz,
+          ...(nextRaw.facing !== undefined ? { facing: nextRaw.facing } : {}),
+          ...(nextRaw.anim !== undefined ? { anim: nextRaw.anim } : {}),
+          ...(nextRaw.animFrame !== undefined ? { animFrame: nextRaw.animFrame } : {}),
+          ...(nextRaw.state !== undefined ? { state: nextRaw.state } : {}),
+        };
+        const delta = computeAvatarDelta(client.avatar, nextAvatar);
         client.avatar = { ...client.avatar, ...delta };
         if (Object.keys(delta).length > 0) {
           this.version += 1;

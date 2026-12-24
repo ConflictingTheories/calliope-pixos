@@ -10,22 +10,6 @@
  * be unit-tested and so the sidebar stays readable.
  */
 
-/** Where the tile palette gets its thumbnails from. */
-export const PALETTE_SOURCE_KEY = 'px.map.paletteSource';
-/** Where the sidebar inspects a tile (palette thumbnail vs. inspector panel). */
-export const INSPECT_PREF_KEY = 'px.map.inspectOnDoubleClick';
-
-const IMAGE_EXT = /\.(png|jpe?g|gif|bmp|webp)$/i;
-
-/**
- * True for package paths that can be drawn into an atlas thumbnail canvas.
- * @param {string} path - Path.
- * @returns {boolean}
- */
-export function isImagePath(path) {
-  return IMAGE_EXT.test(String(path || ''));
-}
-
 /**
  * Pick the image a thumbnail should paint from.
  *
@@ -52,24 +36,6 @@ export function primaryTextureForTile(layers, tileset, atlasPath) {
     return { texture, col: 0, row: 0, atlas: null };
   }
   return null;
-}
-
-/**
- * Fit a W×H pixel-space box inside a WxH container while preserving aspect.
- * Used to scale the map sheet preview without CSS distortion.
- * @param {number} width - Width.
- * @param {number} height - Height.
- * @param {number} maxWidth - Max width.
- * @param {number} maxHeight - Max height.
- * @returns {{ width: number, height: number }}
- */
-export function fitInside(width, height, maxWidth, maxHeight) {
-  if (!width || !height || !maxWidth || !maxHeight) return { width: 0, height: 0 };
-  const scale = Math.min(maxWidth / width, maxHeight / height);
-  return {
-    width: Math.max(1, Math.floor(width * scale)),
-    height: Math.max(1, Math.floor(height * scale)),
-  };
 }
 
 /** Human-readable direction label for placement facing. */

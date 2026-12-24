@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { playExportFanfare } from '../utils/uiSfx.js';
 
 /**
  * Coordinates .pxz cartridge and .pxpack asset pack export modal workflows
@@ -20,6 +21,7 @@ export function useExportPipeline({ flushDirtySaves, onExported } = {}) {
 
   useEffect(() => {
     const handleExported = event => {
+      playExportFanfare();
       onExported?.(event);
       const bytes = event?.detail?.bytes;
       if (Number.isFinite(bytes) && bytes > 0) {

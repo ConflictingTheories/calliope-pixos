@@ -85,25 +85,39 @@ const LINK_REWRITES = [
   ['(readme.md)', '(TUTORIALS.md)'],
 ];
 
-mkdirSync(outDir, { recursive: true });
+const checkOnly = process.argv.includes('--check');
+const drifted = [];
 
-// Remove any stale internal/dev docs from packages/website/docs so only creator docs & specs are published
-const allowedTopLevel = new Set([...DOCS_MAP.map(([, destRel]) => destRel.split('/')[0]), 'specs']);
-for (const entry of readdirSync(outDir)) {
-  if (!allowedTopLevel.has(entry)) {
-    rmSync(resolve(outDir, entry), { recursive: true, force: true });
+if (!checkOnly) {
+  mkdirSync(outDir, { recursive: true });
+
+  // Remove any stale internal/dev docs from packages/website/docs so only creator docs & specs are published
+  const allowedTopLevel = new Set([
+    ...DOCS_MAP.map(([, destRel]) => destRel.split('/')[0]),
+    'specs',
+  ]);
+  for (const entry of readdirSync(outDir)) {
+    if (!allowedTopLevel.has(entry)) {
+      rmSync(resolve(outDir, entry), { recursive: true, force: true });
+    }
   }
 }
 
 for (const [srcRel, destRel] of DOCS_MAP) {
   const src = resolve(repoRoot, srcRel);
   const dest = resolve(outDir, destRel);
-  mkdirSync(dirname(dest), { recursive: true });
   let content = readFileSync(src, 'utf8');
   for (const [from, to] of LINK_REWRITES) {
     content = content.replaceAll(from, to);
   }
-  writeFileSync(dest, content, 'utf8');
+  if (checkOnly) {
+    if (!existsSync(dest) || readFileSync(dest, 'utf8') !== content) {
+      drifted.push(`packages/website/docs/${destRel} (from ${srcRel})`);
+    }
+  } else {
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, content, 'utf8');
+  }
 }
 
 // Sync machine-readable normative spec artifacts (.schema.json, .spec.json, constants, .glsl, conformance)
@@ -112,10 +126,20 @@ for (const [srcDirRel, destDirRel, matchFn] of RAW_SPEC_DIRS) {
   const srcDir = resolve(repoRoot, srcDirRel);
   const destDir = resolve(outDir, destDirRel);
   if (!existsSync(srcDir)) continue;
-  rmSync(destDir, { recursive: true, force: true });
-  mkdirSync(destDir, { recursive: true });
+  if (!checkOnly) {
+    rmSync(destDir, { recursive: true, force: true });
+    mkdirSync(destDir, { recursive: true });
+  }
   for (const file of readdirSync(srcDir).filter(matchFn).sort()) {
-    writeFileSync(resolve(destDir, file), readFileSync(resolve(srcDir, file), 'utf8'), 'utf8');
+    const expected = readFileSync(resolve(srcDir, file), 'utf8');
+    const destFile = resolve(destDir, file);
+    if (checkOnly) {
+      if (!existsSync(destFile) || readFileSync(destFile, 'utf8') !== expected) {
+        drifted.push(`packages/website/docs/${destDirRel}/${file}`);
+      }
+    } else {
+      writeFileSync(destFile, expected, 'utf8');
+    }
     rawCount += 1;
   }
 }
@@ -123,7 +147,26 @@ for (const [srcDirRel, destDirRel, matchFn] of RAW_SPEC_DIRS) {
 const tokensSrc = resolve(repoRoot, 'packages', 'tokens', 'tokens.css');
 const tokensDest = resolve(repoRoot, 'packages', 'website', 'css', 'tokens.css');
 if (existsSync(tokensSrc)) {
-  writeFileSync(tokensDest, readFileSync(tokensSrc, 'utf8'), 'utf8');
+  const expectedTokens = readFileSync(tokensSrc, 'utf8');
+  if (checkOnly) {
+    if (!existsSync(tokensDest) || readFileSync(tokensDest, 'utf8') !== expectedTokens) {
+      drifted.push('packages/website/css/tokens.css (from packages/tokens/tokens.css)');
+    }
+  } else {
+    writeFileSync(tokensDest, expectedTokens, 'utf8');
+  }
 }
 
-console.log(`Synced ${DOCS_MAP.length} public docs and ${rawCount} spec artifacts to ${outDir}`);
+if (checkOnly) {
+  if (drifted.length > 0) {
+    console.error('[sync-docs] FAILED — website docs or tokens are out of sync:');
+    for (const item of drifted) console.error(`  - ${item}`);
+    console.error('Run `node packages/website/scripts/sync-docs.mjs` to re-sync.');
+    process.exit(1);
+  }
+  console.log(
+    `[sync-docs] OK — ${DOCS_MAP.length} public docs, ${rawCount} spec artifacts, and tokens.css are in sync`
+  );
+} else {
+  console.log(`Synced ${DOCS_MAP.length} public docs and ${rawCount} spec artifacts to ${outDir}`);
+}

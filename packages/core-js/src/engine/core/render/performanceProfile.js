@@ -184,11 +184,3 @@ export function detectPerformanceProfile({ env, overrideTier, maxDpr } = {}) {
 
   return buildProfileForTier(resolvedTier, { isMobile, isIOS, isTauri }, maxDpr);
 }
-
-/**
- * Convenience alias that resolves a performance profile from an optional tier override.
- * @param {'auto'|'mobile'|'balanced'|'high'} [overrideTier]
- */
-export function resolvePerformanceProfile(overrideTier) {
-  return detectPerformanceProfile({ overrideTier });
-}

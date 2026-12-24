@@ -290,9 +290,11 @@ const App = () => {
     }
   }, [saveStatus, toast]);
 
-  // Stable AX/DX inspection & automation bridge for tests and agents
+  // Stable AX/DX inspection & automation bridge for dev and test runs only
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
+    const allowDebugBridge = Boolean(import.meta.env?.DEV || import.meta.env?.MODE === 'test');
+    if (!allowDebugBridge) return undefined;
     window.__PIXO_EDITOR__ = {
       getState: () => ({
         loaded: Boolean(lifecycle.zip),

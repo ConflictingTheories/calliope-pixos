@@ -6,6 +6,7 @@
 #include "tileset.h"
 #include "../resource/resource_manager.h"
 #include "../rendering/gles_compat.h"
+#include "../vendor/cJSON.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -212,20 +213,118 @@ void tileset_generate_mesh_data(Tileset* tileset) {
 }
 
 /**
- * JSON loading would require a JSON parser library (e.g., cJSON) For now, using the simple loader above.
+ * Loads a tileset definition from a `tileset.json` file using cJSON.
  * @param tileset Tileset.
  * @param json_path Json path.
- * @param rm Rm.
+ * @param rm ResourceManager.
  * @return bool result.
  */
 bool tileset_load(Tileset* tileset, const char* json_path, struct ResourceManager* rm) {
-    // TODO: Implement JSON parsing with cJSON or similar
-    // For now, just return false and use tileset_load_simple
-    (void)tileset;
-    (void)json_path;
-    (void)rm;
-    fprintf(stderr, "JSON tileset loading not yet implemented. Use tileset_load_simple.\n");
-    return false;
+    if (!tileset || !json_path || !rm) return false;
+
+    char full_json_path[MAX_RESOURCE_PATH * 2];
+    FILE* file = fopen(json_path, "rb");
+    if (!file && rm->base_path[0] != '\0') {
+        snprintf(full_json_path, sizeof(full_json_path), "%s%s", rm->base_path, json_path);
+        file = fopen(full_json_path, "rb");
+    }
+    if (!file) {
+        fprintf(stderr, "Failed to open tileset JSON: %s\n", json_path);
+        return false;
+    }
+
+    fseek(file, 0, SEEK_END);
+    long size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+    if (size <= 0) {
+        fclose(file);
+        return false;
+    }
+
+    char* buf = (char*)malloc((size_t)size + 1);
+    if (!buf) {
+        fclose(file);
+        return false;
+    }
+    size_t read_bytes = fread(buf, 1, (size_t)size, file);
+    buf[read_bytes] = '\0';
+    fclose(file);
+
+    cJSON* root = cJSON_Parse(buf);
+    free(buf);
+    if (!root) {
+        fprintf(stderr, "Failed to parse tileset JSON: %s\n", json_path);
+        return false;
+    }
+
+    cJSON* src_item = cJSON_GetObjectItem(root, "src");
+    cJSON* tile_size_item = cJSON_GetObjectItem(root, "tileSize");
+    int tile_size = (tile_size_item && cJSON_IsNumber(tile_size_item) && tile_size_item->valueint > 0)
+                        ? tile_size_item->valueint
+                        : 32;
+
+    if (!src_item || !cJSON_IsString(src_item) || !src_item->valuestring[0]) {
+        cJSON_Delete(root);
+        return false;
+    }
+
+    /* Resolve texture path relative to the JSON directory if not already prefixed */
+    char tex_path[MAX_RESOURCE_PATH];
+    const char* last_slash = strrchr(json_path, '/');
+    if (last_slash && strchr(src_item->valuestring, '/') == NULL) {
+        size_t dir_len = (size_t)(last_slash - json_path + 1);
+        if (dir_len + strlen(src_item->valuestring) < sizeof(tex_path)) {
+            memcpy(tex_path, json_path, dir_len);
+            strcpy(tex_path + dir_len, src_item->valuestring);
+        } else {
+            snprintf(tex_path, sizeof(tex_path), "%s", src_item->valuestring);
+        }
+    } else {
+        snprintf(tex_path, sizeof(tex_path), "%s", src_item->valuestring);
+    }
+
+    if (!tileset_load_simple(tileset, tex_path, tile_size, rm)) {
+        cJSON_Delete(root);
+        return false;
+    }
+
+    /* Map named texture entries `[col, row]` into TileDefinitions */
+    cJSON* textures = cJSON_GetObjectItem(root, "textures");
+    if (textures && cJSON_IsObject(textures)) {
+        cJSON* entry = NULL;
+        cJSON_ArrayForEach(entry, textures) {
+            if (!entry->string || !cJSON_IsArray(entry) || cJSON_GetArraySize(entry) < 2) continue;
+            int col = cJSON_GetArrayItem(entry, 0)->valueint;
+            int row = cJSON_GetArrayItem(entry, 1)->valueint;
+            int idx = row * tileset->sheet_width + col;
+            if (idx >= 0 && idx < tileset->tile_count) {
+                strncpy(tileset->tiles[idx].name, entry->string, MAX_TILESET_NAME - 1);
+                tileset->tiles[idx].name[MAX_TILESET_NAME - 1] = '\0';
+                tileset->tiles[idx].frame_index = idx;
+            }
+        }
+    }
+
+    /* Apply optional tileMetadata solid/blocking flags */
+    cJSON* metadata = cJSON_GetObjectItem(root, "tileMetadata");
+    if (metadata && cJSON_IsObject(metadata)) {
+        cJSON* meta = NULL;
+        cJSON_ArrayForEach(meta, metadata) {
+            if (!meta->string || !cJSON_IsObject(meta)) continue;
+            TileDefinition* def = tileset_get_tile_by_name(tileset, meta->string);
+            if (!def) continue;
+            cJSON* flags = cJSON_GetObjectItem(meta, "flags");
+            if (flags && cJSON_IsObject(flags)) {
+                cJSON* solid = cJSON_GetObjectItem(flags, "solid");
+                if (solid && cJSON_IsBool(solid)) {
+                    def->blocking = cJSON_IsTrue(solid);
+                }
+            }
+        }
+    }
+
+    cJSON_Delete(root);
+    return true;
 }
 
 /**

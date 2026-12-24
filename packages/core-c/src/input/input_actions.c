@@ -4,6 +4,7 @@
  */
 
 #include "input_actions.h"
+#include "../vendor/cJSON.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -368,10 +369,55 @@ void input_action_clear_bindings(InputActionManager* manager, GameAction action)
  * @param filepath Filepath.
  */
 void input_action_load_config(InputActionManager* manager, const char* filepath) {
-    (void)manager;
-    (void)filepath;
-    /* TODO: Implement JSON config loading */
-    printf("[Input] Config loading not yet implemented: %s\n", filepath);
+    if (!manager || !filepath) return;
+    FILE* file = fopen(filepath, "rb");
+    if (!file) return;
+
+    fseek(file, 0, SEEK_END);
+    long size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+    if (size <= 0) {
+        fclose(file);
+        return;
+    }
+    char* buf = (char*)malloc((size_t)size + 1);
+    if (!buf) {
+        fclose(file);
+        return;
+    }
+    size_t read_bytes = fread(buf, 1, (size_t)size, file);
+    buf[read_bytes] = '\0';
+    fclose(file);
+
+    cJSON* root = cJSON_Parse(buf);
+    free(buf);
+    if (!root) return;
+
+    cJSON* dz = cJSON_GetObjectItem(root, "analog_dead_zone");
+    if (dz && cJSON_IsNumber(dz)) manager->analog_dead_zone = (float)dz->valuedouble;
+    cJSON* inv = cJSON_GetObjectItem(root, "invert_y_axis");
+    if (inv && cJSON_IsBool(inv)) manager->invert_y_axis = cJSON_IsTrue(inv);
+
+    cJSON* mappings = cJSON_GetObjectItem(root, "mappings");
+    if (mappings && cJSON_IsArray(mappings)) {
+        int count = cJSON_GetArraySize(mappings);
+        for (int a = 0; a < count && a < GAME_ACTION_COUNT; a++) {
+            cJSON* arr = cJSON_GetArrayItem(mappings, a);
+            if (!arr || !cJSON_IsArray(arr)) continue;
+            manager->mappings[a].binding_count = 0;
+            int bcount = cJSON_GetArraySize(arr);
+            for (int b = 0; b < bcount && b < MAX_BINDINGS_PER_ACTION; b++) {
+                cJSON* item = cJSON_GetArrayItem(arr, b);
+                if (!item || !cJSON_IsObject(item)) continue;
+                cJSON* type_item = cJSON_GetObjectItem(item, "type");
+                cJSON* code_item = cJSON_GetObjectItem(item, "code");
+                if (!type_item || !code_item) continue;
+                add_binding(manager, (GameAction)a,
+                            (InputBindingType)type_item->valueint, code_item->valueint);
+            }
+        }
+    }
+    cJSON_Delete(root);
 }
 
 /**
@@ -380,8 +426,34 @@ void input_action_load_config(InputActionManager* manager, const char* filepath)
  * @param filepath Filepath.
  */
 void input_action_save_config(InputActionManager* manager, const char* filepath) {
-    (void)manager;
-    (void)filepath;
-    /* TODO: Implement JSON config saving */
-    printf("[Input] Config saving not yet implemented: %s\n", filepath);
+    if (!manager || !filepath) return;
+    cJSON* root = cJSON_CreateObject();
+    if (!root) return;
+
+    cJSON_AddNumberToObject(root, "analog_dead_zone", manager->analog_dead_zone);
+    cJSON_AddBoolToObject(root, "invert_y_axis", manager->invert_y_axis);
+
+    cJSON* mappings = cJSON_AddArrayToObject(root, "mappings");
+    for (int a = 0; a < GAME_ACTION_COUNT; a++) {
+        cJSON* arr = cJSON_CreateArray();
+        for (int b = 0; b < manager->mappings[a].binding_count; b++) {
+            InputBinding* binding = &manager->mappings[a].bindings[b];
+            cJSON* obj = cJSON_CreateObject();
+            cJSON_AddNumberToObject(obj, "type", (int)binding->type);
+            cJSON_AddNumberToObject(obj, "code", binding->code);
+            cJSON_AddItemToArray(arr, obj);
+        }
+        cJSON_AddItemToArray(mappings, arr);
+    }
+
+    char* json = cJSON_Print(root);
+    cJSON_Delete(root);
+    if (!json) return;
+
+    FILE* file = fopen(filepath, "wb");
+    if (file) {
+        fwrite(json, 1, strlen(json), file);
+        fclose(file);
+    }
+    free(json);
 }

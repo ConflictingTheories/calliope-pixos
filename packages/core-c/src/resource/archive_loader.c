@@ -646,8 +646,32 @@ int game_package_load(struct GLEngine* engine, const char* archive_path) {
     printf("  Author: %s\n", manifest->author);
     printf("  Entry zone: %s at %s\n", manifest->entry_zone, manifest->entry_position);
     
-    // TODO: Load entry zone into engine->world
-    // TODO: Set up resource manager to use archive for asset loading
+    // Extract package into a per-package cache directory and point ResourceManager there
+    char safe_name[64];
+    size_t si = 0;
+    for (size_t i = 0; manifest->name[i] != '\0' && si + 1 < sizeof(safe_name); i++) {
+        char ch = manifest->name[i];
+        bool ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                  (ch >= '0' && ch <= '9') || ch == '_' || ch == '-';
+        safe_name[si++] = ok ? ch : '_';
+    }
+    safe_name[si] = '\0';
+    if (safe_name[0] == '\0') strcpy(safe_name, "package");
+
+    char extract_root[ARCHIVE_MAX_PATH];
+    snprintf(extract_root, sizeof(extract_root), "/tmp/pixos_pkg_%s", safe_name);
+    if (archive_extract_all(&g_current_archive, extract_root) == 0 && engine->resource_manager) {
+        resource_manager_clear_textures(engine->resource_manager);
+        snprintf(engine->resource_manager->base_path,
+                 sizeof(engine->resource_manager->base_path),
+                 "%s/", extract_root);
+    }
+
+    // Load entry zone into engine->world
+    if (engine->world) {
+        const char* entry_zone = manifest->entry_zone[0] ? manifest->entry_zone : "main";
+        world_load_zone(engine->world, entry_zone);
+    }
     
     // Hide main menu if HUD is available
     if (engine->hud && engine->hud->active_menu) {

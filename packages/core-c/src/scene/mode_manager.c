@@ -4,6 +4,11 @@
  */
 
 #include "mode_manager.h"
+#include "world.h"
+#include "../engine.h"
+#ifdef ENABLE_LUA
+#include "../scripting/lua_manager.h"
+#endif
 #include <string.h>
 
 /**
@@ -96,7 +101,21 @@ bool mode_manager_set(ModeManager* mm, struct World* world,
     if (next->handlers.setup) {
         next->handlers.setup(world, params);
     }
-    // TODO: If Lua, load and run setupScript
+#ifdef ENABLE_LUA
+    if (next->handlers.isLua && next->handlers.setupScript[0] != '\0' &&
+        world && world->engine && world->engine->lua) {
+        ScriptContext ctx = {0};
+        ctx.engine = world->engine;
+        ctx.zone = world->active_zone;
+        if (strchr(next->handlers.setupScript, '/') != NULL ||
+            strstr(next->handlers.setupScript, ".lua") != NULL ||
+            strstr(next->handlers.setupScript, ".pxs") != NULL) {
+            lua_manager_run_file(world->engine->lua, next->handlers.setupScript, &ctx);
+        } else {
+            lua_manager_call_function(world->engine->lua, next->handlers.setupScript, &ctx);
+        }
+    }
+#endif
 
     return true;
 }
@@ -113,7 +132,22 @@ void mode_manager_update(ModeManager* mm, struct World* world, float dt) {
     if (mm->current->handlers.update) {
         mm->current->handlers.update(world, dt, mm->currentParams);
     }
-    // TODO: If Lua, call updateScript
+#ifdef ENABLE_LUA
+    if (mm->current->handlers.isLua && mm->current->handlers.updateScript[0] != '\0' &&
+        world && world->engine && world->engine->lua) {
+        ScriptContext ctx = {0};
+        ctx.engine = world->engine;
+        ctx.zone = world->active_zone;
+        lua_manager_set_global_number(world->engine->lua, "dt", (double)dt);
+        if (strchr(mm->current->handlers.updateScript, '/') != NULL ||
+            strstr(mm->current->handlers.updateScript, ".lua") != NULL ||
+            strstr(mm->current->handlers.updateScript, ".pxs") != NULL) {
+            lua_manager_run_file(world->engine->lua, mm->current->handlers.updateScript, &ctx);
+        } else {
+            lua_manager_call_function(world->engine->lua, mm->current->handlers.updateScript, &ctx);
+        }
+    }
+#endif
 }
 
 /**

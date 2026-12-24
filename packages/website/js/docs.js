@@ -297,7 +297,7 @@
           <p><a href="docs.html?topic=conformance-schemas">← Schemas, Shaders &amp; Conformance</a></p>
           <h1><code>${esc(fileName)}</code></h1>
           <p><code>${esc(rawPath)}</code> · <a class="btn btn-secondary btn-sm" href="docs/${esc(rawPath)}" download="${esc(fileName)}">Download raw file</a></p>
-          <pre><code class="language-${lang}">${esc(text)}</code></pre>
+          <pre><code class="language-${esc(lang)}">${esc(text)}</code></pre>
         `;
         renderToc([]);
         const pagerEl = document.getElementById('docsPager');

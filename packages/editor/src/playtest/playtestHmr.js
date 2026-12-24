@@ -9,6 +9,8 @@
  * files directly into the running `GLEngine` without resetting WebGL or losing gameplay state.
  */
 
+import { isPlaytestActive } from './playtestState.js';
+
 /**
  * Classifies a saved package path into its HMR reload category.
  * @param {string|null} filePath
@@ -47,7 +49,7 @@ export function classifyHmrPath(filePath) {
  * @returns {boolean} True if dispatched to an active playtest session.
  */
 export function notifyPlaytestHmr(path, content) {
-  if (typeof window === 'undefined' || !window.__PIXOS_PLAYTEST_ACTIVE__) return false;
+  if (typeof window === 'undefined' || !isPlaytestActive()) return false;
   if (!path || typeof content !== 'string') return false;
   window.dispatchEvent(
     new CustomEvent('pixos:hot-reload-file', {

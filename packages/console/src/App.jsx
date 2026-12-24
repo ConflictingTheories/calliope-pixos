@@ -1,9 +1,9 @@
 import './App.css';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Button } from '@pixospritz/ui';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import LauncherView from './components/LauncherView.jsx';
 import PlayingView from './components/PlayingView.jsx';
+import { ConsoleLoadingScreen, ConsoleErrorScreen } from './components/ConsoleStatusScreen.jsx';
 import {
   useCartridgeLoader,
   PHASE,
@@ -15,12 +15,11 @@ import { useDemoCatalog, DEMO_CATALOG_URLS } from './hooks/useDemoCatalog.js';
 import { useAccountSession } from './hooks/useAccountSession.js';
 import { useMemoryCardVault } from './hooks/useMemoryCardVault.js';
 import { useConsoleSettings } from './hooks/useConsoleSettings.js';
-import { resolveManifestUrl, resolvePxzUrl, resolveEmbedMode } from './manifestUrl.js';
+import { useConsoleBoot } from './hooks/useConsoleBoot.js';
+import { resolveEmbedMode } from './manifestUrl.js';
 import pkg from '../package.json';
-import { loadMountedCardFromVault } from './memoryCardVault.js';
 
 export { resolveViewportDimensions, isPlayableCartridgeUrl, isPixoPackFile };
-
 export { DEMO_CATALOG_URLS };
 
 /**
@@ -127,6 +126,7 @@ function App() {
     fetchCommunityPage,
     loadMoreCommunity,
   } = useDemoCatalog({ accountSession, apiBase });
+
   const handleToggleLocalOnlyMode = useCallback(() => {
     setLocalOnlyMode(prev => {
       const next = !prev;
@@ -142,11 +142,13 @@ function App() {
       return next;
     });
   }, [setCatalogTab, setSelectedGenre]);
+
   const [embedModalItem, setEmbedModalItem] = useState(null);
   const [copiedEmbed, setCopiedEmbed] = useState(null);
   const [showSaveDrawer, setShowSaveDrawer] = useState(false);
   const [launcherNotice, setLauncherNotice] = useState(null);
   const [hubAvailable, setHubAvailable] = useState(false);
+
   const {
     activeAvatarName,
     setActiveAvatarName,
@@ -181,6 +183,7 @@ function App() {
     setLauncherNotice,
     setShowSaveDrawer,
   });
+
   const saveCompletedUnsubRef = useRef(null);
   const dragDepthRef = useRef(0);
 
@@ -221,7 +224,6 @@ function App() {
       }
       refreshSaveSlots(engine);
       engine.saveManager?.reconcileMetadataFromDb?.().then(() => refreshSaveSlots(engine));
-      // Keep the Save Drawer in sync with engine-managed autosaves without leaking listeners.
       if (typeof engine.on === 'function') {
         const onSave = () => refreshSaveSlots(engine);
         const unsub = engine.on('save:completed', onSave);
@@ -236,7 +238,13 @@ function App() {
         );
       }
     },
-    [applyAvatarToEngine, refreshSaveSlots]
+    [
+      applyAvatarToEngine,
+      mutedRef,
+      persistentAvatarBytesRef,
+      persistentAvatarNameRef,
+      refreshSaveSlots,
+    ]
   );
 
   const handlePixoPackDetected = useCallback(fileName => {
@@ -247,198 +255,34 @@ function App() {
     });
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
-    const unsub = desktop?.onLoadGame ? desktop.onLoadGame(p => loadLocalPath(p)) : null;
-    const unsubAvatar = desktop?.onLoadAvatar
-      ? desktop.onLoadAvatar(p => loadLocalAvatarPath(p))
-      : null;
-
-    // Restore previously mounted .pxa Memory Card from IndexedDB vault
-    loadMountedCardFromVault()
-      .then(rec => {
-        if (!active || !rec?.bytes || persistentAvatarBytesRef.current) return;
-        persistentAvatarBytesRef.current = rec.bytes;
-        if (rec.activeAvatarName) {
-          persistentAvatarNameRef.current = rec.activeAvatarName;
-          setActiveAvatarName(rec.activeAvatarName);
-        }
-        void inspectCardBytes(rec.bytes, rec.name || rec.activeAvatarName || null);
-      })
-      .catch(() => {});
-
-    /**
-     * Initializes and boots the runtime.
-     * @returns {Promise<void>}
-     */
-    async function boot() {
-      if (desktop?.getBundledGame) {
-        try {
-          const bundled = await desktop.getBundledGame();
-          const bundledPath = typeof bundled === 'string' ? bundled : bundled?.path;
-          if (active && bundledPath) {
-            setStandaloneMode(true);
-            await loadLocalPath(bundledPath);
-            return;
-          }
-        } catch {
-          // Fall through to normal launcher boot
-        }
-      }
-      if (desktop?.getPendingFiles) {
-        try {
-          const pending = await desktop.getPendingFiles();
-          if (active && pending?.avatar) {
-            await loadLocalAvatarPath(pending.avatar);
-          }
-          if (active && pending?.game) {
-            await loadLocalPath(pending.game);
-            return;
-          }
-        } catch {
-          // Fall through to normal launcher boot
-        }
-      }
-      const pxzUrl = resolvePxzUrl();
-      if (!active) return;
-      if (pxzUrl) {
-        await loadRemotePackage(pxzUrl);
-        return;
-      }
-      const url = resolveManifestUrl();
-      if (!active) return;
-      if (url) {
-        if (isPlayableCartridgeUrl(url)) {
-          await loadRemotePackage(url);
-        } else {
-          await loadManifest(url);
-        }
-      } else {
-        setPhase(PHASE.READY);
-      }
-    }
-
-    loadDemoCatalog(() => active);
-
-    (async () => {
-      if (localOnlyMode) {
-        if (active) {
-          setHubAvailable(false);
-          setCatalogTab('official');
-        }
-        return;
-      }
-      const result = await fetchCommunityPage({ isActive: () => active });
-      if (active) {
-        if (result.available) {
-          setHubAvailable(true);
-          if (result.count === 0) {
-            setCatalogTab('official');
-          }
-        } else {
-          setCatalogTab('official');
-        }
-      }
-
-      // Restore session via HttpOnly cookie SSO (Website) or Tauri Bearer token and sync /api/library
-      try {
-        const raw = localStorage.getItem('pixospritz_account_session');
-        const parsed = raw ? JSON.parse(raw) : null;
-        const isDesktop = Boolean(typeof window !== 'undefined' && window.pixosDesktop);
-        const hasBearer = Boolean(
-          isDesktop && parsed?.token && parsed.token !== 'local-demo-token'
-        );
-        const authHeaders = hasBearer ? { Authorization: `Bearer ${parsed.token}` } : undefined;
-        const [meRes, libRes] = await Promise.all([
-          fetch(`${apiBase}/auth/me`, { credentials: 'same-origin', headers: authHeaders }),
-          fetch(`${apiBase}/library`, { credentials: 'same-origin', headers: authHeaders }).catch(
-            () => null
-          ),
-        ]);
-        if (active && meRes.status === 401) {
-          if (parsed?.token !== 'local-demo-token') {
-            localStorage.removeItem('pixospritz_account_session');
-            setAccountSession(null);
-          }
-        } else if (active && meRes.ok) {
-          const meData = await meRes.json().catch(() => null);
-          const libData = libRes && libRes.ok ? await libRes.json().catch(() => null) : null;
-          if (meData?.user) {
-            const entitlementIds = Array.isArray(libData?.entitlements)
-              ? libData.entitlements.map(e => e.itemId).filter(Boolean)
-              : [];
-            const mergedOwned = Array.from(
-              new Set([...(meData.user.purchasedItemIds || []), ...entitlementIds])
-            );
-            const isDesktop = Boolean(typeof window !== 'undefined' && window.pixosDesktop);
-            const refreshed = {
-              user: { ...meData.user, purchasedItemIds: mergedOwned },
-              token: isDesktop && hasBearer ? parsed.token : null,
-            };
-            localStorage.setItem('pixospritz_account_session', JSON.stringify(refreshed));
-            setAccountSession(refreshed);
-          }
-        }
-      } catch {
-        // Offline or unreachable — keep cached session until server responds
-      }
-    })();
-
-    boot();
-    return () => {
-      active = false;
-      requestId.current += 1;
-      if (typeof unsub === 'function') unsub();
-      if (typeof unsubAvatar === 'function') unsubAvatar();
-    };
-  }, [
+  useConsoleBoot({
     apiBase,
-    fetchCommunityPage,
-    loadDemoCatalog,
-    loadLocalAvatarPath,
-    loadLocalPath,
-    loadManifest,
-    loadRemotePackage,
     localOnlyMode,
-    requestId,
-    setAccountSession,
-    setActiveAvatarName,
-    setCatalogTab,
-    setPhase,
-  ]);
-
-  const hasMountedDiscoveryRef = useRef(false);
-  useEffect(() => {
-    if (!hasMountedDiscoveryRef.current) {
-      hasMountedDiscoveryRef.current = true;
-      return undefined;
-    }
-    if (localOnlyMode || !hubAvailable || catalogTab !== 'community') return undefined;
-    let active = true;
-    const timer = setTimeout(() => {
-      void fetchCommunityPage({
-        q: searchQuery,
-        medium: selectedMedium,
-        sort: selectedSort,
-        pocketReady: pocketOnly,
-        isActive: () => active,
-      });
-    }, 180);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [
-    catalogTab,
-    fetchCommunityPage,
     hubAvailable,
-    localOnlyMode,
-    pocketOnly,
+    setHubAvailable,
+    setStandaloneMode,
+    setPhase,
+    requestId,
+    loadLocalPath,
+    loadLocalAvatarPath,
+    loadRemotePackage,
+    loadManifest,
+    loadDemoCatalog,
+    fetchCommunityPage,
+    demoCatalog,
+    catalogTab,
+    setCatalogTab,
     searchQuery,
     selectedMedium,
     selectedSort,
-  ]);
+    pocketOnly,
+    setAccountSession,
+    persistentAvatarBytesRef,
+    persistentAvatarNameRef,
+    setActiveAvatarName,
+    inspectCardBytes,
+    setSaveNotice,
+  });
 
   useEffect(() => {
     if (!showControls) return undefined;
@@ -448,46 +292,6 @@ function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showControls]);
-
-  // Autosave scheduling is owned by core-js SaveManager.configureFromManifest(saveConfig);
-  // Console subscribes to 'save:completed' in handleEngineReady to refresh slot metadata.
-
-  useEffect(() => {
-    const onFederatedPortal = event => {
-      const detail = event?.detail;
-      if (!detail || !detail.worldId) return;
-      if (detail.avatarBytes instanceof Uint8Array && detail.avatarBytes.length > 0) {
-        persistentAvatarBytesRef.current = detail.avatarBytes;
-        const avatarLabel =
-          detail.avatarName || persistentAvatarNameRef.current || 'Portable Avatar';
-        persistentAvatarNameRef.current = avatarLabel;
-        setActiveAvatarName(avatarLabel);
-      }
-      const worldKey = String(detail.worldId).trim().toLowerCase();
-      const catalogMatch = demoCatalog.find(
-        d =>
-          String(d.id || '').toLowerCase() === worldKey ||
-          String(d.slug || '').toLowerCase() === worldKey ||
-          (Array.isArray(d.aliases) && d.aliases.some(a => String(a).toLowerCase() === worldKey)) ||
-          (typeof d.pxzUrl === 'string' && d.pxzUrl.toLowerCase().includes(`/${worldKey}/`))
-      );
-      const targetUrl =
-        detail.packageUrl ||
-        catalogMatch?.pxzUrl ||
-        `../demos/${encodeURIComponent(detail.worldId)}/${encodeURIComponent(detail.worldId)}.pxz`;
-      setSaveNotice(`Traveling through federated portal to ${detail.worldId}…`);
-      loadRemotePackage(targetUrl);
-    };
-    window.addEventListener('pixos:federated-portal', onFederatedPortal);
-    return () => window.removeEventListener('pixos:federated-portal', onFederatedPortal);
-  }, [
-    demoCatalog,
-    loadRemotePackage,
-    persistentAvatarBytesRef,
-    persistentAvatarNameRef,
-    setActiveAvatarName,
-    setSaveNotice,
-  ]);
 
   const handleCopyEmbed = async (text, kind = 'iframe') => {
     try {
@@ -500,7 +304,6 @@ function App() {
   };
 
   const returnToLauncher = useCallback(async () => {
-    // Await .pxa export and background cloud sync before tearing down the engine
     const mgr = engineRef.current?.avatarBundleManager;
     if (mgr?.avatarDoc && typeof mgr.exportToBytes === 'function') {
       try {
@@ -563,7 +366,6 @@ function App() {
   };
 
   const loading = phase === PHASE.FETCHING || phase === PHASE.VALIDATING || phase === PHASE.IDLE;
-  const isIndeterminate = progress === null;
   const maxSaveSlots =
     Number(activeManifest?.saveConfig?.slots ?? activeManifest?.saveConfig?.maxSlots) || 3;
   const isChromeless = standaloneMode || embedMode;
@@ -588,72 +390,19 @@ function App() {
         }}
       />
 
-      {loading && (
-        <div className="loading-screen">
-          <div className="loading-logo">
-            <span className="logo-pixos">Pixo</span>
-            <span className="logo-spritz">Spritz</span>
-          </div>
-          <div className="loading-bar">
-            <div
-              className={`loading-progress${isIndeterminate ? ' is-indeterminate' : ''}`}
-              style={isIndeterminate ? undefined : { width: `${progress}%` }}
-            />
-          </div>
-          <div className="loading-text">
-            {phase === PHASE.FETCHING &&
-              (progress !== null ? `FETCHING CARTRIDGE... ${progress}%` : 'FETCHING CARTRIDGE...')}
-            {phase === PHASE.VALIDATING && 'VALIDATING GAME PACKAGE...'}
-            {phase === PHASE.IDLE && 'INITIALIZING CONSOLE...'}
-          </div>
-        </div>
-      )}
+      {loading && <ConsoleLoadingScreen phase={phase} progress={progress} />}
 
       {phase === PHASE.ERROR && problem && (
-        <main className="launcher-shell">
-          <div className="loading-logo">
-            <span className="logo-pixos">Pixo</span>
-            <span className="logo-spritz">Spritz</span>
-          </div>
-          <div className="error-panel" role="alert">
-            <div className="error-code">{problem.code}</div>
-            <div className="error-message">{problem.message}</div>
-            {problem.issues && (
-              <ul className="error-issues">
-                {problem.issues
-                  .filter(issue => issue.severity === 'error')
-                  .slice(0, 12)
-                  .map((issue, index) => (
-                    <li key={`${issue.code}-${index}`}>
-                      <code>{issue.code}</code> {issue.path}: {issue.message}
-                    </li>
-                  ))}
-              </ul>
-            )}
-            <div className="error-actions">
-              <Button
-                variant="primary"
-                className="launcher-button"
-                onClick={() => {
-                  if (activePxzUrl) void loadRemotePackage(activePxzUrl);
-                  else if (manifestUrl) void loadManifest(manifestUrl);
-                  else window.location.reload();
-                }}
-              >
-                Retry
-              </Button>
-              {!isChromeless && (
-                <Button
-                  variant="secondary"
-                  className="launcher-button secondary"
-                  onClick={returnToLauncher}
-                >
-                  Back to game library
-                </Button>
-              )}
-            </div>
-          </div>
-        </main>
+        <ConsoleErrorScreen
+          problem={problem}
+          isChromeless={isChromeless}
+          onRetry={() => {
+            if (activePxzUrl) void loadRemotePackage(activePxzUrl);
+            else if (manifestUrl) void loadManifest(manifestUrl);
+            else window.location.reload();
+          }}
+          onReturnToLauncher={returnToLauncher}
+        />
       )}
 
       {phase === PHASE.READY && !manifestOk && (

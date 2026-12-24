@@ -232,15 +232,6 @@ export function serializeMapDocument(doc) {
     attributes,
   };
 }
-
-/** DocumentRegistry adapter descriptor for kind 'map'. */
-export const mapDocumentAdapter = {
-  kind: 'map',
-  load: raw => parseMapDocument(typeof raw === 'string' ? raw : new TextDecoder().decode(raw)),
-  migrate: doc => normalizeMapDocument(doc),
-  validate: validateMapDocument,
-  serialize: doc => serializeMapDocument(doc)['map.json'],
-};
 /*
  * ------------------------------------------------------------------
  * Editor support helpers (extracted from UnifiedMapEditor / app.jsx)

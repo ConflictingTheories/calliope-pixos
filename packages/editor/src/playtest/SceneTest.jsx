@@ -4,33 +4,19 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import JSZip from 'jszip';
-import {
-  Bug,
-  Database,
-  Maximize2,
-  Minimize2,
-  Pause,
-  Play,
-  RefreshCw,
-  RotateCcw,
-  Square,
-  Terminal,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debugLogger.js';
-import { minecraftia } from 'pixospritz-core/engine/core/hud/index.js';
 import TacticalHudOverlay from '@pixospritz/ui/runtime';
-import { normalizePointerEvent } from 'pixospritz-core/engine/core/input/normalizePointerEvent.js';
 import PlaytestDevTools from './PlaytestDevTools.jsx';
 import PlaytestSaveInspector from './PlaytestSaveInspector.jsx';
+import { PlaytestToolbar } from './PlaytestToolbar.jsx';
+import { PlaytestLogsDrawer } from './PlaytestLogsDrawer.jsx';
+import { usePlaytestEngine } from './usePlaytestEngine.js';
 import { pickInspectTarget } from './sceneTestInspect.js';
 import { applyPlaytestHmrPatch } from './playtestHmr.js';
-import './SceneTest.css';
+import { setPlaytestActive } from './playtestState.js';
 import { downloadBlob } from '../shared/utils/downloadBlob.js';
-import { createLiveZipAdapter, readPackageText } from './sceneTestZipAdapter.js';
+import './SceneTest.css';
 
 /**
  * @param {{ mapId: string, mode: string, zip: Record<string, any>, scope?: string, [key: string]: any }} props - Component props.
@@ -61,7 +47,7 @@ export default function SceneTest({
   const [showSaveInspector, setShowSaveInspector] = useState(false);
   const [logs, setLogs] = useState([]);
   const [runKey, setRunKey] = useState(0);
-  const [aspectPreset, setAspectPreset] = useState('16:9'); // 'fit' | '16:10' | '16:9' | '4:3'
+  const [aspectPreset, setAspectPreset] = useState('16:9');
   const [fps, setFps] = useState(null);
   const [activeMapId, setActiveMapId] = useState(mapId || '');
   const [activeMode, setActiveMode] = useState(mode || '__map_default__');
@@ -108,20 +94,11 @@ export default function SceneTest({
     }
   }, [aspectPreset, engineInstance]);
 
-  // Suspend background Studio WebGL viewports while playtest is active so two
-  // full WebGL2 pipelines (shadow map + HDR/MSAA/Bloom FBOs) never contend for the GPU.
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    window.__PIXOS_PLAYTEST_ACTIVE__ = true;
-    window.dispatchEvent(new CustomEvent('pixos:playtest-active', { detail: { active: true } }));
-    return () => {
-      window.__PIXOS_PLAYTEST_ACTIVE__ = false;
-      window.dispatchEvent(new CustomEvent('pixos:playtest-active', { detail: { active: false } }));
-    };
+    setPlaytestActive(true);
+    return () => setPlaytestActive(false);
   }, []);
 
-  // Live FPS telemetry sampled from engine.frameCount on a 500ms interval (zero
-  // duplicate rAF loop and zero React re-renders unless DevTools drawer is open).
   const fpsBadgeRef = useRef(null);
   const fpsValueRef = useRef(null);
   useEffect(() => {
@@ -150,7 +127,6 @@ export default function SceneTest({
     return () => clearInterval(timer);
   }, [status, paused, showDevTools]);
 
-  // Escape key closes Play mode (unless dialogue/menu/cutscene/results is open; Shift+Escape always exits)
   useEffect(() => {
     const onKey = e => {
       if (e.key === 'Escape') {
@@ -178,15 +154,12 @@ export default function SceneTest({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Auto-focus HUD canvas once running so keyboard controls work immediately
   useEffect(() => {
     if (status === 'running') {
       hudRef.current?.focus();
     }
   }, [status]);
 
-  // Buffer live engine logs in a ref and flush on a throttled cadence so noisy
-  // runtime logs never force per-message React re-renders of the playtest stage.
   const logsRef = useRef([]);
   const logCountRef = useRef(null);
   const showLogsRef = useRef(showLogs);
@@ -280,337 +253,33 @@ export default function SceneTest({
     }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    let errored = false;
-    let resizeObserver = null;
-    let localEngine = null;
-    let disposed = false;
-    const hudElForCleanup = hudRef.current;
+  usePlaytestEngine({
+    canvasRef,
+    hudRef,
+    mipmapRef,
+    fileRef,
+    zipRef,
+    engineRef,
+    playerRef,
+    runtimeZipRef,
+    disposeRef,
+    spawnOverrideRef,
+    onErrorRef,
+    activeMapId,
+    activeMode,
+    mapId,
+    mode,
+    effectiveModeFromState,
+    scope,
+    hasZip,
+    runKey,
+    setStatus,
+    setError,
+    setEngineInstance,
+    setAspectPreset,
+    setManifestMeta,
+  });
 
-    const onPointerEvent = e => {
-      try {
-        const hudCanvas = hudRef.current;
-        const adjusted = normalizePointerEvent(e, hudCanvas);
-        if (adjusted && playerRef.current?.onTouchEvent) {
-          playerRef.current.onTouchEvent(adjusted);
-        }
-      } catch {
-        // swallow until engine initialized
-      }
-    };
-
-    const teardownLocalEngine = () => {
-      if (disposed) return;
-      disposed = true;
-      resizeObserver?.disconnect();
-      resizeObserver = null;
-      if (hudElForCleanup) {
-        hudElForCleanup.removeEventListener('touchstart', onPointerEvent);
-        hudElForCleanup.removeEventListener('touchmove', onPointerEvent);
-        hudElForCleanup.removeEventListener('touchend', onPointerEvent);
-        hudElForCleanup.removeEventListener('touchcancel', onPointerEvent);
-        hudElForCleanup.removeEventListener('mousedown', onPointerEvent);
-        hudElForCleanup.removeEventListener('mouseup', onPointerEvent);
-        hudElForCleanup.removeEventListener('mousemove', onPointerEvent);
-      }
-      playerRef.current = null;
-      if (localEngine) {
-        try {
-          if (localEngine.requestId) {
-            cancelAnimationFrame(localEngine.requestId);
-            localEngine.requestId = null;
-          }
-          if (typeof localEngine.destroy === 'function') {
-            localEngine.destroy();
-          } else {
-            localEngine.close?.();
-          }
-        } catch (err) {
-          console.warn('SceneTest engine teardown failed:', err);
-        }
-        if (engineRef.current === localEngine) {
-          engineRef.current = null;
-        }
-        localEngine = null;
-      }
-    };
-
-    /**
-     * Best-effort loads the canonical minecraftia HUD font (matching Console WebGLView).
-     * @returns {Promise<void>}
-     */
-    async function loadHudFont() {
-      if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
-        return;
-      }
-      const candidates = [
-        minecraftia,
-        new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)'),
-        new FontFace('minecraftia', 'url(/console/pixospritz/font/minecraftia.ttf)'),
-      ].filter(Boolean);
-      for (const face of candidates) {
-        try {
-          await face.load();
-          document.fonts.add(face);
-          return;
-        } catch {
-          // try next candidate
-        }
-      }
-    }
-
-    /**
-     * Initializes the Studio playtest engine instance with full Console parity.
-     * @returns {Promise<void>}
-     */
-    async function init() {
-      try {
-        setStatus('loading');
-        setEngineInstance(null);
-        window.dispatchEvent(new CustomEvent('pixos:hud-reset'));
-
-        const currentZip = zipRef.current;
-        if (!currentZip) {
-          throw new Error('Open a package before testing a scene or game.');
-        }
-
-        const canvas = canvasRef.current;
-        if (!canvas) throw new Error('Canvas not available');
-
-        const [{ default: GLEngine }, { default: SpritzPlayer }] = await Promise.all([
-          import('pixospritz-core/engine/core/index.js'),
-          import('pixospritz-core/spritz/player.js'),
-          loadHudFont(),
-        ]);
-
-        if (cancelled) return;
-
-        const width = canvas.clientWidth || canvas.width || 1280;
-        const height = canvas.clientHeight || canvas.height || 720;
-        canvas.width = width;
-        canvas.height = height;
-        const hudCanvas = hudRef.current;
-        if (hudCanvas) {
-          hudCanvas.width = width;
-          hudCanvas.height = height;
-        }
-        const fileInput = fileRef.current;
-
-        const engine = new GLEngine(canvas, hudCanvas, mipmapRef.current, fileInput, width, height);
-        localEngine = engine;
-        engineRef.current = engine;
-        engine.triggerError = err => {
-          console.error('SceneTest engine error:', err);
-          errored = true;
-          if (!cancelled) {
-            setError(err?.message || String(err));
-            setStatus('error');
-            onErrorRef.current?.(err);
-          }
-        };
-
-        const player = new SpritzPlayer();
-        playerRef.current = player;
-
-        const currentZipForAdapter = zipRef.current;
-        let runtimeZip = createLiveZipAdapter(currentZipForAdapter);
-        if (
-          !runtimeZip &&
-          currentZipForAdapter &&
-          typeof currentZipForAdapter.file !== 'function'
-        ) {
-          if (typeof currentZipForAdapter.exportUint8Array === 'function') {
-            const bytes = await currentZipForAdapter.exportUint8Array();
-            runtimeZip = await JSZip.loadAsync(bytes);
-          } else if (typeof currentZipForAdapter.exportBlob === 'function') {
-            const blob = await currentZipForAdapter.exportBlob();
-            runtimeZip = await JSZip.loadAsync(await blob.arrayBuffer());
-          }
-        }
-        if (!runtimeZip) runtimeZip = currentZipForAdapter;
-        if (cancelled) {
-          teardownLocalEngine();
-          return;
-        }
-        runtimeZipRef.current = runtimeZip;
-
-        let parsedManifestDoc = null;
-        let manifestTheme = null;
-        let manifestHud = null;
-        try {
-          const manifestText = await readPackageText(runtimeZip, 'manifest.json');
-          if (manifestText) {
-            parsedManifestDoc = JSON.parse(manifestText);
-            manifestTheme = parsedManifestDoc.theme || null;
-            manifestHud = parsedManifestDoc.hud || null;
-            const mapList = (parsedManifestDoc.maps || [])
-              .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
-              .filter(Boolean);
-            const modeList = (parsedManifestDoc.modes || [])
-              .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
-              .filter(Boolean);
-            if (!cancelled) {
-              const res = parsedManifestDoc.settings?.resolution;
-              if (Array.isArray(res) && Number(res[0]) > 0 && Number(res[1]) > 0) {
-                const ratio = Number(res[0]) / Number(res[1]);
-                if (Math.abs(ratio - 16 / 9) < 0.08) setAspectPreset('16:9');
-                else if (Math.abs(ratio - 16 / 10) < 0.08) setAspectPreset('16:10');
-                else if (Math.abs(ratio - 4 / 3) < 0.08) setAspectPreset('4:3');
-              }
-              setManifestMeta({
-                maps: mapList,
-                modes: modeList,
-                theme: manifestTheme,
-                hud: manifestHud,
-              });
-            }
-          }
-        } catch {
-          // Optional manifest metadata for switcher / theme
-        }
-
-        if (cancelled) {
-          teardownLocalEngine();
-          return;
-        }
-
-        const effectiveMapId = activeMapId || mapId;
-        const effectiveMode = effectiveModeFromState;
-
-        const parseJsonFile = (rawText, fileLabel) => {
-          if (!rawText) return null;
-          try {
-            return JSON.parse(rawText);
-          } catch (err) {
-            throw new Error(`Invalid JSON in ${fileLabel}: ${err?.message || err}`);
-          }
-        };
-
-        if (runtimeZip && scope === 'game') {
-          const manifestText = parsedManifestDoc
-            ? null
-            : await readPackageText(runtimeZip, 'manifest.json');
-          const rawManifest = parsedManifestDoc || parseJsonFile(manifestText, 'manifest.json');
-          if (!rawManifest) throw new Error('Package has no root manifest.json');
-          const manifest = SpritzPlayer.prepareManifest(rawManifest).manifest;
-          player.bundleGame = { zip: runtimeZip, manifest };
-        } else if (runtimeZip && effectiveMapId) {
-          const mapPath = `maps/${effectiveMapId}/map.json`;
-          const cellsPath = `maps/${effectiveMapId}/cells.json`;
-          const mapText = await readPackageText(runtimeZip, mapPath);
-          if (!mapText) throw new Error(`Map not found: ${mapPath}`);
-          const cellsText = await readPackageText(runtimeZip, cellsPath);
-
-          const mapJson = parseJsonFile(mapText, mapPath);
-          if (mapJson && effectiveMode) mapJson.mode = effectiveMode;
-          const cellsJson = parseJsonFile(cellsText, cellsPath);
-          if (parsedManifestDoc) {
-            player.manifest = parsedManifestDoc;
-          }
-          player.bundleZip = runtimeZip;
-          player.bundleMap = { id: effectiveMapId, mapJson, cellsJson };
-        }
-
-        if (cancelled) {
-          teardownLocalEngine();
-          return;
-        }
-
-        setStatus('starting');
-        await engine.init(player);
-
-        if (cancelled || errored) {
-          teardownLocalEngine();
-          return;
-        }
-
-        // Play-from-Here: spawn avatar at selected cell if spawnOverride was provided
-        const activeSpawn = spawnOverrideRef.current;
-        if (activeSpawn && typeof activeSpawn.x === 'number' && typeof activeSpawn.y === 'number') {
-          const world = engine.spritz?.world;
-          const zone = world?.currentZone;
-          const avatar =
-            zone?.avatar ||
-            world?.spriteDict?.['avatar'] ||
-            zone?.getSpriteById?.('avatar') ||
-            zone?.spriteList?.find(s => s?.bindCamera) ||
-            zone?.spriteList?.[0];
-          if (avatar?.pos) {
-            avatar.pos.x = activeSpawn.x;
-            avatar.pos.y = activeSpawn.y;
-            const hz = activeSpawn.z ?? zone?.getHeight?.(activeSpawn.x, activeSpawn.y);
-            if (typeof hz === 'number' && !Number.isNaN(hz)) avatar.pos.z = hz;
-            engine.renderManager?.camera?.setTarget?.({
-              x: avatar.pos.x,
-              y: avatar.pos.y,
-              z: avatar.pos.z,
-            });
-          }
-        }
-
-        // Wire native pointer & touch listeners matching Console WebGLView
-        if (hudCanvas) {
-          hudCanvas.addEventListener('touchstart', onPointerEvent, { passive: false });
-          hudCanvas.addEventListener('touchmove', onPointerEvent, { passive: false });
-          hudCanvas.addEventListener('touchend', onPointerEvent, { passive: false });
-          hudCanvas.addEventListener('touchcancel', onPointerEvent, { passive: false });
-          hudCanvas.addEventListener('mousedown', onPointerEvent, { passive: false });
-          hudCanvas.addEventListener('mouseup', onPointerEvent, { passive: false });
-          hudCanvas.addEventListener('mousemove', onPointerEvent, { passive: false });
-        }
-
-        // Sync WebGL + HUD canvas dimensions and start the main game loop.
-        // Coalesce ResizeObserver callbacks via rAF so layout changes never rebuild
-        // HDR/MSAA/Bloom FBOs multiple times in one frame.
-        engine.handleResize?.();
-        requestAnimationFrame(() => {
-          if (!cancelled && !disposed) engine.handleResize?.();
-        });
-        if (typeof ResizeObserver !== 'undefined') {
-          let resizeRaf = null;
-          resizeObserver = new ResizeObserver(() => {
-            if (resizeRaf != null) return;
-            resizeRaf = requestAnimationFrame(() => {
-              resizeRaf = null;
-              if (!cancelled && !disposed) engine.handleResize?.();
-            });
-          });
-          resizeObserver.observe(canvas);
-          if (hudCanvas) resizeObserver.observe(hudCanvas);
-        }
-        setEngineInstance(engine);
-        engine.render();
-        hudCanvas?.focus?.();
-        setStatus('running');
-        window.dispatchEvent(new CustomEvent('px:scene-test-rendered'));
-
-        disposeRef.current = teardownLocalEngine;
-      } catch (e) {
-        console.error('SceneTest failed:', e);
-        teardownLocalEngine();
-        if (!cancelled) {
-          setEngineInstance(null);
-          setError(e?.message || String(e));
-          setStatus('error');
-          onErrorRef.current?.(e);
-        }
-      }
-    }
-
-    init();
-
-    return () => {
-      cancelled = true;
-      teardownLocalEngine();
-      disposeRef.current = null;
-      runtimeZipRef.current = null;
-      setEngineInstance(null);
-      window.dispatchEvent(new CustomEvent('pixos:hud-reset'));
-    };
-  }, [activeMapId, activeMode, mapId, mode, scope, hasZip, runKey]);
-
-  // Live HMR patch for .pxs, .pxsl/.glsl, .pxc, maps/*.json, and data/*.json without tearing down WebGL
   const handleHotReload = useCallback(async (filePath = null, content = null) => {
     const eng = engineRef.current;
     const rtZip = runtimeZipRef.current;
@@ -676,160 +345,37 @@ export default function SceneTest({
       aria-label="Playtest Runner"
     >
       <div className="ps-scene-test">
-        <div className="ps-scene-test-header">
-          <span className="ps-scene-test-title">
-            <span>{scope === 'game' ? 'Full Game' : `Scene: ${activeMapId || mapId}`}</span>
-            {status === 'running' && !paused && (
-              <span className="ps-badge ps-badge-live">● LIVE</span>
-            )}
-            {status === 'running' && !paused && (
-              <span
-                ref={fpsBadgeRef}
-                className="ps-badge ps-scene-test__fps"
-                title="Playtest frame rate"
-              >
-                {fpsValueRef.current != null ? `${fpsValueRef.current} FPS` : ''}
-              </span>
-            )}
-            {aspectPreset === 'pocket' && (
-              <span
-                className="ps-badge"
-                title="Anbernic RG353V Pocket Profile (640x480 4:3, 128 MB RAM budget)"
-              >
-                RG353V · 640×480
-              </span>
-            )}
-            {status === 'running' && paused && <span className="ps-badge">PAUSED</span>}
-            {status === 'loading' && <span className="ps-badge">Loading…</span>}
-          </span>
-          <div className="ps-scene-test-controls">
-            {manifestMeta.maps.length > 0 && scope !== 'game' && (
-              <select
-                aria-label="Test map"
-                className="ps-input ps-scene-test__select"
-                value={activeMapId || mapId || ''}
-                onChange={e => setActiveMapId(e.target.value)}
-                title="Switch tested zone"
-              >
-                {manifestMeta.maps.map(m => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            )}
-            {manifestMeta.modes.length > 0 && scope !== 'game' && (
-              <select
-                aria-label="Test mode"
-                className="ps-input ps-scene-test__select"
-                value={activeMode || '__map_default__'}
-                onChange={e => setActiveMode(e.target.value)}
-                title="Override map script mode"
-              >
-                <option value="__map_default__">Map Default Mode</option>
-                {manifestMeta.modes.map(m => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            )}
-            <select
-              aria-label="Viewport aspect ratio"
-              className="ps-input ps-scene-test__select"
-              value={aspectPreset}
-              onChange={e => setAspectPreset(e.target.value)}
-              title="Preview viewport framing"
-            >
-              <option value="fit">Fit</option>
-              <option value="16:10">16:10</option>
-              <option value="16:9">16:9</option>
-              <option value="4:3">4:3</option>
-              <option value="pocket">Pocket (RG353V 4:3)</option>
-            </select>
-            {status === 'running' && (
-              <button type="button" className="ps-btn" onClick={togglePause} title="Pause / Resume">
-                {paused ? <Play size={13} /> : <Pause size={13} />}
-                {paused ? 'Resume' : 'Pause'}
-              </button>
-            )}
-            <button
-              type="button"
-              className="ps-btn"
-              onClick={toggleMute}
-              aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              aria-pressed={muted}
-              title={muted ? 'Unmute audio' : 'Mute audio'}
-            >
-              {muted ? (
-                <VolumeX size={13} aria-hidden="true" />
-              ) : (
-                <Volume2 size={13} aria-hidden="true" />
-              )}
-            </button>
-            <button
-              type="button"
-              className="ps-btn"
-              onClick={toggleFullscreen}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen preview'}
-              aria-pressed={isFullscreen}
-              title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen preview'}
-            >
-              {isFullscreen ? (
-                <Minimize2 size={13} aria-hidden="true" />
-              ) : (
-                <Maximize2 size={13} aria-hidden="true" />
-              )}
-            </button>
-            <button
-              type="button"
-              className="ps-btn"
-              onClick={() => handleHotReload()}
-              title="Hot-reload scripts & data without resetting WebGL"
-            >
-              <RefreshCw size={13} aria-hidden="true" />
-              Hot-Reload
-            </button>
-            <button type="button" className="ps-btn" onClick={handleRestart} title="Restart Scene">
-              <RotateCcw size={13} aria-hidden="true" />
-              Restart
-            </button>
-            <button
-              type="button"
-              className={`ps-btn${showSaveInspector ? ' ps-btn-secondary' : ''}`}
-              onClick={() => setShowSaveInspector(v => !v)}
-              aria-pressed={showSaveInspector}
-              title="Toggle Live Game Saves & Flags Inspector"
-            >
-              <Database size={13} aria-hidden="true" />
-              Saves
-            </button>
-            <button
-              type="button"
-              className={`ps-btn${showDevTools ? ' ps-btn-secondary' : ''}`}
-              onClick={() => setShowDevTools(v => !v)}
-              aria-pressed={showDevTools}
-              title="Toggle In-Player DevTools Drawer"
-            >
-              <Bug size={13} aria-hidden="true" />
-              DevTools
-            </button>
-            <button
-              type="button"
-              className={`ps-btn${showLogs ? ' ps-btn-secondary' : ''}`}
-              onClick={() => setShowLogs(v => !v)}
-              aria-pressed={showLogs}
-              title="Toggle Runtime Logs"
-            >
-              <Terminal size={13} />
-              <span ref={logCountRef}>Logs ({logsRef.current.length})</span>
-            </button>
-            <button type="button" className="ps-btn ps-btn-danger" onClick={onClose}>
-              <Square size={12} />
-              Stop
-            </button>
-          </div>
-        </div>
+        <PlaytestToolbar
+          scope={scope}
+          activeMapId={activeMapId}
+          mapId={mapId}
+          activeMode={activeMode}
+          setActiveMapId={setActiveMapId}
+          setActiveMode={setActiveMode}
+          manifestMeta={manifestMeta}
+          status={status}
+          paused={paused}
+          muted={muted}
+          isFullscreen={isFullscreen}
+          aspectPreset={aspectPreset}
+          setAspectPreset={setAspectPreset}
+          fpsBadgeRef={fpsBadgeRef}
+          fpsValueRef={fpsValueRef}
+          logCountRef={logCountRef}
+          logCount={logsRef.current.length}
+          showSaveInspector={showSaveInspector}
+          setShowSaveInspector={setShowSaveInspector}
+          showDevTools={showDevTools}
+          setShowDevTools={setShowDevTools}
+          showLogs={showLogs}
+          setShowLogs={setShowLogs}
+          togglePause={togglePause}
+          toggleMute={toggleMute}
+          toggleFullscreen={toggleFullscreen}
+          onHotReload={handleHotReload}
+          onRestart={handleRestart}
+          onClose={onClose}
+        />
 
         <div className="ps-scene-test-body">
           {status === 'error' && (
@@ -963,36 +509,14 @@ export default function SceneTest({
           )}
 
           {showLogs && (
-            <div className="ps-scene-test-logs">
-              <div className="ps-scene-test-logs-header">
-                <span>Engine Console</span>
-                <button
-                  type="button"
-                  className="ps-btn-icon"
-                  onClick={() => {
-                    logsRef.current = [];
-                    if (logCountRef.current) logCountRef.current.textContent = 'Logs (0)';
-                    setLogs([]);
-                  }}
-                  aria-label="Clear logs"
-                  title="Clear logs"
-                >
-                  <X size={13} aria-hidden="true" />
-                </button>
-              </div>
-              <div className="ps-scene-test-logs-body">
-                {logs.length === 0 ? (
-                  <div className="ps-scene-test-logs-empty">No runtime messages yet.</div>
-                ) : (
-                  logs.map((m, i) => (
-                    <div key={i} className={`ps-scene-test-log is-${m.level || 'info'}`}>
-                      <span className="ps-scene-test-log-comp">[{m.component}]</span>{' '}
-                      <span>{m.text}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+            <PlaytestLogsDrawer
+              logs={logs}
+              onClear={() => {
+                logsRef.current = [];
+                if (logCountRef.current) logCountRef.current.textContent = 'Logs (0)';
+                setLogs([]);
+              }}
+            />
           )}
         </div>
 

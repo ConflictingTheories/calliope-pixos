@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *       PixoSpritz – Editor – Demo & Cartridge Loader
  * ---------------------------------------------------------------
- * Unified demo catalog (all 8 public original PixoSpritz showcase cartridges),
+ * Unified demo catalog (all 21 public original PixoSpritz showcase cartridges),
  * remote cartridge loader with URL scheme guards, and boot query
  * (`?demo=`, `?pxz=`, `?pack=`) orchestration extracted from `app.jsx`.
  */

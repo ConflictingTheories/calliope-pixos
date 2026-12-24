@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, EmptyState, ShellInspectorPortal } from '@pixospritz/ui';
 import { createGltfWebGLViewer } from './gltfWebGLRenderer.js';
 import { parse3DModelAsset } from './gltfAssetParser.js';
+import { isPlaytestActive, subscribePlaytestActive } from '../../playtest/playtestState.js';
 import './model-preview.css';
 
 const EMPTY_TEXTURES = {};
@@ -291,7 +292,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
     let t = currentTimeRef.current;
     const shouldPause = () =>
       Boolean(
-        (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
+        isPlaytestActive() ||
         (typeof document !== 'undefined' && document.hidden) ||
         (typeof canvasRef.current?.closest === 'function' && canvasRef.current.closest('[hidden]'))
       );
@@ -335,12 +336,12 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
       }
     };
 
-    window.addEventListener('pixos:playtest-active', syncPause);
+    const unsubscribePlaytest = subscribePlaytestActive(syncPause);
     window.addEventListener('pixos:tab-activated', syncPause);
     document.addEventListener('visibilitychange', syncPause);
     syncPause();
     return () => {
-      window.removeEventListener('pixos:playtest-active', syncPause);
+      unsubscribePlaytest();
       window.removeEventListener('pixos:tab-activated', syncPause);
       document.removeEventListener('visibilitychange', syncPause);
       if (rafId) cancelAnimationFrame(rafId);

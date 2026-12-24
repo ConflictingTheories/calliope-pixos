@@ -1,7 +1,6 @@
 /**
  * Shared effect lifecycle and palette helpers for PixelVfxLibrary modules.
  */
-import { parseHexColor } from './PixelVfxBuffer.js';
 
 /** Helper to create a seekable/updatable pixel effect from a pure draw(frame, layer, progress, state) fn. @param {{ duration?: number, loop?: boolean, origin?: any, initState?: Function, render: any }} options - Options object. @returns {{ duration: any, origin: any }} */
 export function makeEffect({
@@ -40,11 +39,6 @@ export function makeEffect({
   };
 }
 
-/** Creates palette. @param {*} colors - Colors. @param {number} [alpha] - Alpha. @returns {Array} */
-export function makePalette(colors, alpha = 255) {
-  return colors.map(c => parseHexColor(c, alpha));
-}
-
 /** Resolves a user palette override merged over an effect's default palette. `opts.palette` may be a full replacement array or an object of `{ primary, secondary, accent, dark, light }` role hints. Either form lets authors re-skin a built-in effect without rewriting it. @param {string[]} defaults @param {string[]|Record<string,string>|null|undefined} override @returns {string[]} */
 export function resolvePalette(defaults, override) {
   if (!override) return defaults;
@@ -60,12 +54,4 @@ export function resolvePalette(defaults, override) {
     return mapped;
   }
   return defaults;
-}
-
-/** Applies an alpha multiplier (0-1) to a packed ABGR color, returning 0 when fully transparent so it can be used as an optional `lightAbgr` argument. @param {number} colorAbgr - Color abgr. @param {*} multiplier - Multiplier. @returns {number} */
-export function scaleAlpha(colorAbgr, multiplier) {
-  if (!colorAbgr) return 0;
-  const a = Math.round(((colorAbgr >>> 24) & 0xff) * Math.max(0, Math.min(1, multiplier)));
-  if (a <= 0) return 0;
-  return ((colorAbgr & 0x00ffffff) | (a << 24)) >>> 0;
 }

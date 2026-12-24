@@ -45,18 +45,18 @@ Auxiliary panels (`portal-editor`, `light-editor`, `behavior-editor`, `skybox-ed
 
 `src/app.jsx` orchestrates shell layout and delegates focused workflows to controller hooks. Each hook owns its slice of state and effects; `app.jsx` remains composition and routing only:
 
-| Hook                     | File                                       | Owns                                                                                                                                                         |
-| ------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `useProjectArchitecture` | `src/shell/useProjectArchitecture.js`      | `BridgedProjectRepository`, `DocumentRegistry`, `ProjectStore`, `CommandBus`, `SaveCoordinator`, `RecoveryJournal`                                           |
-| `useWorkspaceTabs`       | `src/shared/hooks/useWorkspaceTabs.js`     | Open document tabs, active tab, dirty-tab close confirmation, preview Blob URL lifecycle, keyboard tab cycling                                               |
-| `useUnifiedHistory`      | `src/shared/hooks/useUnifiedHistory.js`    | Unified undo/redo across focused tool handlers, `CommandBus`, and cross-asset `intentTransaction` actions (`New NPC`, `New Room`, `New Portal`, `New Quest`) |
-| `useProjectValidation`   | `src/shared/hooks/useProjectValidation.js` | Reactive package preflight validation (`runPreflightValidation`)                                                                                             |
-| `useDemoLoader`          | `src/shared/hooks/useDemoLoader.js`        | Unified 8-demo catalog (including `balamb-garden`), remote cartridge loader with URL scheme guards, `?demo=` / `?pxz=` / `?pack=` boot routing               |
-| `useShellSave`           | `src/shared/hooks/useShellSave.js`         | Shared `px:shell-save` and `px:tool-dirty` hook for editor tools                                                                                             |
-| `useModalManager`        | `src/shared/hooks/useModalManager.js`      | Modal open/close state management                                                                                                                            |
-| `usePlaytestSession`     | `src/shared/hooks/usePlaytestSession.js`   | Live Zone/Game playtesting (`Ctrl+T`)                                                                                                                        |
-| `useProjectLifecycle`    | `src/shared/hooks/useProjectLifecycle.js`  | Project create/open/close/save-as, ZIP I/O                                                                                                                   |
-| `useExportPipeline`      | `src/shared/hooks/useExportPipeline.js`    | `.pxz` export state, download trigger                                                                                                                        |
+| Hook                     | File                                       | Owns                                                                                                                                                                             |
+| ------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useProjectArchitecture` | `src/shell/useProjectArchitecture.js`      | `BridgedProjectRepository`, `DocumentRegistry`, `ProjectStore`, `CommandBus`, `SaveCoordinator`, `RecoveryJournal`                                                               |
+| `useWorkspaceTabs`       | `src/shared/hooks/useWorkspaceTabs.js`     | Open document tabs, active tab, dirty-tab close confirmation, preview Blob URL lifecycle, keyboard tab cycling                                                                   |
+| `useUnifiedHistory`      | `src/shared/hooks/useUnifiedHistory.js`    | Unified undo/redo across focused tool handlers, `CommandBus`, and cross-asset `intentTransaction` actions (`New NPC`, `New Room`, `New Portal`, `New Quest`)                     |
+| `useProjectValidation`   | `src/shared/hooks/useProjectValidation.js` | Reactive package preflight validation (`runPreflightValidation`)                                                                                                                 |
+| `useDemoLoader`          | `src/shared/hooks/useDemoLoader.js`        | Unified 21-demo public original catalog (with dynamic fallback for additional demos), remote cartridge loader with URL scheme guards, `?demo=` / `?pxz=` / `?pack=` boot routing |
+| `useShellSave`           | `src/shared/hooks/useShellSave.js`         | Shared `px:shell-save` and `px:tool-dirty` hook for editor tools                                                                                                                 |
+| `useModalManager`        | `src/shared/hooks/useModalManager.js`      | Modal open/close state management                                                                                                                                                |
+| `usePlaytestSession`     | `src/shared/hooks/usePlaytestSession.js`   | Live Zone/Game playtesting (`Ctrl+T`)                                                                                                                                            |
+| `useProjectLifecycle`    | `src/shared/hooks/useProjectLifecycle.js`  | Project create/open/close/save-as, ZIP I/O                                                                                                                                       |
+| `useExportPipeline`      | `src/shared/hooks/useExportPipeline.js`    | `.pxz` export state, download trigger                                                                                                                                            |
 
 ## Single Save, Autosave & Recovery Path (`SaveCoordinator` + `RecoveryJournal`)
 
@@ -86,6 +86,6 @@ Both the live Problems panel (`useProjectValidation`) and the Export dialog (`Ex
 
 ## Known Divergences & Tech Debt
 
-- `app.jsx` (~730 lines) and `UnifiedMapEditor.jsx` (~790 lines) have been decomposed into controller hooks and panels, and `mapWebGLRenderer.js` (~115 lines) is a thin compatibility facade over `pixospritz-core`'s canonical `UnifiedViewportRenderer` (`vs.js`/`fs.js`, `resolveAtmosphereConfig`, `LightManager`, `ShadowManager`, `EffectManager`, `ViewportMeshBuilder`, and `DebugOverlayRenderer`).
+- `app.jsx` (~750 lines) and `UnifiedMapEditor.jsx` (~940 lines) delegate workflows to controller hooks, panels, and shared utilities (`colorUtils.js`, `stateMachine.js`, `debugLogger.js`), and `mapWebGLRenderer.js` (~115 lines) is a thin compatibility facade over `pixospritz-core`'s canonical `UnifiedViewportRenderer` (`vs.js`/`fs.js`, `resolveAtmosphereConfig`, `LightManager`, `ShadowManager`, `EffectManager`, `ViewportMeshBuilder`, and `DebugOverlayRenderer`).
 - `SaveCoordinator.save()` has limited call sites outside tests; autosave is partially coordinated in the shell (see ED-04).
 - `ToolInspectorLayout` is exported but unused by most tools (see ED-11).

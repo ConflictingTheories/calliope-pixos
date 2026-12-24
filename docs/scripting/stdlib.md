@@ -1,6 +1,6 @@
 # PixoScript Standard Library Reference
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Last Updated:** 2026
 
 > **Sandbox Notice:** Published `.pxz` Cartridges run inside PixoSpritz's sandbox-by-default runtime on both web and desktop. Unsafe OS, filesystem, and native-loader functions (`os.execute`, `os.remove`, `io.popen`, host filesystem `io.*`, `package.loadlib`, and host `debug.*` inspection) are disabled for player safety. Use the `pixos.*` API documented in [`PIXOSCRIPT_REFERENCE.md`](PIXOSCRIPT_REFERENCE.md) for game state, dialogue, saves, audio, and zone operations.

@@ -1,3 +1,9 @@
+import {
+  computeAvatarDelta as computeSharedAvatarDelta,
+  PORTAL_ID_REGEX,
+  MAX_REGISTERED_PORTALS,
+} from 'pixospritz-specs';
+
 /**
  * High level Zone Manager - handles zone management logic - handling transitions, events, and players.
  */
@@ -506,30 +512,22 @@ export default class ZoneHandler {
    */
   registerZonePortals(zoneId, portals = []) {
     const valid = new Set();
-    const rx = /^[a-zA-Z0-9_:-]{1,64}$/;
-    for (const p of Array.isArray(portals) ? portals.slice(0, 128) : []) {
+    for (const p of Array.isArray(portals) ? portals.slice(0, MAX_REGISTERED_PORTALS) : []) {
       const pid = String(p || '').trim();
-      if (rx.test(pid)) valid.add(pid);
+      if (PORTAL_ID_REGEX.test(pid)) valid.add(pid);
     }
     this.zonePortals.set(zoneId, valid);
     return valid.size;
   }
 
   /**
-   * Computes avatar delta.
-   * @param {*} prev - Prev.
+   * Computes avatar delta using the canonical shared multiplayer protocol helper.
+   * @param {Record<string, any>|null} prev - Prev.
    * @param {Record<string, any>} next - Next.
    * @returns {Record<string, any>}
    */
   computeAvatarDelta(prev, next) {
-    if (!prev) return { ...next };
-    const delta = {};
-    for (const key of ['x', 'y', 'z', 'facing', 'anim', 'animFrame', 'state']) {
-      if (next[key] !== undefined && next[key] !== prev[key]) {
-        delta[key] = next[key];
-      }
-    }
-    return delta;
+    return computeSharedAvatarDelta(prev, next);
   }
 
   /**
@@ -592,7 +590,7 @@ export default class ZoneHandler {
           this.zoneHosts.get(zoneId) === clientId);
       const lastPortalMs = this._lastPortalTeleportMs.get(clientId) || 0;
       const rawPortalId = typeof payload.portalId === 'string' ? payload.portalId.trim() : '';
-      const validPortalSyntax = /^[a-zA-Z0-9_:-]{1,64}$/.test(rawPortalId);
+      const validPortalSyntax = PORTAL_ID_REGEX.test(rawPortalId);
       const registered = this.zonePortals.get(zoneId);
       const portalKnown = !registered || registered.size === 0 || registered.has(rawPortalId);
       let pBudget = this._portalBudgetState.get(clientId);

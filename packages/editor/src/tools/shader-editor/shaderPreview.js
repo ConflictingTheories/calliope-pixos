@@ -1,5 +1,6 @@
 import { flow } from 'mushu-flow/core';
 import { PXSLTranspiler } from 'pixospritz-core/engine/shaders/pxsl/index.js';
+import { isPlaytestActive } from '../../playtest/playtestState.js';
 
 const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const IDENTITY_3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
@@ -156,8 +157,29 @@ function uniformDefault(name, type) {
  * @param {string} type - Type.
  * @param {*} value - Value.
  */
+const programUniformCache = new WeakMap();
+
+/**
+ * Resolves and caches a uniform location for a WebGLProgram.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {WebGLProgram} program - Program.
+ * @param {string} name - Uniform name.
+ * @returns {WebGLUniformLocation|null}
+ */
+function getCachedUniformLocation(gl, program, name) {
+  let map = programUniformCache.get(program);
+  if (!map) {
+    map = new Map();
+    programUniformCache.set(program, map);
+  }
+  if (map.has(name)) return map.get(name);
+  const loc = gl.getUniformLocation(program, name);
+  map.set(name, loc);
+  return loc;
+}
+
 function setUniform(gl, program, name, type, value) {
-  const location = gl.getUniformLocation(program, name);
+  const location = getCachedUniformLocation(gl, program, name);
   if (location === null) return;
   if (type === 'mat4') gl.uniformMatrix4fv(location, false, value);
   else if (type === 'mat3') gl.uniformMatrix3fv(location, false, value);
@@ -255,7 +277,7 @@ export function createPxslPreview(canvas, source, uniformOverridesRef = null) {
     },
     render(ctx) {
       if (
-        (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
+        isPlaytestActive() ||
         (typeof document !== 'undefined' && document.hidden) ||
         (canvas &&
           (canvas.offsetParent === null ||

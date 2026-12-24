@@ -4,6 +4,7 @@ import {
   notifyPlaytestHmr,
   applyPlaytestHmrPatch,
 } from '../../playtest/playtestHmr.js';
+import { setPlaytestActive } from '../../playtest/playtestState.js';
 import { FolderFileSystem, sanitizeFolderRelPath } from '../project/folderFsAdapter.js';
 import {
   normalizePrefab,
@@ -165,12 +166,12 @@ describe('Studio Editor AAA Improvements', () => {
     it('dispatches pixos:hot-reload-file only while playtest is active', () => {
       const listener = vi.fn();
       window.addEventListener('pixos:hot-reload-file', listener);
-      window.__PIXOS_PLAYTEST_ACTIVE__ = false;
+      setPlaytestActive(false);
       expect(notifyPlaytestHmr('scripts/a.pxs', 'return 1')).toBe(false);
-      window.__PIXOS_PLAYTEST_ACTIVE__ = true;
+      setPlaytestActive(true);
       expect(notifyPlaytestHmr('scripts/a.pxs', 'return 1')).toBe(true);
       expect(listener).toHaveBeenCalledTimes(1);
-      window.__PIXOS_PLAYTEST_ACTIVE__ = false;
+      setPlaytestActive(false);
       window.removeEventListener('pixos:hot-reload-file', listener);
     });
   });

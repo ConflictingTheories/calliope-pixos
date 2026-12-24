@@ -14,19 +14,6 @@ export const clamp = (value, min, max) => {
   return clampNum(Math.trunc(n), min, max);
 };
 
-/**
- * "3 layers · FLOOR, WALL" — a compact summary of a tile's geometry stack.
- * @param {*} tileDef - Tile def.
- * @returns {string}
- */
-export function tileLayersLabel(tileDef) {
-  if (!Array.isArray(tileDef)) return '';
-  const names = [];
-  for (let i = 0; i < tileDef.length; i += 3) if (tileDef[i]) names.push(tileDef[i]);
-  const n = names.length;
-  return `${n} layer${n === 1 ? '' : 's'} \u00b7 ${names.join(', ')}`;
-}
-
 export const TERRAIN_FLAGS = [
   'solid',
   'water',

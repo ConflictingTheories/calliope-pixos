@@ -9,5 +9,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "pixospritz-specs": "*"
   }
 }

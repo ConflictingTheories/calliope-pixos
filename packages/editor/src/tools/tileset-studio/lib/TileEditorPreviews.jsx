@@ -50,14 +50,6 @@ export function componentsToArray(components) {
   return arr;
 }
 
-export const LAYER_FLAG_PRESETS = [
-  { value: '', label: 'Default (none)' },
-  { value: '1', label: '1 — Solid / Blocking' },
-  { value: '2', label: '2 — Water / Liquid' },
-  { value: '4', label: '4 — Hazard / Damage' },
-  { value: '8', label: '8 — Stairs / Climbable' },
-];
-
 /**
  * Interactive Z-up isometric tile preview canvas with orbit/zoom controls.
  * Renders atlas-textured triangles when `geometryData` and `tilesetData` are provided,

@@ -5,6 +5,7 @@ import {
   clearMountedCardFromVault,
   pushCardToCloud,
   pullCardFromCloud,
+  listCloudCards,
 } from '../memoryCardVault.js';
 import { basenameOf } from './useCartridgeLoader.js';
 
@@ -32,6 +33,7 @@ export function useMemoryCardVault({
   const [cardSaves, setCardSaves] = useState([]);
   const [activeAvatarId, setActiveAvatarId] = useState(null);
   const [saveSlots, setSaveSlots] = useState([]);
+  const [cloudCards, setCloudCards] = useState([]);
   const [saveNotice, setSaveNotice] = useState('');
   const avatarInputRef = useRef(null);
   const persistentAvatarBytesRef = useRef(null);
@@ -331,14 +333,34 @@ export function useMemoryCardVault({
     }
   };
 
-  const handlePullCloudCard = async () => {
+  const refreshCloudCards = useCallback(async () => {
+    const isSignedIn = Boolean(
+      accountSession?.user && accountSession?.token !== 'local-demo-token'
+    );
+    if (!isSignedIn) {
+      setCloudCards([]);
+      return [];
+    }
+    const res = await listCloudCards(getApiBase(), accountSession?.token || null);
+    if (res.ok && Array.isArray(res.cards)) {
+      setCloudCards(res.cards);
+      return res.cards;
+    }
+    return [];
+  }, [accountSession, getApiBase]);
+
+  const handlePullCloudCard = async (cardIdOverride = null) => {
     const isSignedIn = Boolean(
       accountSession?.user && accountSession?.token !== 'local-demo-token'
     );
     const token = accountSession?.token || null;
     if (!isSignedIn) return;
     const apiBase = getApiBase();
-    const cardId = engineRef.current?.avatarBundleManager?.cardDoc?.cardId || 'default-card';
+    let cardId = cardIdOverride || engineRef.current?.avatarBundleManager?.cardDoc?.cardId || null;
+    if (!cardId) {
+      const listed = await refreshCloudCards();
+      cardId = listed[0]?.cardId || listed[0]?.id || 'default-card';
+    }
     try {
       const res = await pullCardFromCloud(apiBase, token, cardId);
       if (!res.ok || !res.bytes) {
@@ -364,6 +386,8 @@ export function useMemoryCardVault({
     activeAvatarId,
     saveSlots,
     setSaveSlots,
+    cloudCards,
+    refreshCloudCards,
     saveNotice,
     setSaveNotice,
     avatarInputRef,

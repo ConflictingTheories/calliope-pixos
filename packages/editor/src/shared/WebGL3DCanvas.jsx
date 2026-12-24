@@ -13,6 +13,7 @@ import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import { clamp } from 'pixospritz-math';
 import { buildViewportCameraMatrices } from 'pixospritz-core/engine/core/render/ViewportMeshBuilder.js';
 import { initWebGL2, resizeCanvas, releaseWebGLContext } from './webglUtils.js';
+import { isPlaytestActive, subscribePlaytestActive } from '../playtest/playtestState.js';
 
 const MIN_DISTANCE = 3;
 const MAX_DISTANCE = 160;
@@ -252,10 +253,7 @@ export default function WebGL3DCanvas({
   useEffect(() => {
     let active = true;
     const shouldPause = () =>
-      Boolean(
-        (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
-        (typeof document !== 'undefined' && document.hidden)
-      );
+      Boolean(isPlaytestActive() || (typeof document !== 'undefined' && document.hidden));
 
     const stopLoop = () => {
       if (animationFrameRef.current) {
@@ -292,12 +290,12 @@ export default function WebGL3DCanvas({
     };
 
     scheduleRender();
-    window.addEventListener('pixos:playtest-active', syncPause);
+    const unsubscribePlaytest = subscribePlaytestActive(syncPause);
     document.addEventListener('visibilitychange', syncPause);
     return () => {
       active = false;
       scheduleRenderRef.current = () => {};
-      window.removeEventListener('pixos:playtest-active', syncPause);
+      unsubscribePlaytest();
       document.removeEventListener('visibilitychange', syncPause);
       stopLoop();
     };
