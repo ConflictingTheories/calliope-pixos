@@ -4,14 +4,14 @@ import path from 'node:path';
 import { createRef } from 'react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { buildViewportCameraMatrices } from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
+import { buildViewportCameraMatrices } from 'pixospritz-core/engine/core/render/viewport/UnifiedWebGLRenderer.js';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import {
   evaluateCutsceneStateAt,
   evaluateOpeningCutsceneState,
 } from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
 import { handleCameraCommand } from 'pixospritz-core/engine/core/cutscene/handlers/cameraAtmosphereHandlers.js';
-import { Camera } from 'pixospritz-core/engine/core/render/CameraManager.js';
+import { Camera } from 'pixospritz-core/engine/core/render/camera/CameraManager.js';
 import { buildCutsceneTimeline } from '../model/cutsceneTimelineModel.js';
 import {
   buildCutsceneRenderCamera,

@@ -7,7 +7,7 @@ import InventoryUI from './InventoryUI.js';
 import DamagePopupManager from './DamagePopupManager.js';
 import { ensureContrastColor } from '../../utils/color.js';
 import { debug, debugWarn } from '../../utils/debugLogger.js';
-import { projectWorldToScreen as projectWorldToScreenShared } from '../render/CameraProjection.js';
+import { projectWorldToScreen as projectWorldToScreenShared } from '../render/camera/CameraProjection.js';
 import { TextScrollBox } from './TextScrollBox.js';
 export { TextScrollBox };
 

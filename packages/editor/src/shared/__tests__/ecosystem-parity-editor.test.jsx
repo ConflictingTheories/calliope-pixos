@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
-import { SKYBOX_PRESETS as CORE_SKYBOX_PRESETS } from 'pixospritz-core/engine/core/render/SkyboxManager.js';
+import { SKYBOX_PRESETS as CORE_SKYBOX_PRESETS } from 'pixospritz-core/engine/core/render/lighting/SkyboxManager.js';
 import { listPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 import { SKYBOX_PRESETS as EDITOR_SKYBOX_PRESETS } from '../../tools/map-editor/render/mapWebGLRenderer.js';
 import { VfxPicker } from '../components/VfxPicker.jsx';

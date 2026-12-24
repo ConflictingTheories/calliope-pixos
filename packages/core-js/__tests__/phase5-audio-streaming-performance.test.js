@@ -3,7 +3,7 @@ import AudioSystem, { REVERB_PRESETS } from '../src/engine/core/audio/AudioSyste
 import RenderStats from '../src/engine/core/render/RenderStats.js';
 import RenderManager from '../src/engine/core/render/RenderManager.js';
 import Zone from '../src/engine/core/scene/Zone.js';
-import { buildZoneChunks } from '../src/engine/core/scene/ZoneMeshBuilder.js';
+import { buildZoneChunks } from '../src/engine/core/scene/zone/ZoneMeshBuilder.js';
 import ModelObject from '../src/engine/core/resource/ModelObject.js';
 import Sprite from '../src/engine/core/scene/Sprite.js';
 import { createAudioBindings } from '../src/engine/scripting/bindings/audioBindings.js';

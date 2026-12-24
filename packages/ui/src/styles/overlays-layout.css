@@ -1,0 +1,258 @@
+/* Keyboard-accessible Tooltip with optional shortcut keycap */
+.ps-tooltip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ps-tooltip__bubble {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--px-radius-sm, 6px);
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border: 1px solid var(--px-border-strong, var(--px-border-strong));
+  color: var(--px-text-primary, var(--px-text-primary));
+  box-shadow: var(--px-shadow-md);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: ps-fade-in var(--px-duration-fast, 110ms) var(--px-ease, ease);
+}
+
+.ps-tooltip--top .ps-tooltip__bubble {
+  bottom: calc(100% + 6px);
+}
+
+.ps-tooltip--bottom .ps-tooltip__bubble {
+  top: calc(100% + 6px);
+}
+
+.ps-tooltip--right .ps-tooltip__bubble {
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ps-tooltip--left .ps-tooltip__bubble {
+  left: auto;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ps-tooltip__kbd {
+  padding: 1px 5px;
+  border-radius: var(--px-radius-xs, 4px);
+  background: var(--px-bg-base, var(--px-bg-base));
+  border: 1px solid var(--px-border-default, var(--px-border-default));
+  color: var(--px-text-secondary, var(--px-text-secondary));
+  font-family: var(--px-font-mono, monospace);
+  font-size: 10px;
+}
+
+.ps-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--px-radius-sm, var(--px-radius-md, 6px));
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--px-text-secondary, var(--px-text-secondary));
+  cursor: pointer;
+}
+
+.ps-icon-btn-xs {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+.ps-icon-btn-small {
+  width: 24px;
+  height: 24px;
+}
+
+.ps-icon-btn-circle {
+  border-radius: 50%;
+}
+
+.ps-icon-btn-medium {
+  width: 30px;
+  height: 30px;
+}
+
+.ps-icon-btn-large {
+  width: 36px;
+  height: 36px;
+}
+
+.ps-icon-btn:hover,
+.ps-icon-btn-active {
+  background: var(--px-bg-muted, var(--px-bg-hover));
+  color: var(--px-text-primary, var(--px-text-primary));
+}
+
+.ps-divider {
+  height: 1px;
+  width: 100%;
+  background: var(--px-border-subtle, var(--px-border-subtle));
+}
+
+.ps-divider-vertical {
+  width: 1px;
+  height: 100%;
+}
+
+.ps-divider-with-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: auto;
+  background: transparent;
+}
+
+.ps-divider-with-text::before,
+.ps-divider-with-text::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--px-border-subtle, var(--px-border-subtle));
+}
+
+.ps-divider-text {
+  color: var(--px-text-secondary, var(--px-text-secondary));
+  font-size: 12px;
+}
+
+.ps-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--px-radius-sm, var(--px-radius-md, 6px));
+  font-size: 13px;
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border: 1px solid var(--px-border-default, var(--px-border-default));
+  color: var(--px-text-primary, var(--px-text-primary));
+  box-shadow: var(--px-shadow-md);
+  animation: ps-modal-pop var(--px-duration-base, 160ms) var(--px-ease, ease);
+}
+
+.ps-toast-success {
+  border-color: var(--px-success, var(--px-success));
+}
+
+.ps-toast-warning {
+  border-color: var(--px-warning, var(--px-warning));
+}
+
+.ps-toast-error {
+  border-color: var(--px-error, var(--px-error));
+}
+
+.ps-toast-close {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Canonical Full-Bleed Tool + Inspector Layout */
+.ps-tool-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--px-bg-base, var(--px-bg-base));
+  color: var(--px-text-primary, var(--px-text-primary));
+}
+
+.ps-tool-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border-bottom: 1px solid var(--px-border-default, var(--px-border-default));
+}
+
+.ps-tool-header h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ps-tool-toolbar {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--px-border-subtle, var(--px-border-subtle));
+  background: var(--px-bg-surface, var(--px-bg-surface));
+}
+
+.ps-tool-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.ps-tool-stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px;
+}
+
+.ps-tool-inspector {
+  flex: 0 0 300px;
+  border-left: 1px solid var(--px-border-default, var(--px-border-default));
+  background: var(--px-bg-surface, var(--px-bg-surface));
+  overflow-y: auto;
+  padding: 14px 16px;
+}
+
+.ps-tool-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border-top: 1px solid var(--px-border-default, var(--px-border-default));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-btn,
+  .ps-btn-icon,
+  .ps-input,
+  .ps-modal-overlay,
+  .ps-modal,
+  .ps-tooltip__bubble,
+  .ps-toast,
+  .ps-progress-fill,
+  .ps-tab,
+  .ps-tabs__tab {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ps-btn:active:not(:disabled),
+  .ps-btn-icon:active {
+    transform: none !important;
+  }
+}

@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { FRAME_UBO_GLSL } from '../core/render/frameUbo.js';
+import { FRAME_UBO_GLSL } from '../core/render/lighting/frameUbo.js';
 
 /**
  * Canonical vertex shader. Supports both GLSL ES 1.00 (default for WebGL1/mock compatibility)

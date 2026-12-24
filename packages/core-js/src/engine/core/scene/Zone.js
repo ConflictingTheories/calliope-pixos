@@ -20,9 +20,9 @@ import {
 import Loadable from '@Engine/core/queue/Loadable.js';
 import { debugError, debugWarn } from '../../utils/debugLogger.js';
 import RemotePackage from '@Engine/utils/RemotePackage.js';
-import { applyZoneSkybox } from '@Engine/core/render/SkyboxManager.js';
-import { buildZoneChunks, TileOverlayBuffer } from './ZoneMeshBuilder.js';
-import GeoGridSystem from './GeoGridSystem.js';
+import { applyZoneSkybox } from '@Engine/core/render/lighting/SkyboxManager.js';
+import { buildZoneChunks, TileOverlayBuffer } from './zone/ZoneMeshBuilder.js';
+import GeoGridSystem from './pathfinding/GeoGridSystem.js';
 import {
   isInZone,
   getCellAttribute,

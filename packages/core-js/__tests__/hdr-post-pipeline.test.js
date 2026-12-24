@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import EffectManager from '../src/engine/core/render/EffectManager.js';
+import EffectManager from '../src/engine/core/render/effects/EffectManager.js';
 import fs from '../src/engine/shaders/fs.js';
 import { loadMap } from '../src/engine/dynamic/map.js';
 import { SpriteLoader } from '../src/engine/utils/loaders/SpriteLoader.js';

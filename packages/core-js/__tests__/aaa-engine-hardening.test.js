@@ -8,11 +8,11 @@ import { AABB } from '../src/engine/utils/math/collision.js';
 import { drawZoneSpritesBatched } from '../src/engine/core/scene/zone/ZoneRenderer.js';
 import ScenePicker from '../src/engine/core/render/ScenePicker.js';
 import RenderManager from '../src/engine/core/render/RenderManager.js';
-import ShadowManager from '../src/engine/core/render/ShadowManager.js';
+import ShadowManager from '../src/engine/core/render/lighting/ShadowManager.js';
 import TransitionManager, {
   isKnownTransition,
   ALL_KNOWN_TRANSITIONS,
-} from '../src/engine/core/render/TransitionManager.js';
+} from '../src/engine/core/render/effects/TransitionManager.js';
 import {
   Texture,
   ColorTexture,

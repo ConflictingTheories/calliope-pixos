@@ -6,8 +6,8 @@
 // Absolute imports
 import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
 import { debug } from '../../utils/debugLogger.js';
-import { disposeLightUboState } from './lightUbo.js';
-import { disposeFrameUboState } from './frameUbo.js';
+import { disposeLightUboState } from './lighting/lightUbo.js';
+import { disposeFrameUboState } from './lighting/frameUbo.js';
 import { initMainShaderForManager } from './mainShaderInit.js';
 
 /**

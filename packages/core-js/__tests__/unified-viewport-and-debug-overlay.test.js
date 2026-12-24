@@ -9,7 +9,7 @@ import {
   screenToCell,
   pickViewportTarget,
   MAX_VIEWPORT_LIGHTS,
-} from '../src/engine/core/render/UnifiedViewportRenderer.js';
+} from '../src/engine/core/render/viewport/UnifiedViewportRenderer.js';
 import DebugOverlayRenderer from '../src/engine/core/debug/DebugOverlayRenderer.js';
 import ShaderManager from '../src/engine/core/render/ShaderManager.js';
 import { create } from '../src/engine/utils/math/matrix4.js';
@@ -292,7 +292,8 @@ describe('Single Renderer Unification (Phase 2)', () => {
     const { default: vs } = await import('../src/engine/shaders/vs.js');
     const { effects, getEffectDefaults } = await import('../src/engine/shaders/effects/index.js');
     const { applyPostEffects } = await import('../src/engine/core/scene/zone/ZonePostEffects.js');
-    const { default: ShadowManager } = await import('../src/engine/core/render/ShadowManager.js');
+    const { default: ShadowManager } =
+      await import('../src/engine/core/render/lighting/ShadowManager.js');
 
     const vsSrc = vs();
     const fsSrc = fs();

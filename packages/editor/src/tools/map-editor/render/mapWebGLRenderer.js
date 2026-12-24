@@ -30,7 +30,7 @@ import {
   loadViewportAtlasTexture,
   initViewportProgram,
   renderViewportFrame,
-} from 'pixospritz-core/engine/core/render/UnifiedViewportRenderer.js';
+} from 'pixospritz-core/engine/core/render/viewport/UnifiedViewportRenderer.js';
 
 export {
   IDENTITY_4,

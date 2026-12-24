@@ -14,7 +14,7 @@ import { createCutsceneBindings } from '@Engine/scripting/bindings/cutsceneBindi
 import { createDialogueBindings } from '@Engine/scripting/bindings/dialogueBindings.js';
 import { createZoneBindings } from '@Engine/scripting/bindings/zoneBindings.js';
 import { createInputAndCoreBindings } from '@Engine/scripting/bindings/inputAndCoreBindings.js';
-import { getSpriteFootSampleCoords } from '@Engine/core/scene/SpriteMotion.js';
+import { getSpriteFootSampleCoords } from '@Engine/core/scene/sprite/SpriteMotion.js';
 
 const getWorld = engine => engine?.spritz?.world || engine?.world || null;
 

@@ -3,10 +3,10 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import Zone from '../src/engine/core/scene/Zone.js';
-import { Camera } from '../src/engine/core/render/CameraManager.js';
-import ShadowManager from '../src/engine/core/render/ShadowManager.js';
+import { Camera } from '../src/engine/core/render/camera/CameraManager.js';
+import ShadowManager from '../src/engine/core/render/lighting/ShadowManager.js';
 import ParticleManager from '../src/engine/core/render/ParticleManager.js';
-import EffectManager from '../src/engine/core/render/EffectManager.js';
+import EffectManager from '../src/engine/core/render/effects/EffectManager.js';
 import RenderManager from '../src/engine/core/render/RenderManager.js';
 import { resolveAtmosphereConfig } from '../src/engine/core/scene/atmospherePresets.js';
 import InputManager from '../src/engine/core/input/InputManager.js';

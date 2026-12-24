@@ -1,7 +1,7 @@
 import { drawZoneSpritesBatched } from './ZoneSpriteBatcher.js';
-import { getCellTopZ, updateAnimatedChunks } from '../ZoneMeshBuilder.js';
+import { getCellTopZ, updateAnimatedChunks } from './ZoneMeshBuilder.js';
 import { resolveAtmosphereConfig } from '../atmospherePresets.js';
-import { normalizeZoneLight } from '@Engine/core/render/LightManager.js';
+import { normalizeZoneLight } from '@Engine/core/render/lighting/LightManager.js';
 import { applyPostEffects } from './ZonePostEffects.js';
 import {
   SORT_LAYERS,

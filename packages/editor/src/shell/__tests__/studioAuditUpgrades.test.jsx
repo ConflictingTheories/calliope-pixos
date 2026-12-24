@@ -12,8 +12,8 @@ import {
   getGeometryMaxZ,
   buildViewportCameraMatrices,
   projectWorldToScreenPercent,
-} from 'pixospritz-core/engine/core/render/ViewportMeshBuilder.js';
-import { renderViewportParticles3D } from 'pixospritz-core/engine/core/render/viewportModels.js';
+} from 'pixospritz-core/engine/core/render/viewport/ViewportMeshBuilder.js';
+import { renderViewportParticles3D } from 'pixospritz-core/engine/core/render/viewport/viewportModels.js';
 import { reduceCameraCommand } from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
 import { sampleCutsceneParticles3D } from '../../tools/cutscene-tool/cutscenePreviewHelpers.js';
 

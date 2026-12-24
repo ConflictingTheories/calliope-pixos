@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { projectWorldToScreen } from '../render/CameraProjection.js';
+import { projectWorldToScreen } from '../render/camera/CameraProjection.js';
 
 /**
  * DamagePopupManager - Projects 3D world coordinates to 2D HUD canvas space

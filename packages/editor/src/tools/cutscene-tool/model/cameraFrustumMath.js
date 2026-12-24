@@ -3,34 +3,14 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+import { degToRad, normalize3, V3 } from 'pixospritz-math';
 import {
   buildViewportCameraMatrices,
   projectWorldToScreenPercent,
-} from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
+} from 'pixospritz-core/engine/core/render/viewport/UnifiedWebGLRenderer.js';
 
-const DEG2RAD = Math.PI / 180;
-
-/**
- * Normalizes a 3-element vector; returns fallback if zero-length.
- * @param {[number, number, number]} v
- * @param {[number, number, number]} [fallback=[0, 0, 1]]
- * @returns {[number, number, number]}
- */
-function normalize3(v, fallback = [0, 0, 1]) {
-  const len = Math.hypot(v[0], v[1], v[2]);
-  if (!Number.isFinite(len) || len < 1e-6) return fallback;
-  return [v[0] / len, v[1] / len, v[2] / len];
-}
-
-/**
- * Cross product a x b.
- * @param {[number, number, number]} a
- * @param {[number, number, number]} b
- * @returns {[number, number, number]}
- */
-function cross3(a, b) {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-}
+const DEG2RAD = degToRad(1);
+const cross3 = V3.cross;
 
 /**
  * Convert CutscenePlayer `baseCamera` state into the canonical `UnifiedWebGLRenderer`

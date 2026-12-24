@@ -11,7 +11,7 @@
 
 import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import { clamp } from 'pixospritz-math';
-import { buildViewportCameraMatrices } from 'pixospritz-core/engine/core/render/ViewportMeshBuilder.js';
+import { buildViewportCameraMatrices } from 'pixospritz-core/engine/core/render/viewport/ViewportMeshBuilder.js';
 import { initWebGL2, resizeCanvas, releaseWebGLContext } from './webglUtils.js';
 import { isPlaytestActive, subscribePlaytestActive } from '../playtest/playtestState.js';
 

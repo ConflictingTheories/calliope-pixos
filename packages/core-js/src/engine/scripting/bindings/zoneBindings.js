@@ -1,5 +1,5 @@
 import { debug, debugWarn } from '../../utils/debugLogger.js';
-import Pathfinder from '@Engine/core/scene/Pathfinder.js';
+import Pathfinder from '@Engine/core/scene/pathfinding/Pathfinder.js';
 import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 import { openWorldZone } from '@Engine/core/scene/worldZoneStack.js';
 

@@ -23,8 +23,8 @@ import PixoScriptInterpreter from '../src/engine/scripting/PixoScriptInterpreter
 import cameraEvent from '../src/engine/events/camera.js';
 import DynamicSprite from '../src/engine/dynamic/sprite.js';
 import ResourceManager from '../src/engine/core/resource/ResourceManager.js';
-import { PointLight } from '../src/engine/core/render/LightManager.js';
-import EffectManager from '../src/engine/core/render/EffectManager.js';
+import { PointLight } from '../src/engine/core/render/lighting/LightManager.js';
+import EffectManager from '../src/engine/core/render/effects/EffectManager.js';
 import Object3D from '../src/engine/core/resource/ModelObject.js';
 import Avatar from '../src/engine/core/scene/Avatar.js';
 import Mouse from '../src/engine/core/input/Mouse.js';

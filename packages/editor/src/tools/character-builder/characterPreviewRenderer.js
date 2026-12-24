@@ -7,7 +7,7 @@ import { resolveLayerZOrder } from 'pixospritz-specs';
 import {
   compositeLayersToCanvas,
   parseTintColor,
-} from 'pixospritz-core/engine/core/scene/SpriteLayerStack.js';
+} from 'pixospritz-core/engine/core/scene/sprite/SpriteLayerStack.js';
 
 const HORIZONTAL_MIRROR = {
   SW: 'SE',
@@ -59,7 +59,7 @@ export function resolveBaseSpriteEntry(spriteRef, spriteDefs = {}) {
 
 /**
  * Resolves directional frame list and horizontal mirror flag matching
- * `packages/core-js/src/engine/core/scene/SpriteAnimation.js`.
+ * `packages/core-js/src/engine/core/scene/sprite/SpriteAnimation.js`.
  * @param {Record<string, any>|null} dirMap
  * @param {string} dir
  * @param {boolean} [mirrorDiagonals=false]

@@ -1,0 +1,388 @@
+/* ==========================================================================
+ * PixoSpritz Website — "Sky-Prism Diorama" (Airy & Innocent Layout)
+ *
+ * Open sunlit sky & soft cloud-expansion + gentle tactile modular tiles +
+ * crisp 2.5HD diorama windows + luminescent cyan/gold/magenta accents.
+ * Zero heavy slabs, zero SaaS clutter. Inherits @pixospritz/tokens.
+ * ========================================================================== */
+
+@import './tokens.css';
+@import './web-tokens.css';
+
+:root {
+  --bg-ink: var(--px-web-ink);
+  --bg-deep: var(--px-web-deep);
+  --bg-surface: rgba(255, 255, 255, 0.92);
+  --bg-elevated: var(--px-web-white);
+  --bg-hover: var(--px-web-hover);
+
+  --stage-ink: var(--px-web-stage-ink);
+  --stage-deep: var(--px-web-stage-deep);
+
+  --prism-cyan: var(--px-prism-cyan);
+  --prism-gold: var(--px-prism-gold);
+  --prism-magenta: var(--px-prism-magenta);
+  --prism-beam: var(--px-prism-beam);
+  --foliage: var(--px-foliage);
+  --stone: var(--px-stone-mid);
+
+  --teal: var(--px-web-link);
+  --teal-bright: var(--px-web-link-bright);
+  --teal-dim: rgba(11, 132, 216, 0.1);
+  --ember: var(--px-ember);
+  --ember-bright: var(--px-ember-bright);
+  --gold: var(--px-web-gold-deep);
+  --gold-bright: var(--px-prism-gold);
+  --cta-gradient: var(--px-web-cta);
+  --cta-gradient-hover: var(--px-web-cta-hover);
+
+  --text-primary: var(--px-web-text-primary);
+  --text-secondary: var(--px-web-text-secondary);
+  --text-muted: var(--px-web-text-muted);
+
+  --border-subtle: rgba(23, 34, 59, 0.08);
+  --border-default: rgba(23, 34, 59, 0.12);
+  --border-strong: rgba(23, 34, 59, 0.22);
+
+  /* Soft sky-tinted cloud shadows (lightweight, never harsh black slabs) */
+  --shadow-soft: 0 10px 30px rgba(32, 92, 162, 0.08), 0 2px 8px rgba(23, 34, 59, 0.04);
+  --shadow-card: 0 16px 40px rgba(32, 92, 162, 0.11), 0 3px 10px rgba(23, 34, 59, 0.05);
+  --shadow-lift: 0 24px 52px rgba(28, 86, 156, 0.16), 0 4px 12px rgba(0, 189, 232, 0.12);
+  --cloud-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+
+  --font-display: var(--px-font-display);
+  --font-sans: var(--px-font-sans);
+  --font-mono: var(--px-font-mono);
+
+  --max-w: 1100px;
+  --nav-h: 66px;
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Reset & Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--text-primary);
+  background: var(--px-web-canvas);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--teal);
+  text-decoration: none;
+  transition: color var(--transition);
+}
+
+a:hover {
+  color: var(--px-web-link-hover);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.12em 0.45em;
+  border-radius: 7px;
+  background: rgba(11, 132, 216, 0.08);
+  color: var(--px-web-link-code);
+}
+
+pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.84rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--prism-cyan);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--stage-ink);
+  color: var(--px-web-white);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* ---------- Navigation — Weightless Frosted Cloud Header ---------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: var(--nav-h);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  border-bottom: 1px solid rgba(23, 34, 59, 0.06);
+}
+
+.site-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--prism-beam);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.site-header__inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.14rem;
+  letter-spacing: -0.025em;
+  flex-shrink: 0;
+}
+
+.brand:hover {
+  color: var(--text-primary);
+}
+
+.brand__mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.brand__icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.brand__tag {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--px-web-mist-pill);
+  color: var(--px-web-link-tag);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-links a {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+
+.nav-links a:hover {
+  color: var(--text-primary);
+  background: rgba(11, 132, 216, 0.08);
+}
+
+.nav-links a.is-active {
+  color: var(--px-web-link-tag);
+  background: rgba(11, 132, 216, 0.11);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--px-web-white);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* ---------- Pillowy, Playful Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    transform var(--transition),
+    box-shadow var(--transition);
+}
+
+.btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.btn-lg {
+  padding: 13px 26px;
+  font-size: 0.98rem;
+}
+
+.btn-primary {
+  background: var(--cta-gradient);
+  color: var(--px-web-white);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 10px 24px rgba(39, 148, 255, 0.28);
+}
+
+.btn-primary:hover {
+  background: var(--cta-gradient-hover);
+  color: var(--px-web-white);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 14px 30px rgba(39, 148, 255, 0.36);
+}
+
+.btn-teal {
+  background: var(--px-web-foliage-btn);
+  color: var(--px-web-white);
+  box-shadow: 0 8px 20px rgba(47, 179, 109, 0.25);
+}
+
+.btn-teal:hover {
+  color: var(--px-web-white);
+  transform: translateY(-2px);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--text-primary);
+  border-color: rgba(23, 34, 59, 0.12);
+  box-shadow:
+    var(--cloud-bevel),
+    0 6px 18px rgba(32, 92, 162, 0.08);
+}
+
+.btn-secondary:hover {
+  background: var(--px-web-white);
+  border-color: rgba(11, 132, 216, 0.35);
+  color: var(--text-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(32, 92, 162, 0.13);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: transparent;
+}
+
+.btn-ghost:hover {
+  background: rgba(11, 132, 216, 0.08);
+  color: var(--text-primary);
+}
+
+.btn-sm {
+  padding: 7px 15px;
+  font-size: 0.84rem;
+}
+
+.btn-xs {
+  padding: 5px 11px;
+  font-size: 0.78rem;
+}
+

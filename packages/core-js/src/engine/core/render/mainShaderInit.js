@@ -6,8 +6,8 @@
 import { create3, normalFromMat4 } from '../../utils/math/matrix4.js';
 import defaultMainVs from '../../shaders/vs.js';
 import defaultMainFs from '../../shaders/fs.js';
-import { supportsWebGL2Ubo, createLightUboState } from './lightUbo.js';
-import { createFrameUboState, uploadFrameToUbo } from './frameUbo.js';
+import { supportsWebGL2Ubo, createLightUboState } from './lighting/lightUbo.js';
+import { createFrameUboState, uploadFrameToUbo } from './lighting/frameUbo.js';
 
 const DEFAULT_ID = new Float32Array([1.0, 0.0, 0.0, 0.0]);
 const DEFAULT_COLOR_MULT = new Float32Array([1.0, 1.0, 1.0, 1.0]);

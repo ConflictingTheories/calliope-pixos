@@ -13,8 +13,8 @@ import {
   UnifiedWebGLRenderer,
   buildViewportCameraMatrices,
   getEffectiveCellTopZ,
-} from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
-import { loadViewportAtlasTexture } from 'pixospritz-core/engine/core/render/UnifiedViewportRenderer.js';
+} from 'pixospritz-core/engine/core/render/viewport/UnifiedWebGLRenderer.js';
+import { loadViewportAtlasTexture } from 'pixospritz-core/engine/core/render/viewport/UnifiedViewportRenderer.js';
 import { sampleCutsceneParticles3D } from './cutscenePreviewHelpers.js';
 import { resolvePreviewSpriteFrame } from '../character-builder/characterPreviewRenderer.js';
 import {

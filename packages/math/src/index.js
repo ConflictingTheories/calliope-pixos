@@ -13,6 +13,8 @@ export {
   set,
   negate,
   lerp,
+  lerpScalar,
+  normalize3,
   clamp,
   degToRad,
   radToDeg,
@@ -48,6 +50,9 @@ export {
   orthographic,
   ortho,
 } from './matrix4.js';
+
+// Quaternion & TRS exports
+export { quatFromEulerDeg, mat4FromTRS, quatSlerp } from './quaternion.js';
 
 // Canonical vector contract
 export { VECTOR_CONTRACT } from './contract.js';

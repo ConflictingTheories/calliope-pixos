@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import SpriteLayerStack, { parseTintColor } from '../src/engine/core/scene/SpriteLayerStack.js';
+import SpriteLayerStack, {
+  parseTintColor,
+} from '../src/engine/core/scene/sprite/SpriteLayerStack.js';
 import {
   CharacterManager,
   CharacterSheet,

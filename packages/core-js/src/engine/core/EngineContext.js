@@ -303,11 +303,11 @@ export class EngineContext {
 
   /**
    * Dual-buffer pixel-art VFX and screen transition overlay renderer.
-   * @returns {import('./render/PixelVfxOverlayRenderer.js').default|null}
+   * @returns {import('./render/effects/PixelVfxOverlayRenderer.js').default|null}
    */
   get pixelVfx() {
     return (
-      /** @type {import('./render/PixelVfxOverlayRenderer.js').default|null} */ (
+      /** @type {import('./render/effects/PixelVfxOverlayRenderer.js').default|null} */ (
         this._services.get('pixelVfx')
       ) ||
       this.engine?.pixelVfxRenderer ||

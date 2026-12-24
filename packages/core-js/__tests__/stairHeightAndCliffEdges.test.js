@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import Tileset from '../src/engine/core/resource/Tileset.js';
 import { getGroundHeight } from '../src/engine/core/scene/zone/ZoneData.js';
-import { buildZoneChunks } from '../src/engine/core/scene/ZoneMeshBuilder.js';
+import { buildZoneChunks } from '../src/engine/core/scene/zone/ZoneMeshBuilder.js';
 
 function makeZone(tileset, cells, heights = null, size = [2, 2]) {
   const glMock = {

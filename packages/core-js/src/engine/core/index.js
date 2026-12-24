@@ -9,7 +9,7 @@ import ContentDatabase from './content/ContentDatabase.js';
 import UnitDatabase from './database/UnitDatabase.js';
 import Store from './store/index.js';
 import StateRegistry from './store/StateRegistry.js';
-import PixelVfxOverlayRenderer from './render/PixelVfxOverlayRenderer.js';
+import PixelVfxOverlayRenderer from './render/effects/PixelVfxOverlayRenderer.js';
 import ScenePicker from './render/ScenePicker.js';
 import Hud from './hud/index.js';
 import PhysicsManager from './physics/PhysicsManager.js';
@@ -34,7 +34,7 @@ import EngineContext from './EngineContext.js';
 import { createScopedEventTarget } from './utils/eventTarget.js';
 import { createMachine } from './stateMachine.js';
 import { detectPerformanceProfile } from './render/performanceProfile.js';
-import { projectWorldToScreen as projectWorldToScreenShared } from './render/CameraProjection.js';
+import { projectWorldToScreen as projectWorldToScreenShared } from './render/camera/CameraProjection.js';
 import { applyActiveByocToWorld, mountModOverlay } from './engineByocAndMods.js';
 import { closeEngine, resizeEngine, setEngineQualityTier } from './engineLifecycleOps.js';
 import { initEngineInstance, renderEngineFrame } from './engineFrameRunner.js';
@@ -733,10 +733,6 @@ export default class GLEngine {
   }
 
   /**
-   * Permanently tears down the engine instance, releasing all resources and
-   * transitioning the lifecycle state machine to `destroyed`.
-   */
-  /**
    * Subscribe to a public engine lifecycle event (e.g. 'save:completed').
    * @param {string} event
    * @param {Function} fn
@@ -755,6 +751,10 @@ export default class GLEngine {
     this._callbackManager?.off?.(event, fn);
   }
 
+  /**
+   * Permanently tears down the engine instance, releasing all resources and
+   * transitioning the lifecycle state machine to `destroyed`.
+   */
   destroy() {
     const gl = this.gl;
     this.close();

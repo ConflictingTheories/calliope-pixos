@@ -2,10 +2,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { detectPerformanceProfile } from '../src/engine/core/render/performanceProfile.js';
-import { FRAME_UBO_GLSL } from '../src/engine/core/render/frameUbo.js';
+import { FRAME_UBO_GLSL } from '../src/engine/core/render/lighting/frameUbo.js';
 import { resizeEngine } from '../src/engine/core/engineLifecycleOps.js';
 import { updateWebglDebugInformation } from '../src/engine/core/debug/index.js';
-import EffectManager from '../src/engine/core/render/EffectManager.js';
+import EffectManager from '../src/engine/core/render/effects/EffectManager.js';
 import fs from '../src/engine/shaders/fs.js';
 import {
   createPixelFrame,

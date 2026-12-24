@@ -5,8 +5,8 @@ import {
   buildViewportCameraMatrices,
   pickViewportTarget,
   projectWorldToScreenPercent,
-} from '../src/engine/core/render/ViewportMeshBuilder.js';
-import { snapWorldToTexelGrid } from '../src/engine/core/scene/spriteDraw.js';
+} from '../src/engine/core/render/viewport/ViewportMeshBuilder.js';
+import { snapWorldToTexelGrid } from '../src/engine/core/scene/sprite/spriteDraw.js';
 import { effects, EFFECT_NAMES, getEffectDefaults } from '../src/engine/shaders/effects/index.js';
 import {
   createScopedEventTarget,

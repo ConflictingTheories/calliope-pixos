@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import SkyboxManager, {
   applyZoneSkybox,
   SKYBOX_PRESETS,
-} from '../src/engine/core/render/SkyboxManager.js';
+} from '../src/engine/core/render/lighting/SkyboxManager.js';
 
 function createMockGl() {
   const createdPrograms = [];

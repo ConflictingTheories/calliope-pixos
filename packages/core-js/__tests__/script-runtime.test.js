@@ -16,7 +16,7 @@ const [
   import('../src/engine/core/mode/ModeManager.js'),
   import('../src/engine/core/scene/Zone.js'),
   import('../src/engine/scripting/PixoScriptInterpreter.js'),
-  import('../src/engine/core/render/CameraManager.js'),
+  import('../src/engine/core/render/camera/CameraManager.js'),
 ]);
 
 afterAll(() => vi.unstubAllGlobals());

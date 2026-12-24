@@ -189,7 +189,7 @@ describe('Phase 3 — Episodic Sagas, Runtime Mod Overlays & Deterministic Repla
     };
 
     const { default: SpriteLayerStack } =
-      await import('../src/engine/core/scene/SpriteLayerStack.js');
+      await import('../src/engine/core/scene/sprite/SpriteLayerStack.js');
     const { default: AvatarManager } = await import('../src/engine/core/scene/AvatarManager.js');
 
     const targetMgr = new AvatarBundleManager();

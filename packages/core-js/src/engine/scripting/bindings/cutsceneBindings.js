@@ -1,4 +1,4 @@
-import { resolveTransition } from '@Engine/core/render/TransitionManager.js';
+import { resolveTransition } from '@Engine/core/render/effects/TransitionManager.js';
 import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 import { debugWarn, debugError } from '../../utils/debugLogger.js';
 

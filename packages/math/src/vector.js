@@ -600,6 +600,29 @@ export function lerp(vec, vec2, t, dest) {
 }
 
 /**
+ * Linearly interpolates between two scalar numbers `a` and `b` by factor `t`.
+ * @param {number} a - Start value.
+ * @param {number} b - End value.
+ * @param {number} t - Interpolation factor.
+ * @returns {number} Interpolated value.
+ */
+export function lerpScalar(a, b, t) {
+  return a + (b - a) * t;
+}
+
+/**
+ * Normalizes a 3-element tuple, returning `fallback` when the length is near zero or non-finite.
+ * @param {Vec3Tuple} v - Input vector.
+ * @param {Vec3Tuple} [fallback=[0, 0, 1]] - Fallback unit vector.
+ * @returns {Vec3Tuple} Normalized vector or fallback.
+ */
+export function normalize3(v, fallback = [0, 0, 1]) {
+  const len = Math.hypot(v[0], v[1], v[2]);
+  if (!Number.isFinite(len) || len < 1e-6) return fallback;
+  return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+/**
  * Clamps a numeric value to the inclusive range `[min, max]`.
  * @param {number} value - Value to clamp.
  * @param {number} min - Lower bound.

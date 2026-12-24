@@ -4,22 +4,22 @@ A 2.5HD creative platform for games, visual novels, and interactive cinema — a
 
 ## Packages
 
-| Package                                                  | Description                                                                                       |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [`pixospritz-core`](./packages/core-js)                  | Core WebGL2 game engine, 2.5HD camera, audio, cutscenes & `SpritzPlayer` (canonical v1.0 runtime) |
-| [`packages/core-c`](./packages/core-c)                   | Experimental native C / OpenGL / Lua 5.4 runtime (frozen until after web/desktop v1.0 launches)   |
-| [`pixoscript`](./packages/script)                        | Sandboxed Lua-compatible scripting parser & VM (`packages/script`)                                |
-| [`pixospritz-math`](./packages/math)                     | Shared vector and matrix math library                                                             |
-| [`pixospritz-specs`](./packages/specs)                   | Normative `.pxz` / Spritz schemas, validators, migrations & conformance                           |
-| [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (Space, Play & Tech studio workspaces)                                      |
-| [`pixospritz-console`](./packages/console)               | Web `.pxz` / manifest player runtime                                                              |
-| [`pixospritz-player-desktop`](./packages/player-desktop) | Tauri desktop wrapper & standalone game bundler                                                   |
-| [`@pixospritz/tokens`](./packages/tokens)                | Unified CSS design tokens (`tokens.css`) shared across Studio, Console & Website                  |
-| [`@pixospritz/ui`](./packages/ui)                        | Shared editor design-system primitives                                                            |
-| [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer & zone session server                                                       |
-| [`pixospritz-edge`](./packages/edge)                     | Cloudflare Workers (D1 + R2 + Durable Objects) ecosystem & multiplayer backend                    |
-| [`pixospritz-website`](./packages/website)               | Static marketing site & synced documentation portal                                               |
-| [`demos/`](./demos)                                      | Top-level playable showcase packages (24 `.pxz` worlds, 15 `.pxpack` kits & `.pxa` avatars)       |
+| Package                                                  | Description                                                                                                          |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [`pixospritz-core`](./packages/core-js)                  | Core WebGL2 game engine, 2.5HD camera, audio, cutscenes & `SpritzPlayer` (canonical v1.x runtime, pkg `1.1.0`)       |
+| [`packages/core-c`](./packages/core-c)                   | Experimental native C / OpenGL / Lua 5.4 runtime (frozen until after web/desktop v1.x launches; v1.2 Pocket Profile) |
+| [`pixoscript`](./packages/script)                        | Sandboxed Lua-compatible scripting parser & VM (`packages/script`)                                                   |
+| [`pixospritz-math`](./packages/math)                     | Shared vector and matrix math library                                                                                |
+| [`pixospritz-specs`](./packages/specs)                   | Normative `.pxz` / Spritz schemas, validators, migrations & conformance                                              |
+| [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (Space, Play & Tech studio workspaces)                                                         |
+| [`pixospritz-console`](./packages/console)               | Web `.pxz` / manifest player runtime                                                                                 |
+| [`pixospritz-player-desktop`](./packages/player-desktop) | Tauri desktop wrapper & standalone game bundler                                                                      |
+| [`@pixospritz/tokens`](./packages/tokens)                | Unified CSS design tokens (`tokens.css`) shared across Studio, Console & Website                                     |
+| [`@pixospritz/ui`](./packages/ui)                        | Shared editor design-system primitives                                                                               |
+| [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer & zone session server                                                                          |
+| [`pixospritz-edge`](./packages/edge)                     | Cloudflare Workers (D1 + R2 + Durable Objects) ecosystem & multiplayer backend                                       |
+| [`pixospritz-website`](./packages/website)               | Static marketing site & synced documentation portal                                                                  |
+| [`demos/`](./demos)                                      | Top-level playable showcase packages (24 `.pxz` worlds, 15 `.pxpack` kits & `.pxa` avatars)                          |
 
 ## Quick Start
 

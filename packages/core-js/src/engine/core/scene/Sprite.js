@@ -10,32 +10,32 @@ import ActionQueue from '../queue/index.js';
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
 import { debug, debugError, debugWarn } from '../../utils/debugLogger.js';
-import SpriteLayerStack, { parseTintColor } from './SpriteLayerStack.js';
+import SpriteLayerStack, { parseTintColor } from './sprite/SpriteLayerStack.js';
 import {
   SPEECH_BUBBLE_TEX_COORDS,
   SPEECH_BUBBLE_VERTICES,
   buildSpeechBubbleVertices,
   drawSpriteFrame,
   getSpriteTexRect,
-} from './spriteDraw.js';
-import { speakSprite, synthesizeSpriteSpeech } from './spriteDialogue.js';
+} from './sprite/spriteDraw.js';
+import { speakSprite, synthesizeSpriteSpeech } from './sprite/spriteDialogue.js';
 import {
   playSpriteAnimation,
   emitSpriteFrameEvent,
   resolveSpriteAnimationFrames,
-} from './SpriteAnimation.js';
+} from './sprite/SpriteAnimation.js';
 import {
   ensureSpriteSpeechBubble,
   showSpriteBubble,
   hideSpriteBubble,
   hasActiveSpriteSpeechBubble,
-} from './SpriteSpeechBubble.js';
+} from './sprite/SpriteSpeechBubble.js';
 import {
   advanceSpriteTileStep,
   getSpriteFootSampleCoords,
   moveSpriteTo,
   tickSpriteOuter,
-} from './SpriteMotion.js';
+} from './sprite/SpriteMotion.js';
 
 /**
  * Sprite class.

@@ -12,7 +12,11 @@ import {
   getCellAttribute,
   getElevationLayers,
 } from '../zone/ZoneData.js';
-import { advanceSpriteTileStep, getSpriteFootSampleCoords, moveSpriteTo } from '../SpriteMotion.js';
+import {
+  advanceSpriteTileStep,
+  getSpriteFootSampleCoords,
+  moveSpriteTo,
+} from '../sprite/SpriteMotion.js';
 
 function createStairZone() {
   const tileset = new Tileset({});

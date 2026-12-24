@@ -6,7 +6,7 @@
 import { validateCharacter, validateManifest } from 'pixospritz-specs/validator';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import { validatePocketProfile } from 'pixospritz-specs';
-import { ALL_KNOWN_TRANSITIONS } from 'pixospritz-core/engine/core/render/TransitionManager.js';
+import { ALL_KNOWN_TRANSITIONS } from 'pixospritz-core/engine/core/render/effects/TransitionManager.js';
 
 export const ARM_MAX_TEXTURE_DIM = 1024;
 export const ARM_MAX_PACKAGE_BYTES = 64 * 1024 * 1024; // 64 MB

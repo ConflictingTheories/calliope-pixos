@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { buildViewportCameraMatrices, screenToCell } from '../ViewportMeshBuilder.js';
-import { createViewportState, renderViewportFrame } from '../UnifiedViewportRenderer.js';
+import { buildViewportCameraMatrices, screenToCell } from '../viewport/ViewportMeshBuilder.js';
+import { createViewportState, renderViewportFrame } from '../viewport/UnifiedViewportRenderer.js';
 import { mul } from '../../../utils/math/matrix4.js';
 
 function projectPoint(vp, x, y, z) {

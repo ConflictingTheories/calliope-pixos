@@ -6,6 +6,7 @@
 import { debug, debugWarn, debugError } from '../../utils/debugLogger.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
 import * as sessionProtocol from './networkSessionProtocol.js';
+import * as sessionHandlers from './networkSessionHandlers.js';
 import * as zoneSync from './networkZoneSync.js';
 
 /**
@@ -586,78 +587,44 @@ export default class NetworkManager {
     this.send('list-sessions', {});
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionCreated(payload) {
-    this._session = { ...payload, participants: [] };
-    this.emitSessionEvent('session-created', payload);
+    sessionHandlers.handleSessionCreated(this, payload);
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionJoined(payload) {
-    this._session = { ...payload, participants: [] };
-    this.emitSessionEvent('session-joined', payload);
+    sessionHandlers.handleSessionJoined(this, payload);
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionLeft(payload) {
-    this._session = null;
-    this.emitSessionEvent('session-left', payload);
+    sessionHandlers.handleSessionLeft(this, payload);
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionEnded(payload) {
-    this._session = null;
-    this.emitSessionEvent('session-ended', payload);
+    sessionHandlers.handleSessionEnded(this, payload);
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionList(payload) {
-    this.emitSessionEvent('session-list', payload);
+    sessionHandlers.handleSessionList(this, payload);
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionParticipantJoined(payload) {
-    this.emitSessionEvent('session-participant-joined', payload);
+    sessionHandlers.handleSessionParticipantJoined(this, payload);
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionParticipantLeft(payload) {
-    this.emitSessionEvent('session-participant-left', payload);
+    sessionHandlers.handleSessionParticipantLeft(this, payload);
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionCommentary(payload) {
-    this.emitSessionEvent('session-commentary', payload);
+    sessionHandlers.handleSessionCommentary(this, payload);
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionCue(payload) {
-    this.emitSessionEvent('session-cue', payload);
+    sessionHandlers.handleSessionCue(this, payload);
   }
 
-  /**
-   * @param {Object} payload - Payload.
-   */
   handleSessionRoleChanged(payload) {
-    this.emitSessionEvent('session-role-changed', payload);
+    sessionHandlers.handleSessionRoleChanged(this, payload);
   }
 
   /**

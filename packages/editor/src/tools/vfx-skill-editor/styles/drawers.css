@@ -1,0 +1,470 @@
+/* Library & Wiring Drawers */
+.vfx-skill-editor__library {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  flex-shrink: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.vfx-skill-editor__library-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vfx-skill-editor__library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.vfx-skill-editor__library-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.vfx-skill-editor__library-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.vfx-skill-editor__library-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid var(--color-border-default);
+}
+
+.vfx-skill-editor__library-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.vfx-skill-editor__library-meta strong {
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+
+.vfx-skill-editor__library-meta span {
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Shared input & token styles */
+.vfx-input {
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm, 4px);
+  padding: 4px 7px;
+  font-size: 12px;
+}
+
+.vfx-input--id-148 {
+  width: 148px;
+}
+
+.vfx-input--id-155 {
+  width: 155px;
+}
+
+.vfx-input--id-180 {
+  width: 170px;
+}
+
+.vfx-skill-editor__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--color-border-default);
+  display: inline-block;
+}
+
+.vfx-skill-editor__color-picker {
+  width: 32px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.vfx-skill-editor__check {
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+}
+
+.vfx-skill-editor__error {
+  color: var(--color-error-text);
+  font-size: var(--text-sm, 12px);
+}
+
+.vfx-skill-editor__used-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-sm);
+}
+
+.vfx-skill-editor__used-by-label {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.vfx-group-select {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11px;
+  border-left-width: 3px;
+  border-left-style: solid;
+}
+
+.vfx-group-select--vfx {
+  border-left-color: var(--px-ember);
+}
+
+.vfx-group-select--motion {
+  border-left-color: var(--px-purple);
+}
+
+.vfx-group-select--impact {
+  border-left-color: var(--px-gold);
+}
+
+.vfx-group-select--camera {
+  border-left-color: var(--px-brand-secondary);
+}
+
+.vfx-group-select--audio {
+  border-left-color: var(--px-success);
+}
+
+.vfx-kf-pill--vfx {
+  background: var(--px-ember);
+}
+
+.vfx-kf-pill--motion {
+  background: var(--px-purple);
+}
+
+.vfx-kf-pill--impact {
+  background: var(--px-gold);
+}
+
+.vfx-kf-pill--camera {
+  background: var(--px-brand-secondary);
+}
+
+.vfx-kf-pill--audio {
+  background: var(--px-success);
+}
+
+.vfx-token-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-elevated);
+  color: var(--color-brand-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.vfx-token-chip:hover {
+  border-color: var(--color-brand-secondary);
+}
+
+.vfx-wiring-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  flex-shrink: 0;
+}
+
+.vfx-wiring-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.vfx-wiring-panel__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.vfx-wiring-panel__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vfx-wiring-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  font-size: 11px;
+}
+
+.vfx-wiring-chip button {
+  background: none;
+  border: none;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+}
+
+.vfx-wiring-chip button:hover {
+  color: var(--color-error-text);
+}
+
+@media (max-width: 1040px) {
+  .vfx-skill-editor__workstation {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .vfx-skill-editor__inspector-col {
+    border-left: 0;
+    border-top: 1px solid var(--color-border-default);
+  }
+
+  .vfx-skill-editor__split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Effect Library search & dual actions */
+.vfx-skill-editor__library-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--color-text-tertiary);
+}
+
+.vfx-skill-editor__library-search .ps-input {
+  width: 165px;
+}
+
+.vfx-skill-editor__library-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Cohesive PixoFX (.pxfx) Workshop Panel */
+.vfx-pxfx-workshop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  flex-shrink: 0;
+}
+
+.vfx-pxfx-workshop__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vfx-pxfx-workshop__title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.vfx-pxfx-workshop__status {
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+}
+
+.vfx-pxfx-workshop__status.is-ok {
+  background: var(--color-success-quiet);
+  color: var(--color-success-text);
+}
+
+.vfx-pxfx-workshop__status.is-error {
+  background: var(--color-error-quiet);
+  color: var(--color-error-text);
+}
+
+.vfx-pxfx-workshop__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.vfx-pxfx-workshop__select {
+  max-width: 220px;
+  font-size: 11px;
+}
+
+.vfx-pxfx-workshop__opcodes {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.vfx-pxfx-workshop__opcodes-label {
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+  margin-right: 2px;
+}
+
+.vfx-pxfx-workshop__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.95fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.vfx-pxfx-workshop__code-col,
+.vfx-pxfx-workshop__preview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vfx-pxfx-workshop__monaco {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-default);
+  overflow: hidden;
+  background: var(--color-bg-base);
+}
+
+.vfx-pxfx-workshop__textarea {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.vfx-pxfx-workshop__errors {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-error-quiet);
+  color: var(--color-error-text);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.vfx-pxfx-workshop__preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.vfx-pxfx-workshop__scale {
+  width: 72px;
+  font-size: 11px;
+}
+
+.vfx-pxfx-workshop__stage {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-default);
+  overflow: hidden;
+  background: var(--color-bg-base);
+}
+
+.vfx-pxfx-workshop__canvas {
+  display: block;
+  width: 100%;
+  height: 176px;
+  image-rendering: pixelated;
+}
+
+.vfx-pxfx-workshop__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.vfx-pxfx-workshop__palette {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vfx-pxfx-workshop__swatch {
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--color-border-strong);
+}
+
+.vfx-pxfx-workshop__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+@media (max-width: 920px) {
+  .vfx-pxfx-workshop__body {
+    grid-template-columns: 1fr;
+  }
+}

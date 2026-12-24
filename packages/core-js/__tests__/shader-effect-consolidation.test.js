@@ -5,13 +5,13 @@ import ShaderManager, {
   linkGlProgram,
 } from '../src/engine/core/render/ShaderManager.js';
 import { ShaderManager as PxslShaderManager } from '../src/engine/shaders/pxsl/index.js';
-import EffectManager from '../src/engine/core/render/EffectManager.js';
+import EffectManager from '../src/engine/core/render/effects/EffectManager.js';
 import effects, { EFFECT_NAMES, getEffectDefaults } from '../src/engine/shaders/effects/index.js';
 import TransitionManager, {
   PIXEL_TRANSITION_ALIASES,
   SHADER_TRANSITIONS,
   resolveTransition,
-} from '../src/engine/core/render/TransitionManager.js';
+} from '../src/engine/core/render/effects/TransitionManager.js';
 
 function createMockGl({
   compileOk = true,

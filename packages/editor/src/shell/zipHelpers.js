@@ -1,4 +1,4 @@
-import { normalizeZoneLight } from 'pixospritz-core/engine/core/render/LightManager.js';
+import { normalizeZoneLight } from 'pixospritz-core/engine/core/render/lighting/LightManager.js';
 export { getZipEntries } from '../core/project/archiveIndex.js';
 
 export const DEFAULT_PROJECT_MANIFEST = {

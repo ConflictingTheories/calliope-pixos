@@ -3,7 +3,7 @@ import {
   projectWorldToScreenPercent,
   screenToCell,
   getEffectiveCellTopZ,
-} from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
+} from 'pixospritz-core/engine/core/render/viewport/UnifiedWebGLRenderer.js';
 import { buildDefaultMapCamera } from './cutscenePlayerHelpers.js';
 
 /**

@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import GeoGridSystem, { GEO_COLORS } from '../src/engine/core/scene/GeoGridSystem.js';
-import Pathfinder from '../src/engine/core/scene/Pathfinder.js';
+import GeoGridSystem, { GEO_COLORS } from '../src/engine/core/scene/pathfinding/GeoGridSystem.js';
+import Pathfinder from '../src/engine/core/scene/pathfinding/Pathfinder.js';
 import UnitDatabase from '../src/engine/core/database/UnitDatabase.js';
 import Item from '../src/engine/core/inventory/Item.js';
-import { TileOverlayBuffer, buildZoneChunks } from '../src/engine/core/scene/ZoneMeshBuilder.js';
+import {
+  TileOverlayBuffer,
+  buildZoneChunks,
+} from '../src/engine/core/scene/zone/ZoneMeshBuilder.js';
 import DamagePopupManager from '../src/engine/core/hud/DamagePopupManager.js';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
 import Sprite from '../src/engine/core/scene/Sprite.js';

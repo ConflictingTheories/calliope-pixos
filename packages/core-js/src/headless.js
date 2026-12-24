@@ -16,7 +16,7 @@ export {
   createInstancedVAO,
   buildViewportCameraMatrices,
   createScopedEventTarget,
-} from './engine/core/render/UnifiedWebGLRenderer.js';
+} from './engine/core/render/viewport/UnifiedWebGLRenderer.js';
 export { default as RenderManager } from './engine/core/render/RenderManager.js';
 export { default as ScenePicker } from './engine/core/render/ScenePicker.js';
 export {
@@ -29,5 +29,5 @@ export {
 export { default as PxcPlayer } from './engine/core/cutscene/PxcPlayer.js';
 export { parsePxcScript } from './engine/core/cutscene/PxcParser.js';
 export { default as SaveManager } from './engine/core/persistence/SaveManager.js';
-export { snapWorldToTexelGrid } from './engine/core/scene/spriteDraw.js';
+export { snapWorldToTexelGrid } from './engine/core/scene/sprite/spriteDraw.js';
 export { effects, EFFECT_NAMES, getEffectDefaults } from './engine/shaders/effects/index.js';

@@ -3,6 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+import { radToDeg } from 'pixospritz-math';
 import { parseWaypointTokens } from './handlers/stageFlowHandlers.js';
 
 /**
@@ -239,14 +240,13 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}, opt
       // Match runtime cameraAtmosphereHandlers.js: `cam.yaw = Number(args.yaw)` and
       // `cam.pitch = Number(args.pitch)` invoke Camera's radian setters (`rad * 180 / Math.PI`,
       // pitch clamped [5..82]), producing the exact in-game cinematic lens angles.
-      const radToDeg = 180 / Math.PI;
       const railYawDeg =
         args.yaw !== undefined && Number.isFinite(Number(args.yaw))
-          ? Number(args.yaw) * radToDeg
+          ? radToDeg(Number(args.yaw))
           : undefined;
       const railPitchDeg =
         args.pitch !== undefined && Number.isFinite(Number(args.pitch))
-          ? Math.max(5, Math.min(82, Number(args.pitch) * radToDeg))
+          ? Math.max(5, Math.min(82, radToDeg(Number(args.pitch))))
           : undefined;
       return {
         ...base,

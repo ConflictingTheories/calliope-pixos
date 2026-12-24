@@ -11,6 +11,7 @@ import { ActionLoader, EventLoader } from '../../utils/loaders/index.js';
 import { Vector } from '../../utils/math/vector.js';
 import { Direction } from '../../utils/enums.js';
 import { debugWarn } from '../../utils/debugLogger.js';
+import * as controlConfig from './inputControlConfig.js';
 
 const KNOWN_AVATAR_ACTIONS = new Set([
   'animate',
@@ -831,17 +832,10 @@ export default class InputManager {
    * Binds a key or input to an action for the current mode.
    * @param {string} action - The action name.
    * @param {string} inputType - The input type ('keyboard', 'mouse', 'gamepad').
-   * @param {string} inputValue - The input value (key name, button, etc.).
+   * @param {string|string[]} inputValue - The input value (key name, button, etc.).
    */
   bindAction(action, inputType, inputValue) {
-    if (!this.mappings[this.currentMode]) {
-      this.mappings[this.currentMode] = { actions: {} };
-    }
-    if (!this.mappings[this.currentMode].actions[action]) {
-      this.mappings[this.currentMode].actions[action] = {};
-    }
-    this.mappings[this.currentMode].actions[action][inputType] = inputValue;
-    this._mergedActionsCache.clear();
+    controlConfig.bindAction(this, action, inputType, inputValue);
   }
 
   /**
@@ -850,90 +844,32 @@ export default class InputManager {
    * @param {string} inputType - The input type to unbind.
    */
   unbindAction(action, inputType) {
-    if (this.mappings[this.currentMode] && this.mappings[this.currentMode].actions[action]) {
-      delete this.mappings[this.currentMode].actions[action][inputType];
-      this._mergedActionsCache.clear();
-    }
+    controlConfig.unbindAction(this, action, inputType);
   }
 
   /**
-   * Applies a structured controls configuration (`manifest.controls` or player overrides):
-   * `{ keyboard: { action: key }, gamepad: { action: btn }, movementMode, deadzone, rightStickCamera }`.
+   * Applies a structured controls configuration (`manifest.controls` or player overrides).
    * @param {object} config
    * @param {{ asManifestDefaults?: boolean }} [opts]
    */
   loadControlConfig(config, opts = {}) {
-    if (!config || typeof config !== 'object') return;
-    if (opts.asManifestDefaults) {
-      this._manifestControls = config;
-    }
-    this.gamepad?.configure?.({
-      movementMode: config.movementMode ?? config.gamepad?.movementMode,
-      deadzone: config.deadzone ?? config.gamepad?.deadzone,
-      rightStickCamera: config.rightStickCamera ?? config.gamepad?.rightStickCamera,
-    });
-    const targetMode = this.mappings['default'] || (this.mappings['default'] = { actions: {} });
-    const applyDevice = (device, map) => {
-      if (!map || typeof map !== 'object') return;
-      for (const [action, val] of Object.entries(map)) {
-        if (action === 'movementMode' || action === 'deadzone' || action === 'rightStickCamera')
-          continue;
-        if (val === undefined || val === null || val === '') continue;
-        if (!targetMode.actions[action]) targetMode.actions[action] = {};
-        targetMode.actions[action][device] = val;
-      }
-    };
-    applyDevice('keyboard', config.keyboard);
-    applyDevice('gamepad', config.gamepad);
-    this._mergedActionsCache.clear();
+    controlConfig.loadControlConfig(this, config, opts);
   }
 
   /**
    * Returns the effective control configuration for Console & Studio UIs.
    */
   getControlConfig() {
-    const actions = this._getMergedActions(this.currentMode);
-    const keyboard = {};
-    const gamepad = {};
-    for (const [action, mapping] of Object.entries(actions)) {
-      if (!mapping) continue;
-      if (mapping.keyboard !== undefined) keyboard[action] = mapping.keyboard;
-      if (mapping.gamepad !== undefined) gamepad[action] = mapping.gamepad;
-    }
-    return {
-      keyboard,
-      gamepad,
-      movementMode: this.gamepad?.movementMode || 'both',
-      deadzone: this.gamepad?.deadzone ?? 0.22,
-      rightStickCamera: this.gamepad?.rightStickCamera !== false,
-      connectedGamepads: this.gamepad?.getConnectedGamepads?.() || [],
-    };
+    return controlConfig.getControlConfig(this);
   }
 
   /**
    * Persists player control overrides to localStorage.
    * @param {string} [gameKey='global']
-   * @param {object} [overrideConfig]
+   * @param {object|null} [overrideConfig=null]
    */
   savePlayerControlOverrides(gameKey = 'global', overrideConfig = null) {
-    const payload = overrideConfig || this.getControlConfig();
-    this.loadControlConfig(payload);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(
-          `pixospritz_controls:${gameKey}`,
-          JSON.stringify({
-            keyboard: payload.keyboard || {},
-            gamepad: payload.gamepad || {},
-            movementMode: payload.movementMode || 'both',
-            deadzone: payload.deadzone ?? 0.22,
-            rightStickCamera: payload.rightStickCamera !== false,
-          })
-        );
-      }
-    } catch {
-      // Ignore storage quota errors
-    }
+    controlConfig.savePlayerControlOverrides(this, gameKey, overrideConfig);
   }
 
   /**
@@ -942,19 +878,7 @@ export default class InputManager {
    * @returns {object|null}
    */
   loadPlayerControlOverrides(gameKey = 'global') {
-    try {
-      if (typeof localStorage === 'undefined') return null;
-      const raw = localStorage.getItem(`pixospritz_controls:${gameKey}`);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        this.loadControlConfig(parsed);
-        return parsed;
-      }
-    } catch {
-      // Ignore malformed storage
-    }
-    return null;
+    return controlConfig.loadPlayerControlOverrides(this, gameKey);
   }
 
   /**
@@ -962,22 +886,7 @@ export default class InputManager {
    * @param {string} [gameKey='global']
    */
   resetControlOverrides(gameKey = 'global') {
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(`pixospritz_controls:${gameKey}`);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    this.gamepad?.configure?.({ movementMode: 'both', deadzone: 0.22, rightStickCamera: true });
-    const savedManifest = this._manifestControls;
-    const activeMode = this.currentMode;
-    this.init();
-    if (savedManifest) {
-      this.loadControlConfig(savedManifest, { asManifestDefaults: true });
-    }
-    this.currentMode = activeMode;
-    this._mergedActionsCache.clear();
+    controlConfig.resetControlOverrides(this, gameKey);
   }
 
   /**

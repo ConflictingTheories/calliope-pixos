@@ -4,7 +4,7 @@
  * when switching between zones so inactive zones never linger or compete.
  */
 
-import { normalizeZoneLight } from '@Engine/core/render/LightManager.js';
+import { normalizeZoneLight } from '@Engine/core/render/lighting/LightManager.js';
 
 /**
  * @param {Zone} zone - Zone.

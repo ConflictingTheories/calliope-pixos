@@ -9,6 +9,7 @@
     ".": "./src/index.js",
     "./vector": "./src/vector.js",
     "./matrix4": "./src/matrix4.js",
+    "./quaternion": "./src/quaternion.js",
     "./contract": "./src/contract.js"
   },
   "scripts": {

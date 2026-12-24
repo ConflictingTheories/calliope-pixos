@@ -1,0 +1,378 @@
+/* Cutscene Tool & Storyboard Editor — Forge Dark / Studio Light token styles */
+
+.cutscene-tool {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem;
+  height: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 0.25rem;
+  overflow: hidden;
+}
+
+.cutscene-tool__error {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+}
+
+.cutscene-tool__split {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+}
+
+.cutscene-tool__pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.cutscene-tool__pane--editor {
+  flex: 1;
+}
+
+.cutscene-tool__pane-header {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cutscene-tool__pane-header--compact {
+  padding: 5px 10px;
+}
+
+.cutscene-tool__pane-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cutscene-tool__header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cutscene-tool__mode-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--color-brand-secondary-muted);
+  border: 1px solid var(--color-brand-secondary);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.cutscene-tool__map-select {
+  max-width: 190px;
+  height: 26px;
+  padding: 0 8px;
+  line-height: 24px;
+  font-size: 11px;
+}
+
+.cutscene-tool__stage-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cutscene-tool__options-menu {
+  position: relative;
+}
+
+.cutscene-tool__options-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 230px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cutscene-tool__popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cutscene-tool__maximize-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cutscene-tool__speed-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cutscene-tool__control-label {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.cutscene-tool__speed-val {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  width: 28px;
+  text-align: right;
+}
+
+.cutscene-tool__auto-label {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.cutscene-tool__export-btn {
+  padding: 4px 10px;
+  background: var(--color-success-quiet);
+  border: 1px solid var(--color-success);
+  border-radius: 4px;
+  color: var(--color-success-text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+
+.cutscene-tool__export-btn--busy {
+  background: var(--color-warning-quiet);
+  border-color: var(--color-warning);
+  color: var(--color-warning-text);
+  cursor: wait;
+}
+
+.cutscene-tool__stage-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 2px;
+  background: var(--color-bg-base);
+  position: relative;
+  overflow: hidden;
+}
+
+.cutscene-tool__stage-aspect {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.cutscene-tool__quick-btn.is-active {
+  border-color: var(--px-brand-primary);
+  background: var(--px-brand-primary-muted);
+  color: var(--px-text-primary);
+}
+
+.cutscene-tool__export-overlay {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-warning);
+  border-radius: 8px;
+  padding: 12px 20px;
+  min-width: 280px;
+  z-index: 100;
+  backdrop-filter: blur(4px);
+}
+
+.cutscene-tool__export-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--color-warning-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cutscene-tool__export-track {
+  width: 100%;
+  height: 6px;
+  background: var(--color-warning-quiet);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.cutscene-tool__export-fill {
+  height: 100%;
+  background: var(--color-warning);
+  border-radius: 3px;
+  transition: width 0.2s ease;
+}
+
+.cutscene-tool__export-fill--complete {
+  background: var(--color-success);
+}
+
+.cutscene-tool__export-fill--error {
+  background: var(--color-error);
+}
+
+.cutscene-tool__export-msg {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.cutscene-tool__divider {
+  width: 10px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cutscene-tool__divider:hover,
+.cutscene-tool__divider--active {
+  background: var(--color-brand-secondary-muted);
+}
+
+.cutscene-tool__divider-handle {
+  width: 3px;
+  height: 50px;
+  background: var(--color-border-strong);
+  border-radius: 2px;
+  transition: background 0.15s;
+}
+
+.cutscene-tool__divider:hover .cutscene-tool__divider-handle,
+.cutscene-tool__divider--active .cutscene-tool__divider-handle {
+  background: var(--color-brand-secondary);
+}
+
+.cutscene-tool__quick-insert {
+  margin: 8px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+  padding: 6px 8px;
+  flex-shrink: 0;
+}
+
+.cutscene-tool__quick-summary {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cutscene-tool__quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.cutscene-tool__quick-btn {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-text-primary);
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.cutscene-tool__asset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.cutscene-tool__asset-open-btn {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-text-secondary);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cutscene-tool__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px 8px;
+}
+
+.cutscene-tool__editor-slot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cutscene-tool__monaco-wrap {
+  flex: 1;
+  min-height: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.cutscene-tool__footer {
+  display: flex;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+  flex-shrink: 0;
+}
+

@@ -4,7 +4,7 @@ import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
 import { parsePxcBracket, parsePxcCommand } from '../src/engine/core/cutscene/PxcParser.js';
 import CutsceneManager from '../src/engine/core/cutscene/CutsceneManager.js';
 import { createCutsceneBindings } from '../src/engine/scripting/bindings/cutsceneBindings.js';
-import PixelVfxOverlayRenderer from '../src/engine/core/render/PixelVfxOverlayRenderer.js';
+import PixelVfxOverlayRenderer from '../src/engine/core/render/effects/PixelVfxOverlayRenderer.js';
 import World from '../src/engine/core/scene/World.js';
 
 describe('PxcParser & PxcPlayer', () => {
@@ -370,7 +370,7 @@ wait 800`);
   });
 
   it('prevents camera follow/rig updates from fighting @camera rail on alternating frames', async () => {
-    const { Camera } = await import('../src/engine/core/render/CameraManager.js');
+    const { Camera } = await import('../src/engine/core/render/camera/CameraManager.js');
     const avatar = { id: 'avatar', pos: { x: 25, y: 25, z: 0 }, removed: false };
     const world = {
       currentZone: {

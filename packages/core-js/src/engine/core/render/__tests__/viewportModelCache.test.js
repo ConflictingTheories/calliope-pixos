@@ -5,7 +5,7 @@ import {
   getModelGlBuffers,
   getOrLoadModelTexture,
   renderModelPreviewMesh,
-} from '../viewportModels.js';
+} from '../viewport/viewportModels.js';
 
 function makeMesh(seed) {
   return {

@@ -56,7 +56,7 @@ describe('website DOM sanitization regression guard', () => {
 
       expect(innerHtmlMatches.length).toBeGreaterThan(0);
 
-      for (const { line, num } of innerHtmlMatches) {
+      for (const { num } of innerHtmlMatches) {
         const block = lines.slice(num - 1, Math.min(lines.length, num + 12)).join('\n');
         const hasDynamicTemplate = /\$\{/.test(block);
         if (!hasDynamicTemplate) continue;

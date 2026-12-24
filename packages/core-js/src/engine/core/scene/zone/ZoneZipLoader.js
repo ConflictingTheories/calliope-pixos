@@ -7,7 +7,7 @@ import { mergeDeep } from '@Engine/utils/enums.js';
 import { loadMap, dynamicCells } from '@Engine/dynamic/map.js';
 import { debug, debugError, debugWarn } from '../../../utils/debugLogger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
-import { normalizeZoneLight } from '@Engine/core/render/LightManager.js';
+import { normalizeZoneLight } from '@Engine/core/render/lighting/LightManager.js';
 
 /**
  * Merges `extends` inheritance chains on zone `map.json` and `cells.json` definitions.

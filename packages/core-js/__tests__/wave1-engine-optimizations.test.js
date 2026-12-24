@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import PhysicsManager, { SpatialHash } from '../src/engine/core/physics/PhysicsManager.js';
 import ShaderManager from '../src/engine/core/render/ShaderManager.js';
-import LightManager from '../src/engine/core/render/LightManager.js';
+import LightManager from '../src/engine/core/render/lighting/LightManager.js';
 import { AABB } from '../src/engine/utils/math/collision.js';
 import { Vector } from '../src/engine/utils/math/vector.js';
 import defaultVs from '../src/engine/shaders/vs.js';

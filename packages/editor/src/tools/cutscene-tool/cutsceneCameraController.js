@@ -1,3 +1,4 @@
+import { lerpScalar, radToDeg } from 'pixospritz-math';
 import {
   evaluateEasing,
   parseWaypointTokens,
@@ -54,24 +55,23 @@ export async function animateCutsceneCameraTween({
 
   const steps = Math.max(3, Math.min(90, Math.round(dur / 25)));
   const stepMs = Math.max(12, Math.round(dur / steps));
-  const lerp = (a, b, u) => a + (b - a) * u;
   for (let s = 1; s <= steps; s++) {
     if (isSuperseded()) break;
     const u = evaluateEasing(s / steps, 'smoothstep');
-    const rollVal = lerp(sRoll, tRoll, u);
+    const rollVal = lerpScalar(sRoll, tRoll, u);
     setBaseCamera(prev => ({
       ...prev,
-      focusX: lerp(sFx, tFx, u),
-      focusY: lerp(sFy, tFy, u),
-      focusZ: lerp(sFz, tFz, u),
-      distance: lerp(sDist, tDist, u),
-      yaw: lerp(sYaw, tYaw, u),
-      pitch: lerp(sPitch, tPitch, u),
+      focusX: lerpScalar(sFx, tFx, u),
+      focusY: lerpScalar(sFy, tFy, u),
+      focusZ: lerpScalar(sFz, tFz, u),
+      distance: lerpScalar(sDist, tDist, u),
+      yaw: lerpScalar(sYaw, tYaw, u),
+      pitch: lerpScalar(sPitch, tPitch, u),
       roll: rollVal,
       rotate: rollVal,
-      x: lerp(sX, tX, u),
-      y: lerp(sY, tY, u),
-      scale: lerp(sScale, tScale, u),
+      x: lerpScalar(sX, tX, u),
+      y: lerpScalar(sY, tY, u),
+      scale: lerpScalar(sScale, tScale, u),
     }));
     if (s < steps) await waitMs(stepMs);
   }
@@ -142,7 +142,6 @@ export async function applyCutsceneStageCamera(
       const railDur = Math.max(120, Number(args.duration) || 1200);
       setCameraRail({ waypoints: pts, duration: railDur });
       const startCam = baseCameraRef.current || {};
-      const radToDeg = 180 / Math.PI;
       const railDist =
         args.distance !== undefined && Number.isFinite(Number(args.distance))
           ? Number(args.distance)
@@ -151,13 +150,13 @@ export async function applyCutsceneStageCamera(
             : 16.5 / Math.max(0.25, startCam.scale || 1);
       const railYaw =
         args.yaw !== undefined && Number.isFinite(Number(args.yaw))
-          ? Number(args.yaw) * radToDeg
+          ? radToDeg(Number(args.yaw))
           : Number.isFinite(startCam.yaw)
             ? startCam.yaw
             : 0;
       const railPitch =
         args.pitch !== undefined && Number.isFinite(Number(args.pitch))
-          ? Math.max(5, Math.min(82, Number(args.pitch) * radToDeg))
+          ? Math.max(5, Math.min(82, radToDeg(Number(args.pitch))))
           : Number.isFinite(startCam.pitch)
             ? startCam.pitch
             : 42;

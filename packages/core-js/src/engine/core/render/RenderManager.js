@@ -7,18 +7,18 @@
 import { create, create3, set } from '../../utils/math/matrix4.js';
 import { Vector } from '../../utils/math/vector.js';
 
-import CameraManager from './CameraManager.js';
-import LightManager from './LightManager.js';
-import ShadowManager from './ShadowManager.js';
-import SkyboxManager from './SkyboxManager.js';
+import CameraManager from './camera/CameraManager.js';
+import LightManager from './lighting/LightManager.js';
+import ShadowManager from './lighting/ShadowManager.js';
+import SkyboxManager from './lighting/SkyboxManager.js';
 import ParticleManager from './ParticleManager.js';
-import CameraEffects from './CameraEffects.js';
+import CameraEffects from './camera/CameraEffects.js';
 import FrustumCuller from './FrustumCuller.js';
 import { RenderStats } from './RenderStats.js';
-import EffectManager from './EffectManager.js';
+import EffectManager from './effects/EffectManager.js';
 import DecalManager from './DecalManager.js';
 import DebugOverlayRenderer from '../debug/DebugOverlayRenderer.js';
-import TransitionManager from './TransitionManager.js';
+import TransitionManager from './effects/TransitionManager.js';
 import ShaderManager, { compileGlShader } from './ShaderManager.js';
 import { createMachine } from '../stateMachine.js';
 import {
@@ -193,7 +193,7 @@ export default class RenderManager {
     // Camera
     /** @type {CameraManager} */
     this.cameraManager = new CameraManager(this);
-    /** @type {import('./CameraManager.js').Camera} */
+    /** @type {import('./camera/CameraManager.js').Camera} */
     this.camera = this.cameraManager.camera;
     this.camera.setCamera(); // Initialize camera view matrix
 

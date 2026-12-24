@@ -2,7 +2,7 @@ import { createPixelVfx, hasPixelVfx } from 'pixospritz-core/engine/core/vfx/Pix
 import {
   projectWorldToScreenPercent,
   getEffectiveCellTopZ,
-} from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
+} from 'pixospritz-core/engine/core/render/viewport/UnifiedWebGLRenderer.js';
 import { getVfxPalette } from './cutscenePreviewHelpers.js';
 
 /**

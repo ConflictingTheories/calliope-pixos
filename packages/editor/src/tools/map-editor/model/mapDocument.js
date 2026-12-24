@@ -15,11 +15,11 @@
  */
 
 import { DECAL_SHAPES } from 'pixospritz-core/engine/core/render/DecalManager.js';
-import { textureCellUV } from 'pixospritz-core/engine/core/render/ViewportMeshBuilder.js';
+import { textureCellUV } from 'pixospritz-core/engine/core/render/viewport/ViewportMeshBuilder.js';
 import {
   inBounds,
   extractCellTile,
-} from 'pixospritz-core/engine/core/render/viewportTerrainMath.js';
+} from 'pixospritz-core/engine/core/render/viewport/viewportTerrainMath.js';
 import { normRgbToHex, hexToNormRgb } from '../../../shared/colorUtils.js';
 
 export { DECAL_SHAPES, textureCellUV, inBounds, extractCellTile };

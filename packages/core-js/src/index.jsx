@@ -93,7 +93,7 @@ export {
   parseTintColor,
   multiplyColors,
   compositeLayersToCanvas,
-} from './engine/core/scene/SpriteLayerStack.js';
+} from './engine/core/scene/sprite/SpriteLayerStack.js';
 export { normalizePointerEvent } from './engine/core/input/normalizePointerEvent.js';
 
 export default Pixos;

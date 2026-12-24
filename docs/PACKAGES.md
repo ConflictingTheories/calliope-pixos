@@ -2,6 +2,13 @@
 
 Overview of all active packages in the PixoSpritz monorepo.
 
+## Versioning & Package Scope Conventions
+
+- **Monorepo & JS/TS packages (`v1.1.0`)**: All 12 active JS/TS workspaces share a synchronized release version via `npm run sync-versions`.
+- **Canonical runtime (`packages/core-js`)**: WebGL2 browser & Tauri desktop runtime (`v1.x` line). `packages/core-c` (ARM / Anbernic RG353V Pocket Profile) is frozen until the v1.2 native handheld launch.
+- **Cartridge specification (`packages/specs/SPRITZ_FORMAT.md`)**: Independently versioned data format spec (currently `v1.2.0`).
+- **Package naming scope**: Shared design-system primitives consumed across apps use the `@pixospritz/*` scope (`@pixospritz/tokens`, `@pixospritz/ui`). App, runtime, backend, and tooling workspaces remain unscoped (`pixospritz-*` and `pixoscript`) until public npm SDK publishing is finalized.
+
 ## Packages
 
 ### `packages/core-js` (`pixospritz-core`)

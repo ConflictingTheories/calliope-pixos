@@ -13,7 +13,7 @@ import {
   initViewportProgram,
   loadViewportAtlasTexture,
   renderViewportFrame,
-} from 'pixospritz-core/engine/core/render/UnifiedViewportRenderer.js';
+} from 'pixospritz-core/engine/core/render/viewport/UnifiedViewportRenderer.js';
 import { TileRowThumb } from './lib/TileEditorPreviews.jsx';
 
 const SANDBOX_SIZE = 5;

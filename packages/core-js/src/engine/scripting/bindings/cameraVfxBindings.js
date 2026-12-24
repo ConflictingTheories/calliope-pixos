@@ -1,4 +1,4 @@
-import { normalizeZoneLight } from '../../core/render/LightManager.js';
+import { normalizeZoneLight } from '../../core/render/lighting/LightManager.js';
 import { applyPostEffects } from '../../core/scene/zone/ZonePostEffects.js';
 import { Direction } from '../../utils/enums.js';
 import { debugWarn } from '../../utils/debugLogger.js';

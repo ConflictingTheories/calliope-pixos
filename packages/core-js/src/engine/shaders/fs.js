@@ -2,7 +2,7 @@
  * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
-import { FRAME_UBO_GLSL } from '../core/render/frameUbo.js';
+import { FRAME_UBO_GLSL } from '../core/render/lighting/frameUbo.js';
 
 /**
  * Canonical 2.5HD fragment shader. Supports both GLSL ES 1.00 (default) and

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TilesetLoader } from '../src/engine/utils/loaders/TilesetLoader.js';
 import Tileset from '../src/engine/core/resource/Tileset.js';
-import { buildZoneChunks } from '../src/engine/core/scene/ZoneMeshBuilder.js';
+import { buildZoneChunks } from '../src/engine/core/scene/zone/ZoneMeshBuilder.js';
 import vs from '../src/engine/shaders/vs.js';
 import fs from '../src/engine/shaders/fs.js';
 

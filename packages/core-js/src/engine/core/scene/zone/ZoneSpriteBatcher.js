@@ -11,7 +11,7 @@
  * draw order, so 2.5D blend ordering is identical to per-sprite drawing.
  */
 
-import { prepareSpriteDraw } from '../spriteDraw.js';
+import { prepareSpriteDraw } from '../sprite/spriteDraw.js';
 import { degToRad } from '../../../utils/math/vector.js';
 
 /**

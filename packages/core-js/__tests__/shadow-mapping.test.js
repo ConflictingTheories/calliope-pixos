@@ -2,15 +2,15 @@ import { describe, it, expect, vi } from 'vitest';
 import ShadowManager, {
   SHADOW_TEXTURE_UNIT,
   createOrthoMatrix,
-} from '../src/engine/core/render/ShadowManager.js';
-import PixelVfxShadowRenderer from '../src/engine/core/render/PixelVfxShadowRenderer.js';
-import LightManager from '../src/engine/core/render/LightManager.js';
+} from '../src/engine/core/render/lighting/ShadowManager.js';
+import PixelVfxShadowRenderer from '../src/engine/core/render/effects/PixelVfxShadowRenderer.js';
+import LightManager from '../src/engine/core/render/lighting/LightManager.js';
 import vsSource from '../src/engine/shaders/vs.js';
 import fsSource from '../src/engine/shaders/fs.js';
 import shadowVsSource from '../src/engine/shaders/shadow/vs.js';
 import shadowFsSource from '../src/engine/shaders/shadow/fs.js';
 import shadowInit from '../src/engine/shaders/shadow/init.js';
-import { computeTriangleNormals } from '../src/engine/core/scene/ZoneMeshBuilder.js';
+import { computeTriangleNormals } from '../src/engine/core/scene/zone/ZoneMeshBuilder.js';
 import { applyAtmosphere, drawZone } from '../src/engine/core/scene/zone/ZoneRenderer.js';
 import Sprite from '../src/engine/core/scene/Sprite.js';
 import ModelObject from '../src/engine/core/resource/ModelObject.js';

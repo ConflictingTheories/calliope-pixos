@@ -392,7 +392,7 @@ describe('Keyboard, Mouse & World Lifecycle Regression Guards', () => {
 
 describe('Camera Direction, Mirroring, Transitions & Particle Alignment Regressions', () => {
   it('computes consistent CCW cameraDir, inverse panBy, and clears rig state on zone reset', async () => {
-    const { Camera } = await import('../src/engine/core/render/CameraManager.js');
+    const { Camera } = await import('../src/engine/core/render/camera/CameraManager.js');
     const cam = new Camera({ engine: {} });
 
     expect(cam.getCameraDirFromYaw(0)).toBe('N');
@@ -457,7 +457,7 @@ describe('Camera Direction, Mirroring, Transitions & Particle Alignment Regressi
 
   it('passes float uDirection (1.0 for in, 0.0 for out) in TransitionManager and checks transitionManager in World', async () => {
     const { default: TransitionManager } =
-      await import('../src/engine/core/render/TransitionManager.js');
+      await import('../src/engine/core/render/effects/TransitionManager.js');
     const uniform1f = vi.fn();
     const uniform1i = vi.fn();
     const bindFramebuffer = vi.fn();

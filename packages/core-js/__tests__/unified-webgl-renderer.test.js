@@ -5,7 +5,7 @@ import {
   buildSpriteInstanceData,
   createInstancedVAO,
   drawInstancedSprites,
-} from '../src/engine/core/render/UnifiedWebGLRenderer.js';
+} from '../src/engine/core/render/viewport/UnifiedWebGLRenderer.js';
 import vs from '../src/engine/shaders/vs.js';
 
 function createMockGl() {
@@ -95,9 +95,9 @@ describe('UnifiedWebGLRenderer VAO & Instanced Sprite Batching', () => {
     const { default: vs } = await import('../src/engine/shaders/vs.js');
     const { default: fs } = await import('../src/engine/shaders/fs.js');
     const { createLightUboState, uploadLightsToUbo, LIGHT_UBO_FLOATS } =
-      await import('../src/engine/core/render/lightUbo.js');
+      await import('../src/engine/core/render/lighting/lightUbo.js');
     const { normalizeZoneLight, normalizeAttenuation, lightTypeToCode } =
-      await import('../src/engine/core/render/LightManager.js');
+      await import('../src/engine/core/render/lighting/LightManager.js');
 
     const vs300 = vs({ glsl300: true });
     const fs300 = fs({ glsl300: true });

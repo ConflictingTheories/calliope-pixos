@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { buildSpriteInstanceData, INSTANCED_SPRITE_QUAD } from './UnifiedWebGLRenderer.js';
+import { buildSpriteInstanceData, INSTANCED_SPRITE_QUAD } from './viewport/UnifiedWebGLRenderer.js';
 
 /**
  * Builds CPU-side instance data for a batched sprite draw.

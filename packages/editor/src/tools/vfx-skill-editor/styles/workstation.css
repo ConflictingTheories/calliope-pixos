@@ -1,0 +1,461 @@
+/*
+ * ---------------------------------------------------------------
+ *       PixoSpritz – Editor – VFX & Skill Timeline Studio
+ * ---------------------------------------------------------------
+ * Clean 2-column workstation: Interactive Stage + Multi-Lane
+ * Timeline + Scannable Cue List on the left; dedicated Selected
+ * Beat Inspector + Targeting & Simulator on the right.
+ */
+
+.vfx-skill-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  overflow: hidden;
+}
+
+.vfx-skill-editor__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__brand-icon {
+  color: var(--color-brand-secondary);
+}
+
+.vfx-skill-editor__title {
+  font-size: var(--text-md, 14px);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.vfx-skill-editor__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__divider-v {
+  width: 1px;
+  height: 18px;
+  background: var(--color-border-default);
+  margin: 0 2px;
+}
+
+/* Main 2-Column Workstation */
+.vfx-skill-editor__workstation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vfx-skill-editor__stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.vfx-skill-editor__inspector-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--color-bg-surface);
+  border-left: 1px solid var(--color-border-default);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* Stage Card */
+.vfx-skill-editor__stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  flex-shrink: 0;
+}
+
+.vfx-skill-editor__stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__canvas-wrap {
+  display: flex;
+  justify-content: center;
+  background: var(--color-bg-base);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.vfx-skill-editor__canvas {
+  width: 100%;
+  max-width: 680px;
+  height: 240px;
+  display: block;
+}
+
+.vfx-skill-editor__canvas--interactive {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.vfx-skill-editor__transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__playhead {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
+  min-width: 108px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Timeline Card */
+.vfx-skill-editor__timeline-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  flex-shrink: 0;
+}
+
+.vfx-skill-editor__timeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__keyframes-add {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__subbar-label {
+  font-size: 11px;
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+}
+
+.vfx-skill-editor__timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  user-select: none;
+}
+
+.vfx-skill-editor__timeline-lane {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.vfx-skill-editor__lane-label {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.vfx-skill-editor__lane-bar {
+  position: relative;
+  height: 22px;
+  background: var(--color-bg-elevated);
+  border-radius: 4px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.vfx-skill-editor__lane-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-warning);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.vfx-skill-editor__kf-pill {
+  position: absolute;
+  top: 2px;
+  height: 18px;
+  min-width: 14px;
+  padding: 0 6px;
+  border-radius: 3px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-info);
+  color: var(--color-on-yellow);
+  font-weight: 700;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  line-height: 16px;
+  cursor: ew-resize;
+  transform: translateX(-50%);
+  z-index: 2;
+  white-space: nowrap;
+}
+
+.vfx-skill-editor__kf-pill.is-selected {
+  outline: 2px solid var(--color-warning);
+  z-index: 4;
+}
+
+/* Cue List + Live .pxc Split */
+.vfx-skill-editor__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
+  gap: 10px;
+  flex: 1;
+  min-height: 160px;
+}
+
+.vfx-skill-editor__split.is-single {
+  grid-template-columns: 1fr;
+}
+
+.vfx-skill-editor__tracks {
+  overflow-y: auto;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vfx-skill-editor__cue-row {
+  display: grid;
+  grid-template-columns: 56px 82px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-base);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.vfx-skill-editor__cue-row:hover {
+  background: var(--color-bg-hover);
+}
+
+.vfx-skill-editor__cue-row.is-selected {
+  background: var(--color-brand-secondary-muted);
+  border-color: color-mix(in srgb, var(--color-brand-secondary) 55%, transparent);
+}
+
+.vfx-skill-editor__cue-row.is-live:not(.is-selected) {
+  border-color: color-mix(in srgb, var(--color-warning) 50%, transparent);
+}
+
+.vfx-skill-editor__cue-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vfx-skill-editor__cmd-badge {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-brand-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--font-semibold);
+  text-align: center;
+}
+
+.vfx-skill-editor__cue-summary {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vfx-skill-editor__cue-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.vfx-skill-editor__pxc {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--color-success-text);
+}
+
+.vfx-skill-editor__empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+}
+
+/* Right-Hand Beat Inspector */
+.vfx-inspector__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+}
+
+.vfx-inspector__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.vfx-inspector__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.vfx-inspector__subtitle {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--color-text-tertiary);
+}
+
+.vfx-inspector__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vfx-inspector__form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vfx-inspector__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.vfx-inspector__field > span {
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 10px;
+}
+
+/* Spacious layout for TypedArgsEditor inside the Right-Hand Inspector */
+.vfx-inspector__params .ps-row-wrap-grow,
+.vfx-inspector__params .vfx-skill-editor__inline-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+
+.vfx-inspector__params label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.vfx-inspector__params .vfx-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.vfx-inspector__params .vfx-skill-editor__check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 4px 0;
+}
+
+.vfx-inspector__params .vfx-skill-editor__desc {
+  grid-column: 1 / -1;
+  max-width: none;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+

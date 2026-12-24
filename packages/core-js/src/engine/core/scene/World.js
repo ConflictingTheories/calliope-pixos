@@ -20,7 +20,7 @@ import PortalManager from './PortalManager.js';
 import AvatarManager from './AvatarManager.js';
 import BehaviorManager from './BehaviorManager.js';
 import { Vector } from '@Engine/utils/math/vector.js';
-import Pathfinder from './Pathfinder.js';
+import Pathfinder from './pathfinding/Pathfinder.js';
 import { CharacterManager } from '../character/index.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
 import {

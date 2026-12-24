@@ -326,7 +326,7 @@ describe('Console Demo Boot E2E (GLEngine.init + SpritzPlayer.loadValidatedZip)'
     const engine = new GLEngine(canvas, hudCanvas, null, null, 640, 360);
     engines.push(engine);
     const { default: TransitionManager } =
-      await import('../src/engine/core/render/TransitionManager.js');
+      await import('../src/engine/core/render/effects/TransitionManager.js');
     const tm = new TransitionManager({ engine });
     // Engine is still in 'constructed' state — must resolve immediately instead of deadlocking
     await expect(

@@ -103,7 +103,7 @@ describe('8-Way Camera-Locked Tile Movement Basis', () => {
   });
 
   it('reverses Up movement when a real Camera rotates 180° via orbitBy or snapYaw inside PixoScript', async () => {
-    const { Camera } = await import('../src/engine/core/render/CameraManager.js');
+    const { Camera } = await import('../src/engine/core/render/camera/CameraManager.js');
     const PixoScriptInterpreter = (await import('../src/engine/scripting/PixoScriptInterpreter.js'))
       .default;
 
@@ -175,7 +175,7 @@ describe('8-Way Camera-Locked Tile Movement Basis', () => {
   });
 
   it('snaps strictly tile-to-tile in snap-to-tile mode across 0°, 32°/45°, and 180° camera rotations', async () => {
-    const { Camera } = await import('../src/engine/core/render/CameraManager.js');
+    const { Camera } = await import('../src/engine/core/render/camera/CameraManager.js');
     const Sprite = (await import('../src/engine/core/scene/Sprite.js')).default;
     const PixoScriptInterpreter = (await import('../src/engine/scripting/PixoScriptInterpreter.js'))
       .default;

@@ -1,5 +1,5 @@
 import { debug, debugWarn } from '../../../utils/debugLogger.js';
-import { resolveTransition } from '../../render/TransitionManager.js';
+import { resolveTransition } from '../../render/effects/TransitionManager.js';
 import { openWorldZone } from '../../scene/worldZoneStack.js';
 import {
   evaluateEasing,

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import effects from '../src/engine/shaders/effects/index.js';
-import EffectManager from '../src/engine/core/render/EffectManager.js';
+import EffectManager from '../src/engine/core/render/effects/EffectManager.js';
 import {
   createPixelVfx,
   createTransition,

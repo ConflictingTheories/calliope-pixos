@@ -13,7 +13,7 @@ import { evaluateGLTFAnimation } from '@Engine/utils/loaders/gltf.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
 import { degToRad } from '../../utils/math/vector.js';
 import { debug, debugWarn } from '../../utils/debugLogger.js';
-import { buildSpeechBubbleVertices, drawEntitySpeechBubble } from '../scene/spriteDraw.js';
+import { buildSpeechBubbleVertices, drawEntitySpeechBubble } from '../scene/sprite/spriteDraw.js';
 import { drawModelGLTF, drawModelTexturedObj, drawModelUntexturedObj } from './modelDraw.js';
 
 /**

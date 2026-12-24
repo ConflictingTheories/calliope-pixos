@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import LightManager from '../src/engine/core/render/LightManager.js';
-import TransitionManager from '../src/engine/core/render/TransitionManager.js';
+import LightManager from '../src/engine/core/render/lighting/LightManager.js';
+import TransitionManager from '../src/engine/core/render/effects/TransitionManager.js';
 import PortalManager from '../src/engine/core/scene/PortalManager.js';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
 import NetworkManager from '../src/engine/core/net/NetworkManager.js';

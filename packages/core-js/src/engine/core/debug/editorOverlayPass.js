@@ -7,7 +7,7 @@
  * Studio Editor / scene debug overlay pass extracted from `DebugOverlayRenderer.js`.
  */
 
-import { inBounds, getEffectiveCellTopZ } from '../render/viewportTerrainMath.js';
+import { inBounds, getEffectiveCellTopZ } from '../render/viewport/viewportTerrainMath.js';
 import {
   GEO_COLOR_RGB,
   LAYER_MARKER_COLORS,
