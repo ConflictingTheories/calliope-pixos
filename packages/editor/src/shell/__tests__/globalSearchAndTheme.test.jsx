@@ -67,7 +67,7 @@ describe('IconRail 7 workspaces & sub-tool flyouts', () => {
     render(<IconRail activeTool="cutscene-tool" onSelectTool={vi.fn()} />);
 
     const workspaceButtons = document.querySelectorAll('.icon-rail__button');
-    expect(workspaceButtons.length).toBe(8); // All 7 workspaces + Settings (no Assets prop passed)
+    expect(workspaceButtons.length).toBe(9); // All 7 workspaces + Creator/Pro toggle + Settings (no Assets prop passed)
 
     expect(screen.getByRole('button', { name: /World & Map Studio/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Tileset Studio/ })).toBeInTheDocument();

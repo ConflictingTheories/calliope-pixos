@@ -15,6 +15,8 @@ export function WelcomeEmptyState({
   zipFileInputRef,
   handleCreateBlankProject,
   handleLoadTemplate,
+  handleOpenFolderProject,
+  folderProjectSupported = false,
 }) {
   const [templatesList, setTemplatesList] = useState([]);
   const [templateFormat, setTemplateFormat] = useState('all');
@@ -26,7 +28,6 @@ export function WelcomeEmptyState({
     { id: 'game', label: 'Game' },
     { id: 'visual-novel', label: 'Visual Novel' },
     { id: 'cinema', label: 'Movie' },
-    { id: 'podcast', label: 'Podcast' },
   ];
 
   const hasTieredCatalog = templatesList.some(t => t.tier === 'starter');
@@ -77,8 +78,8 @@ export function WelcomeEmptyState({
       </div>
       <h2 className="editor-empty-state__title">Start with a Spritz.</h2>
       <p className="editor-empty-state__desc">
-        Create a portable 2.5HD <code>.pxz</code> cartridge — games, visual novels, animated
-        podcasts, and diorama movies all share the exact same runtime.
+        Create a portable 2.5HD <code>.pxz</code> cartridge — games, visual novels, and diorama
+        movies all share the exact same runtime.
       </p>
       <div className="editor-start-hero">
         <button
@@ -114,6 +115,23 @@ export function WelcomeEmptyState({
         >
           Open a .pxz or .pxpack file
         </button>
+        {handleOpenFolderProject && (
+          <>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              className="editor-empty-state__textbtn"
+              onClick={() => void handleOpenFolderProject()}
+              title={
+                folderProjectSupported
+                  ? 'Open an uncompressed Git-ready local project folder'
+                  : 'Requires Chromium/Edge or Desktop Studio'
+              }
+            >
+              Open Local Folder (Git)
+            </button>
+          </>
+        )}
         <span aria-hidden="true">·</span>
         <button
           type="button"
@@ -197,13 +215,6 @@ export function WelcomeEmptyState({
             onClick={() => void loadDemo('clockwork-elegy-cinema')}
           >
             Clockwork Elegy (Film)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('midnight-frequency-podcast')}
-          >
-            Midnight Frequency (Podcast)
           </UIButton>
           <UIButton
             variant="secondary"

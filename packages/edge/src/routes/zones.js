@@ -2,6 +2,7 @@
  * Edge Route Module: Durable Object Multiplayer Zones & Lobby Directory
  */
 import { authenticateRequest, json } from '../http.js';
+import { signJwt } from '../lib/crypto.js';
 import {
   createEdgeLobby,
   deleteEdgeLobby,
@@ -9,6 +10,8 @@ import {
   updateEdgeLobby,
 } from '../lib/lobbies.js';
 import { readJsonBody } from '../lib/validation.js';
+
+const WS_TICKET_TTL_SEC = 30;
 
 export async function handleZoneRoutes(request, env, { pathname, searchParams }) {
   const wsZoneMatch = pathname.match(/^\/ws\/zone\/([a-zA-Z0-9_-]+)$/);
@@ -19,6 +22,27 @@ export async function handleZoneRoutes(request, env, { pathname, searchParams })
     const doUrl = new URL(request.url);
     doUrl.searchParams.set('zoneId', zoneId);
     return stub.fetch(new Request(doUrl, request));
+  }
+
+  const zoneTicketMatch = pathname.match(/^\/api\/zones\/([a-zA-Z0-9_-]+)\/ticket$/);
+  if (zoneTicketMatch) {
+    if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+    if (!env.JWT_SECRET) return json({ error: 'Auth secret unavailable.' }, 503);
+    const user = await authenticateRequest(request, env);
+    if (!user) return json({ error: 'Authentication required.' }, 401);
+    const zoneId = zoneTicketMatch[1];
+    const ticket = await signJwt(
+      {
+        typ: 'ws_ticket',
+        sub: user.id,
+        username: user.displayName,
+        role: user.role,
+        zoneId,
+      },
+      env.JWT_SECRET,
+      WS_TICKET_TTL_SEC
+    );
+    return json({ ticket, zoneId, expiresInSec: WS_TICKET_TTL_SEC }, 201);
   }
 
   const zoneStatusMatch = pathname.match(/^\/api\/zones\/([a-zA-Z0-9_-]+)\/status$/);

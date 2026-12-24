@@ -314,6 +314,7 @@ export async function completeEdgeOAuthCallback(
       email: userRow.email,
       username: userRow.username,
       role: userRow.role || 'creator',
+      tv: Number(userRow.token_version) || 1,
     },
     env.JWT_SECRET
   );

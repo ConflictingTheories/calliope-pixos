@@ -143,6 +143,16 @@ export function IconRail({
       return false;
     }
   });
+  const [creatorMode, setCreatorMode] = useState(() => {
+    try {
+      return (
+        typeof localStorage !== 'undefined' &&
+        localStorage.getItem('pixos_studio_creator_mode') === '1'
+      );
+    } catch {
+      return false;
+    }
+  });
   const toggleShowAllTools = useCallback(() => {
     setShowAllTools(prev => {
       const next = !prev;
@@ -156,12 +166,34 @@ export function IconRail({
       return next;
     });
   }, []);
+  const toggleCreatorMode = useCallback(() => {
+    setCreatorMode(prev => {
+      const next = !prev;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('pixos_studio_creator_mode', next ? '1' : '0');
+        }
+      } catch {
+        // ignore storage quota errors
+      }
+      if (next && onSelectTool) {
+        const nextWorkspaces = getWorkspacesForFormatMode(formatMode, showAllTools, true);
+        const stillVisible = nextWorkspaces.some(ws =>
+          ws.tools.some(t => t.id === normalizeToolId(activeTool))
+        );
+        if (!stillVisible) {
+          onSelectTool('map-editor');
+        }
+      }
+      return next;
+    });
+  }, [activeTool, formatMode, onSelectTool, showAllTools]);
   const openTimerRef = useRef(null);
   const closeTimerRef = useRef(null);
   const railRef = useRef(null);
   const flyoutRef = useRef(null);
   const canonicalActive = normalizeToolId(activeTool);
-  const modeWorkspaces = getWorkspacesForFormatMode(formatMode, showAllTools);
+  const modeWorkspaces = getWorkspacesForFormatMode(formatMode, showAllTools, creatorMode);
   const modeToolsByWs = new Map(modeWorkspaces.map(ws => [ws.id, ws.tools]));
   const visibleRailTools = RAIL_TOOLS.filter(ws => modeToolsByWs.has(ws.workspaceId)).map(ws => ({
     ...ws,
@@ -400,9 +432,36 @@ export function IconRail({
         </div>
       )}
 
-      {onSelectTool && formatMode !== 'game' && (
+      {onSelectTool && (
         <>
           <div className="icon-rail__separator" role="separator" />
+          <Tooltip
+            text={
+              creatorMode
+                ? 'Creator Mode active — click for Pro Mode (all 7 workspaces & shaders)'
+                : 'Pro Mode active — click for streamlined Creator Mode'
+            }
+            placement="right"
+          >
+            <button
+              type="button"
+              className={`icon-rail__button${creatorMode ? ' is-active' : ''}`}
+              onClick={toggleCreatorMode}
+              title={creatorMode ? 'Switch to Pro Mode' : 'Switch to Creator Mode'}
+              aria-label={creatorMode ? 'Switch to Pro Mode' : 'Switch to Creator Mode'}
+              aria-pressed={creatorMode}
+            >
+              <span className="icon-rail__icon" aria-hidden="true">
+                <Sparkles size={16} strokeWidth={1.75} />
+              </span>
+              <span className="icon-rail__label">{creatorMode ? 'Creator' : 'Pro'}</span>
+            </button>
+          </Tooltip>
+        </>
+      )}
+
+      {onSelectTool && formatMode !== 'game' && (
+        <>
           <Tooltip
             text={showAllTools ? 'Filter to active format tools' : 'Show all 7 Studio workspaces'}
             placement="right"

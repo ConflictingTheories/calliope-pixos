@@ -56,6 +56,26 @@ export async function runScheduledCleanup(env) {
 async function handleEdgeRequest(request, env, corsHeaders) {
   const url = new URL(request.url);
   const { pathname, searchParams } = url;
+  const hosts = parseHosts(env);
+  const isConsoleHost =
+    Boolean(hosts.console) &&
+    url.hostname.toLowerCase() === String(hosts.console).trim().toLowerCase();
+
+  // Dedicated Console origin isolation: never expose account/creator auth APIs on the untrusted
+  // cartridge player subdomain so session cookies and account endpoints remain origin-isolated.
+  if (
+    isConsoleHost &&
+    (pathname.startsWith('/api/auth/') ||
+      pathname.startsWith('/api/creator/') ||
+      pathname.startsWith('/api/admin/') ||
+      pathname.startsWith('/api/orders'))
+  ) {
+    return json(
+      { error: 'Account and creator APIs are not available on the isolated Console origin.' },
+      403,
+      corsHeaders
+    );
+  }
 
   // 0. CORS Preflight & Edge Rate Limiting for /api/*
   if (pathname.startsWith('/api/') && request.method === 'OPTIONS') {
@@ -81,7 +101,6 @@ async function handleEdgeRequest(request, env, corsHeaders) {
 
   // 1. Health & Readiness Endpoint
   if (pathname === '/api/health' && request.method === 'GET') {
-    const hosts = parseHosts(env);
     const ok = Boolean(env.DB && env.CARTRIDGES && env.MEMORY_CARDS && env.JWT_SECRET);
     return json(
       {
@@ -117,13 +136,17 @@ async function handleEdgeRequest(request, env, corsHeaders) {
 
   // 4. Static Assets Fallback (Website + Studio + Console + SPA Rewrites + Route-Scoped CSP)
   if (env.ASSETS) {
-    const targetPathname = resolveStaticPathname(pathname);
+    const effectivePath =
+      isConsoleHost && (pathname === '/' || pathname === '/index.html')
+        ? '/console/index.html'
+        : pathname;
+    const targetPathname = resolveStaticPathname(effectivePath);
     const assetReq =
       targetPathname !== pathname
         ? new Request(new URL(`${targetPathname}${url.search}`, url), request)
         : request;
     const assetRes = await env.ASSETS.fetch(assetReq);
-    return withStaticSecurityHeaders(assetRes, pathname);
+    return withStaticSecurityHeaders(assetRes, isConsoleHost ? '/console/index.html' : pathname);
   }
 
   return json({ error: 'Not found.' }, 404);

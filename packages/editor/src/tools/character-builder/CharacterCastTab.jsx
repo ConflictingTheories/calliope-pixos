@@ -11,7 +11,7 @@ const SLOT_OPTIONS = [
 /**
  * Cast, Portrait, Expression & Voice tab for CharacterBuilderTool.
  * Configures how a character appears on the SpritzCut stage across games,
- * visual novels, animated podcasts, and diorama movies.
+ * visual novels and diorama movies.
  */
 export function CharacterCastTab({
   charData,

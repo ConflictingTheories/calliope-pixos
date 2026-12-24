@@ -8,7 +8,6 @@ import MenuEditor, { normalizeMenusDocument } from '../../tools/menu-editor/Menu
 import { NewFileDialog } from '../../zip-manager/NewFileDialog.jsx';
 import { ExportDialog } from '../../zip-manager/ExportDialog.jsx';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
-import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
 import {
   compileTracksToPxc,
   parsePxcToTracks,
@@ -151,30 +150,6 @@ describe('Editor Overhaul Components', () => {
       URL.revokeObjectURL = origRevoke;
       window.HTMLAnchorElement.prototype.click = origAnchorClick;
     }
-  });
-
-  it('TilesetSiblingSwitcher switches between Tileset, Tiles, and Geometry 3D siblings', () => {
-    const onOpenSibling = vi.fn();
-    render(
-      <TilesetSiblingSwitcher
-        active="tileset"
-        siblingLinks={[
-          { id: 'tileset', label: 'Tileset', path: 'tilesets/dungeon/tileset.json' },
-          { id: 'tiles', label: 'Tiles', path: 'tilesets/dungeon/tiles.json' },
-          { id: 'geometry', label: 'Geometry 3D', path: null },
-        ]}
-        onOpenSibling={onOpenSibling}
-      />
-    );
-
-    const tilesetBtn = screen.getByRole('button', { name: 'Tileset' });
-    const tilesBtn = screen.getByRole('button', { name: 'Tiles' });
-    const geoBtn = screen.getByRole('button', { name: 'Geometry 3D' });
-
-    expect(tilesetBtn.disabled).toBe(true);
-    expect(geoBtn.disabled).toBe(true);
-    fireEvent.click(tilesBtn);
-    expect(onOpenSibling).toHaveBeenCalledWith('tilesets/dungeon/tiles.json');
   });
 
   it('VFXSkillEditor round-trips compileTracksToPxc and parsePxcToTracks', () => {

@@ -17,7 +17,6 @@ import {
   Clock,
   Gamepad2,
   Ghost,
-  Mic,
   Package,
   Rocket,
   Search,
@@ -75,7 +74,6 @@ const FORMAT_FILTER_OPTIONS = [
   { id: 'game', label: 'Game', Icon: Gamepad2 },
   { id: 'visual-novel', label: 'Visual Novel', Icon: BookOpen },
   { id: 'cinema', label: 'Movie', Icon: Clapperboard },
-  { id: 'podcast', label: 'Podcast', Icon: Mic },
 ];
 
 /**

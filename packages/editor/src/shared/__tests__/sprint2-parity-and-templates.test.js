@@ -19,25 +19,20 @@ describe('Sprint 2 — Studio Render/Behavior Parity & Starter Template Balance'
     expect(EDITOR_BEHAVIORS.map(b => b.id)).toEqual(sharedIds);
   });
 
-  it('guarantees every Studio format mode has at least one Core Starter template', () => {
+  it('guarantees every primary Studio format mode has at least one Core Starter template', () => {
     const starters = (templatesIndex.templates || []).filter(t => t.tier === 'starter');
     const modes = new Set(starters.map(t => t.formatMode || 'game'));
     expect(modes.has('game')).toBe(true);
     expect(modes.has('visual-novel')).toBe(true);
     expect(modes.has('cinema')).toBe(true);
-    expect(modes.has('podcast')).toBe(true);
     expect(starters.map(t => t.id)).toEqual(
       expect.arrayContaining([
         'hello-world',
+        'tileset-lab',
         'tactical-grid-rpg',
-        'souls-lite',
-        'action-platformer',
         'point-and-click',
-        'life-sim',
-        'spatial-puzzle',
         'dialogue-sequence',
         'cinema-short',
-        'animated-podcast',
       ])
     );
   });

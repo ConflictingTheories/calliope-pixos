@@ -3,7 +3,7 @@
  */
 import { sha256Hex } from './crypto.js';
 import { validatePxzBinary } from './archiveValidator.js';
-import { getCatalogItem, VALID_CONTENT_RATINGS, VALID_MEDIUMS } from './catalog.js';
+import { getCatalogItem, VALID_CONTENT_RATINGS, VALID_MEDIUMS } from './catalogCore.js';
 
 /**
  * Synchronizes normalized lowercase tags into `catalog_tags` for a catalog item.

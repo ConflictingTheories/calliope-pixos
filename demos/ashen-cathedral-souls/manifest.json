@@ -111,6 +111,10 @@
           "action": "open_saves"
         },
         {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
           "label": "Controls",
           "action": "open_controls"
         }
@@ -133,5 +137,89 @@
         }
       ]
     }
+  },
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.72,
+    "sfxVolume": 0.85,
+    "language": "en"
+  },
+  "shadows": {
+    "enabled": true,
+    "spriteShadowMode": "directional",
+    "strength": 0.62,
+    "softness": 1.35,
+    "castFromTerrain": true,
+    "castFromObjects": true,
+    "castFromSprites": true
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.42,
+      "threshold": 0.78
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.36
+    },
+    "focalShift": {
+      "enabled": true,
+      "focus": 0.5,
+      "aperture": 0.14
+    }
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": true,
+    "showMinimap": false
+  },
+  "gameFlags": {
+    "bonfire_kindled": false,
+    "shortcut_opened": false,
+    "prelate_phase2": false,
+    "prelate_defeated": false,
+    "bell_rung": false
+  },
+  "trophies": [
+    {
+      "id": "ashen_bonfire",
+      "title": "First Kindling",
+      "description": "Rest at the Cinder Courtyard bonfire and level your Ash-Bearer."
+    },
+    {
+      "id": "ashen_parry",
+      "title": "Iron Reposte",
+      "description": "Land a perfect parry and 2.5x riposte against a cathedral guardian."
+    },
+    {
+      "id": "ashen_prelate",
+      "title": "Fall of the Prelate",
+      "description": "Defeat both phases of the Hollow Prelate in the Ashen Nave."
+    },
+    {
+      "id": "ashen_belfry",
+      "title": "Toll of the Belfry",
+      "description": "Choose the fate of the Second Ember atop the Belfry Spire."
+    }
+  ],
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
+  },
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "modding": {
+    "allowMods": true
   }
 }

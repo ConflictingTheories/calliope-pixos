@@ -37,7 +37,7 @@
     return `
       <article class="catalog-card ${item.featured ? 'catalog-card--featured' : ''}">
         <div class="catalog-card__cover">
-          <img src="${esc(worldArtworkUrl(item))}" alt="${esc(item.title)} 2.5HD artwork" loading="lazy">
+          <img src="${esc(safeLinkHref(worldArtworkUrl(item)))}" alt="${esc(item.title)} 2.5HD artwork" loading="lazy">
           <div class="catalog-card__cover-badges">
             <span class="badge ${item.featured ? 'badge--ember' : 'badge--teal'}">${esc(item.previewBadge || item.category)}</span>
             <span class="badge">${esc(formatPrice(item.priceCents))}</span>
@@ -60,10 +60,10 @@
           <div class="catalog-card__actions">
             ${
               item.pxzUrl || item.manifestUrl
-                ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}">
+                ? `<a class="btn btn-primary btn-sm" href="${esc(safeLinkHref(consolePlayUrl(item)))}">
               Play in Console
             </a>
-            <a class="btn btn-secondary btn-sm" href="${esc(studioRemixUrl(item))}">
+            <a class="btn btn-secondary btn-sm" href="${esc(safeLinkHref(studioRemixUrl(item)))}">
               Remix in Studio
             </a>`
                 : '<span class="badge">Local Preview Only</span>'
@@ -77,7 +77,7 @@
             }
             ${
               item.downloadPath
-                ? `<a class="btn btn-ghost btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>.pxz</a>`
+                ? `<a class="btn btn-ghost btn-sm" href="${esc(safeLinkHref(resolveSitePath(item.downloadPath)))}" download>.pxz</a>`
                 : ''
             }
           </div>
@@ -100,7 +100,7 @@
     return `
       <article class="catalog-card">
         <div class="catalog-card__cover">
-          <img src="${esc(packArtworkUrl(item))}" alt="${esc(item.title)} pack preview" loading="lazy">
+          <img src="${esc(safeLinkHref(packArtworkUrl(item)))}" alt="${esc(item.title)} pack preview" loading="lazy">
           <div class="catalog-card__cover-badges">
             <span class="badge badge--teal">${esc(item.category)}</span>
             <span class="badge badge--gold">${esc(priceBadge)}</span>
@@ -123,26 +123,19 @@
           <div class="catalog-card__actions">
             ${
               canCheckout
-                ? `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">${item.pricingMode === 'pwyw' ? 'Support / Claim' : `Buy ${esc(formatPrice(item.priceCents))}`}</button>`
+                ? `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">${item.pricingMode === 'pwyw' ? 'Support / Buy' : `Buy ${esc(formatPrice(item.priceCents))}`}</button>`
                 : ''
             }
             ${
               item.format === '.pxpack' && item.downloadPath
-                ? `<a class="btn btn-teal btn-sm" href="${esc(studioPackImportUrl(item.downloadPath))}">
+                ? `<a class="btn btn-teal btn-sm" href="${esc(safeLinkHref(studioPackImportUrl(item.downloadPath)))}">
                     Import in Studio
                   </a>`
                 : ''
             }
             ${
-              (item.priceCents > 0 || item.pricingMode === 'pwyw') && state.apiAvailable
-                ? `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">
-              ${item.pricingMode === 'pwyw' ? 'Support / Buy' : `Buy ${esc(formatPrice(item.priceCents))}`}
-            </button>`
-                : ''
-            }
-            ${
               item.downloadPath
-                ? `<a class="btn btn-secondary btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>
+                ? `<a class="btn btn-secondary btn-sm" href="${esc(safeLinkHref(resolveSitePath(item.downloadPath)))}" download>
               Download ${esc(item.format || '.pxpack')}
             </a>`
                 : ''

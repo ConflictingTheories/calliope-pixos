@@ -91,6 +91,10 @@
           "action": "open_saves"
         },
         {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
           "label": "Controls",
           "action": "open_controls"
         }
@@ -113,5 +117,83 @@
         }
       ]
     }
+  },
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.7,
+    "sfxVolume": 0.82,
+    "language": "en"
+  },
+  "shadows": {
+    "enabled": true,
+    "spriteShadowMode": "directional",
+    "strength": 0.44,
+    "softness": 1.5,
+    "castFromTerrain": true,
+    "castFromObjects": true,
+    "castFromSprites": true
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.34,
+      "threshold": 0.82
+    },
+    "focalShift": {
+      "enabled": true,
+      "focus": 0.5,
+      "aperture": 0.12
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.16
+    }
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": false
+  },
+  "gameFlags": {
+    "cottage_settled": false,
+    "sunberry_harvested": false,
+    "lin_tea_hosted": false,
+    "festival_lit": false
+  },
+  "trophies": [
+    {
+      "id": "hearth_harvest",
+      "title": "Sunberry Thumb",
+      "description": "Plant, water, and harvest your first Sunberries in Maple Meadow."
+    },
+    {
+      "id": "hearth_tea",
+      "title": "Porch Tea with Lin",
+      "description": "Reach Warm Friendship with Neighbor Lin and host tea."
+    },
+    {
+      "id": "hearth_festival",
+      "title": "Lantern Overlook",
+      "description": "Light the Lantern Festival overlooking Maple Hearth at dusk."
+    }
+  ],
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
+  },
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "modding": {
+    "allowMods": true
   }
 }

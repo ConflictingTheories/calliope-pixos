@@ -22,6 +22,7 @@ export function useShellCommands({
   handleRailToolSelectRef,
   handleUndoLastIntentRef,
   handleRedoLastIntentRef,
+  handleOpenFolderProjectRef,
   toast,
 }) {
   useEffect(() => {
@@ -62,6 +63,12 @@ export function useShellCommands({
         title: 'Import PixoPack (.pxpack)…',
         group: 'project',
         run: () => modals.openPackImport(null),
+      }),
+      commands.register({
+        id: 'project.open-folder',
+        title: 'Open Local Folder Workspace (Git)…',
+        group: 'project',
+        run: () => void handleOpenFolderProjectRef?.current?.(),
       }),
       commands.register({
         id: 'project.settings',
@@ -336,7 +343,7 @@ export function useShellCommands({
         : []),
       commands.register({
         id: 'shell.cycle-format-mode',
-        title: 'Cycle Studio Format Mode (Game / Visual Novel / Movie / Podcast)',
+        title: 'Cycle Studio Format Mode (Game / Visual Novel / Movie)',
         group: 'shell',
         shortcut: 'ctrl+shift+m',
         run: () => {

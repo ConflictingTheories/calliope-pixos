@@ -13,6 +13,7 @@ import { supportsWebGL2Ubo, createLightUboState, disposeLightUboState } from './
 import { createFrameUboState, disposeFrameUboState } from './frameUbo.js';
 import EffectManager from './EffectManager.js';
 import ShadowManager from './ShadowManager.js';
+import SkyboxManager from './SkyboxManager.js';
 import { IDENTITY_4 } from './viewportModels.js';
 import { debugError } from '../../utils/debugLogger.js';
 
@@ -62,6 +63,12 @@ export function createViewportState() {
     shadowAdapter: null,
     shadowProgram: null,
     shadowCacheKey: null,
+    skyboxManager: null,
+    skyboxKey: null,
+    _skyboxViewRot: new Float32Array(16),
+    _skyboxVP: new Float32Array(16),
+    _skyboxFinal: new Float32Array(16),
+    _skyboxZUpToYUp: new Float32Array([1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1]),
     scratch: {
       positions: new Float32Array(3 * 6 * 6),
       normals: new Float32Array(3 * 6 * 6),
@@ -116,6 +123,15 @@ export function disposeViewportState(state) {
     }
     state.shadowManager = null;
     state.shadowAdapter = null;
+  }
+  if (state.skyboxManager) {
+    try {
+      state.skyboxManager.dispose?.();
+    } catch {
+      // ignore teardown errors on lost contexts
+    }
+    state.skyboxManager = null;
+    state.skyboxKey = null;
   }
   const gl = state.gl;
   if (gl) {
@@ -297,6 +313,21 @@ function ensureSubsystems(state, gl) {
       state.shadowProgram = null;
     }
   }
+
+  if (!state.skyboxManager && typeof gl.createShader === 'function') {
+    try {
+      const skyAdapter = {
+        engine: { gl, canvas: gl.canvas || { width: 800, height: 600 }, spritz: { zip: null } },
+      };
+      const sbm = new SkyboxManager(skyAdapter);
+      sbm.init(null, 'cosmic').catch(() => {});
+      state.skyboxManager = sbm;
+      state.skyboxKey = 'cosmic';
+    } catch {
+      state.skyboxManager = null;
+      state.skyboxKey = null;
+    }
+  }
 }
 
 /**
@@ -319,6 +350,9 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
     state.shadowManager = null;
     state.shadowAdapter = null;
     state.shadowProgram = null;
+    state.skyboxManager?.dispose?.();
+    state.skyboxManager = null;
+    state.skyboxKey = null;
     if (state.scratch?.buffers) state.scratch.buffers = null;
     if (state.staticMesh?.buffers) state.staticMesh.buffers = null;
     if (state.staticMesh) {

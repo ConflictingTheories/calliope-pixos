@@ -10,7 +10,7 @@
 
 import { mul, invert } from '../../utils/math/matrix4.js';
 import { buildViewportCameraMatrices } from './ViewportCamera.js';
-import { getEffectiveCellTopZ } from './ViewportMeshBuilder.js';
+import { getEffectiveCellTopZ } from './viewportTerrainMath.js';
 
 /**
  * Ray-AABB slab intersection returning the nearest non-negative hit distance `t`, or `Infinity`.

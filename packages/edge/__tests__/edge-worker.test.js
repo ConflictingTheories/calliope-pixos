@@ -760,12 +760,13 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
     const editorRes = await worker.fetch(new Request('http://localhost/editor/world/main'), env);
     expect(editorRes.status).toBe(200);
     expect(await editorRes.text()).toBe('STATIC:/editor/index.html');
-    expect(editorRes.headers.get('content-security-policy')).toContain("'unsafe-eval'");
+    expect(editorRes.headers.get('content-security-policy')).not.toContain("'unsafe-eval'");
     expect(editorRes.headers.get('x-frame-options')).toBe('SAMEORIGIN');
 
     const consoleRes = await worker.fetch(new Request('http://localhost/console/play/demo'), env);
     expect(consoleRes.status).toBe(200);
     expect(await consoleRes.text()).toBe('STATIC:/console/index.html');
+    expect(consoleRes.headers.get('content-security-policy')).not.toContain("'unsafe-eval'");
     expect(consoleRes.headers.get('content-security-policy')).toContain('frame-ancestors *');
     expect(consoleRes.headers.get('x-frame-options')).toBeNull();
 

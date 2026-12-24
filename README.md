@@ -1,6 +1,6 @@
 # PixoSpritz
 
-A 2.5HD creative platform for games, visual novels, films, and audio stories — a WebGL2 & OpenGL engine, a visual studio (`packages/editor`), and a cross-platform player ecosystem for building lit pixel-art worlds, dialogue-driven stories, cutscenes, and animated podcasts.
+A 2.5HD creative platform for games, visual novels, and interactive cinema — a WebGL2 & OpenGL engine, a visual studio (`packages/editor`), and a cross-platform player ecosystem for building lit pixel-art worlds, dialogue-driven stories, and directed cutscenes.
 
 ## Packages
 

@@ -14,6 +14,15 @@
  * heights.json 2D height grid (optional).
  */
 
+import { DECAL_SHAPES } from 'pixospritz-core/engine/core/render/DecalManager.js';
+import { textureCellUV } from 'pixospritz-core/engine/core/render/ViewportMeshBuilder.js';
+import {
+  inBounds,
+  extractCellTile,
+} from 'pixospritz-core/engine/core/render/viewportTerrainMath.js';
+
+export { DECAL_SHAPES, textureCellUV, inBounds, extractCellTile };
+
 /**
  * @typedef {Object} MapDocument
  * @property {Object} meta
@@ -350,8 +359,6 @@ export function buildMapSaveDocument(meta, state = {}) {
   return doc;
 }
 
-export const DECAL_SHAPES = ['circle', 'ring', 'scorch', 'rune', 'puddle', 'crack'];
-
 /**
  * Normalize a projected ground decal entry so the Map Editor and engine
  * share a consistent schema (see specs/formats/map.schema.json).
@@ -516,38 +523,6 @@ export function normalizePackagePath(path) {
 }
 
 /**
- * Compute UV rectangle for a texture cell in a tileset atlas.
- *
- * The tileset model (PixoSpritz): `textures[name] = [column, row]`,
- * `tileSize` is the cell size; `sheetSize` is `[w, h]` in pixels and may be
- * omitted — in that case the atlas image's natural size is used.
- *
- * @param {Record<string, any>} tileset   Tileset document
- * @param {string} name      Texture name (key of `textures`)
- * @param {Object} [opts]
- * @param {[number, number]} [opts.imageSize] Natural atlas size fallback
- * @returns {{u0:number,v0:number,u1:number,v1:number}|null}
- */
-export function textureCellUV(tileset, name, { imageSize, inset = false } = {}) {
-  const pos = tileset?.textures?.[name];
-  if (!Array.isArray(pos)) return null;
-  const tileSize = Number(tileset?.tileSize) || 16;
-  const sheet = Array.isArray(tileset?.sheetSize) ? tileset.sheetSize : [];
-  const sheetW = Number(sheet[0]) || Number(imageSize?.[0]) || tileSize;
-  const sheetH = Number(sheet[1]) || Number(imageSize?.[1]) || tileSize;
-  const col = Number(pos[0]) || 0;
-  const row = Number(pos[1]) || 0;
-  const padU = inset ? 0.25 / sheetW : 0;
-  const padV = inset ? 0.25 / sheetH : 0;
-  return {
-    u0: (col * tileSize) / sheetW + padU,
-    v0: (row * tileSize) / sheetH + padV,
-    u1: ((col + 1) * tileSize) / sheetW - padU,
-    v1: ((row + 1) * tileSize) / sheetH - padV,
-  };
-}
-
-/**
  * Split the flat `[geom, tex, z, …]` tile triplet array into layer objects.
  * @param {*} tileArray - Tile array.
  * @returns {Array<any>}
@@ -576,47 +551,6 @@ export function layersToTileArray(layers = []) {
     out.push(layer.geometry, layer.texture, layer.zOffset ?? 0);
   }
   return out;
-}
-
-/**
- * True when a cell coordinate lies inside a row-major cells grid.
- * @param {*} cells - Cells.
- * @param {number} x - X.
- * @param {number} y - Y.
- * @returns {boolean}
- */
-export function inBounds(cells, x, y) {
-  return (
-    Array.isArray(cells) &&
-    y >= 0 &&
-    y < cells.length &&
-    Array.isArray(cells[y]) &&
-    x >= 0 &&
-    x < cells[y].length
-  );
-}
-
-/**
- * Extract the tile key and optional inline elevation from either a string cell
- * ("FLOOR") or a tuple cell ([height, tileKey, geoFlags]).
- * @param {*} cell - Cell.
- * @returns {{ tileType: any, inlineHeight: null }|{ tileType: any, inlineHeight: number }|{ tileType: null, inlineHeight: null }}
- */
-export function extractCellTile(cell) {
-  if (typeof cell === 'string') {
-    return { tileType: cell, inlineHeight: null };
-  }
-  if (Array.isArray(cell)) {
-    if (typeof cell[1] === 'string') {
-      const h = typeof cell[0] === 'number' && !Number.isNaN(cell[0]) ? cell[0] : null;
-      return { tileType: cell[1], inlineHeight: h };
-    }
-    if (typeof cell[0] === 'string') {
-      const h = typeof cell[2] === 'number' && !Number.isNaN(cell[2]) ? cell[2] : null;
-      return { tileType: cell[0], inlineHeight: h };
-    }
-  }
-  return { tileType: null, inlineHeight: null };
 }
 
 /**

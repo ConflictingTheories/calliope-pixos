@@ -32,7 +32,7 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
   });
 
   it('consolidates Studio into Format Mode + 7 Workspaces with unified Shell Right Inspector', () => {
-    expect(FORMAT_MODES.map(m => m.id)).toEqual(['game', 'visual-novel', 'cinema', 'podcast']);
+    expect(FORMAT_MODES.map(m => m.id)).toEqual(['game', 'visual-novel', 'cinema']);
     expect(TOOLS_WITH_OWN_INSPECTOR.size).toBe(0);
     expect(STUDIO_WORKSPACES).toHaveLength(7);
     expect(STUDIO_WORKSPACES.map(w => w.id)).toEqual([

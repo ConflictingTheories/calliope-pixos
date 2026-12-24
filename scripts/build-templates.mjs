@@ -1448,6 +1448,46 @@ for (const tmpl of templates) {
   }
 }
 
+// Slim the `blank` starter template AFTER all derived templates have cloned the richer base,
+// removing crypt/elder/tuxedo-cat/quest-journal boilerplate so `blank.json` is a clean 1-zone canvas.
+const blankTmpl = templates.find(t => t.id === 'blank');
+if (blankTmpl?.files) {
+  const DROP_KEYS = [
+    'maps/crypt/map.json',
+    'maps/crypt/cells.json',
+    'sprites/npc/elder.json',
+    'textures/elder.png',
+    'sprites/tuxedo_cat.json',
+    'textures/sprites/tuxedo_cat.png',
+    'scripts/quest_journal.pxs',
+    'scripts/sprite/elder_talk.pxs',
+    'triggers/sprite/tuxedo_cat_interact.pxs',
+    'cutscenes/intro.pxc',
+    'vfx/lantern_glow.vfx.json',
+  ];
+  for (const k of DROP_KEYS) delete blankTmpl.files[k];
+  const m = blankTmpl.files['manifest.json'];
+  if (m && typeof m === 'object') {
+    m.maps = ['main'];
+    m.initialZones = ['main'];
+    m.sprites = ['characters/avatar'];
+    m.textures = ['textures/starter_tiles.png', 'textures/avatar.png'];
+    m.scripts = ['scripts/main.pxs', 'scripts/zone/main_load.pxs'];
+    m.triggers = [];
+    m.cutscenes = [];
+    m.vfx = [];
+  }
+  const mainMap = blankTmpl.files['maps/main/map.json'];
+  if (mainMap && typeof mainMap === 'object') {
+    if (Array.isArray(mainMap.sprites)) {
+      mainMap.sprites = mainMap.sprites.filter(
+        s => s?.id === 'avatar' || s?.type === 'characters/avatar'
+      );
+    }
+    if (Array.isArray(mainMap.portals)) mainMap.portals = [];
+  }
+}
+
 // 4 + 6 Curation Rule: mark the 6 clean starter templates for Studio's primary picker
 // and group the remaining genre experiments under the optional Remix Gallery (`community-labs`).
 const CORE_STARTER_IDS = new Set([

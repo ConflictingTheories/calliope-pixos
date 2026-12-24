@@ -1,7 +1,7 @@
 /**
  * Creator analytics and dashboard aggregation for D1 catalog items, payouts, and entitlements.
  */
-import { serializeCatalogRow } from './catalog.js';
+import { serializeCatalogRow } from './catalogCore.js';
 
 /**
  * Aggregates per-listing and overall creator analytics (downloads, plays, entitlements, PWYW, revenue).

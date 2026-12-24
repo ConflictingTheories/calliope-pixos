@@ -6,7 +6,7 @@
   "kind": "movie",
   "formatVersion": "1.2.0",
   "genre": "Animated Film",
-  "description": "Flagship two-set 2.5HD animated short film directed in SpritzCut 2.0 across a rain-slicked clocktower viaduct and the Brass Pendulum Sanctum. Features full real-time director camera controls (pan, 360° orbit, pitch, dolly zoom, 5 lens presets, DOF/bokeh, slow-mo, weather mood switching), rich textured diorama architecture, wet reflections, and custom clockwork_pulse.pxfx.",
+  "description": "Flagship two-set 2.5HD animated short film directed in SpritzCut 2.0 across a rain-slicked clocktower viaduct and the Brass Pendulum Sanctum. Features full real-time director camera controls (pan, 360\u00b0 orbit, pitch, dolly zoom, 5 lens presets, DOF/bokeh, slow-mo, weather mood switching), rich textured diorama architecture, wet reflections, and custom clockwork_pulse.pxfx.",
   "author": "PixoSpritz",
   "tags": ["Cinema", "Movie", "Machinima", "Camera Rails", "2.5HD", "VFX", "Director Mode"],
   "initialZones": ["clocktower_viaduct"],
@@ -65,11 +65,11 @@
   },
   "controls": {
     "pan": "WASD / Arrows (Pan Camera)",
-    "orbit": "Q / E (Orbit Yaw) · R / F (Tilt Pitch)",
+    "orbit": "Q / E (Orbit Yaw) \u00b7 R / F (Tilt Pitch)",
     "zoom": "Z / X (Dolly Zoom In / Out)",
-    "lens": "C (5 Cinema Lens Presets) · H (Reset)",
-    "fx": "V (DOF Bokeh) · T (Slow-Mo) · G (Lighting Mood)",
-    "acts": "1 / 2 / 3 (Jump Act) · B (Switch Set) · Space (Replay)"
+    "lens": "C (5 Cinema Lens Presets) \u00b7 H (Reset)",
+    "fx": "V (DOF Bokeh) \u00b7 T (Slow-Mo) \u00b7 G (Lighting Mood)",
+    "acts": "1 / 2 / 3 (Jump Act) \u00b7 B (Switch Set) \u00b7 Space (Replay)"
   },
   "menus": {
     "start": {
@@ -82,6 +82,10 @@
         {
           "label": "Continue / Load Save",
           "action": "open_saves"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
         },
         {
           "label": "Controls",
@@ -106,5 +110,83 @@
         }
       ]
     }
+  },
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.78,
+    "sfxVolume": 0.82,
+    "language": "en"
+  },
+  "shadows": {
+    "enabled": true,
+    "spriteShadowMode": "directional",
+    "strength": 0.6,
+    "softness": 1.5,
+    "castFromTerrain": true,
+    "castFromObjects": true,
+    "castFromSprites": true
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.48,
+      "threshold": 0.75
+    },
+    "focalShift": {
+      "enabled": true,
+      "focus": 0.48,
+      "aperture": 0.22
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.32
+    }
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": false
+  },
+  "gameFlags": {
+    "overture_watched": false,
+    "ascension_watched": false,
+    "finale_watched": false,
+    "director_lens_used": false
+  },
+  "trophies": [
+    {
+      "id": "elegy_overture",
+      "title": "Rain on Brass",
+      "description": "Watch Act I: Overture on the Clocktower Viaduct."
+    },
+    {
+      "id": "elegy_director",
+      "title": "Auteur Lens",
+      "description": "Take manual director camera control with lens & bokeh presets."
+    },
+    {
+      "id": "elegy_finale",
+      "title": "The Last Chime",
+      "description": "Complete all three acts of Clockwork Elegy."
+    }
+  ],
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
+  },
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "modding": {
+    "allowMods": true
   }
 }

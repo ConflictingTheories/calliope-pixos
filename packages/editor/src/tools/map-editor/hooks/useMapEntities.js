@@ -12,6 +12,7 @@ import { setEditorMode } from '../mapEditorMachines.js';
 import { normalizeLight } from '../model/mapDocument.js';
 import { isPortalSprite } from '../render/mapWebGLRenderer.js';
 import { computeSnappedPlacement } from '../model/placementSnap.js';
+import { instantiatePrefab, syncPrefabInstances } from '../../../core/prefabs/prefabRegistry.js';
 
 /**
  * React hook that manages map entities.
@@ -558,6 +559,49 @@ export function useMapEntities({
     return false;
   }
 
+  /**
+   * Instantiates a reusable entity prefab (sprite + optional light) onto cell (x, y).
+   * @param {object} prefab
+   * @param {number} x
+   * @param {number} y
+   * @param {Record<string, any>} [overrides]
+   */
+  function placePrefabAtCell(prefab, x, y, overrides = {}) {
+    const z = currentHeight || heights?.[y]?.[x] || 0;
+    const inst = instantiatePrefab(prefab, { x, y, z, overrides });
+    const nextSprites = inst.sprite ? [...sprites, inst.sprite] : sprites;
+    const nextLights = inst.light ? [...lights, normalizeLight(inst.light, lights.length)] : lights;
+    if (inst.sprite) {
+      setSprites(nextSprites);
+      setSelectedSprite(nextSprites.length - 1);
+    }
+    if (inst.light) {
+      setLights(nextLights);
+    }
+    setSelectedCell({ x, y });
+    pushHistory(cells, heights, attributes, { sprites: nextSprites, lights: nextLights });
+    toast.success(`Placed prefab "${prefab?.name || prefab?.id || inst.instanceId}"`);
+    return inst;
+  }
+
+  /**
+   * Propagates updated prefab definitions across all linked map instances.
+   * @param {Record<string, object>|Array<object>} prefabs
+   */
+  function syncMapPrefabs(prefabs) {
+    const { mapDoc, updatedCount } = syncPrefabInstances({ sprites, lights }, prefabs);
+    if (updatedCount > 0) {
+      setSprites(mapDoc.sprites || sprites);
+      setLights(mapDoc.lights || lights);
+      pushHistory(cells, heights, attributes, {
+        sprites: mapDoc.sprites || sprites,
+        lights: mapDoc.lights || lights,
+      });
+      toast.info(`Synced ${updatedCount} prefab instance(s)`);
+    }
+    return updatedCount;
+  }
+
   return {
     selectedSprite,
     setSelectedSprite,
@@ -609,5 +653,7 @@ export function useMapEntities({
     removeLight,
     updateLight,
     duplicateEntity,
+    placePrefabAtCell,
+    syncMapPrefabs,
   };
 }

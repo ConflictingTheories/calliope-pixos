@@ -66,6 +66,7 @@ PIXOS_MEMORY_CARD_BUCKET = "pixospritz-memory-cards"
 PIXOS_CARTRIDGE_CDN_URL = ""
 # Multi-host routing map (managed by `python3 scripts/cloudflare/domains.py setup`)
 HOSTS = '{"main":"pixospritz.com"}'
+ALLOWED_ORIGINS = "https://pixospritz.com"
 
 # Refuse production deploys if critical payment, auth, or admin secrets are missing
 [secrets]

@@ -155,7 +155,7 @@
     "manifest": "../demos/clockwork-manor-pnc/manifest.json",
     "pxzUrl": "../demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
     "zones": 4,
-    "uncompressedMB": 4.62,
+    "uncompressedMB": 4.63,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -304,7 +304,7 @@
     "manifest": "../demos/maple-hearth-life/manifest.json",
     "pxzUrl": "../demos/maple-hearth-life/maple-hearth-life.pxz",
     "zones": 4,
-    "uncompressedMB": 4.97,
+    "uncompressedMB": 4.98,
     "armReady": true,
     "pocketReady": true,
     "tags": [

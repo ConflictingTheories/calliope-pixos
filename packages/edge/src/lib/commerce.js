@@ -404,7 +404,7 @@ export async function handleStripeWebhook({ request, env }) {
         return { status: 200, body: { ok: true, eventId: event.id, type: event.type } };
       }
     }
-  } else if (event.type === 'charge.refunded') {
+  } else if (event.type === 'charge.refunded' || event.type === 'charge.dispute.created') {
     const paymentIntent = event.data?.object?.payment_intent;
     if (paymentIntent) {
       const order = await env.DB.prepare(
@@ -538,10 +538,13 @@ export async function redeemDownloadToken({ env, token }) {
     .run();
 
   const filename = row.r2_key.split('/').pop() || `${row.item_id}.pxz`;
+  const contentType = /\.pxz$/i.test(filename)
+    ? 'application/x-pixospritz+zip'
+    : 'application/octet-stream';
   return new Response(obj.body, {
     status: 200,
     headers: {
-      'Content-Type': 'application/octet-stream',
+      'Content-Type': contentType,
       'Content-Disposition': `attachment; filename="${filename}"`,
       'Cache-Control': 'private, no-store',
     },

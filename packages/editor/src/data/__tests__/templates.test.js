@@ -93,14 +93,13 @@ describe('Editor Templates Validation', () => {
     expect(tacticsUpdate).not.toMatch(/return function\(time, params\) end/);
     expect(tacticsUpdate.length).toBeGreaterThan(200);
 
-    // blank now demonstrates a multi-zone portal transition.
+    // blank is a clean minimal 1-zone starter without crypt/elder/tuxedo-cat boilerplate.
     const blank = byId['blank'];
     const bm = blank.files['manifest.json'];
-    expect(bm.maps).toContain('crypt');
-    expect(bm.initialZones).toContain('crypt');
-    expect(blank.files['maps/crypt/map.json']).toBeDefined();
-    expect(blank.files['maps/crypt/cells.json']).toBeDefined();
-    const mainPortals = blank.files['maps/main/map.json'].portals || [];
-    expect(mainPortals.some(p => p.targetZone === 'crypt')).toBe(true);
+    expect(bm.maps).toEqual(['main']);
+    expect(bm.initialZones).toEqual(['main']);
+    expect(blank.files['maps/crypt/map.json']).toBeUndefined();
+    expect(blank.files['maps/main/map.json']).toBeDefined();
+    expect(blank.files['maps/main/cells.json']).toBeDefined();
   });
 });

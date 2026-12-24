@@ -7,14 +7,14 @@
  * Studio Editor / scene debug overlay pass extracted from `DebugOverlayRenderer.js`.
  */
 
-import { inBounds, getEffectiveCellTopZ } from '../render/ViewportMeshBuilder.js';
+import { inBounds, getEffectiveCellTopZ } from '../render/viewportTerrainMath.js';
 import {
   GEO_COLOR_RGB,
   LAYER_MARKER_COLORS,
   isPortalSprite,
   renderDebugMarker,
   renderTriggerVolume,
-} from './DebugOverlayRenderer.js';
+} from './debugPrimitives.js';
 
 /**
  * Renders all Studio Editor / scene debug overlays (missing cells, hover/select

@@ -6,6 +6,7 @@
 import { useState, useEffect } from 'react';
 import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { RIG_PROFILES, resolveByocPolicy } from 'pixospritz-specs';
+import { useUndoHistory } from '../shared/hooks/useUndoHistory.js';
 import ProjectSettingsPublishingTab from './ProjectSettingsPublishingTab.jsx';
 import ProjectSettingsEffectsTab from './ProjectSettingsEffectsTab.jsx';
 import ProjectSettingsControlsTab from './ProjectSettingsControlsTab.jsx';
@@ -29,7 +30,13 @@ export default function ProjectSettings({
   onOpenHudStudio,
   onOpenAvatarViewer,
 }) {
-  const [values, setValues] = useState({});
+  const {
+    current: values,
+    commit: setValues,
+    reset: resetValues,
+    undo: undoValues,
+    redo: redoValues,
+  } = useUndoHistory(() => ({ ...(manifest || {}) }), { maxHistory: 50, debounceMs: 250 });
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [section, setSection] = useState(initialSection || 'general');
@@ -40,9 +47,27 @@ export default function ProjectSettings({
   }, [initialSection]);
 
   useEffect(() => {
-    setValues({ ...(manifest || {}) });
+    resetValues({ ...(manifest || {}) });
     setConfirmDiscard(false);
-  }, [manifest]);
+  }, [manifest, resetValues]);
+
+  useEffect(() => {
+    const onKeyDown = e => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        undoValues();
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        e.preventDefault();
+        e.stopPropagation();
+        redoValues();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [undoValues, redoValues]);
 
   const isDirty = JSON.stringify(values) !== JSON.stringify(manifest || {});
   const handleRequestClose = () => {

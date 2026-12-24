@@ -19,7 +19,12 @@ export default class ZoneHandler {
     this._lastSnapshotPersistMs = new Map();
     /** @type {Map<string, number>} */
     this._lastPortalTeleportMs = new Map();
+    /** @type {Map<string, { count: number, windowStartMs: number }>} */
+    this._portalBudgetState = new Map();
+    /** @type {Map<string, Set<string>>} */
+    this.zonePortals = new Map();
     this.portalTeleportCooldownMs = opts.portalTeleportCooldownMs ?? 1500;
+    this.maxPortalTeleportsPerMin = opts.maxPortalTeleportsPerMin ?? 10;
     this.snapshotPersistIntervalMs = opts.snapshotPersistIntervalMs ?? 1000;
     this.authority = opts.authority || 'server';
     this.maxUpdatesPerSec = opts.maxUpdatesPerSec ?? 30;
@@ -135,6 +140,7 @@ export default class ZoneHandler {
           this.zones.delete(prevZoneId);
           this.roomSnapshots.delete(prevZoneId);
           this.zoneHosts.delete(prevZoneId);
+          this.zonePortals.delete(prevZoneId);
         }
       }
     }
@@ -258,6 +264,7 @@ export default class ZoneHandler {
   handleDisconnect(clientId) {
     this._rateState.delete(clientId);
     this._lastPortalTeleportMs.delete(clientId);
+    this._portalBudgetState.delete(clientId);
 
     const client = this.clientManager.getClient(clientId);
     if (client && client.getZoneId()) {
@@ -492,6 +499,23 @@ export default class ZoneHandler {
   }
 
   /**
+   * Registers authoritative portal IDs for a zone (matching Edge ZoneRoomDO).
+   * @param {string} zoneId
+   * @param {string[]} portals
+   * @returns {number}
+   */
+  registerZonePortals(zoneId, portals = []) {
+    const valid = new Set();
+    const rx = /^[a-zA-Z0-9_:-]{1,64}$/;
+    for (const p of Array.isArray(portals) ? portals.slice(0, 128) : []) {
+      const pid = String(p || '').trim();
+      if (rx.test(pid)) valid.add(pid);
+    }
+    this.zonePortals.set(zoneId, valid);
+    return valid.size;
+  }
+
+  /**
    * Computes avatar delta.
    * @param {*} prev - Prev.
    * @param {Record<string, any>} next - Next.
@@ -567,17 +591,31 @@ export default class ZoneHandler {
           client.role === 'admin' ||
           this.zoneHosts.get(zoneId) === clientId);
       const lastPortalMs = this._lastPortalTeleportMs.get(clientId) || 0;
+      const rawPortalId = typeof payload.portalId === 'string' ? payload.portalId.trim() : '';
+      const validPortalSyntax = /^[a-zA-Z0-9_:-]{1,64}$/.test(rawPortalId);
+      const registered = this.zonePortals.get(zoneId);
+      const portalKnown = !registered || registered.size === 0 || registered.has(rawPortalId);
+      let pBudget = this._portalBudgetState.get(clientId);
+      if (!pBudget || nowMs - pBudget.windowStartMs >= 60_000) {
+        pBudget = { windowStartMs: nowMs, count: 0 };
+        this._portalBudgetState.set(clientId, pBudget);
+      }
+      const withinPortalBudget =
+        nowMs - lastPortalMs >= this.portalTeleportCooldownMs &&
+        pBudget.count < this.maxPortalTeleportsPerMin;
       const isPortalTeleport =
-        Boolean(payload.teleport) &&
-        typeof payload.portalId === 'string' &&
-        payload.portalId.trim().length > 0 &&
-        nowMs - lastPortalMs >= this.portalTeleportCooldownMs;
+        Boolean(payload.teleport) && validPortalSyntax && portalKnown && withinPortalBudget;
       const allowTeleport = isPrivilegedTeleport || isPortalTeleport;
       if (!allowTeleport && stepDist > this.maxStepDistance) {
-        return { accepted: false, reason: 'speed-exceeded' };
+        const reason =
+          Boolean(payload.teleport) && validPortalSyntax && !portalKnown
+            ? 'unknown-portal'
+            : 'speed-exceeded';
+        return { accepted: false, reason };
       }
       if (isPortalTeleport && stepDist > this.maxStepDistance) {
         this._lastPortalTeleportMs.set(clientId, nowMs);
+        pBudget.count += 1;
       }
     }
 
@@ -623,5 +661,7 @@ export default class ZoneHandler {
     this._rateState?.clear?.();
     this._lastSnapshotPersistMs?.clear?.();
     this._lastPortalTeleportMs?.clear?.();
+    this._portalBudgetState?.clear?.();
+    this.zonePortals?.clear?.();
   }
 }

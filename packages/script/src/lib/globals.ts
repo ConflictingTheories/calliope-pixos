@@ -1,4 +1,5 @@
-import { parse } from '../parser.js';
+import type luaparse from 'luaparse';
+import { parseAst } from '../parser.js';
 import { Table } from '../Table.js';
 import { LuaError } from '../LuaError.js';
 import {
@@ -379,7 +380,7 @@ function xpcall(
  * @param {(_G: Table, chunk: string) => LuaType[]} execChunk - Exec chunk.
  * @returns {Table}
  */
-function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]): Table {
+function createG(cfg: Config, execChunk: (_G: Table, ast: luaparse.Chunk) => LuaType[]): Table {
   /**
    * @param {...*} args - Args.
    */
@@ -413,9 +414,9 @@ function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]
       C = coerceArgToString(chunk, 'load', 1);
     }
 
-    let parsed: string;
+    let parsed: luaparse.Chunk;
     try {
-      parsed = parse(C);
+      parsed = parseAst(C);
     } catch (e) {
       return [undefined, e instanceof Error ? e.message : String(e)];
     }

@@ -11,15 +11,15 @@ import {
 
 describe('Wave 2 Studio Upgrades (Format Modes & Unified Templates)', () => {
   it('filters sub-tools per format mode and supports showAllTools override', () => {
-    const podcastWs = getWorkspacesForFormatMode('podcast');
-    const charsWs = podcastWs.find(ws => ws.id === 'characters');
+    const vnWs = getWorkspacesForFormatMode('visual-novel');
+    const charsWs = vnWs.find(ws => ws.id === 'characters');
     expect(charsWs).toBeTruthy();
     const charToolIds = charsWs.tools.map(t => t.id);
     expect(charToolIds).toContain('sprite-editor');
     expect(charToolIds).not.toContain('sprite-baker');
     expect(charToolIds).not.toContain('model-preview');
 
-    const fullWs = getWorkspacesForFormatMode('podcast', true);
+    const fullWs = getWorkspacesForFormatMode('visual-novel', true);
     expect(fullWs).toHaveLength(7);
   });
 
@@ -30,11 +30,11 @@ describe('Wave 2 Studio Upgrades (Format Modes & Unified Templates)', () => {
         onSelectTool={() => {}}
         assetsOpen={false}
         onToggleAssets={() => {}}
-        formatMode="podcast"
+        formatMode="cinema"
       />
     );
 
-    // Podcast mode shows 3 workspaces initially (World, Chars, Story)
+    // Cinema mode hides Systems workspace initially
     expect(screen.queryByRole('button', { name: /Systems & Database/i })).toBeNull();
 
     const toggleBtn = screen.getByRole('button', { name: /Show all Studio tools/i });
@@ -45,7 +45,7 @@ describe('Wave 2 Studio Upgrades (Format Modes & Unified Templates)', () => {
     expect(screen.getByRole('button', { name: /Focused format tools/i })).toBeTruthy();
   });
 
-  it('loadUnifiedTemplates merges starter templates and AI Studio prompt templates across all 4 formats', async () => {
+  it('loadUnifiedTemplates merges starter templates and AI Studio prompt templates across all 3 primary formats', async () => {
     const unified = await loadUnifiedTemplates();
     const byId = new Map(unified.map(t => [t.id, t]));
 
@@ -53,31 +53,22 @@ describe('Wave 2 Studio Upgrades (Format Modes & Unified Templates)', () => {
     expect(byId.get('cinema-short').hasStarterZip).toBe(true);
     expect(byId.get('cinema-short').aiPrompt).toBeTruthy();
 
-    expect(byId.has('animated-podcast')).toBe(true);
-    expect(byId.get('animated-podcast').hasStarterZip).toBe(true);
-    expect(byId.get('animated-podcast').aiPrompt).toBeTruthy();
-
     expect(byId.has('visual-novel-romance')).toBe(true);
     expect(byId.get('visual-novel-romance').formatMode).toBe('visual-novel');
   });
 
-  it('TemplateSelector filters templates by creative format mode (Game, Visual Novel, Movie, Podcast)', () => {
+  it('TemplateSelector filters templates by creative format mode (Game, Visual Novel, Movie)', () => {
     render(<TemplateSelector onSelectTemplate={() => {}} selectedTemplate={null} />);
     const formatBar = within(screen.getByTestId('template-format-filters'));
-
-    // Filter to Podcast format
-    fireEvent.click(formatBar.getByRole('button', { name: /Podcast/i }));
-    expect(screen.getByText('2.5HD Animated Podcast')).toBeTruthy();
-    expect(screen.queryByText('2.5HD Cinema Short')).toBeNull();
 
     // Filter to Movie format
     fireEvent.click(formatBar.getByRole('button', { name: /Movie/i }));
     expect(screen.getByText('2.5HD Cinema Short')).toBeTruthy();
-    expect(screen.queryByText('2.5HD Animated Podcast')).toBeNull();
 
     // Filter to Visual Novel format
     fireEvent.click(formatBar.getByRole('button', { name: /Visual Novel/i }));
     expect(screen.getByText('Visual Novel')).toBeTruthy();
+    expect(screen.queryByText('2.5HD Cinema Short')).toBeNull();
   });
 
   it('GamePackageOrchestrator modular helpers preserve GameConcept and tileset/grid generation', () => {

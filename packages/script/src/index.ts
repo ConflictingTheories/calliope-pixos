@@ -1,6 +1,6 @@
+import type luaparse from 'luaparse';
 import { Scope } from './Scope.js';
 import { createG } from './lib/globals.js';
-import { operators } from './operators.js';
 import { Table } from './Table.js';
 import { LuaError } from './LuaError.js';
 import { createLibMath } from './lib/math.js';
@@ -13,7 +13,8 @@ import { createLibDebug } from './lib/debug.js';
 import { libSourceMap } from './lib/sourcemap.js';
 import { getLibIO } from './lib/io.js';
 import { LuaType, ensureArray, Config } from './utils.js';
-import { parse as parseScript } from './parser.js';
+import { parseAst } from './parser.js';
+import { evalChunkSync, evalChunkAsync } from './interpreter.js';
 
 /**
  * Represents a parsed PixoScript chunk that can be executed later.
@@ -25,8 +26,6 @@ interface Script {
 interface AsyncScript {
   exec: () => Promise<LuaType>;
 }
-
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 /**
  * Invoke a callable object, normal function, or table with a metamethod.
@@ -66,17 +65,6 @@ const callAsync = async (f: Function | Table, ...args: LuaType[]): Promise<LuaTy
   return ensureArray(raw);
 };
 
-/**
- * Builds table async.
- * @param {Function} fn - Fn.
- * @returns {Promise<Table>}
- */
-const buildTableAsync = async (fn: (t: Table) => Promise<void>): Promise<Table> => {
-  const t = new Table();
-  await fn(t);
-  return t;
-};
-
 const stringTable = new Table();
 stringTable.metatable = stringMetatable;
 
@@ -98,10 +86,7 @@ const DEFAULT_MAX_CALL_DEPTH = 256;
 const DEFAULT_MAX_EXECUTION_MS = 2000;
 const CHUNK_CACHE_MAX = 256;
 
-const SYNC_PARSE_CACHE = new Map<string, string>();
-const ASYNC_PARSE_CACHE = new Map<string, string>();
-const SYNC_EXEC_CACHE = new Map<string, Function>();
-const ASYNC_EXEC_CACHE = new Map<string, Function>();
+const AST_PARSE_CACHE = new Map<string, luaparse.Chunk>();
 
 function lruGet<V>(cache: Map<string, V>, key: string): V | undefined {
   if (!cache.has(key)) return undefined;
@@ -121,20 +106,11 @@ function lruSet<V>(cache: Map<string, V>, key: string, val: V): V {
   return val;
 }
 
-function getCachedParse(code: string, isAsync: boolean): string {
-  const cache = isAsync ? ASYNC_PARSE_CACHE : SYNC_PARSE_CACHE;
-  const hit = lruGet(cache, code);
+function getCachedAst(code: string): luaparse.Chunk {
+  const hit = lruGet(AST_PARSE_CACHE, code);
   if (hit !== undefined) return hit;
-  const compiled = isAsync ? parseScript(code, { async: true }) : parseScript(code);
-  return lruSet(cache, code, compiled);
-}
-
-function getCachedExec(chunk: string, isAsync: boolean): Function {
-  const cache = isAsync ? ASYNC_EXEC_CACHE : SYNC_EXEC_CACHE;
-  const hit = lruGet(cache, chunk);
-  if (hit !== undefined) return hit;
-  const fn = isAsync ? new AsyncFunction('__lua', chunk) : new Function('__lua', chunk);
-  return lruSet(cache, chunk, fn);
+  const ast = parseAst(code);
+  return lruSet(AST_PARSE_CACHE, code, ast);
 }
 
 interface ExecBudgets {
@@ -205,16 +181,16 @@ const makeGuardedCallAsync = (maxCallDepth: number, onAfterAwait?: () => void) =
 };
 
 /**
- * Execute a compiled script chunk inside the provided global table.
+ * Execute a parsed PixoScript AST chunk inside the provided global table (zero-eval).
  * @param {Table} _G - Global execution table.
- * @param {string} chunk - JavaScript-compiled Lua chunk.
+ * @param {luaparse.Chunk} ast - Parsed Lua 5.3 AST chunk.
  * @param {string} [chunkName] - Optional chunk name for varargs.
  * @param {number|ExecBudgets} [budgets] - Execution budgets (iterations, call depth, wall-clock ms).
  * @returns {LuaType[]}
  */
 const execChunk = (
   _G: Table,
-  chunk: string,
+  ast: luaparse.Chunk,
   chunkName?: string,
   budgets: number | ExecBudgets = DEFAULT_MAX_ITERATIONS
 ): LuaType[] => {
@@ -226,31 +202,27 @@ const execChunk = (
           maxExecutionMs: DEFAULT_MAX_EXECUTION_MS,
         }
       : budgets;
-  const exec = getCachedExec(chunk, false);
   const tickCtrl = makeTickController(b.maxIterations, b.maxExecutionMs);
   const globalScope = new Scope(_G.strValues).extend();
   if (chunkName) globalScope.setVarargs([chunkName]);
-  const res = exec({
-    globalScope,
-    ...operators,
-    Table,
+  return evalChunkSync(ast, globalScope, {
     call: makeGuardedCall(b.maxCallDepth),
     get,
     tick: tickCtrl.tick,
   });
-  return res === undefined ? [undefined] : res;
 };
 
 /**
- * @param {Table} _G - G.
- * @param {string} chunk - Chunk.
- * @param {string} chunkName - Chunk name.
+ * Execute a parsed PixoScript AST chunk asynchronously (zero-eval).
+ * @param {Table} _G - Global execution table.
+ * @param {luaparse.Chunk} ast - Parsed Lua 5.3 AST chunk.
+ * @param {string} [chunkName] - Optional chunk name for varargs.
  * @param {number|ExecBudgets} [budgets] - Execution budgets.
  * @returns {Promise<LuaType[]>}
  */
 const execChunkAsync = async (
   _G: Table,
-  chunk: string,
+  ast: luaparse.Chunk,
   chunkName?: string,
   budgets: number | ExecBudgets = DEFAULT_MAX_ITERATIONS
 ): Promise<LuaType[]> => {
@@ -262,20 +234,14 @@ const execChunkAsync = async (
           maxExecutionMs: DEFAULT_MAX_EXECUTION_MS,
         }
       : budgets;
-  const exec = getCachedExec(chunk, true);
   const tickCtrl = makeTickController(b.maxIterations, b.maxExecutionMs);
   const globalScope = new Scope(_G.strValues).extend();
   if (chunkName) globalScope.setVarargs([chunkName]);
-  const res = await exec({
-    globalScope,
-    ...operators,
-    Table,
+  return evalChunkAsync(ast, globalScope, {
     call: makeGuardedCallAsync(b.maxCallDepth, tickCtrl.resetBurstTimer),
-    buildTable: buildTableAsync,
     get,
     tick: tickCtrl.tick,
   });
-  return res === undefined ? [undefined] : res;
 };
 
 /**
@@ -308,14 +274,14 @@ function createEnv(config: Config = {}): {
     maxExecutionMs:
       typeof cfg.maxExecutionMs === 'number' ? cfg.maxExecutionMs : DEFAULT_MAX_EXECUTION_MS,
   };
-  const boundExec = (g: Table, chunk: string, chunkName?: string) =>
-    execChunk(g, chunk, chunkName, budgets);
+  const boundExec = (g: Table, ast: luaparse.Chunk, chunkName?: string) =>
+    execChunk(g, ast, chunkName, budgets);
 
   const _G = createG(cfg, boundExec);
   const builtinLibs = new Set<string>();
 
   const { libPackage, _require, invalidateModule, clearLoaded } = getLibPackage(
-    (content, moduleName) => boundExec(_G, getCachedParse(content, false), moduleName)[0],
+    (content, moduleName) => boundExec(_G, getCachedAst(content), moduleName)[0],
     cfg
   );
   const loaded = libPackage.get('loaded') as Table;
@@ -340,26 +306,26 @@ function createEnv(config: Config = {}): {
   _G.rawset('require', _require);
 
   /**
-   * Parse in-memory script text (synchronous).
+   * Parse in-memory script text (synchronous, zero-eval).
    * @param {string} code - PixoScript source text.
    * @returns {Script}
    */
   const parse = (code: string): Script => {
-    const script = getCachedParse(code, false);
+    const ast = getCachedAst(code);
     return {
-      exec: () => boundExec(_G, script)[0],
+      exec: () => boundExec(_G, ast)[0],
     };
   };
 
   /**
-   * Parse in-memory script text with async coroutine yielding.
+   * Parse in-memory script text with async coroutine yielding (zero-eval).
    * @param {string} code - PixoScript source text.
    * @returns {AsyncScript}
    */
   const parseAsync = (code: string): AsyncScript => {
-    const script = getCachedParse(code, true);
+    const ast = getCachedAst(code);
     return {
-      exec: async () => (await execChunkAsync(_G, script, undefined, budgets))[0],
+      exec: async () => (await execChunkAsync(_G, ast, undefined, budgets))[0],
     };
   };
 

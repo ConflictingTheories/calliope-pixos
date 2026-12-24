@@ -16,7 +16,7 @@ import RemotePackage from '../RemotePackage.js';
  */
 export class SpriteLoader {
   /**
-   * @param {import('../core/index.js').default} engine
+   * @param {import('../../core/index.js').default} engine
    */
   constructor(engine) {
     this.engine = engine;

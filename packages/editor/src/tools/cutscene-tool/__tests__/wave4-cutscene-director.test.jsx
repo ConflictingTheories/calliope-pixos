@@ -17,7 +17,7 @@ vi.mock('../../../data/loadTemplates.js', () => ({
   loadTemplatesIndex: vi.fn().mockResolvedValue({
     templates: [
       { id: 'rpg', name: 'RPG Starter', formatMode: 'game', description: 'Game template' },
-      { id: 'pod', name: 'Podcast Room', formatMode: 'podcast', description: 'Podcast template' },
+      { id: 'film', name: 'Cinema Short', formatMode: 'cinema', description: 'Cinema template' },
     ],
   }),
 }));
@@ -215,10 +215,10 @@ describe('Wave 4 — Cutscene Director, Multi-Format Cast & Onboarding', () => {
       />
     );
     expect(await screen.findByText('RPG Starter')).toBeInTheDocument();
-    expect(screen.getByText('Podcast Room')).toBeInTheDocument();
+    expect(screen.getByText('Cinema Short')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Podcast' }));
-    expect(screen.getByText('Podcast Room')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Movie' }));
+    expect(screen.getByText('Cinema Short')).toBeInTheDocument();
     expect(screen.queryByText('RPG Starter')).not.toBeInTheDocument();
   });
 });

@@ -363,6 +363,33 @@ export default class API {
         case 'zone-state-request':
           this.zoneHandler.handleZoneStateRequest(clientId, data.payload);
           break;
+        case 'register-portals': {
+          const client = this.clientManager.getClient(clientId);
+          if (!client || client.ws?.readyState !== 1) break;
+          const zoneId = client.getZoneId();
+          const isAuthorized =
+            client.role === 'director' ||
+            client.role === 'admin' ||
+            (zoneId && this.zoneHandler.zoneHosts.get(zoneId) === clientId);
+          if (!isAuthorized) {
+            client.ws.send(
+              JSON.stringify({
+                type: 'error',
+                payload: { message: 'Only the room host or a director can register zone portals.' },
+              })
+            );
+            break;
+          }
+          const incoming = Array.isArray(data.payload?.portals) ? data.payload.portals : [];
+          const count = zoneId ? this.zoneHandler.registerZonePortals(zoneId, incoming) : 0;
+          client.ws.send(
+            JSON.stringify({
+              type: 'portals-registered',
+              payload: { zoneId: zoneId || 'default', count },
+            })
+          );
+          break;
+        }
 
         // Live Sessions
         case 'create-session':

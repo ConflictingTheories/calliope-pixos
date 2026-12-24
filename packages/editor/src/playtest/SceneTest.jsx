@@ -91,6 +91,23 @@ export default function SceneTest({
     setActiveMode(mode || '__map_default__');
   }, [mode]);
 
+  useEffect(() => {
+    if (!engineInstance?.renderManager?.setPixelArtScaling) return;
+    if (aspectPreset === 'pocket') {
+      engineInstance.renderManager.setPixelArtScaling({
+        integerScale: true,
+        crispSampling: true,
+        baseWidth: 640,
+        baseHeight: 480,
+      });
+    } else {
+      engineInstance.renderManager.setPixelArtScaling({
+        integerScale: false,
+        crispSampling: true,
+      });
+    }
+  }, [aspectPreset, engineInstance]);
+
   // Suspend background Studio WebGL viewports while playtest is active so two
   // full WebGL2 pipelines (shadow map + HDR/MSAA/Bloom FBOs) never contend for the GPU.
   useEffect(() => {
@@ -674,6 +691,14 @@ export default function SceneTest({
                 {fpsValueRef.current != null ? `${fpsValueRef.current} FPS` : ''}
               </span>
             )}
+            {aspectPreset === 'pocket' && (
+              <span
+                className="ps-badge"
+                title="Anbernic RG353V Pocket Profile (640x480 4:3, 128 MB RAM budget)"
+              >
+                RG353V · 640×480
+              </span>
+            )}
             {status === 'running' && paused && <span className="ps-badge">PAUSED</span>}
             {status === 'loading' && <span className="ps-badge">Loading…</span>}
           </span>
@@ -720,6 +745,7 @@ export default function SceneTest({
               <option value="16:10">16:10</option>
               <option value="16:9">16:9</option>
               <option value="4:3">4:3</option>
+              <option value="pocket">Pocket (RG353V 4:3)</option>
             </select>
             {status === 'running' && (
               <button type="button" className="ps-btn" onClick={togglePause} title="Pause / Resume">
@@ -822,7 +848,16 @@ export default function SceneTest({
             onKeyUpCapture={handleStageKeyEvent}
             className={`ps-scene-test-stage ${aspectPreset === 'fit' ? 'is-fit' : 'is-framed'}${status === 'error' ? ' is-hidden' : ''}`}
             style={
-              aspectPreset === 'fit' ? undefined : { aspectRatio: aspectPreset.replace(':', ' / ') }
+              aspectPreset === 'fit'
+                ? undefined
+                : aspectPreset === 'pocket'
+                  ? {
+                      aspectRatio: '4 / 3',
+                      maxWidth: '640px',
+                      maxHeight: '480px',
+                      imageRendering: 'pixelated',
+                    }
+                  : { aspectRatio: aspectPreset.replace(':', ' / ') }
             }
           >
             <canvas

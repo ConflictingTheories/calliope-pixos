@@ -79,7 +79,7 @@
     "advance": "Space / Enter (Replay / Advance)",
     "chapters": "1 / 2 / 3 (Jump Act)",
     "scene": "B (Toggle Atrium / Balcony)",
-    "camera": "C (Shot) · Q/E (Orbit) · Z/X (Zoom)",
+    "camera": "C (Shot) \u00b7 Q/E (Orbit) \u00b7 Z/X (Zoom)",
     "walk": "WASD / Arrows (Explore Stage)",
     "menu": "Esc"
   },
@@ -94,6 +94,10 @@
         {
           "label": "Continue / Load Save",
           "action": "open_saves"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
         },
         {
           "label": "Controls",
@@ -121,6 +125,16 @@
   },
   "trophies": [
     {
+      "id": "vn_arrival",
+      "title": "Unlatched Dome",
+      "description": "Step into the Moonlit Conservatory past midnight."
+    },
+    {
+      "id": "vn_confession",
+      "title": "Candlelit Archive",
+      "description": "Uncover the Archivist's hidden ledger in Act II."
+    },
+    {
       "id": "vn_starlight",
       "title": "Starlight Vow",
       "description": "Open the dome in the Starlight Vow ending."
@@ -130,5 +144,67 @@
       "title": "Sealed Eclipse",
       "description": "Preserve the secret in the Sealed Eclipse ending."
     }
-  ]
+  ],
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.72,
+    "sfxVolume": 0.8,
+    "language": "en"
+  },
+  "shadows": {
+    "enabled": true,
+    "spriteShadowMode": "directional",
+    "strength": 0.48,
+    "softness": 1.4,
+    "castFromTerrain": true,
+    "castFromObjects": true,
+    "castFromSprites": true
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.38,
+      "threshold": 0.8
+    },
+    "focalShift": {
+      "enabled": true,
+      "focus": 0.52,
+      "aperture": 0.16
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.24
+    }
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": false
+  },
+  "gameFlags": {
+    "act1_complete": false,
+    "act2_complete": false,
+    "rowan_trusted": false,
+    "archive_secret_found": false,
+    "ending_reached": false
+  },
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
+  },
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "modding": {
+    "allowMods": true
+  }
 }

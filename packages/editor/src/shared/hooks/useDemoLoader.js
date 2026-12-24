@@ -9,42 +9,38 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { loadPackFromUrl } from '../../core/packs/packLoader.js';
-import emberfallHavenPackageUrl from '../../../../../demos/emberfall-haven/emberfall-haven.pxz?url';
-import skywardCitadelPackageUrl from '../../../../../demos/skyward-citadel/skyward-citadel.pxz?url';
-import verdantSanctumPackageUrl from '../../../../../demos/verdant-sanctum/verdant-sanctum.pxz?url';
-import aetherChroniclesPackageUrl from '../../../../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
 /**
- * Canonical catalog of all 8 public original PixoSpritz demo cartridges.
+ * Canonical catalog of all 21 public original PixoSpritz demo cartridges.
  */
 export const DEMO_CATALOG = Object.freeze([
   {
     id: 'emberfall-haven',
     title: 'Emberfall Haven',
     fileName: 'emberfall-haven.pxz',
-    url: emberfallHavenPackageUrl,
-    bundled: true,
+    url: '../demos/emberfall-haven/emberfall-haven.pxz',
+    bundled: false,
   },
   {
     id: 'skyward-citadel',
     title: 'Skyward Citadel',
     fileName: 'skyward-citadel.pxz',
-    url: skywardCitadelPackageUrl,
-    bundled: true,
+    url: '../demos/skyward-citadel/skyward-citadel.pxz',
+    bundled: false,
   },
   {
     id: 'verdant-sanctum',
     title: 'Verdant Sanctum',
     fileName: 'verdant-sanctum.pxz',
-    url: verdantSanctumPackageUrl,
-    bundled: true,
+    url: '../demos/verdant-sanctum/verdant-sanctum.pxz',
+    bundled: false,
   },
   {
     id: 'aether-chronicles',
     title: 'Aether Chronicles',
     fileName: 'aether-chronicles.pxz',
-    url: aetherChroniclesPackageUrl,
-    bundled: true,
+    url: '../demos/aether-chronicles/aether-chronicles.pxz',
+    bundled: false,
   },
   {
     id: 'lantern-plaza-mp',

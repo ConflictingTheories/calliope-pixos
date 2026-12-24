@@ -3,8 +3,13 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { setEditorMode } from '../mapEditorMachines.js';
+import {
+  SNAP_MODES,
+  selectEntitiesInMarquee,
+  snapEntityPosition,
+} from '../model/transformAndMarquee.js';
 
 /**
  * Resolves the active 3D Transform Gizmo target, binds W/E/R transform hotkeys,
@@ -36,6 +41,36 @@ export function useMapGizmoAndMenu({
   onOpenAsset,
   toast,
 }) {
+  const [snapMode, setSnapMode] = useState(SNAP_MODES.GRID);
+  const cycleSnapMode = useCallback(() => {
+    setSnapMode(prev =>
+      prev === SNAP_MODES.GRID
+        ? SNAP_MODES.HALF_GRID
+        : prev === SNAP_MODES.HALF_GRID
+          ? SNAP_MODES.FREE
+          : SNAP_MODES.GRID
+    );
+  }, []);
+
+  const wrapSnappedUpdate = useCallback(
+    updateFn => (idx, updates) => {
+      if (updates && Array.isArray(updates.pos)) {
+        return updateFn(idx, {
+          ...updates,
+          pos: snapEntityPosition(updates.pos, { snapMode }),
+        });
+      }
+      return updateFn(idx, updates);
+    },
+    [snapMode]
+  );
+
+  const selectMarqueeEntities = useCallback(
+    (marqueeRect, projectFn) =>
+      selectEntitiesInMarquee(marqueeRect, { sprites, objects, lights }, projectFn),
+    [sprites, objects, lights]
+  );
+
   const activeGizmoTarget = useMemo(() => {
     if (
       (editorMode === 'sprites' || editorMode === 'portals') &&
@@ -46,7 +81,7 @@ export function useMapGizmoAndMenu({
         entity: sprites[entities.selectedSprite],
         kind: editorMode,
         index: entities.selectedSprite,
-        update: entities.updateSprite,
+        update: wrapSnappedUpdate(entities.updateSprite),
       };
     }
     if (
@@ -58,7 +93,7 @@ export function useMapGizmoAndMenu({
         entity: objects[entities.selectedObject],
         kind: 'objects',
         index: entities.selectedObject,
-        update: entities.updateObject,
+        update: wrapSnappedUpdate(entities.updateObject),
       };
     }
     if (
@@ -70,7 +105,7 @@ export function useMapGizmoAndMenu({
         entity: lights[entities.selectedLight],
         kind: 'light',
         index: entities.selectedLight,
-        update: entities.updateLight,
+        update: wrapSnappedUpdate(entities.updateLight),
       };
     }
     if (
@@ -82,11 +117,11 @@ export function useMapGizmoAndMenu({
         entity: animatedTiles[entities.selectedAnimatedTile],
         kind: 'animatedTile',
         index: entities.selectedAnimatedTile,
-        update: entities.updateAnimatedTile,
+        update: wrapSnappedUpdate(entities.updateAnimatedTile),
       };
     }
     return null;
-  }, [editorMode, entities, sprites, objects, lights, animatedTiles]);
+  }, [editorMode, entities, sprites, objects, lights, animatedTiles, wrapSnappedUpdate]);
 
   useEffect(() => {
     if (!activeGizmoTarget) return undefined;
@@ -276,5 +311,12 @@ export function useMapGizmoAndMenu({
     ]
   );
 
-  return { activeGizmoTarget, contextMenuActions };
+  return {
+    activeGizmoTarget,
+    contextMenuActions,
+    snapMode,
+    setSnapMode,
+    cycleSnapMode,
+    selectMarqueeEntities,
+  };
 }

@@ -42,6 +42,7 @@ import pocketProfileSchema from './formats/pocket-profile.schema.json' with { ty
 import directions from './constants/directions.json' with { type: 'json' };
 import events from './constants/events.json' with { type: 'json' };
 import shaderTypes from './constants/shader-types.json' with { type: 'json' };
+import multiplayerProtocol from './constants/multiplayer-protocol.json' with { type: 'json' };
 
 import {
   validateSave,
@@ -100,6 +101,7 @@ export const constants = {
   directions,
   events,
   shaderTypes,
+  multiplayerProtocol,
 };
 
 export {

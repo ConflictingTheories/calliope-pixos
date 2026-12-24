@@ -136,7 +136,7 @@
         "Author timed @subtitle captions and dialogue cues",
         "Render vertical 9:16 or widescreen 16:9 episodes"
       ],
-      "tier": "starter"
+      "tier": "community-labs"
     },
     {
       "id": "pixel-art-challenge",
@@ -193,7 +193,7 @@
       "category": "intermediate",
       "formatMode": "game",
       "tags": ["intermediate", "platformer", "action", "physics", "2.5hd"],
-      "tier": "starter"
+      "tier": "community-labs"
     },
     {
       "id": "tactical-grid-rpg",
@@ -262,7 +262,7 @@
       "teaches": ["Grid Block Pushing", "Undo/Reset Stack", "Prismatic VFX Feedback"],
       "learningGoals": ["Grid Block Pushing", "Undo/Reset Stack", "Prismatic VFX Feedback"],
       "description": "Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Eclipse Crystals onto glowing Azure/Emerald Geo Pads with full undo stack, reset, and prismatic beam VFX.",
-      "tier": "starter"
+      "tier": "community-labs"
     },
     {
       "id": "life-sim",
@@ -277,7 +277,7 @@
       "teaches": ["Needs Meters HUD", "Dynamic Day/Night Lighting", "Furniture Routines"],
       "learningGoals": ["Needs Meters HUD", "Dynamic Day/Night Lighting", "Furniture Routines"],
       "description": "Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters (Energy, Hunger, Fun, Social), furniture routines, and dynamic Dawn/Day/Dusk/Night atmosphere lighting.",
-      "tier": "starter"
+      "tier": "community-labs"
     },
     {
       "id": "city-builder",
@@ -315,7 +315,7 @@
         "Bonfire Checkpoints"
       ],
       "description": "Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollow Prelate boss, stamina-managed light/heavy swings, i-frame dodge rolls, Ember Flask healing at a glowing Brazier Bonfire, and telegraphed boss strikes.",
-      "tier": "starter"
+      "tier": "community-labs"
     },
     {
       "id": "survival-horror",

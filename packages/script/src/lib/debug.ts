@@ -4,7 +4,7 @@
  */
 
 /**
- * Calliope - PixoScript Engine
+ * PixoSpritz - PixoScript Engine
  */
 
 import { Table } from '../Table.js';

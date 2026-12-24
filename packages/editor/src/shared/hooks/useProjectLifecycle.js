@@ -270,7 +270,12 @@ export function useProjectLifecycle({
       }
 
       const op = (async () => {
-        if (content instanceof Uint8Array && typeof parentFolder.addUint8Array === 'function') {
+        if (targetZip.isExplodedFolder && typeof targetZip.writeFileToDisk === 'function') {
+          await targetZip.writeFileToDisk(cleanPath, content);
+        } else if (
+          content instanceof Uint8Array &&
+          typeof parentFolder.addUint8Array === 'function'
+        ) {
           parentFolder.addUint8Array(fileName, content);
         } else if (typeof content === 'string' && typeof parentFolder.addText === 'function') {
           parentFolder.addText(fileName, content);

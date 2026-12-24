@@ -152,8 +152,28 @@ export default defineConfig(() => {
         injectManifest: {
           rollupFormat: 'iife',
           globPatterns: ['./**/*.{js,css,png,ttf,wasm,zip}', './*.{html,ico,png,js,json}'],
-          // Keep the large Monaco chunk on-demand rather than blocking initial PWA install
-          globIgnores: ['**/monaco-editor-*.js'],
+          // Keep Monaco + its web workers and optional community-labs template chunks on-demand
+          // so initial PWA install stays fast while all 6 Core Starters remain offline-ready.
+          globIgnores: [
+            '**/monaco-editor-*.js',
+            '**/editor.worker-*.js',
+            '**/json.worker-*.js',
+            '**/souls-lite-*.js',
+            '**/survival-horror-*.js',
+            '**/tactical-stealth-*.js',
+            '**/spatial-puzzle-*.js',
+            '**/first-person-shooter-*.js',
+            '**/infinite-world-*.js',
+            '**/city-builder-*.js',
+            '**/multiplayer-plaza-*.js',
+            '**/life-sim-*.js',
+            '**/action-platformer-*.js',
+            '**/rail-shooter-*.js',
+            '**/space-shooter-*.js',
+            '**/pixel-art-challenge-*.js',
+            '**/animated-podcast-*.js',
+            '**/blank-*.js',
+          ],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         },
         includeManifestIcons: false,

@@ -198,7 +198,6 @@ function EditorShellInner({
       'visual-novel': 'visual-novel',
       movie: 'cinema',
       cinema: 'cinema',
-      podcast: 'podcast',
       game: 'game',
     };
     const resolved = kindToMode[kind] || manifest?.format;

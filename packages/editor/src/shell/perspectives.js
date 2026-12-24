@@ -274,7 +274,7 @@ export function getDefaultToolForWorkspace(workspaceId) {
 /**
  * UI-only Studio focus presets tailored to common 2.5HD Spritz workflows.
  * Every project remains a standard `.pxz` Spritz cartridge with identical
- * runtime & Console execution across Games, Visual Novels, Movies & Podcasts.
+ * runtime & Console execution across Games, Visual Novels & Movies.
  */
 export const FORMAT_MODES = [
   {
@@ -301,20 +301,6 @@ export const FORMAT_MODES = [
     hiddenTools: ['world-overview', 'network-editor'],
     defaultTool: 'cutscene-tool',
   },
-  {
-    id: 'podcast',
-    label: 'Podcast',
-    description: 'Voice-driven 2.5HD diorama backdrops, lip-sync portraits, captions & 9:16 clips',
-    workspaces: ['story', 'characters', 'world'],
-    hiddenTools: [
-      'world-overview',
-      'sprite-baker',
-      'model-preview',
-      'avatar-viewer',
-      'vfx-skill-editor',
-    ],
-    defaultTool: 'cutscene-tool',
-  },
 ];
 
 /**
@@ -326,18 +312,36 @@ export function getFormatModeById(modeId) {
   return FORMAT_MODES.find(m => m.id === modeId) || FORMAT_MODES[0];
 }
 
+const CREATOR_MODE_HIDDEN_WORKSPACES = new Set(['code']);
+const CREATOR_MODE_HIDDEN_TOOLS = new Set([
+  'sprite-baker',
+  'model-preview',
+  'shader-editor',
+  'network-editor',
+  'update-tracker',
+]);
+
 /**
  * Returns the subset of `STUDIO_WORKSPACES` visible for the selected Format Mode.
+ * When `creatorMode` is true, streamlines the workspace rail to approachable visual
+ * authoring tools (hiding `Code` and advanced shader/3D-pipeline sub-tools).
  * When `showAllTools` is true, returns all 7 workspaces unfiltered.
  * @param {string} modeId
  * @param {boolean} [showAllTools=false]
+ * @param {boolean} [creatorMode=false]
  * @returns {Array<typeof STUDIO_WORKSPACES[number]>}
  */
-export function getWorkspacesForFormatMode(modeId, showAllTools = false) {
-  if (showAllTools) return STUDIO_WORKSPACES;
+export function getWorkspacesForFormatMode(modeId, showAllTools = false, creatorMode = false) {
+  if (showAllTools && !creatorMode) return STUDIO_WORKSPACES;
   const mode = getFormatModeById(modeId);
   const hidden = new Set(mode.hiddenTools || []);
-  return STUDIO_WORKSPACES.filter(ws => mode.workspaces.includes(ws.id)).map(ws => ({
+  if (creatorMode) {
+    for (const toolId of CREATOR_MODE_HIDDEN_TOOLS) hidden.add(toolId);
+  }
+  return STUDIO_WORKSPACES.filter(ws => {
+    if (creatorMode && CREATOR_MODE_HIDDEN_WORKSPACES.has(ws.id)) return false;
+    return showAllTools || mode.workspaces.includes(ws.id);
+  }).map(ws => ({
     ...ws,
     tools: ws.tools.filter(t => !hidden.has(t.id)),
   }));

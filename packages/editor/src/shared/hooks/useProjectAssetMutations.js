@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { loadPack } from '../../core/packs/packLoader.js';
 import { zipService } from '../../core/project/zipFsAdapter.js';
+import { isFolderProjectSupported, openFolderProject } from '../../core/project/folderFsAdapter.js';
 import { loadTemplateById, loadTemplatesIndex } from '../../data/loadTemplates.js';
 import { resolveNewZoneDefaults } from './createFileZoneDefaults.js';
 import { buildBlankProjectFromStarter, buildFallbackBlankProject } from './projectScaffold.js';
@@ -288,6 +289,45 @@ export function useProjectAssetMutations({
     ]
   );
 
+  const handleOpenFolderProject = useCallback(async () => {
+    if (!isFolderProjectSupported()) {
+      toast?.info?.(
+        'Local Git folder workspaces require a Chromium/Edge browser or Desktop Studio.'
+      );
+      return null;
+    }
+    if (dirtyPathsRef.current.length > 0 && confirm) {
+      const ok = await confirm(
+        `You have ${dirtyPathsRef.current.length} unsaved file(s). Open a local folder project and discard unsaved changes?`
+      );
+      if (!ok) return null;
+    }
+    try {
+      const fs = await openFolderProject();
+      if (!fs) return null;
+      resetTabsRef?.current?.();
+      toolCore.store?.reset?.();
+      setDirtyPaths([]);
+      setZip(fs);
+      setPendingPackageOverview(true);
+      toast?.success?.(`Opened folder workspace: ${fs.folderName}`);
+      return fs;
+    } catch (err) {
+      if (err?.name === 'AbortError') return null;
+      toast?.error?.(`Failed to open folder project: ${err?.message || err}`);
+      return null;
+    }
+  }, [
+    confirm,
+    dirtyPathsRef,
+    resetTabsRef,
+    setDirtyPaths,
+    setPendingPackageOverview,
+    setZip,
+    toast,
+    toolCore,
+  ]);
+
   const handleAssetsDropFiles = useCallback(
     async files => {
       const fileList = Array.from(files);
@@ -551,6 +591,8 @@ export function useProjectAssetMutations({
 
   return {
     handleLoadPackageFile,
+    handleOpenFolderProject,
+    folderProjectSupported: isFolderProjectSupported(),
     handleAssetsDropFiles,
     handleSaveManifest,
     handleSaveMode,

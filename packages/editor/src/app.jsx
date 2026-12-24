@@ -221,6 +221,9 @@ const App = () => {
     confirm,
   });
 
+  const handleOpenFolderProjectRef = useRef(lifecycle.handleOpenFolderProject);
+  handleOpenFolderProjectRef.current = lifecycle.handleOpenFolderProject;
+
   // Global command palette & keyboard shortcut registrations
   useShellCommands({
     modals,
@@ -235,6 +238,7 @@ const App = () => {
     handleRailToolSelectRef: openers.handleRailToolSelectRef,
     handleUndoLastIntentRef: intents.handleUndoLastIntentRef,
     handleRedoLastIntentRef: intents.handleRedoLastIntentRef,
+    handleOpenFolderProjectRef,
     toast,
   });
 
@@ -656,6 +660,8 @@ const App = () => {
             zipFileInputRef={zipFileInputRef}
             handleCreateBlankProject={lifecycle.handleCreateBlankProject}
             handleLoadTemplate={lifecycle.handleLoadTemplate}
+            handleOpenFolderProject={lifecycle.handleOpenFolderProject}
+            folderProjectSupported={lifecycle.folderProjectSupported}
           />
         )}
       </EditorShell>

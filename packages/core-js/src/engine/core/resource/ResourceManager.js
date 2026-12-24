@@ -55,6 +55,16 @@ export default class ResourceManager {
         tex.glTexture = null;
       }
     }
+    if (this._blobUrls && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      for (const blobUrl of this._blobUrls) {
+        try {
+          URL.revokeObjectURL(blobUrl);
+        } catch {
+          /* ignore */
+        }
+      }
+      this._blobUrls.clear();
+    }
     for (const col of Object.values(this.colors || {})) {
       if (typeof col?.dispose === 'function') {
         col.dispose();
@@ -159,6 +169,8 @@ export default class ResourceManager {
       const buffer = new Uint8Array(imageData);
       const blob = new Blob([buffer.buffer]);
       const dataUrl = URL.createObjectURL(blob);
+      if (!this._blobUrls) this._blobUrls = new Set();
+      this._blobUrls.add(dataUrl);
       const tex = new Texture(dataUrl, this.engine);
       this.textures[src] = tex;
       return tex;

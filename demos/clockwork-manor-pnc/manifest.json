@@ -98,6 +98,10 @@
           "action": "open_saves"
         },
         {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
           "label": "Controls",
           "action": "open_controls"
         }
@@ -120,5 +124,92 @@
         }
       ]
     }
+  },
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.68,
+    "sfxVolume": 0.85,
+    "language": "en"
+  },
+  "shadows": {
+    "enabled": true,
+    "spriteShadowMode": "directional",
+    "strength": 0.58,
+    "softness": 1.25,
+    "castFromTerrain": true,
+    "castFromObjects": true,
+    "castFromSprites": true
+  },
+  "postProcessing": {
+    "sepia": {
+      "enabled": true,
+      "intensity": 0.24
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.42
+    },
+    "filmGrain": {
+      "enabled": true,
+      "intensity": 0.16
+    },
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.28,
+      "threshold": 0.82
+    }
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": false
+  },
+  "gameFlags": {
+    "guestbook_read": false,
+    "study_clue_found": false,
+    "orrery_solved": false,
+    "vault_opened": false,
+    "case_closed": false
+  },
+  "trophies": [
+    {
+      "id": "manor_noir",
+      "title": "Silver-Noir Eye",
+      "description": "Uncover the hidden patent contract in Lord Vane's Study."
+    },
+    {
+      "id": "manor_cipher",
+      "title": "11:45 Precision",
+      "description": "Crack the Clockwork Conservatory orrery cipher lock."
+    },
+    {
+      "id": "manor_vault",
+      "title": "Behind the Bookcase",
+      "description": "Unlock the Secret Vault and assemble all five case clues."
+    },
+    {
+      "id": "manor_verdict",
+      "title": "Midnight Deduction",
+      "description": "Deliver the final accusation in the Clockwork Vault."
+    }
+  ],
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
+  },
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "modding": {
+    "allowMods": true
   }
 }

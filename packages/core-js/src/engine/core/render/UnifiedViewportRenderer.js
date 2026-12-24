@@ -20,7 +20,8 @@ import {
   initViewportProgram,
   MAX_VIEWPORT_LIGHTS,
 } from './viewportStateLifecycle.js';
-import { SKYBOX_PRESETS } from './SkyboxManager.js';
+import { SKYBOX_PRESETS, applyZoneSkybox } from './SkyboxManager.js';
+import { multiply, invert } from '../../utils/math/matrix4.js';
 import { normalizeZoneLight, normalizeAttenuation, lightTypeToCode } from './LightManager.js';
 import { uploadLightsToUbo } from './lightUbo.js';
 import { uploadFrameToUbo } from './frameUbo.js';
@@ -767,6 +768,52 @@ export function renderViewportFrame(
   // 3b. In-scene 3D particle VFX (rendered before post-processing so HDR bloom & DoF apply)
   if (Array.isArray(scene.particles3D) && scene.particles3D.length > 0 && !wireframeEnabled) {
     renderViewportParticles3D(state, gl, info, scene.particles3D, viewMatrix);
+  }
+
+  // 3c. Early-Z Skybox pass (1:1 parity with RenderManager + SkyboxManager)
+  if (
+    viewMode !== '2D' &&
+    atmosphereEnabled !== false &&
+    !wireframeEnabled &&
+    state.skyboxManager?.initialized &&
+    (scene.skybox || scene.skyboxShader)
+  ) {
+    const nextKey = JSON.stringify([
+      scene.skyboxShader || null,
+      scene.skybox || null,
+      scene.skyboxParams || null,
+    ]);
+    if (state.skyboxKey !== nextKey) {
+      state.skyboxKey = nextKey;
+      applyZoneSkybox(state.skyboxManager, scene).catch(() => {});
+    }
+    const vm = viewMatrix;
+    const viewRot = state._skyboxViewRot || (state._skyboxViewRot = new Float32Array(16));
+    viewRot[0] = vm[0];
+    viewRot[1] = vm[1];
+    viewRot[2] = vm[2];
+    viewRot[3] = 0;
+    viewRot[4] = vm[4];
+    viewRot[5] = vm[5];
+    viewRot[6] = vm[6];
+    viewRot[7] = 0;
+    viewRot[8] = vm[8];
+    viewRot[9] = vm[9];
+    viewRot[10] = vm[10];
+    viewRot[11] = 0;
+    viewRot[12] = 0;
+    viewRot[13] = 0;
+    viewRot[14] = 0;
+    viewRot[15] = 1;
+    const vpScratch = state._skyboxVP || (state._skyboxVP = new Float32Array(16));
+    multiply(vpScratch, projectionMatrix, viewRot);
+    const vpInv = invert(vpScratch);
+    const zUpToYUp =
+      state._skyboxZUpToYUp ||
+      (state._skyboxZUpToYUp = new Float32Array([1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1]));
+    const finalScratch = state._skyboxFinal || (state._skyboxFinal = new Float32Array(16));
+    multiply(finalScratch, zUpToYUp, vpInv);
+    state.skyboxManager.renderSkybox(finalScratch);
   }
 
   // 4. Post-Processing Composite Pass (HDR ToneMap, Dual-Kawase Bloom, SSAO, DoF, FXAA, etc.)

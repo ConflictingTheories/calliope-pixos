@@ -218,7 +218,7 @@ export async function registerEdgeUser(env, body) {
     created_at: now,
   });
   const token = await signJwt(
-    { sub: userId, userId, email, username, role: 'creator' },
+    { sub: userId, userId, email, username, role: 'creator', tv: 1 },
     env.JWT_SECRET
   );
 
@@ -252,7 +252,14 @@ export async function loginEdgeUser(env, body) {
   }
 
   const token = await signJwt(
-    { sub: row.id, userId: row.id, email: row.email, username: row.username, role: row.role },
+    {
+      sub: row.id,
+      userId: row.id,
+      email: row.email,
+      username: row.username,
+      role: row.role,
+      tv: Number(row.token_version) || 1,
+    },
     env.JWT_SECRET
   );
   return { status: 200, body: { user: sanitizeUser(row), token } };
@@ -358,11 +365,9 @@ export async function completeEdgePasswordReset(env, body) {
   const now = new Date().toISOString();
   const nextHash = await hashPasswordWebCrypto(newPassword);
   await runAtomicBatch(env.DB, [
-    env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').bind(
-      nextHash,
-      now,
-      tokenRow.user_id
-    ),
+    env.DB.prepare(
+      'UPDATE users SET password_hash = ?, token_version = COALESCE(token_version, 1) + 1, updated_at = ? WHERE id = ?'
+    ).bind(nextHash, now, tokenRow.user_id),
     env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?').bind(now, tokenRow.id),
   ]);
 
@@ -483,7 +488,14 @@ export async function refreshEdgeToken(env, authHeader) {
   }
 
   const token = await signJwt(
-    { sub: row.id, userId: row.id, email: row.email, username: row.username, role: row.role },
+    {
+      sub: row.id,
+      userId: row.id,
+      email: row.email,
+      username: row.username,
+      role: row.role,
+      tv: Number(row.token_version) || 1,
+    },
     env.JWT_SECRET
   );
   return { status: 200, body: { user: sanitizeUser(row), token } };
@@ -508,13 +520,23 @@ export async function changeEdgePassword(env, userId, body, authHeader) {
 
   const now = new Date().toISOString();
   const nextHash = await hashPasswordWebCrypto(newPassword);
-  await env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
-    .bind(nextHash, now, userId)
+  const nextTokenVersion = (Number(row.token_version) || 1) + 1;
+  await env.DB.prepare(
+    'UPDATE users SET password_hash = ?, token_version = ?, updated_at = ? WHERE id = ?'
+  )
+    .bind(nextHash, nextTokenVersion, now, userId)
     .run();
 
   await logoutEdgeUser(env, authHeader);
   const token = await signJwt(
-    { sub: row.id, userId: row.id, email: row.email, username: row.username, role: row.role },
+    {
+      sub: row.id,
+      userId: row.id,
+      email: row.email,
+      username: row.username,
+      role: row.role,
+      tv: nextTokenVersion,
+    },
     env.JWT_SECRET
   );
   return { status: 200, body: { ok: true, token } };

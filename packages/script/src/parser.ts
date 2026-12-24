@@ -901,6 +901,24 @@ const setExtraInfo = (ast: luaparse.Chunk): void => {
 };
 
 /**
+ * Parse Lua 5.3 / PixoScript source code into a validated `luaparse.Chunk` AST
+ * (for direct zero-eval interpretation without `new Function`).
+ *
+ * @param data Raw Lua/PixoScript source string.
+ * @returns Validated Lua 5.3 AST chunk.
+ */
+const parseAst = (data: string): luaparse.Chunk => {
+  const ast = luaparse.parse(data.replace(/^#.*/, ''), {
+    scope: false,
+    comments: false,
+    luaVersion: '5.3',
+    encodingMode: 'none',
+  });
+  checkGoto(ast);
+  return ast;
+};
+
+/**
  * Parse Lua 5.3 / PixoScript source code and transpile it into executable JavaScript.
  *
  * @param data Raw Lua/PixoScript source string.
@@ -915,13 +933,7 @@ const parse = (data: string, opts: { async?: boolean } = {}): string => {
   asyncMode = Boolean(opts.async);
 
   try {
-    const ast = luaparse.parse(data.replace(/^#.*/, ''), {
-      scope: false,
-      comments: false,
-      luaVersion: '5.3',
-      encodingMode: 'none',
-    });
-    checkGoto(ast);
+    const ast = parseAst(data);
     setExtraInfo(ast);
     return generate(ast).toString();
   } finally {
@@ -933,4 +945,4 @@ const parse = (data: string, opts: { async?: boolean } = {}): string => {
   }
 };
 
-export { parse };
+export { parse, parseAst };

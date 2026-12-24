@@ -15,10 +15,10 @@ export const CSP_MARKETING =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self';";
 
 export const CSP_STUDIO =
-  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: http://localhost:* ws://localhost:* blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self';";
+  "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: http://localhost:* ws://localhost:* blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self';";
 
 export const CSP_CONSOLE =
-  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'self';";
+  "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'self';";
 
 export const AUTH_RATE_LIMIT = 30;
 export const API_WRITE_RATE_LIMIT = 120;
@@ -26,18 +26,55 @@ export const API_WRITE_RATE_LIMIT = 120;
 export const SESSION_COOKIE_NAME = 'pixos_session';
 export const SESSION_COOKIE_MAX_AGE = 7 * 24 * 60 * 60; // 7 days
 
+const DEFAULT_ALLOWED_ORIGINS = ['https://pixospritz.com'];
+
+function isLoopbackHost(hostname) {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+}
+
 export function buildCorsHeaders(request, env) {
   const origin = request?.headers?.get?.('origin');
   if (!origin) return {};
-  const allowedList = String(env?.ALLOWED_ORIGINS || '')
+
+  const configured = String(env?.ALLOWED_ORIGINS || '')
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  const allowOrigin =
-    allowedList.length === 0 || allowedList.includes(origin) ? origin : allowedList[0];
+
+  const allowedSet = new Set(configured.length > 0 ? configured : DEFAULT_ALLOWED_ORIGINS);
+  if (configured.length === 0) {
+    if (env?.PUBLIC_ORIGIN) {
+      try {
+        allowedSet.add(new URL(String(env.PUBLIC_ORIGIN)).origin);
+      } catch {
+        // ignore invalid PUBLIC_ORIGIN
+      }
+    }
+    for (const host of Object.values(parseHosts(env))) {
+      if (host) allowedSet.add(`https://${String(host).trim()}`);
+    }
+  }
+
+  let isAllowed = allowedSet.has(origin);
+  if (!isAllowed) {
+    try {
+      const reqHost = new URL(request.url).hostname;
+      const originHost = new URL(origin).hostname;
+      if (isLoopbackHost(reqHost) && isLoopbackHost(originHost)) {
+        isAllowed = true;
+      }
+    } catch {
+      // invalid origin or request url
+    }
+  }
+
+  if (!isAllowed) {
+    return { Vary: 'Origin' };
+  }
+
   return {
-    'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers':
       'Authorization, Content-Type, If-Match, X-Admin-Token, X-Pixos-Card-Label',
     'Access-Control-Max-Age': '86400',
@@ -126,12 +163,28 @@ export async function authenticateRequest(request, env) {
   const verified = await verifyJwt(token, env.JWT_SECRET);
   const subject = verified.payload?.sub || verified.payload?.userId;
   if (!verified.valid || !subject) return null;
+  // Short-lived WebSocket room tickets cannot authenticate general API requests
+  if (verified.payload.typ === 'ws_ticket') return null;
 
   if (env.DB && verified.payload.jti) {
     const revoked = await env.DB.prepare('SELECT jti FROM revoked_tokens WHERE jti = ? LIMIT 1')
       .bind(verified.payload.jti)
       .first();
     if (revoked) return null;
+  }
+
+  if (env.DB && verified.payload.tv !== undefined) {
+    const userRow = await env.DB.prepare('SELECT token_version FROM users WHERE id = ? LIMIT 1')
+      .bind(String(subject))
+      .first()
+      .catch(() => null);
+    if (
+      userRow &&
+      userRow.token_version !== undefined &&
+      Number(userRow.token_version) !== Number(verified.payload.tv)
+    ) {
+      return null;
+    }
   }
 
   return {
@@ -163,7 +216,9 @@ export function withStaticSecurityHeaders(response, pathname) {
     headers.set('X-Frame-Options', 'SAMEORIGIN');
     headers.set('Content-Security-Policy', CSP_MARKETING);
   }
-  if (/\.(?:pxz|pxpack|pxa)$/i.test(pathname)) {
+  if (/\.pxz$/i.test(pathname)) {
+    headers.set('Content-Type', 'application/x-pixospritz+zip');
+  } else if (/\.(?:pxpack|pxa)$/i.test(pathname)) {
     headers.set('Content-Type', 'application/octet-stream');
   }
   return new Response(response.body, {

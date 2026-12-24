@@ -20,6 +20,9 @@ const MAX_CHAT_PER_WINDOW = 6;
 const CHAT_WINDOW_MS = 5000;
 const MAX_STEP_DISTANCE = 12;
 const PORTAL_TELEPORT_COOLDOWN_MS = 1500;
+const MAX_PORTAL_TELEPORTS_PER_MIN = 10;
+const MAX_REGISTERED_PORTALS = 128;
+const PORTAL_ID_REGEX = /^[a-zA-Z0-9_:-]{1,64}$/;
 const MAX_FRAME_BYTES = 4096;
 const MAX_ROOM_PLAYERS = 64;
 const MAX_SHARED_COLLECTIONS = 20;
@@ -60,6 +63,10 @@ export class ZoneRoomDO {
     /** @type {Map<string, Array<object>>} */
     this.sharedCollections = new Map();
     this._sharedLoaded = false;
+    /** @type {Set<string>} */
+    this.registeredPortals = new Set();
+    /** @type {Map<string, number>} Consumed single-use ws_ticket JTIs -> expMs */
+    this._usedTickets = new Map();
 
     // Rehydrate hibernated WebSockets if the DO woke from hibernation
     if (typeof this.state?.getWebSockets === 'function') {
@@ -97,11 +104,14 @@ export class ZoneRoomDO {
         );
       }
 
-      // Verify optional/required JWT session token on upgrade
+      // Verify optional/required short-lived WS ticket (?ticket=), Authorization Bearer, or legacy ?token=
       const authHeader = request.headers.get('authorization') || '';
-      const bearer = authHeader.toLowerCase().startsWith('bearer ')
-        ? authHeader.slice(7).trim()
-        : url.searchParams.get('token') || '';
+      const ticketParam = url.searchParams.get('ticket') || '';
+      const bearer = ticketParam
+        ? ticketParam
+        : authHeader.toLowerCase().startsWith('bearer ')
+          ? authHeader.slice(7).trim()
+          : url.searchParams.get('token') || '';
       let identity = { userId: null, username: null, role: 'player' };
       if (bearer && this.env?.JWT_SECRET) {
         const verified = await verifyJwt(bearer, this.env.JWT_SECRET).catch(() => null);
@@ -109,15 +119,53 @@ export class ZoneRoomDO {
           return Response.json({ error: 'Invalid or expired room token.' }, { status: 401 });
         }
         const claims = verified.payload;
-        if (claims.jti && this.env?.DB) {
-          const revoked = await this.env.DB.prepare(
-            'SELECT jti FROM revoked_tokens WHERE jti = ? LIMIT 1'
-          )
-            .bind(claims.jti)
-            .first()
-            .catch(() => null);
-          if (revoked) {
-            return Response.json({ error: 'Room token has been revoked.' }, { status: 401 });
+        if (ticketParam || claims.typ === 'ws_ticket') {
+          if (claims.typ !== 'ws_ticket' || !claims.jti) {
+            return Response.json({ error: 'Invalid room join ticket.' }, { status: 401 });
+          }
+          if (claims.zoneId && claims.zoneId !== this.zoneId) {
+            return Response.json(
+              { error: 'Room ticket is not valid for this zone.' },
+              { status: 401 }
+            );
+          }
+          const nowMs = Date.now();
+          for (const [k, expMs] of this._usedTickets.entries()) {
+            if (expMs <= nowMs) this._usedTickets.delete(k);
+          }
+          if (this._usedTickets.has(claims.jti)) {
+            return Response.json({ error: 'Room ticket has already been used.' }, { status: 401 });
+          }
+          this._usedTickets.set(
+            claims.jti,
+            (Number(claims.exp) || Math.floor(nowMs / 1000) + 60) * 1000
+          );
+        } else {
+          if (claims.jti && this.env?.DB) {
+            const revoked = await this.env.DB.prepare(
+              'SELECT jti FROM revoked_tokens WHERE jti = ? LIMIT 1'
+            )
+              .bind(claims.jti)
+              .first()
+              .catch(() => null);
+            if (revoked) {
+              return Response.json({ error: 'Room token has been revoked.' }, { status: 401 });
+            }
+          }
+          if (claims.tv !== undefined && this.env?.DB) {
+            const userRow = await this.env.DB.prepare(
+              'SELECT token_version FROM users WHERE id = ? LIMIT 1'
+            )
+              .bind(String(claims.sub))
+              .first()
+              .catch(() => null);
+            if (
+              userRow &&
+              userRow.token_version !== undefined &&
+              Number(userRow.token_version) !== Number(claims.tv)
+            ) {
+              return Response.json({ error: 'Room token has been superseded.' }, { status: 401 });
+            }
           }
         }
         identity = {
@@ -251,6 +299,8 @@ export class ZoneRoomDO {
       chatCount: 0,
       chatWindowMs: now,
       lastPortalTeleportMs: 0,
+      portalTeleportCount: 0,
+      portalWindowMs: now,
     };
     this.clients.set(clientId, entry);
     this.socketToClientId.set(ws, clientId);
@@ -365,15 +415,27 @@ export class ZoneRoomDO {
         );
         const isPrivilegedTeleport =
           Boolean(payload.teleport) && (client.role === 'director' || clientId === this.hostId);
+        const rawPortalId = typeof payload.portalId === 'string' ? payload.portalId.trim() : '';
+        const validPortalSyntax = PORTAL_ID_REGEX.test(rawPortalId);
+        const portalKnown =
+          this.registeredPortals.size === 0 || this.registeredPortals.has(rawPortalId);
+        if (nowMs - (client.portalWindowMs || 0) >= 60_000) {
+          client.portalWindowMs = nowMs;
+          client.portalTeleportCount = 0;
+        }
+        const withinPortalBudget =
+          nowMs - (client.lastPortalTeleportMs || 0) >= PORTAL_TELEPORT_COOLDOWN_MS &&
+          (client.portalTeleportCount || 0) < MAX_PORTAL_TELEPORTS_PER_MIN;
         const isPortalTeleport =
-          Boolean(payload.teleport) &&
-          typeof payload.portalId === 'string' &&
-          payload.portalId.trim().length > 0 &&
-          nowMs - (client.lastPortalTeleportMs || 0) >= PORTAL_TELEPORT_COOLDOWN_MS;
+          Boolean(payload.teleport) && validPortalSyntax && portalKnown && withinPortalBudget;
         const allowTeleport = isPrivilegedTeleport || isPortalTeleport;
         if (!allowTeleport && stepDist > MAX_STEP_DISTANCE) {
+          const reason =
+            Boolean(payload.teleport) && validPortalSyntax && !portalKnown
+              ? 'unknown-portal'
+              : 'speed-exceeded';
           this._send(client.ws, 'avatar-update-rejected', {
-            reason: 'speed-exceeded',
+            reason,
             ackSeq: payload.seq,
             authoritative: client.avatar,
           });
@@ -381,6 +443,7 @@ export class ZoneRoomDO {
         }
         if (isPortalTeleport && stepDist > MAX_STEP_DISTANCE) {
           client.lastPortalTeleportMs = nowMs;
+          client.portalTeleportCount = (client.portalTeleportCount || 0) + 1;
         }
         const delta = {};
         if (nx !== client.avatar.x) delta.x = nx;
@@ -490,6 +553,28 @@ export class ZoneRoomDO {
         }
         this._persistRoomMeta();
         this._broadcast(type, { ...payload, clientId }, null);
+        break;
+      }
+
+      case 'register-portals': {
+        if (client.role !== 'director' && clientId !== this.hostId) {
+          this._send(client.ws, 'error', {
+            message: 'Only the room host or a director can register zone portals.',
+          });
+          return;
+        }
+        const incoming = Array.isArray(payload.portals) ? payload.portals : [];
+        this.registeredPortals.clear();
+        for (const p of incoming.slice(0, MAX_REGISTERED_PORTALS)) {
+          const pid = String(p || '').trim();
+          if (PORTAL_ID_REGEX.test(pid)) this.registeredPortals.add(pid);
+        }
+        this.roomMeta.registeredPortals = [...this.registeredPortals];
+        this._persistRoomMeta();
+        this._send(client.ws, 'portals-registered', {
+          zoneId: this.zoneId,
+          count: this.registeredPortals.size,
+        });
         break;
       }
 
@@ -661,7 +746,11 @@ export class ZoneRoomDO {
         this.roomMeta = {
           lastCue: saved.lastCue || null,
           lastCommentary: saved.lastCommentary || null,
+          registeredPortals: Array.isArray(saved.registeredPortals) ? saved.registeredPortals : [],
         };
+        for (const pid of this.roomMeta.registeredPortals) {
+          if (PORTAL_ID_REGEX.test(String(pid))) this.registeredPortals.add(String(pid));
+        }
       }
     } catch {
       // Ignore storage read errors in mock environments

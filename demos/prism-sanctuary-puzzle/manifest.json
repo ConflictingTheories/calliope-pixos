@@ -77,6 +77,10 @@
           "action": "open_saves"
         },
         {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
           "label": "Controls",
           "action": "open_controls"
         }
@@ -99,5 +103,83 @@
         }
       ]
     }
+  },
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.68,
+    "sfxVolume": 0.85,
+    "language": "en"
+  },
+  "shadows": {
+    "enabled": true,
+    "spriteShadowMode": "directional",
+    "strength": 0.5,
+    "softness": 1.3,
+    "castFromTerrain": true,
+    "castFromObjects": true,
+    "castFromSprites": true
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.46,
+      "threshold": 0.76
+    },
+    "focalShift": {
+      "enabled": true,
+      "focus": 0.5,
+      "aperture": 0.14
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.22
+    }
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": false
+  },
+  "gameFlags": {
+    "chamber_alpha_cleared": false,
+    "chamber_beta_cleared": false,
+    "chamber_gamma_cleared": false,
+    "sanctum_awakened": false
+  },
+  "trophies": [
+    {
+      "id": "prism_alpha",
+      "title": "First Refraction",
+      "description": "Align the twin prisms in Marble Sanctum."
+    },
+    {
+      "id": "prism_par",
+      "title": "Crystal Efficiency",
+      "description": "Clear any sanctuary chamber within Par Moves."
+    },
+    {
+      "id": "prism_apex",
+      "title": "Apex of Light",
+      "description": "Awaken the Sanctum Apex across all four chambers."
+    }
+  ],
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
+  },
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "modding": {
+    "allowMods": true
   }
 }
