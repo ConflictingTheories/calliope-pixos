@@ -396,6 +396,34 @@ export class EngineContext {
   }
 
   /**
+   * Unified content database (`ContentDatabase`) service.
+   * @returns {import('./database/ContentDatabase.js').default|null}
+   */
+  get contentDatabase() {
+    return (
+      /** @type {import('./database/ContentDatabase.js').default|null} */ (
+        this._services.get('contentDatabase')
+      ) ||
+      this.engine?.contentDatabase ||
+      null
+    );
+  }
+
+  /**
+   * Deterministic replay recorder/player (`ReplayManager`) service.
+   * @returns {import('./debug/ReplayManager.js').default|null}
+   */
+  get replays() {
+    return (
+      /** @type {import('./debug/ReplayManager.js').default|null} */ (
+        this._services.get('replays')
+      ) ||
+      this.engine?.replayManager ||
+      null
+    );
+  }
+
+  /**
    * Registers a named service in the engine context container.
    * @template T
    * @param {string} name - Canonical service key.

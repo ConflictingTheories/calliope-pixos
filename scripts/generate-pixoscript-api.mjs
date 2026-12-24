@@ -104,6 +104,42 @@ if (beginIdx !== -1 && endIdx !== -1 && endIdx > beginIdx) {
   nextDoc = docText.slice(0, startHeading) + generated + '\n\n' + docText.slice(endHeading);
 }
 
+function collectRuntimeBindings() {
+  const keywords = new Set(['if', 'for', 'while', 'switch', 'catch', 'return', 'function']);
+  const found = new Set();
+  const bindingsDir = path.join(REPO_ROOT, 'packages/core-js/src/engine/scripting/bindings');
+  const libPath = path.join(REPO_ROOT, 'packages/core-js/src/engine/scripting/PixoScriptLibrary.js');
+  // Top-level bindings inside bindings/*.js are indented 4 spaces; 6-space entries are
+  // nested namespaces such as `pixos.ui.*`.
+  const bindingPropRe =
+    /^\s{4}([a-z_][a-z0-9_]*)\s*:\s*(?:async\s*)?(?:\([^)]*\)\s*=>|function\b|[a-zA-Z_]\w*\s*=>)/gm;
+  const bindingMethodRe = /^\s{4}(?:async\s+)?([a-z_][a-z0-9_]*)\s*\([^)]*\)\s*\{/gm;
+  const libPropRe =
+    /^\s{6}([a-z_][a-z0-9_]*)\s*:\s*(?:async\s*)?(?:\([^)]*\)\s*=>|function\b|[a-zA-Z_]\w*\s*=>)/gm;
+
+  if (fs.existsSync(bindingsDir)) {
+    for (const file of fs.readdirSync(bindingsDir)) {
+      if (!file.endsWith('.js')) continue;
+      const content = fs.readFileSync(path.join(bindingsDir, file), 'utf8');
+      let m;
+      while ((m = bindingPropRe.exec(content)) !== null) {
+        if (!keywords.has(m[1])) found.add(`pixos.${m[1]}`);
+      }
+      while ((m = bindingMethodRe.exec(content)) !== null) {
+        if (!keywords.has(m[1])) found.add(`pixos.${m[1]}`);
+      }
+    }
+  }
+  if (fs.existsSync(libPath)) {
+    const content = fs.readFileSync(libPath, 'utf8');
+    let m;
+    while ((m = libPropRe.exec(content)) !== null) {
+      if (!keywords.has(m[1])) found.add(`pixos.${m[1]}`);
+    }
+  }
+  return found;
+}
+
 if (checkMode) {
   const errors = [];
   if (docText !== nextDoc) {
@@ -120,10 +156,17 @@ if (checkMode) {
       used.add(`pixos.${m[1]}`);
     }
   }
-  const missing = [...used].filter(name => !api[name]).sort();
-  if (missing.length > 0) {
+  const missingDemoCalls = [...used].filter(name => !api[name]).sort();
+  if (missingDemoCalls.length > 0) {
     errors.push(
-      `demos/**/*.pxs calls undocumented API(s) missing from pixoscript-api.json: ${missing.join(', ')}`
+      `demos/**/*.pxs calls undocumented API(s) missing from pixoscript-api.json: ${missingDemoCalls.join(', ')}`
+    );
+  }
+  const runtimeBindings = collectRuntimeBindings();
+  const missingRuntime = [...runtimeBindings].filter(name => !api[name]).sort();
+  if (missingRuntime.length > 0) {
+    errors.push(
+      `PixoScriptLibrary runtime exports undocumented API(s) missing from pixoscript-api.json: ${missingRuntime.join(', ')}`
     );
   }
   if (errors.length > 0) {
@@ -132,7 +175,7 @@ if (checkMode) {
     process.exit(1);
   }
   console.log(
-    `[generate-pixoscript-api] OK — ${Object.keys(api).length} APIs synced and all demo calls covered`
+    `[generate-pixoscript-api] OK — ${Object.keys(api).length} APIs synced, ${runtimeBindings.size} runtime bindings and all demo calls covered`
   );
   process.exit(0);
 }

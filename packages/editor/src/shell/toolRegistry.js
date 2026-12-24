@@ -108,14 +108,15 @@ export const TOOLS = [
     id: 'image-preview',
     title: 'Image Preview',
     load: () => import('../previews/image-preview/index.jsx'),
-    matches: n => ['.png', '.gif', '.jpg', '.jpeg', '.bmp'].some(e => n.endsWith(e)),
+    matches: n =>
+      ['.png', '.gif', '.jpg', '.jpeg', '.bmp', '.webp', '.svg'].some(e => n.endsWith(e)),
     chunk: 'tool-image',
   }),
   defineTool({
     id: 'audio-preview',
     title: 'Audio Preview',
     load: () => import('../previews/audio-preview/index.jsx'),
-    matches: n => ['.mp3', '.wav', '.ogg'].some(e => n.endsWith(e)),
+    matches: n => ['.mp3', '.wav', '.ogg', '.m4a', '.flac', '.webm'].some(e => n.endsWith(e)),
     chunk: 'tool-audio',
   }),
   defineTool({
@@ -129,11 +130,7 @@ export const TOOLS = [
     id: 'game-database-editor',
     title: 'State & World Database',
     load: () => import('../tools/game-database/GameDatabaseEditor.jsx'),
-    matches: n =>
-      n.endsWith('.json') &&
-      /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits|localization)\.json$/i.test(
-        n
-      ),
+    matches: n => /(?:^|\/)data\/(?!character-schema\.json$)[a-z0-9_-]+\.json$/i.test(n),
     chunk: 'tool-game-db',
   }),
   defineTool({

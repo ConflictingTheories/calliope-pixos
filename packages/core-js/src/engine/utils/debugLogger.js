@@ -289,7 +289,7 @@ export function debugTimeEnd(component, label) {
  */
 export function debugTable(component, data) {
   if (_debugEnabled) {
-    console.log(`[${component}] Data:`);
+    emitConsole(console.info, component, ['Data:']);
     console.table(data);
   }
 }

@@ -141,6 +141,8 @@ export default [
       'packages/specs/conformance/**',
       'packages/specs/formats/**',
       'packages/specs/generate-c-headers.cjs',
+      // TypeScript sources (e.g., packages/script) are type-checked via `tsc --noEmit`
+      // (`npm run typecheck`) rather than ESLint because @typescript-eslint is not installed.
       '**/*.ts',
       '**/*.tsx',
       '**/*.skip',

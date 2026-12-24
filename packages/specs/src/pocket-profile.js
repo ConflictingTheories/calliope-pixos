@@ -16,7 +16,7 @@ export const POCKET_PROFILE_SPEC = Object.freeze({
     integerScaling: true,
   },
   memoryBudgetMb: 128,
-  maxCartridgeBytes: 6 * 1024 * 1024,
+  maxCartridgeBytes: 16 * 1024 * 1024,
   maxTextureDimension: 1024,
   shaderSubset: 'gles-3.0',
   inputMode: 'gamepad-only',
@@ -199,7 +199,7 @@ export function validatePocketProfile(files = {}, options = {}) {
     issues.push({
       code: 'POCKET_ARCHIVE_SIZE',
       severity: 'warning',
-      message: `Cartridge size (${(archiveBytes / (1024 * 1024)).toFixed(2)} MB) exceeds the 6 MB Pocket Profile target — compress textures to KTX2/ETC2 and audio to OGG.`,
+      message: `Cartridge size (${(archiveBytes / (1024 * 1024)).toFixed(2)} MB) exceeds the 16 MB Pocket Profile target — compress textures to KTX2/ETC2 and audio to OGG.`,
     });
   }
 

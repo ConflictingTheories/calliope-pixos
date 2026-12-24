@@ -85,4 +85,18 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     expect(resolveToolForFile('shaders/water.glsl')?.id).toBe('shader-editor');
     expect(resolveToolForFile('notes.txt')?.id).toBe('script-editor');
   });
+
+  it('routes modern media formats and custom data tables to specialist editors', () => {
+    expect(resolveToolForFile('assets/ui/icon.svg')?.id).toBe('image-preview');
+    expect(resolveToolForFile('assets/bg/vista.webp')?.id).toBe('image-preview');
+    expect(resolveToolForFile('audio/bgm/theme.m4a')?.id).toBe('audio-preview');
+    expect(resolveToolForFile('audio/bgm/theme.flac')?.id).toBe('audio-preview');
+    expect(resolveToolForFile('audio/sfx/click.webm')?.id).toBe('audio-preview');
+
+    expect(resolveToolForFile('data/quests.json')?.id).toBe('game-database-editor');
+    expect(resolveToolForFile('data/crops.json')?.id).toBe('game-database-editor');
+    expect(resolveToolForFile('data/characters.json')?.id).toBe('game-database-editor');
+    expect(resolveToolForFile('data/character-schema.json')?.id).toBe('character-builder');
+    expect(resolveToolForFile('locales/en.json')?.id).toBe('script-editor');
+  });
 });

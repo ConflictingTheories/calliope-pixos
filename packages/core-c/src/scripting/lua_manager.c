@@ -12,6 +12,8 @@
 #include "lua_sandbox.h"
 #include "../engine.h"
 #include "../game_flags.h"
+#include "../game_loader.h"
+#include "../resource/archive_loader.h"
 #include "../save_manager.h"
 #include "../input_manager.h"
 #include "../camera.h"
@@ -129,6 +131,28 @@ static int l_has_flag(lua_State* L) {
 }
 
 /**
+ * Resolves the active cartridge or world ID for save-slot isolation.
+ * Falls back to "default" when running headless without a loaded cartridge.
+ * @param engine Active engine instance.
+ * @return Non-empty game identifier string.
+ */
+static const char* resolve_game_id(const Engine* engine) {
+    if (engine) {
+        if (engine->game_loader && engine->game_loader->current_archive) {
+            const GameManifest* manifest =
+                archive_get_manifest(engine->game_loader->current_archive);
+            if (manifest && manifest->name[0] != '\0') {
+                return manifest->name;
+            }
+        }
+        if (engine->world && engine->world->id[0] != '\0') {
+            return engine->world->id;
+        }
+    }
+    return "default";
+}
+
+/**
  * pixos.save(slot_id, name?) -> boolean.
  * @param L L.
  * @return int result.
@@ -143,10 +167,21 @@ static int l_save(lua_State* L) {
     }
     SaveSlotPayload payload;
     memset(&payload, 0, sizeof(payload));
-    snprintf(payload.game_id, sizeof(payload.game_id), "%s", "default");
+    snprintf(payload.game_id, sizeof(payload.game_id), "%s", resolve_game_id(engine));
     payload.slot_id = slot_id;
     snprintf(payload.slot_name, sizeof(payload.slot_name), "%s", name);
-    snprintf(payload.zone_id, sizeof(payload.zone_id), "%s", "main");
+    if (engine->world && engine->world->active_zone && engine->world->active_zone->id[0] != '\0') {
+        snprintf(payload.zone_id, sizeof(payload.zone_id), "%s", engine->world->active_zone->id);
+    } else {
+        snprintf(payload.zone_id, sizeof(payload.zone_id), "%s", "main");
+    }
+    if (engine->world && engine->world->avatar) {
+        Sprite* avatar = engine->world->avatar;
+        payload.player_x = avatar->pos.x;
+        payload.player_y = avatar->pos.y;
+        payload.player_z = avatar->pos.z;
+        payload.player_facing = (int)avatar->facing;
+    }
     const char* saves_dir = getenv("PIXOS_SAVES_DIR");
     bool ok = save_manager_write_slot(saves_dir, &payload, (GameFlags*)engine->game_flags);
     lua_pushboolean(L, ok ? 1 : 0);
@@ -166,8 +201,16 @@ static int l_load(lua_State* L) {
         return 1;
     }
     SaveSlotPayload payload;
+    memset(&payload, 0, sizeof(payload));
     const char* saves_dir = getenv("PIXOS_SAVES_DIR");
-    bool ok = save_manager_read_slot(saves_dir, "default", slot_id, &payload, (GameFlags*)engine->game_flags);
+    const char* game_id = resolve_game_id(engine);
+    bool ok = save_manager_read_slot(saves_dir, game_id, slot_id, &payload, (GameFlags*)engine->game_flags);
+    if (ok && engine->world && engine->world->avatar) {
+        Sprite* avatar = engine->world->avatar;
+        avatar->pos = vec3_new(payload.player_x, payload.player_y, payload.player_z);
+        avatar->facing = (Direction)payload.player_facing;
+        sprite_update_aabb(avatar);
+    }
     lua_pushboolean(L, ok ? 1 : 0);
     return 1;
 }
@@ -179,8 +222,9 @@ static int l_load(lua_State* L) {
  */
 static int l_has_save(lua_State* L) {
     int slot_id = (int)luaL_optinteger(L, 1, 1);
+    Engine* engine = get_engine(L);
     const char* saves_dir = getenv("PIXOS_SAVES_DIR");
-    bool ok = save_manager_has_slot(saves_dir, "default", slot_id);
+    bool ok = save_manager_has_slot(saves_dir, resolve_game_id(engine), slot_id);
     lua_pushboolean(L, ok ? 1 : 0);
     return 1;
 }

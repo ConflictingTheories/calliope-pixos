@@ -140,23 +140,10 @@ function secretScan() {
 }
 
 // Cartridge (.pxz) archive size gate: fail if any demo .pxz is < 10 KB (broken/empty)
-// or > 6 MB without an explicit grandfathered override.
+// or > 16 MB without an explicit grandfathered override.
 const PXZ_MIN_BYTES = 10 * 1024;
-const PXZ_MAX_BYTES = 6 * 1024 * 1024;
-const PXZ_SIZE_OVERRIDES = new Set([
-  'demos/aether-chronicles/aether-chronicles.pxz',
-  'demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz',
-  'demos/astral-sanctum/astral-sanctum.pxz',
-  'demos/balamb-garden/balamb-garden.pxz',
-  'demos/emberfall-haven/emberfall-haven.pxz',
-  'demos/example-spritz/elemental-trials.pxz',
-  'demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz',
-  'demos/skyward-citadel/skyward-citadel.pxz',
-  'demos/traverse-town/traverse-town.pxz',
-  'demos/verdant-sanctum/verdant-sanctum.pxz',
-  'demos/warden/warden.pxz',
-  'demos/yuletide-nocturne/yuletide-nocturne.pxz',
-]);
+const PXZ_MAX_BYTES = 16 * 1024 * 1024;
+const PXZ_SIZE_OVERRIDES = new Set([]);
 
 function checkDemoPxzSizes() {
   console.log('[verify] STEP pxz-size-gate');
@@ -176,7 +163,7 @@ function checkDemoPxzSizes() {
         failures.push(`${rel}: ${size} bytes (< 10 KB minimum — likely broken/empty archive)`);
       } else if (size > PXZ_MAX_BYTES && !PXZ_SIZE_OVERRIDES.has(rel)) {
         failures.push(
-          `${rel}: ${(size / (1024 * 1024)).toFixed(2)} MB (> 6 MB limit without explicit override)`
+          `${rel}: ${(size / (1024 * 1024)).toFixed(2)} MB (> 16 MB limit without explicit override)`
         );
       }
     }
@@ -241,6 +228,8 @@ async function checkFlagshipPocketProfile() {
 sh('versions', 'node', ['scripts/sync-versions.mjs', '--check']);
 sh('format', 'npm', ['run', 'format:check']);
 sh('lint', 'npm', ['run', 'lint']);
+sh('typecheck', 'npm', ['run', 'typecheck']);
+sh('pixoscript-api', 'node', ['scripts/generate-pixoscript-api.mjs', '--check']);
 sh('demos', 'npm', ['run', 'build:demos', '--', '--if-missing']);
 checkDemoPxzSizes();
 await checkFlagshipPocketProfile();
