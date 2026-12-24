@@ -5,6 +5,7 @@
  */
 
 import { ATMOSPHERE_PRESETS } from 'pixospritz-core/engine/core/scene/atmospherePresets.js';
+export { normRgbToHex, hexToNormRgb } from '../../../shared/colorUtils.js';
 
 export const ENGINE_ATMOSPHERE_PRESETS = Object.entries(ATMOSPHERE_PRESETS).map(([id, cfg]) => ({
   id,
@@ -510,34 +511,3 @@ export const ATMOSPHERE_LOOK_PRESETS = [
     },
   },
 ];
-
-/**
- * @param {*} rgb - RGB.
- * @param {string} [fallback] - Fallback.
- * @returns {string}
- */
-export function normRgbToHex(rgb, fallback = '#ffffff') {
-  if (!Array.isArray(rgb) || rgb.length < 3) return fallback;
-  return `#${rgb
-    .slice(0, 3)
-    .map(c =>
-      Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 255)
-        .toString(16)
-        .padStart(2, '0')
-    )
-    .join('')}`;
-}
-
-/**
- * @param {*} hex - Hex.
- * @returns {number[]}
- */
-export function hexToNormRgb(hex) {
-  const clean = String(hex || '#ffffff').replace('#', '');
-  if (clean.length !== 6) return [1, 1, 1];
-  return [
-    parseInt(clean.slice(0, 2), 16) / 255,
-    parseInt(clean.slice(2, 4), 16) / 255,
-    parseInt(clean.slice(4, 6), 16) / 255,
-  ];
-}

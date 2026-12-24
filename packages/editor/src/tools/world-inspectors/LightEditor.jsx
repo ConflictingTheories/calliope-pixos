@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { Button, EmptyState, Field, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
+import { normRgbToHex, hexToNormRgb } from '../../shared/colorUtils.js';
 
 /**
  * LightEditor: place and configure point lights in the scene.
@@ -112,21 +113,8 @@ export default function LightEditor({
     onUpdate(selected.id, { scatteringCoefficients });
   };
 
-  const rgbToHex = rgb => {
-    const [r, g, b] = normalizeColor(rgb);
-    const toHex = v =>
-      Math.round(Math.max(0, Math.min(1, v)) * 255)
-        .toString(16)
-        .padStart(2, '0');
-    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-  };
-
-  const hexToRgb = hex => {
-    const r = parseInt(hex.slice(1, 3), 16) / 255;
-    const g = parseInt(hex.slice(3, 5), 16) / 255;
-    const b = parseInt(hex.slice(5, 7), 16) / 255;
-    return [r, g, b];
-  };
+  const rgbToHex = rgb => normRgbToHex(normalizeColor(rgb));
+  const hexToRgb = hex => hexToNormRgb(hex);
 
   const selectedFlicker = selected ? getFlicker(selected) : null;
   const selectedType = selected?.type || 'point';

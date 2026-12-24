@@ -100,6 +100,7 @@ export function resolveCameraFollowPosition(cam) {
 export function stepCameraFollow(cam, dtSec = 1 / 60) {
   if (cam.renderingManager?.engine?._freecamActive) return;
   if (cam.mode === 'free' || cam.mode === 'scripted') return;
+  if (cam._railActive) return;
   if (cam._cutawayStack && cam._cutawayStack.length > 0) return;
   if (cam._rigTween) return;
 
@@ -278,6 +279,7 @@ export function restoreCamera(cam, snap, opts = {}) {
   const clearEffects = opts.clearEffects !== false;
 
   cam._cutawayStack = [];
+  cam._railActive = false;
   cam._orbitMode = null;
   cam._rigTween = null;
   cam._yawTargetDeg = undefined;
@@ -337,6 +339,7 @@ export function resetCamera(cam, optsOrDuration = 280) {
     typeof optsOrDuration === 'number' ? { durationMs: optsOrDuration } : optsOrDuration || {};
   const durationMs = Math.max(0, finiteOr(opts.durationMs, 280));
   cam._cutawayStack = [];
+  cam._railActive = false;
   cam._orbitMode = null;
   cam._rigTween = null;
   cam._yawTargetDeg = undefined;

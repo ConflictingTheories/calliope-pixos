@@ -205,6 +205,7 @@ export function clearCameraCutaways(cam, durationMs = 280) {
  */
 export function applyCameraHD2DPreset(cam) {
   cam._rigManaged = false;
+  cam._railActive = false;
   cam._orbitMode = null;
   cam._rigTween = null;
   cam._cutawayStack = [];
@@ -242,6 +243,7 @@ export function enableCameraOrbitMode(cam, opts = {}) {
  * @param {number} deltaTime - Seconds since last frame.
  */
 export function stepCameraRig(cam, deltaTime) {
+  if (cam._railActive) return;
   const dt = Math.max(0, Math.min(finiteOr(deltaTime, 0), 0.1));
 
   if (cam._orbitMode?.autoRotate && !cam._rigTween) {

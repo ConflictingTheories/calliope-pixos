@@ -20,6 +20,7 @@ import {
   inBounds,
   extractCellTile,
 } from 'pixospritz-core/engine/core/render/viewportTerrainMath.js';
+import { normRgbToHex, hexToNormRgb } from '../../../shared/colorUtils.js';
 
 export { DECAL_SHAPES, textureCellUV, inBounds, extractCellTile };
 
@@ -437,10 +438,8 @@ export function normalizeLight(light, idx = 0) {
  * @returns {string}
  */
 export function rgbToHex(rgb) {
-  const arr = Array.isArray(rgb) ? rgb : [];
-  const toByte = v => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 255);
-  const [r = 1, g = 1, b = 1] = arr;
-  return '#' + [toByte(r), toByte(g), toByte(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+  const [r = 1, g = 1, b = 1] = Array.isArray(rgb) ? rgb : [];
+  return normRgbToHex([r, g, b], '#ffffff');
 }
 
 /**
@@ -449,14 +448,7 @@ export function rgbToHex(rgb) {
  * @returns {number[]}
  */
 export function hexToRgb(hex) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-  if (!m) return [1, 1, 1];
-  const n = parseInt(m[1], 16);
-  return [
-    Number((((n >> 16) & 255) / 255).toFixed(4)),
-    Number((((n >> 8) & 255) / 255).toFixed(4)),
-    Number(((n & 255) / 255).toFixed(4)),
-  ];
+  return hexToNormRgb(hex, { precision: 4 });
 }
 
 /**

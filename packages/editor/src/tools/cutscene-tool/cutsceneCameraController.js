@@ -89,6 +89,7 @@ export async function applyCutsceneStageCamera(
   {
     baseCameraRef,
     shakeIntervalRef,
+    live3dOrbitIntervalRef = null,
     stopFlag,
     cameraAnimGenRef = null,
     mapWidth,
@@ -128,6 +129,12 @@ export async function applyCutsceneStageCamera(
       setShakeOffset({ x: 0, y: 0, rotate: 0 });
     }, shakeDur);
     return;
+  }
+  // Stop any continuous @live3d orbit timer before a scripted camera rail/tween takes control
+  // so two 32ms camera loops never fight over baseCamera on alternating frames.
+  if (live3dOrbitIntervalRef?.current) {
+    clearInterval(live3dOrbitIntervalRef.current);
+    live3dOrbitIntervalRef.current = null;
   }
   if (cmd === 'rail' || cmd === 'spline') {
     const pts = parseWaypointTokens(params);

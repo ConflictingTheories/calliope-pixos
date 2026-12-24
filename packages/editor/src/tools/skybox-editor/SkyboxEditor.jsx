@@ -4,6 +4,7 @@ import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useToast } from '../../shared/components/Toast.jsx';
+import { normRgbToHex, hexToNormRgb } from '../../shared/colorUtils.js';
 import { SKYBOX_PRESETS } from '../map-editor/render/mapWebGLRenderer.js';
 import { createBuiltinSkyboxPreview, createCustomSkyboxPreview } from './skyboxPreview.js';
 import { buildSkyboxPresetPxsl } from './skyboxPresetPxsl.js';
@@ -21,36 +22,6 @@ const PREVIEW_BG = Object.fromEntries(SKYBOX_PRESETS.map(p => [p.id, p.bg]));
 
 const CUSTOM_SKYBOX_STARTER = (name = 'custom_skybox', presetId = 'cosmic') =>
   buildSkyboxPresetPxsl(presetId, name);
-
-/**
- * @param {*} rgb - RGB.
- * @returns {string}
- */
-function normRgbToHex(rgb) {
-  if (!Array.isArray(rgb) || rgb.length < 3) return '#ffffff';
-  return `#${rgb
-    .slice(0, 3)
-    .map(c =>
-      Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 255)
-        .toString(16)
-        .padStart(2, '0')
-    )
-    .join('')}`;
-}
-
-/**
- * @param {*} hex - Hex.
- * @returns {number[]}
- */
-function hexToNormRgb(hex) {
-  const clean = String(hex || '#ffffff').replace('#', '');
-  if (clean.length !== 6) return [1, 1, 1];
-  return [
-    parseInt(clean.slice(0, 2), 16) / 255,
-    parseInt(clean.slice(2, 4), 16) / 255,
-    parseInt(clean.slice(4, 6), 16) / 255,
-  ];
-}
 
 /**
  * @param {{ maps?: Array<any>, shaders?: Array<any>, textures?: Array<any>, readShader: Function, [key: string]: any }} props - Component props.

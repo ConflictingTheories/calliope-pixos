@@ -770,12 +770,13 @@ export default class World {
     // before frustum culling, zone rendering, and world-space particle rendering.
     if (!isShadowPass && rm && rm.camera) {
       if (rm._cameraUpdatedFrame !== frameCount) {
-        if (typeof rm.camera.updateByMode === 'function') {
+        if (!rm.camera._railActive && typeof rm.camera.updateByMode === 'function') {
           rm.camera.updateByMode();
         }
         if (
           !this.engine._freecamActive &&
           !rm.camera._rigManaged &&
+          !rm.camera._railActive &&
           rm.camera.mode !== 'follow' &&
           typeof rm.camera.setCamera === 'function'
         ) {

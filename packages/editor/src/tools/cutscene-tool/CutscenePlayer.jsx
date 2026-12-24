@@ -617,6 +617,7 @@ const CutscenePlayer = forwardRef(
         {
           baseCameraRef,
           shakeIntervalRef,
+          live3dOrbitIntervalRef,
           stopFlag,
           cameraAnimGenRef,
           mapWidth,

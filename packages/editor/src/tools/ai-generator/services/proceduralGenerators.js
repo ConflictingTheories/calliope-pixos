@@ -11,6 +11,7 @@
  */
 
 import { CHARACTER_SCHEMA_PRESETS, RIG_PROFILES } from 'pixospritz-specs';
+import { hexToRgba01 } from '../../../shared/colorUtils.js';
 
 // ---------------------------------------------------------------------------
 // Parametric Binary GLTF 2.0 (.glb) Synthesizer
@@ -130,23 +131,6 @@ function mergePrimitives(parts) {
     offset += p.positions.length / 3;
   }
   return { positions, normals, uvs, indices };
-}
-
-/**
- * @param {string} [hex] - Hex.
- * @returns {Array<any>|number[]}
- */
-function hexToRgba01(hex = '#94a3b8') {
-  const clean = String(hex || '#94a3b8').replace(/^#/, '');
-  if (clean.length === 6 || clean.length === 8) {
-    const r = parseInt(clean.slice(0, 2), 16) / 255;
-    const g = parseInt(clean.slice(2, 4), 16) / 255;
-    const b = parseInt(clean.slice(4, 6), 16) / 255;
-    if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
-      return [r, g, b, 1];
-    }
-  }
-  return [0.65, 0.72, 0.85, 1];
 }
 
 /**

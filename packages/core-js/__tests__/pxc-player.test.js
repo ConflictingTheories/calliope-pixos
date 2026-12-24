@@ -368,4 +368,41 @@ wait 800`);
       globalThis.document = prevDoc;
     }
   });
+
+  it('prevents camera follow/rig updates from fighting @camera rail on alternating frames', async () => {
+    const { Camera } = await import('../src/engine/core/render/CameraManager.js');
+    const avatar = { id: 'avatar', pos: { x: 25, y: 25, z: 0 }, removed: false };
+    const world = {
+      currentZone: {
+        getSpriteById: id => (id === 'avatar' ? avatar : null),
+        spriteList: [avatar],
+      },
+      spriteDict: { avatar },
+    };
+    const engine = { spritz: { world }, renderManager: {} };
+    const cam = new Camera({ engine });
+    engine.renderManager.camera = cam;
+    cam.bindTarget('avatar', { snap: true });
+    expect(cam.mode).toBe('follow');
+
+    const player = new PxcPlayer(engine);
+    const sampledPositions = [];
+    player.wait = async () => {
+      // Simulate per-frame 60Hz camera updates running between 32ms rail steps
+      const beforeX = cam.cameraPosition.x;
+      cam.updateRig(1 / 60);
+      cam.updateByMode();
+      cam.setCamera(1 / 60);
+      sampledPositions.push({ beforeX, afterX: cam.cameraPosition.x });
+    };
+
+    await player.playCutscene('@camera rail (1,5,1) (5,5,1) [duration=160]');
+
+    expect(sampledPositions.length).toBeGreaterThan(2);
+    for (const { beforeX, afterX } of sampledPositions) {
+      expect(afterX).toBeCloseTo(beforeX, 5);
+    }
+    expect(cam._railActive).toBe(false);
+    expect(cam.cameraPosition.x).toBeCloseTo(5, 3);
+  });
 });

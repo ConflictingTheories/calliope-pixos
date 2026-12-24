@@ -98,8 +98,9 @@ export class Camera {
     this._pitchDeg = DEFAULT_PITCH_DEG;
     this._pitchTargetDeg = undefined;
 
-    // Rig / cutaway / orbit state
+    // Rig / cutaway / orbit / rail state
     this._rigManaged = false;
+    this._railActive = false;
     this._orbitMode = null;
     this._rigTween = null;
     this._cutawayStack = [];
@@ -459,6 +460,7 @@ export class Camera {
    */
   resetForZoneTransition = () => {
     this._rigManaged = false;
+    this._railActive = false;
     this._orbitMode = null;
     this._rigTween = null;
     this._cutawayStack = [];

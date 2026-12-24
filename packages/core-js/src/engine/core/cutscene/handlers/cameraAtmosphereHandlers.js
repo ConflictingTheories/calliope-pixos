@@ -183,7 +183,12 @@ export async function handleCameraCommand(player, subcmd, params = [], args = {}
 
     const gen = player._playGen;
     const prevRigManaged = cam._rigManaged;
+    const prevRailActive = cam._railActive;
     cam._rigManaged = true;
+    cam._railActive = true;
+    cam._rigTween = null;
+    cam._yawTargetDeg = undefined;
+    cam._pitchTargetDeg = undefined;
     try {
       for (let s = 1; s <= steps; s++) {
         const active =
@@ -202,6 +207,7 @@ export async function handleCameraCommand(player, subcmd, params = [], args = {}
     } finally {
       if (gen === player._playGen) {
         cam._rigManaged = prevRigManaged;
+        cam._railActive = prevRailActive;
       }
     }
   }

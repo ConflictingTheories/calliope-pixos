@@ -2,6 +2,8 @@
  * Pure palette and placeholder image helpers for `CutscenePlayer`.
  */
 
+import { hexToNormRgb } from '../../shared/colorUtils.js';
+
 export const VFX_PRESET_PALETTES = {
   fire: ['#fbbf24', '#f97316', '#ef4444', '#fef08a'],
   ember: ['#fb923c', '#f97316', '#dc2626', '#fde047'],
@@ -43,14 +45,7 @@ export function getVfxPalette(preset) {
  * @returns {[number, number, number]}
  */
 export function hexToRgb01(hex) {
-  const clean = String(hex || '#ffffff').replace(/^#/, '');
-  if (clean.length === 6) {
-    const n = parseInt(clean, 16);
-    if (Number.isFinite(n)) {
-      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-    }
-  }
-  return [1, 0.9, 0.4];
+  return hexToNormRgb(hex, { fallback: [1, 0.9, 0.4] });
 }
 
 /**

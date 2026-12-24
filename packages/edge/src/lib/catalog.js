@@ -188,18 +188,6 @@ export async function queryCatalogItems(db, params, opts = {}) {
 }
 
 /**
- * Legacy helper returning only the items array.
- * @param {any} db
- * @param {URLSearchParams} params
- * @param {{ cdnBaseUrl?: string }} [opts]
- * @returns {Promise<Array<Record<string, any>>>}
- */
-export async function listCatalogItems(db, params, opts = {}) {
-  const res = await queryCatalogItems(db, params, opts);
-  return res.items;
-}
-
-/**
  * Returns live marketplace facet counts (mediums, categories, top tags) for sidebar filters.
  * @param {any} db
  * @param {URLSearchParams} params

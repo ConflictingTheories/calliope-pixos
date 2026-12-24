@@ -18,9 +18,6 @@ export const VFX_PARTICLE_PRESETS = [
   { id: 'ice', label: 'Ice Shards', color: '#7dd3fc' },
 ];
 
-/** @deprecated Use `VFX_PARTICLE_PRESETS`. */
-export const VFX_PRESETS = VFX_PARTICLE_PRESETS;
-
 const CATEGORY_COLORS = {
   combat: '#f87171',
   elements: '#38bdf8',
@@ -74,7 +71,7 @@ export function VfxPicker({
       .filter(group => group.items.length > 0);
   }, []);
 
-  const activePreset = VFX_PRESETS.find(p => p.id === value);
+  const activePreset = VFX_PARTICLE_PRESETS.find(p => p.id === value);
   const activeLibraryFx = useMemo(
     () => (value ? listPixelVfx().find(fx => fx.id === value) : null),
     [value]
@@ -161,7 +158,7 @@ export function VfxPicker({
           {allowEmpty && <option value="">{emptyLabel}</option>}
           {!isKnownOption && <option value={value}>{value} (Custom)</option>}
           <optgroup label="Ambient &amp; Quick Presets">
-            {VFX_PRESETS.map(p => (
+            {VFX_PARTICLE_PRESETS.map(p => (
               <option key={p.id} value={p.id}>
                 {p.label}
               </option>
