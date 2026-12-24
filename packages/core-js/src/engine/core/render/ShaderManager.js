@@ -393,6 +393,36 @@ export default class ShaderManager {
   }
 
   /**
+   * Create a WebGL shader program from source with automatic attribute/uniform introspection.
+   * @param {string} vsSource
+   * @param {string} fsSource
+   * @param {string} [name='unnamed']
+   * @returns {WebGLProgram}
+   */
+  createProgram(vsSource, fsSource, name = 'unnamed') {
+    return linkGlProgram(this.gl, vsSource, fsSource, { label: name, introspect: true });
+  }
+
+  /**
+   * Compile a single shader stage with line-numbered diagnostics.
+   * @param {number} type
+   * @param {string} source
+   * @param {string} [name='shader']
+   * @returns {WebGLShader}
+   */
+  compileShader(type, source, name = 'shader') {
+    return compileGlShader(this.gl, type, source, name);
+  }
+
+  /**
+   * Introspect a program's active attributes and uniforms.
+   * @param {WebGLProgram} program
+   */
+  introspectProgram(program) {
+    introspectGlProgram(this.gl, program);
+  }
+
+  /**
    * Load and compile a PXSL or GLSL shader in one step.
    * @param {string} name
    * @param {string|{vs: string, fs: string}} source

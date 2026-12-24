@@ -1,7 +1,9 @@
+import directionsSpec from 'pixospritz-specs/constants/directions.json';
+import { listArchivePaths } from '../../core/project/archiveIndex.js';
 import { readZipEntryData } from '../../shell/zipEntryData.js';
 import { getRoleMeta } from './characterModel.js';
 
-export const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+export const DIRECTIONS = directionsSpec.spriteSheetRowOrder;
 
 export const RANDOM_PALETTE = [
   '#f6d2b8',
@@ -97,25 +99,12 @@ export function findEntryInZip(zip, targetPath) {
 }
 
 /**
- * @param {JSZip} zip - ZIP.
- * @returns {Array<any>}
+ * Collects all non-directory paths in a ZIP/zipFs archive via canonical `archiveIndex.listArchivePaths`.
+ * @param {JSZip|object} zip - ZIP or zipFs.
+ * @returns {string[]}
  */
 export function collectZipPaths(zip) {
-  if (!zip) return [];
-  if (typeof zip.file === 'function' && zip.files) {
-    return Object.keys(zip.files).filter(k => !zip.files[k]?.dir);
-  }
-  const paths = [];
-  const walk = (node, prefix = '') => {
-    if (!node?.children) return;
-    for (const child of node.children) {
-      const full = prefix ? `${prefix}/${child.name}` : child.name;
-      if (child.directory) walk(child, full);
-      else if (child.name && !child.name.startsWith('._')) paths.push(full);
-    }
-  };
-  walk(zip.root || zip);
-  return paths;
+  return listArchivePaths(zip);
 }
 
 /**

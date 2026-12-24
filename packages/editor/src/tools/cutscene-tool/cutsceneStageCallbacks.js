@@ -180,8 +180,8 @@ export function buildCutsceneStageCallbacks(
           if (ev.mode === 'live') setBackdropSrc(null);
           break;
         case 'live3d':
-          setSceneMode(ev.enabled ? 'live' : 'backdrop');
           if (ev.enabled) {
+            setSceneMode('live');
             setBackdropSrc(null);
             setBaseCamera(prev => ({ ...prev, distance: 15 }));
             if (live3dOrbitIntervalRef.current) clearInterval(live3dOrbitIntervalRef.current);

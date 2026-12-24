@@ -142,7 +142,22 @@ export default class ModelObject extends Loadable {
     if (instanceData.lightColor) this.lightColor = instanceData.lightColor;
     if (instanceData.attenuation) this.attenuation = instanceData.attenuation;
     if (instanceData.direction) this.direction = instanceData.direction;
-    if (instanceData.rotation) this.rotation = instanceData.rotation;
+    if (instanceData.rotation !== undefined && instanceData.rotation !== null) {
+      if (Array.isArray(instanceData.rotation)) {
+        this.rotation = new Vector(
+          Number(instanceData.rotation[0] ?? 0),
+          Number(instanceData.rotation[1] ?? 0),
+          Number(instanceData.rotation[2] ?? 0)
+        );
+      } else if (
+        typeof instanceData.rotation === 'number' &&
+        Number.isFinite(instanceData.rotation)
+      ) {
+        this.rotation = new Vector(0, instanceData.rotation, 0);
+      } else {
+        this.rotation = instanceData.rotation;
+      }
+    }
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
     if (instanceData.blocking !== undefined) this.blocking = Boolean(instanceData.blocking);

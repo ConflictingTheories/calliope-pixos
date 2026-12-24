@@ -163,6 +163,62 @@ export async function handleZoneCommand(player, zoneId, options = {}) {
 }
 
 /**
+ * Shared generation-safe sprite movement & walk-animation stepper for `@sprite path` and `@sprite walk`.
+ * Prevents competing cutscene runs or parallel commands from fighting over `spr.pos` and `spr.animFrame`.
+ */
+async function runCutsceneSpriteWalk(
+  player,
+  spr,
+  zone,
+  { durationMs, animName, steps, onStep, endPos }
+) {
+  const walkAnim = spr.animations?.[animName] || spr.animations?.walk || null;
+  const walkFrameCount = Math.max(2, Array.isArray(walkAnim?.frames) ? walkAnim.frames.length : 4);
+  const frameIntervalMs =
+    walkAnim?.frameTime ||
+    (walkAnim?.speed && walkAnim.speed > 0 ? Math.round(1000 / walkAnim.speed) : 125);
+  const walkStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const gen = player._playGen;
+  const moveToken = (spr._cutsceneMoveToken || 0) + 1;
+  spr._cutsceneMoveToken = moveToken;
+  const isStillOwner = () =>
+    (typeof player.isRunActive === 'function'
+      ? player.isRunActive(gen)
+      : !player.skipRequested && player.playbackMachine.matches('playing')) &&
+    spr._cutsceneMoveToken === moveToken;
+
+  spr.playAnimation?.(animName);
+  spr._lastMoveTime = walkStartMs;
+  for (let s = 1; s <= steps; s++) {
+    if (!isStillOwner()) break;
+    const pt = onStep(s / steps);
+    if (spr.pos && pt) {
+      spr.pos.x = pt.x;
+      spr.pos.y = pt.y;
+      const hz = pt.z ?? zone?.getHeight?.(pt.x, pt.y, spr.pos.z);
+      if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
+    }
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    spr._lastMoveTime = nowMs;
+    const targetFrame = Math.floor((nowMs - walkStartMs) / frameIntervalMs) % walkFrameCount;
+    if (targetFrame !== spr.animFrame && typeof spr.setFrame === 'function') {
+      spr.setFrame(targetFrame);
+    }
+    await player.wait(Math.round(durationMs / steps));
+  }
+  if (spr._cutsceneMoveToken === moveToken) {
+    if (spr.pos && endPos && gen === player._playGen) {
+      spr.pos.x = endPos.x;
+      spr.pos.y = endPos.y;
+      const hz = endPos.z ?? zone?.getHeight?.(endPos.x, endPos.y, spr.pos.z);
+      if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
+    }
+    spr._lastMoveTime = 0;
+    if (gen === player._playGen) spr.playAnimation?.('idle');
+  }
+}
+
+/**
  * @param {PxcPlayer} player - Player.
  * @param {string} targetId - Target ID.
  * @param {string} subcmd - Subcmd.
@@ -237,50 +293,22 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
         : Number.isFinite(speed) && speed > 0
           ? Math.max(100, Math.round((totalLen / speed) * 1000))
           : Math.max(400, Math.round(totalLen * 220));
-    const steps = Math.max(2, Math.round(durationMs / 32));
-    const walkAnim = spr.animations?.[args.anim || 'walk'] || spr.animations?.walk || null;
-    const walkFrameCount = Math.max(
-      2,
-      Array.isArray(walkAnim?.frames) ? walkAnim.frames.length : 4
-    );
-    const frameIntervalMs =
-      walkAnim?.frameTime ||
-      (walkAnim?.speed && walkAnim.speed > 0 ? Math.round(1000 / walkAnim.speed) : 125);
-    const walkStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    spr.playAnimation?.(args.anim || 'walk');
-    spr._lastMoveTime = walkStartMs;
     let prevX = waypoints[0].x;
     let prevY = waypoints[0].y;
-    for (let s = 1; s <= steps; s++) {
-      if (player.skipRequested || !player.playbackMachine.matches('playing')) break;
-      const pt = sampleMovementPath(waypoints, s / steps, ease);
-      const face = resolveLookAtFacing(pt.x, pt.y) || facingFromDelta(pt.x - prevX, pt.y - prevY);
-      if (face) spr.setFacing?.(face);
-      prevX = pt.x;
-      prevY = pt.y;
-      if (spr.pos) {
-        spr.pos.x = pt.x;
-        spr.pos.y = pt.y;
-        const hz = pt.z ?? zone?.getHeight?.(pt.x, pt.y, spr.pos.z);
-        if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
-      }
-      const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      spr._lastMoveTime = nowMs;
-      const targetFrame = Math.floor((nowMs - walkStartMs) / frameIntervalMs) % walkFrameCount;
-      if (targetFrame !== spr.animFrame && typeof spr.setFrame === 'function') {
-        spr.setFrame(targetFrame);
-      }
-      await player.wait(Math.round(durationMs / steps));
-    }
-    const endPt = waypoints[waypoints.length - 1];
-    if (spr.pos) {
-      spr.pos.x = endPt.x;
-      spr.pos.y = endPt.y;
-      const hz = endPt.z ?? zone?.getHeight?.(endPt.x, endPt.y, spr.pos.z);
-      if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
-    }
-    spr._lastMoveTime = 0;
-    spr.playAnimation?.('idle');
+    await runCutsceneSpriteWalk(player, spr, zone, {
+      durationMs,
+      animName: args.anim || 'walk',
+      steps: Math.max(2, Math.round(durationMs / 32)),
+      endPos: waypoints[waypoints.length - 1],
+      onStep: u => {
+        const pt = sampleMovementPath(waypoints, u, ease);
+        const face = resolveLookAtFacing(pt.x, pt.y) || facingFromDelta(pt.x - prevX, pt.y - prevY);
+        if (face) spr.setFacing?.(face);
+        prevX = pt.x;
+        prevY = pt.y;
+        return pt;
+      },
+    });
   } else if ((cmd === 'walk' || cmd === 'move') && params.length >= 2) {
     const tx = Number(params[0]);
     const ty = Number(params[1]);
@@ -302,47 +330,20 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
     const initialFace = resolveLookAtFacing(startX, startY) || facingFromDelta(dx, dy);
     if (initialFace) spr.setFacing?.(initialFace);
     if (cmd === 'walk' || typeof spr.arcMoveTo !== 'function') {
-      const walkAnim = spr.animations?.[args.anim || 'walk'] || spr.animations?.walk || null;
-      const walkFrameCount = Math.max(
-        2,
-        Array.isArray(walkAnim?.frames) ? walkAnim.frames.length : 4
-      );
-      const frameIntervalMs =
-        walkAnim?.frameTime ||
-        (walkAnim?.speed && walkAnim.speed > 0 ? Math.round(1000 / walkAnim.speed) : 125);
-      const walkStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      spr.playAnimation?.(args.anim || 'walk');
-      spr._lastMoveTime = walkStartMs;
-      const steps = Math.max(1, Math.round(durationMs / 32));
-      for (let s = 1; s <= steps; s++) {
-        if (player.skipRequested || !player.playbackMachine.matches('playing')) break;
-        const t = evaluateEasing(s / steps, ease);
-        const nx = startX + dx * t;
-        const ny = startY + dy * t;
-        const lookFace = resolveLookAtFacing(nx, ny);
-        if (lookFace) spr.setFacing?.(lookFace);
-        if (spr.pos) {
-          spr.pos.x = nx;
-          spr.pos.y = ny;
-          const hz = zone?.getHeight?.(nx, ny, spr.pos.z);
-          if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
-        }
-        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-        spr._lastMoveTime = nowMs;
-        const targetFrame = Math.floor((nowMs - walkStartMs) / frameIntervalMs) % walkFrameCount;
-        if (targetFrame !== spr.animFrame && typeof spr.setFrame === 'function') {
-          spr.setFrame(targetFrame);
-        }
-        await player.wait(Math.round(durationMs / steps));
-      }
-      if (spr.pos) {
-        spr.pos.x = tx;
-        spr.pos.y = ty;
-        const hz = zone?.getHeight?.(tx, ty, spr.pos.z);
-        if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
-      }
-      spr._lastMoveTime = 0;
-      spr.playAnimation?.('idle');
+      await runCutsceneSpriteWalk(player, spr, zone, {
+        durationMs,
+        animName: args.anim || 'walk',
+        steps: Math.max(1, Math.round(durationMs / 32)),
+        endPos: { x: tx, y: ty },
+        onStep: u => {
+          const t = evaluateEasing(u, ease);
+          const nx = startX + dx * t;
+          const ny = startY + dy * t;
+          const lookFace = resolveLookAtFacing(nx, ny);
+          if (lookFace) spr.setFacing?.(lookFace);
+          return { x: nx, y: ny };
+        },
+      });
     } else {
       spr.arcMoveTo({ x: tx, y: ty }, { durationMs });
       await player.wait(durationMs);

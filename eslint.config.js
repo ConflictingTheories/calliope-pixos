@@ -138,7 +138,9 @@ export default [
       '**/*.min.css',
       '**/*.json',
       '**/*.md',
-      'packages/specs/**',
+      'packages/specs/conformance/**',
+      'packages/specs/formats/**',
+      'packages/specs/generate-c-headers.cjs',
       '**/*.ts',
       '**/*.tsx',
       '**/*.skip',
@@ -150,7 +152,7 @@ export default [
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {
-      ecmaVersion: 2024,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       parserOptions: {
         ecmaFeatures: {
@@ -378,6 +380,13 @@ export default [
     rules: {
       'pixos-conventions/no-generic-manager-filename': 'error',
       'pixos-conventions/consistent-filename': 'error',
+    },
+  },
+  {
+    // packages/specs/src preserves established kebab-case public subpath exports
+    files: ['packages/specs/src/**/*.{js,mjs}'],
+    rules: {
+      'pixos-conventions/consistent-filename': 'off',
     },
   },
   {

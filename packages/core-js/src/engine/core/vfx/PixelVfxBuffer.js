@@ -9,6 +9,7 @@
  */
 
 import { mulberry32 } from '../physics/FixedStep.js';
+import { parseHexColor as parseHexRgba } from '../../utils/color.js';
 
 export const BAYER_4X4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -71,25 +72,12 @@ export function packRgba(r, g, b, a = 255) {
 
 /**
  * Parses `#rgb` or `#rrggbb` hex into packed ABGR Uint32 with optional alpha (0-255).
+ * Delegates hex parsing to the canonical `parseHexColor` utility in `utils/color.js`.
  * @param {string} [hex] - Hex.
  * @param {number} [alpha] - Alpha.
  */
 export function parseHexColor(hex = '#ffffff', alpha = 255) {
-  const s = String(hex || '#ffffff')
-    .trim()
-    .replace(/^#/, '');
-  let r = 255;
-  let g = 255;
-  let b = 255;
-  if (s.length === 3) {
-    r = parseInt(s[0] + s[0], 16) || 0;
-    g = parseInt(s[1] + s[1], 16) || 0;
-    b = parseInt(s[2] + s[2], 16) || 0;
-  } else if (s.length >= 6) {
-    r = parseInt(s.slice(0, 2), 16) || 0;
-    g = parseInt(s.slice(2, 4), 16) || 0;
-    b = parseInt(s.slice(4, 6), 16) || 0;
-  }
+  const [r, g, b] = parseHexRgba(String(hex || '#ffffff'), [255, 255, 255, 255]);
   return packRgba(r, g, b, alpha);
 }
 

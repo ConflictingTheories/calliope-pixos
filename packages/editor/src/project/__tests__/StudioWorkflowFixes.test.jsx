@@ -38,19 +38,24 @@ describe('Studio UX & Workflow Regression Fixes', () => {
       <CutscenePlayer scriptText={'HERO: Hello from the stage!\nwaitInput\n'} />
     );
     const stage = container.querySelector('[data-cutscene-stage="true"]');
-    const dialogue = container.querySelector('.dialogueBox');
     const controls = container.querySelector('.stageControls');
     const scrubber = container.querySelector('input[type="range"]');
     const playBtn = screen.getByRole('button', { name: 'Play' });
     expect(stage).toBeTruthy();
     expect(stage.className).toContain('cutscene-player__stage');
     expect(container.querySelector('.platform')).toBeNull();
-    expect(dialogue.className).toContain('cutscene-player__dialogue');
+    // Dialogue overlay stays cleanly hidden while idle (no "(press Play)" placeholder)
+    expect(container.querySelector('.dialogueBox')).toBeNull();
     expect(controls.className).toContain('cutscene-player__controls');
     expect(scrubber.className).toContain('cutscene-player__scrub-range');
     expect(playBtn.className).toContain('ps-btn-small');
     expect(playBtn.className).toContain('cutscene-player__btn-play');
     expect(playBtn.className).not.toContain('ps-btn-sm ');
+    // Scrubbing to the dialogue step mounts the styled dialogue overlay
+    fireEvent.change(scrubber, { target: { value: '1' } });
+    const dialogue = container.querySelector('.dialogueBox');
+    expect(dialogue).toBeTruthy();
+    expect(dialogue.className).toContain('cutscene-player__dialogue');
   });
 
   it('SkyboxEditor exposes Built-in Presets, Package Textures, and Custom Shaders modes', () => {

@@ -13,7 +13,7 @@ import {
 import { useContextMenu } from '../../shared/components/ContextMenu.jsx';
 import {
   DEFAULT_TRACKS,
-  VFX_PRESETS,
+  VFX_SKILL_PRESETS,
   compileTracksToPxc,
   parsePxcToTracks,
   parseBracketArgs,
@@ -572,7 +572,7 @@ export default function VFXSkillEditor({
             value=""
             onChange={e => {
               const presetName = e.target.value;
-              const preset = VFX_PRESETS[presetName];
+              const preset = VFX_SKILL_PRESETS[presetName];
               if (preset) {
                 const cloned = preset.map((step, i) => ({ ...step, id: `p_${Date.now()}_${i}` }));
                 commitState(presetName, cloned);
@@ -584,7 +584,7 @@ export default function VFXSkillEditor({
             className="ps-input vfx-input--id-148"
           >
             <option value="">Load preset…</option>
-            {Object.keys(VFX_PRESETS).map(name => (
+            {Object.keys(VFX_SKILL_PRESETS).map(name => (
               <option key={name} value={name}>
                 {name}
               </option>

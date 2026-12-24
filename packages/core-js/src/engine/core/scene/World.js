@@ -556,11 +556,14 @@ export default class World {
       await engine.renderManager.startTransition({ effect, direction: 'out', duration });
     }
 
-    const result = await fn();
-
-    if (useTransition && engine.renderManager?.startTransition) {
-      const { effect = 'cross', duration = 500 } = transitionParams;
-      await engine.renderManager.startTransition({ effect, direction: 'in', duration });
+    let result;
+    try {
+      result = await fn();
+    } finally {
+      if (useTransition && engine.renderManager?.startTransition) {
+        const { effect = 'cross', duration = 500 } = transitionParams;
+        await engine.renderManager.startTransition({ effect, direction: 'in', duration });
+      }
     }
 
     return result;

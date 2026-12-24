@@ -56,6 +56,16 @@
       "enabled": true,
       "intensity": 0.52,
       "softness": 0.48
+    },
+    "filmGrain": {
+      "enabled": true,
+      "intensity": 0.1
+    },
+    "focalShift": {
+      "enabled": true,
+      "focusY": 0.48,
+      "focusRange": 0.24,
+      "blurAmount": 0.52
     }
   },
   "decals": [

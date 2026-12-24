@@ -482,4 +482,64 @@ describe('Cutscene Director Upgrades — Frustum, Playback Parity, Timeline Zoom
     });
     expect(onSwitchZone).toHaveBeenCalledWith('clockwork_sanctum');
   });
+
+  it('supports 1-click + Keyframe, Sprite/Anim panel, VFX/Particles panel, and Cam Rail + Cam Point in CutsceneStageOverlay', () => {
+    const onInsertDirective = vi.fn();
+    const onPreviewVfx = vi.fn();
+    const onPreviewActorAction = vi.fn();
+
+    render(
+      <CutsceneStageOverlay
+        sceneMode="live"
+        playing={false}
+        hasWebGLMap={true}
+        viewPerspective="diorama"
+        effectivePerspective="diorama"
+        actors={{ hero: { id: 'hero', mapX: 4, mapY: 6, facing: 'E', anim: 'idle' } }}
+        camera={{ focusX: 6, focusY: 7, distance: 12, yaw: 15, pitch: 42, roll: 0 }}
+        onCameraChange={vi.fn()}
+        onInsertDirective={onInsertDirective}
+        onPreviewVfx={onPreviewVfx}
+        onPreviewActorAction={onPreviewActorAction}
+      />
+    );
+
+    // 1. One-click + Keyframe directly from Director Bar
+    fireEvent.click(screen.getByRole('button', { name: /\+ Keyframe/i }));
+    expect(onInsertDirective).toHaveBeenCalledWith(
+      expect.stringContaining('@camera focus [x=6,y=7,distance=12,yaw=15,pitch=42')
+    );
+
+    // 2. Sprite & Animation Panel: preview and insert @sprite walk/anim
+    fireEvent.click(screen.getByRole('button', { name: /^Sprite$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Animate$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Preview/i }));
+    expect(onPreviewActorAction).toHaveBeenCalledWith(
+      expect.objectContaining({ actorId: 'hero', actionKind: 'anim' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Insert/i }));
+    expect(onInsertDirective).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^@sprite hero anim /)
+    );
+
+    // 3. VFX & Particles Panel: preview and insert @vfx
+    fireEvent.click(screen.getByRole('button', { name: /^VFX$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Shockwave/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Preview/i }));
+    expect(onPreviewVfx).toHaveBeenCalledWith(
+      expect.objectContaining({ preset: 'shockwave', targetId: 'hero' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Insert/i }));
+    expect(onInsertDirective).toHaveBeenLastCalledWith('@vfx shockwave [target=hero,count=40]');
+
+    // 4. Cam Rail + Cam Point captures waypoints directly from current camera view
+    fireEvent.click(screen.getByRole('button', { name: /Cam Rail/i }));
+    const addCamPt = screen.getByRole('button', { name: /^Cam Point$/i });
+    fireEvent.click(addCamPt);
+    fireEvent.click(addCamPt);
+    fireEvent.click(screen.getByRole('button', { name: /^Apply$/i }));
+    expect(onInsertDirective).toHaveBeenLastCalledWith(
+      expect.stringContaining('@camera rail (6,7,0) (6,7,0)')
+    );
+  });
 });

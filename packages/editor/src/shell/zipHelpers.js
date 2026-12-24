@@ -1,4 +1,5 @@
 import { normalizeZoneLight } from 'pixospritz-core/engine/core/render/LightManager.js';
+export { getZipEntries } from '../core/project/archiveIndex.js';
 
 export const DEFAULT_PROJECT_MANIFEST = {
   format: 'spritz',
@@ -8,33 +9,6 @@ export const DEFAULT_PROJECT_MANIFEST = {
   initialZones: ['battle'],
   maps: ['battle'],
   modes: ['battle'],
-};
-
-/**
- * Gets ZIP entries.
- * @param {*} zipFs - ZIP fs.
- * @returns {Array<any>}
- */
-export const getZipEntries = zipFs => {
-  if (!zipFs) return [];
-  if (typeof zipFs.entries === 'function') return Array.from(zipFs.entries());
-  if (Array.isArray(zipFs.entries)) {
-    return zipFs.entries.filter(e => e && e !== zipFs.root);
-  }
-  const list = [];
-  const walk = (node, prefix = '') => {
-    if (!node?.children) return;
-    for (const child of node.children) {
-      const fullPath = prefix ? `${prefix}/${child.name}` : child.name;
-      if (child.name && !child.name.startsWith('._') && !fullPath.includes('__MACOSX')) {
-        if (!child.fullName && !child.directory) child.fullName = fullPath;
-        list.push(child);
-      }
-      if (child.directory) walk(child, fullPath);
-    }
-  };
-  walk(zipFs.root || zipFs);
-  return list;
 };
 
 /**

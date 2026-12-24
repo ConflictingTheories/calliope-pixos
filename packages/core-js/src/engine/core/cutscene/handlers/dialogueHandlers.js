@@ -341,6 +341,7 @@ export async function showDialogue(player, event) {
  * @returns {Promise<void>}
  */
 export async function typeText(player, text) {
+  const gen = player._playGen;
   const chars = text.split('');
   player.displayedText = '';
   let skipLine = false;
@@ -375,18 +376,43 @@ export async function typeText(player, text) {
     document.addEventListener('touchend', onInterrupt, true);
   }
 
+  const scheduleHudRender = () => {
+    if (player.hudElementId && player.engine) {
+      // Engine render loop draws PxcPlayer once per frame via hud.renderActiveElements()
+      player.engine._hudDirty = true;
+    } else {
+      player.renderDialogue();
+    }
+  };
+
   try {
     for (let i = 0; i < chars.length; i++) {
-      if (!player.playbackMachine.matches('playing') || player.skipRequested || skipLine) {
+      if (
+        gen !== player._playGen ||
+        !player.playbackMachine.matches('playing') ||
+        player.skipRequested ||
+        skipLine
+      ) {
         player.displayedText = text;
         break;
       }
 
       while (player.playbackMachine.matches('paused')) {
         await new Promise(resolve => setTimeout(resolve, 50));
-        if (player.skipRequested || skipLine || !player.playbackMachine.matches('playing')) break;
+        if (
+          gen !== player._playGen ||
+          player.skipRequested ||
+          skipLine ||
+          !player.playbackMachine.matches('playing')
+        )
+          break;
       }
-      if (player.skipRequested || skipLine || !player.playbackMachine.matches('playing')) {
+      if (
+        gen !== player._playGen ||
+        player.skipRequested ||
+        skipLine ||
+        !player.playbackMachine.matches('playing')
+      ) {
         player.displayedText = text;
         break;
       }
@@ -400,7 +426,7 @@ export async function typeText(player, text) {
           fullText: text,
         });
       }
-      player.renderDialogue();
+      scheduleHudRender();
 
       let delay = player.typewriterSpeed;
       if (/[.,!?;:]/.test(chars[i])) {
@@ -417,6 +443,7 @@ export async function typeText(player, text) {
     }
   }
 
+  if (gen !== player._playGen) return;
   player.displayedText = text;
   if (player.callbacks.onDialogueProgress) {
     player.callbacks.onDialogueProgress({
@@ -425,7 +452,7 @@ export async function typeText(player, text) {
       fullText: text,
     });
   }
-  player.renderDialogue();
+  scheduleHudRender();
 }
 
 /**

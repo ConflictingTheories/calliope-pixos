@@ -164,7 +164,7 @@ describe('Studio Audit Upgrades (Layout, Format Cohesion, HMR Parity, Spec Valid
     fireEvent.click(getByRole('button', { name: 'Zoom in' }));
 
     // Insert @camera keyframe into script
-    fireEvent.click(getByRole('button', { name: /Keyframe/i }));
+    fireEvent.click(getByRole('button', { name: /^Keyframe$/i }));
     expect(onInsertDirective).toHaveBeenCalledTimes(1);
     expect(onInsertDirective.mock.calls[0][0]).toContain('@camera focus');
     expect(onInsertDirective.mock.calls[0][0]).toContain('@camera roll 18');

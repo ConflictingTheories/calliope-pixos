@@ -175,7 +175,10 @@ export const FORBIDDEN_PATTERNS = [
   /\b__TAURI__\b/,
   /\b__TAURI_INTERNALS__\b/,
   /\bpixosDesktop\b/,
-  /\bwindow\s*\.\s*(pixosDesktop|__TAURI__|__TAURI_INTERNALS__|eval|Function|fetch|open|location)\b/,
+  /\blocalStorage\b/,
+  /\bsessionStorage\b/,
+  /\bindexedDB\b/,
+  /\bwindow\s*\.\s*(pixosDesktop|__TAURI__|__TAURI_INTERNALS__|eval|Function|fetch|open|location|localStorage|sessionStorage)\b/,
   /\bdocument\s*\.\s*(cookie|write|createElement|querySelector)\b/,
 ];
 

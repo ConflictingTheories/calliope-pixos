@@ -10,13 +10,17 @@ import {
   Eye,
   EyeOff,
   Film,
+  Flame,
+  KeyRound,
   Move,
+  Plus,
+  RotateCcw,
   Route,
   Sparkles,
   Trash2,
+  User,
   Video,
 } from 'lucide-react';
-import { ViewportFrameSwitcher } from '../../shared/components/ViewportFrameSwitcher.jsx';
 
 const EASE_OPTIONS = ['smoothstep', 'linear', 'quadOut', 'quadIn', 'quadInOut'];
 
@@ -25,6 +29,7 @@ export default function CutsceneDirectorBar({
   hasWebGLMap,
   viewPerspective,
   onChangeViewPerspective,
+  onRecenterView = null,
   toolMode,
   setToolMode,
   setDraftPoints,
@@ -34,6 +39,8 @@ export default function CutsceneDirectorBar({
   onInsertDirective,
   onCameraChange,
   onPreviewTransition,
+  onQuickKeyframe = null,
+  onAppendCurrentCameraToRail = null,
   activeActorId,
   setSelectedActorId,
   actorIds,
@@ -42,10 +49,6 @@ export default function CutsceneDirectorBar({
   pathDuration,
   setPathDuration,
   handleApplyDraft,
-  viewportFrame,
-  setViewportFrame,
-  showSafeGuides,
-  setShowSafeGuides,
 }) {
   return (
     <div className="cutscene-director__bar" data-director-control="true" data-player-control="true">
@@ -71,7 +74,7 @@ export default function CutsceneDirectorBar({
             className={`cutscene-director__view-btn${viewPerspective === 'diorama' ? ' is-active' : ''}`}
             aria-pressed={viewPerspective === 'diorama'}
             onClick={() => onChangeViewPerspective('diorama')}
-            title="Diorama overview: see camera rig, 3D frustum, paths & drag actors"
+            title="Diorama overview: see camera rig, 3D frustum, paths & drag actors (C)"
           >
             <Box size={11} /> Diorama
           </button>
@@ -80,12 +83,37 @@ export default function CutsceneDirectorBar({
             className={`cutscene-director__view-btn${viewPerspective === 'game' ? ' is-active' : ''}`}
             aria-pressed={viewPerspective === 'game'}
             onClick={() => onChangeViewPerspective('game')}
-            title="Game Camera view: look through the exact in-game cutscene lens"
+            title="Game Camera view: look through the exact in-game cutscene lens (C)"
           >
             <Film size={11} /> Game Cam
           </button>
         </div>
       )}
+
+      {isLive && onRecenterView && (
+        <button
+          type="button"
+          className="cutscene-director__btn"
+          onClick={onRecenterView}
+          title="Recenter camera on scene (0 / Home)"
+        >
+          <RotateCcw size={11} /> Recenter
+        </button>
+      )}
+
+      {isLive && (
+        <button
+          type="button"
+          className={`cutscene-director__btn${gizmosVisible ? ' is-active' : ''}`}
+          onClick={() => setGizmosVisible(v => !v)}
+          title="Toggle camera frustum, movement & path gizmos"
+        >
+          {gizmosVisible ? <Eye size={11} /> : <EyeOff size={11} />}
+          Gizmos
+        </button>
+      )}
+
+      <span className="cutscene-director__sep" aria-hidden="true" />
 
       {onCameraChange && (
         <button
@@ -99,6 +127,47 @@ export default function CutsceneDirectorBar({
           title="Interactive Camera controls (presets, orbit, move, zoom, roll & keyframe)"
         >
           <Camera size={11} /> Camera
+        </button>
+      )}
+
+      {onCameraChange && onQuickKeyframe && onInsertDirective && (
+        <button
+          type="button"
+          className="cutscene-director__btn cutscene-director__btn--apply"
+          onClick={onQuickKeyframe}
+          title="Capture current stage camera view as a @camera keyframe right now"
+        >
+          <KeyRound size={11} /> + Keyframe
+        </button>
+      )}
+
+      {onInsertDirective && (
+        <button
+          type="button"
+          className={`cutscene-director__btn${toolMode === 'sprite' ? ' is-active' : ''}`}
+          onClick={() => {
+            setToolMode(m => (m === 'sprite' ? 'select' : 'sprite'));
+            setDraftPoints([]);
+          }}
+          aria-pressed={toolMode === 'sprite'}
+          title="Animate, move, face, or add speech bubbles to sprites"
+        >
+          <User size={11} /> Sprite
+        </button>
+      )}
+
+      {onInsertDirective && (
+        <button
+          type="button"
+          className={`cutscene-director__btn${toolMode === 'vfx' ? ' is-active' : ''}`}
+          onClick={() => {
+            setToolMode(m => (m === 'vfx' ? 'select' : 'vfx'));
+            setDraftPoints([]);
+          }}
+          aria-pressed={toolMode === 'vfx'}
+          title="Preview and insert VFX bursts and particle emitters"
+        >
+          <Flame size={11} /> VFX
         </button>
       )}
 
@@ -117,20 +186,9 @@ export default function CutsceneDirectorBar({
         </button>
       )}
 
-      {isLive && (
-        <button
-          type="button"
-          className={`cutscene-director__btn${gizmosVisible ? ' is-active' : ''}`}
-          onClick={() => setGizmosVisible(v => !v)}
-          title="Toggle camera frustum, movement & path gizmos"
-        >
-          {gizmosVisible ? <Eye size={11} /> : <EyeOff size={11} />}
-          Gizmos
-        </button>
-      )}
-
       {isLive && gizmosVisible && onInsertDirective && (
         <>
+          <span className="cutscene-director__sep" aria-hidden="true" />
           <button
             type="button"
             className={`cutscene-director__btn${toolMode === 'select' ? ' is-active' : ''}`}
@@ -149,7 +207,7 @@ export default function CutsceneDirectorBar({
               setToolMode('path');
               setDraftPoints([]);
             }}
-            title="Click stage to plot actor spline path"
+            title="Click stage tiles to plot a smooth actor spline path"
           >
             <Route size={11} /> Plot Path
           </button>
@@ -160,7 +218,7 @@ export default function CutsceneDirectorBar({
               setToolMode('rail');
               setDraftPoints([]);
             }}
-            title="Click stage to plot camera rail"
+            title="Click stage tiles (or capture camera positions) to plot a camera rail"
           >
             <Video size={11} /> Cam Rail
           </button>
@@ -197,6 +255,16 @@ export default function CutsceneDirectorBar({
               </select>
             </>
           )}
+          {toolMode === 'rail' && onAppendCurrentCameraToRail && (
+            <button
+              type="button"
+              className="cutscene-director__btn"
+              onClick={onAppendCurrentCameraToRail}
+              title="Add current camera focus point as the next rail waypoint"
+            >
+              <Plus size={11} /> Cam Point
+            </button>
+          )}
           <input
             type="number"
             aria-label="Duration ms"
@@ -231,15 +299,6 @@ export default function CutsceneDirectorBar({
           </button>
         </div>
       )}
-
-      <ViewportFrameSwitcher
-        value={viewportFrame}
-        onChange={setViewportFrame}
-        showSafeGuides={showSafeGuides}
-        onToggleSafeGuides={setShowSafeGuides}
-        includeFree={false}
-        compact
-      />
     </div>
   );
 }

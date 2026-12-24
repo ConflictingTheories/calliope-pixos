@@ -6,13 +6,11 @@ import {
   sampleMovementPath,
 } from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
 import { CutsceneCameraPanel, CutsceneTransitionPanel } from './CutsceneDirectorPanels.jsx';
+import { CutsceneSpritePanel, CutsceneVfxPanel } from './CutsceneActorVfxPanels.jsx';
 import { isFinitePoint } from './CutsceneFrustumSvg.jsx';
 import CutsceneDirectorBar from './CutsceneDirectorBar.jsx';
 import CutsceneStageSvgLayer from './CutsceneStageSvgLayer.jsx';
-import {
-  ViewportFrameOverlay,
-  ViewportFrameSwitcher,
-} from '../../shared/components/ViewportFrameSwitcher.jsx';
+import { ViewportFrameOverlay } from '../../shared/components/ViewportFrameSwitcher.jsx';
 import './CutsceneStageOverlay.css';
 
 /**
@@ -37,6 +35,11 @@ export default function CutsceneStageOverlay({
   selectedEvent = null,
   onUpdateSelectedDirective = null,
   onPreviewTransition = null,
+  onPreviewVfx = null,
+  onPreviewActorAction = null,
+  vfxFiles = [],
+  viewportFrame = 'free',
+  showSafeZones = false,
   mapWidth = 20,
   mapHeight = 16,
   actors = {},
@@ -56,9 +59,7 @@ export default function CutsceneStageOverlay({
   unprojectStagePoint = null,
 }) {
   const [gizmosVisible, setGizmosVisible] = useState(true);
-  const [viewportFrame, setViewportFrame] = useState('16:9');
-  const [showSafeGuides, setShowSafeGuides] = useState(false);
-  const [toolMode, setToolMode] = useState('select'); // 'select' | 'camera' | 'transition' | 'path' | 'rail'
+  const [toolMode, setToolMode] = useState('select'); // 'select' | 'camera' | 'sprite' | 'vfx' | 'transition' | 'path' | 'rail'
   const [selectedActorId, setSelectedActorId] = useState('');
   const [draftPoints, setDraftPoints] = useState([]);
   const [pathEase, setPathEase] = useState('smoothstep');
@@ -552,6 +553,22 @@ export default function CutsceneStageOverlay({
     [playing, toolMode, zoomCamera, isLive, hasWebGLMap, isDiorama, onDioramaCameraChange]
   );
 
+  const handleAppendCurrentCameraToRail = useCallback(() => {
+    const proj = projectPoint(camFocusX, camFocusY, 0);
+    setDraftPoints(prev => [
+      ...prev,
+      { x: camFocusX, y: camFocusY, stageX: proj.x, stageY: proj.y },
+    ]);
+  }, [camFocusX, camFocusY, projectPoint]);
+
+  const handleRecenterView = useCallback(() => {
+    if (isLive && hasWebGLMap && isDiorama && typeof onResetDioramaCamera === 'function') {
+      onResetDioramaCamera();
+    } else if (typeof onResetCamera === 'function') {
+      onResetCamera();
+    }
+  }, [isLive, hasWebGLMap, isDiorama, onResetDioramaCamera, onResetCamera]);
+
   const handleApplyDraft = useCallback(() => {
     if (draftPoints.length < 2 || typeof onInsertDirective !== 'function') return;
     if (toolMode === 'path') {
@@ -647,13 +664,14 @@ export default function CutsceneStageOverlay({
         if (toolMode === 'camera' || directlyNavigable) e.preventDefault();
       }}
     >
-      {/* Compact Director Toolbar — always accessible when not playing */}
+      {/* Compact Director Toolbar — consistent with MapViewportBar */}
       {!playing && (
         <CutsceneDirectorBar
           isLive={isLive}
           hasWebGLMap={hasWebGLMap}
           viewPerspective={viewPerspective}
           onChangeViewPerspective={onChangeViewPerspective}
+          onRecenterView={handleRecenterView}
           toolMode={toolMode}
           setToolMode={setToolMode}
           setDraftPoints={setDraftPoints}
@@ -663,6 +681,8 @@ export default function CutsceneStageOverlay({
           onInsertDirective={onInsertDirective}
           onCameraChange={onCameraChange}
           onPreviewTransition={onPreviewTransition}
+          onQuickKeyframe={handleInsertCameraKeyframe}
+          onAppendCurrentCameraToRail={handleAppendCurrentCameraToRail}
           activeActorId={activeActorId}
           setSelectedActorId={setSelectedActorId}
           actorIds={actorIds}
@@ -671,14 +691,11 @@ export default function CutsceneStageOverlay({
           pathDuration={pathDuration}
           setPathDuration={setPathDuration}
           handleApplyDraft={handleApplyDraft}
-          viewportFrame={viewportFrame}
-          setViewportFrame={setViewportFrame}
-          showSafeGuides={showSafeGuides}
-          setShowSafeGuides={setShowSafeGuides}
         />
       )}
 
-      <ViewportFrameOverlay presetId={viewportFrame} showSafeGuides={showSafeGuides} />
+      {/* Single unified aspect-ratio & safe-zone frame guide overlay */}
+      <ViewportFrameOverlay presetId={viewportFrame} showSafeGuides={showSafeZones} />
 
       {/* Interactive Camera Movement, Shot Presets, Orbit, Zoom & Roll Controls */}
       {!playing && toolMode === 'camera' && onCameraChange && (
@@ -706,6 +723,32 @@ export default function CutsceneStageOverlay({
         />
       )}
 
+      {/* Visual Sprite Movement, Animation, Facing & Bubble Controls */}
+      {!playing && toolMode === 'sprite' && onInsertDirective && (
+        <CutsceneSpritePanel
+          actorIds={actorIds}
+          activeActorId={activeActorId}
+          setSelectedActorId={setSelectedActorId}
+          actors={actors}
+          onInsertDirective={onInsertDirective}
+          onPreviewActorAction={onPreviewActorAction}
+        />
+      )}
+
+      {/* Visual VFX & Particle Emitter Controls */}
+      {!playing && toolMode === 'vfx' && onInsertDirective && (
+        <CutsceneVfxPanel
+          actorIds={actorIds}
+          activeActorId={activeActorId}
+          setSelectedActorId={setSelectedActorId}
+          vfxFiles={vfxFiles}
+          camFocusX={camFocusX}
+          camFocusY={camFocusY}
+          onPreviewVfx={onPreviewVfx}
+          onInsertDirective={onInsertDirective}
+        />
+      )}
+
       {/* Quick-Apply Transition Controls */}
       {!playing && toolMode === 'transition' && (
         <CutsceneTransitionPanel
@@ -723,10 +766,10 @@ export default function CutsceneStageOverlay({
         />
       )}
 
-      {/* Subtle viewport navigation shortcut hint */}
+      {/* Consistent Map-Editor-style viewport navigation hint */}
       {!playing && isLive && (
         <div className="cutscene-director__shortcut-hint" aria-hidden="true">
-          Scroll: Zoom · Drag: Orbit · Shift/Right-Drag: Pan · WASD/QE/RF/± · C: Cam · Space: Play
+          Left-drag orbit · Alt/right-drag pan · Scroll zoom · C cam · [/] step · Space play
         </div>
       )}
 
@@ -801,19 +844,8 @@ export default function CutsceneStageOverlay({
               <Crosshair size={11} aria-hidden="true" />
             </button>
           )}
-
-          <ViewportFrameSwitcher
-            value={viewportFrame}
-            onChange={setViewportFrame}
-            showSafeGuides={showSafeGuides}
-            onToggleSafeGuides={setShowSafeGuides}
-            includeFree={false}
-            compact
-          />
         </div>
       )}
-
-      <ViewportFrameOverlay presetId={viewportFrame} showSafeGuides={showSafeGuides} />
 
       {/* Draggable Actor Handles in Select Mode */}
       {gizmosVisible && !playing && toolMode === 'select' && onMoveActor && (

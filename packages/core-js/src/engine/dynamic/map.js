@@ -106,6 +106,20 @@ export async function loadMap(json, cells, zip, heights = null) {
     )
   ).filter(Boolean);
 
+  const toVector3 = (raw, scalarAsYaw = false) => {
+    if (raw === null || raw === undefined) return null;
+    if (Array.isArray(raw)) {
+      return new Vector(Number(raw[0] ?? 0), Number(raw[1] ?? 0), Number(raw[2] ?? 0));
+    }
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+      return scalarAsYaw ? new Vector(0, raw, 0) : new Vector(raw, raw, raw);
+    }
+    if (typeof raw === 'object') {
+      return new Vector(Number(raw.x ?? 0), Number(raw.y ?? 0), Number(raw.z ?? 0));
+    }
+    return null;
+  };
+
   let $objects = (json.objects ?? []).map(object => {
     const rawScale = object.scale;
     const scaleArr = Array.isArray(rawScale)
@@ -119,8 +133,8 @@ export async function loadMap(json, cells, zip, heights = null) {
       type: object.type,
       mtl: object.mtl,
       ...(scaleArr ? { scale: scaleArr } : {}),
-      pos: object.pos ? new Vector(...object.pos) : null,
-      rotation: object.rotation ? new Vector(...object.rotation) : null,
+      pos: toVector3(object.pos, false),
+      rotation: toVector3(object.rotation, true),
     };
   });
 

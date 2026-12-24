@@ -147,12 +147,15 @@ describe('validator (P1-03)', () => {
 
   it('produces no console output (pure)', () => {
     const spy = [];
+    // eslint-disable-next-line no-console
     const orig = console.log;
+    // eslint-disable-next-line no-console
     console.log = (...a) => spy.push(a);
     try {
       validateManifest(fixture('valid-full/manifest.json'));
       validateManifest(fixture('invalid-bad-values/manifest.json'));
     } finally {
+      // eslint-disable-next-line no-console
       console.log = orig;
     }
     expect(spy).toEqual([]);

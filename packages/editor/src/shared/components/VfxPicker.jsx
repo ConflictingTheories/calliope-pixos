@@ -4,7 +4,7 @@ import {
   listPixelVfxCategories,
 } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 
-export const VFX_PRESETS = [
+export const VFX_PARTICLE_PRESETS = [
   { id: 'petals', label: 'Petals (Ambient)', color: '#f9a8d4' },
   { id: 'pollen', label: 'Pollen (Ambient)', color: '#fde047' },
   { id: 'fireflies', label: 'Fireflies (Ambient)', color: '#bef264' },
@@ -17,6 +17,9 @@ export const VFX_PRESETS = [
   { id: 'explosion', label: 'Explosion (Burst)', color: '#f97316' },
   { id: 'ice', label: 'Ice Shards', color: '#7dd3fc' },
 ];
+
+/** @deprecated Use `VFX_PARTICLE_PRESETS`. */
+export const VFX_PRESETS = VFX_PARTICLE_PRESETS;
 
 const CATEGORY_COLORS = {
   combat: '#f87171',
@@ -59,7 +62,7 @@ export function VfxPicker({
   const canvasRef = useRef(null);
 
   const libraryGroups = useMemo(() => {
-    const ambientIds = new Set(VFX_PRESETS.map(p => p.id));
+    const ambientIds = new Set(VFX_PARTICLE_PRESETS.map(p => p.id));
     const allFx = listPixelVfx();
     const categories = listPixelVfxCategories();
     return categories

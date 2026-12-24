@@ -10,6 +10,7 @@
  */
 
 import { ASSET_LAYOUTS, CHROMA_KEYS } from 'pixospritz-specs/asset-layouts';
+import directionsSpec from 'pixospritz-specs/constants/directions.json';
 
 /**
  * Asset types that can be generated
@@ -119,9 +120,9 @@ const ASSET_KEYWORDS = {
 };
 
 /**
- * Sprite directions supported
+ * Canonical 8-directional compass order from `pixospritz-specs/constants/directions.json`.
  */
-export const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+export const DIRECTIONS = directionsSpec.byIndex;
 
 /**
  * Default sprite configurations derived from canonical `pixospritz-specs/asset-layouts`.

@@ -178,6 +178,9 @@ function CutsceneHudOverlay({
           </span>
         )}
         {zoneBanner && <span className="cutscene-player__zone-banner">{zoneBanner}</span>}
+        {speaker === '(skipped)' && !dialogueText && (
+          <span className="cutscene-player__zone-banner">(skipped)</span>
+        )}
       </div>
 
       {activeSubtitle?.text && (
@@ -205,12 +208,14 @@ function CutsceneHudOverlay({
         </div>
       )}
 
-      <div
-        className={`dialogueBox cutscene-player__dialogue${!hasCastSlots && portraitVisible && portraitSrc ? ' has-portrait' : ''}`}
-      >
-        <div className="cutscene-player__speaker">{speaker}</div>
-        <div className="cutscene-player__text">{dialogueText}</div>
-      </div>
+      {Boolean(dialogueText && dialogueText.trim() && dialogueText !== '(press Play)') && (
+        <div
+          className={`dialogueBox cutscene-player__dialogue${!hasCastSlots && portraitVisible && portraitSrc ? ' has-portrait' : ''}`}
+        >
+          {speaker && speaker !== '—' && <div className="cutscene-player__speaker">{speaker}</div>}
+          <div className="cutscene-player__text">{dialogueText}</div>
+        </div>
+      )}
 
       <div className="stageControls cutscene-player__controls" data-player-control="true">
         {eventsLength > 0 ? (

@@ -1,5 +1,16 @@
 {
   "name": "puzzle",
   "setup": "setup.pxs",
-  "update": "update.pxs"
+  "update": "update.pxs",
+  "mappings": {
+    "move_up": ["ArrowUp", "KeyW", "GamepadUp"],
+    "move_down": ["ArrowDown", "KeyS", "GamepadDown"],
+    "move_left": ["ArrowLeft", "KeyA", "GamepadLeft"],
+    "move_right": ["ArrowRight", "KeyD", "GamepadRight"],
+    "undo": ["KeyZ", "GamepadB"],
+    "reset": ["KeyR", "GamepadX"],
+    "next_chamber": ["KeyN", "Enter", "GamepadA"],
+    "oracle_hint": ["KeyH", "GamepadLB"],
+    "chamber_menu": ["KeyM", "GamepadY"]
+  }
 }

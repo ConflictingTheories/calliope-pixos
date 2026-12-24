@@ -1,5 +1,17 @@
 {
   "name": "souls_action",
   "setup": "setup.pxs",
-  "update": "update.pxs"
+  "update": "update.pxs",
+  "mappings": {
+    "move_up": ["ArrowUp", "KeyW", "GamepadUp"],
+    "move_down": ["ArrowDown", "KeyS", "GamepadDown"],
+    "move_left": ["ArrowLeft", "KeyA", "GamepadLeft"],
+    "move_right": ["ArrowRight", "KeyD", "GamepadRight"],
+    "dodge": ["ShiftLeft", "ShiftRight", "GamepadB"],
+    "parry": ["KeyL", "KeyQ", "GamepadLB"],
+    "heal": ["KeyH", "GamepadX"],
+    "attack_light": ["Space", "KeyJ", "GamepadA"],
+    "attack_heavy": ["KeyK", "GamepadRB"],
+    "attack_thrust": ["KeyF", "GamepadY"]
+  }
 }

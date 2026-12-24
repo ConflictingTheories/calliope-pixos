@@ -223,6 +223,7 @@ export default class Zone extends Loadable {
   finalize = async () => {
     for (const s of this.spriteList) s.runWhenLoaded(this.afterTilesetAndActorsLoaded);
     for (const o of this.objectList) o.runWhenLoaded(this.afterTilesetAndActorsLoaded);
+    this.afterTilesetAndActorsLoaded();
     this.engine.networkManager.loadZone(this.id, this);
   };
 

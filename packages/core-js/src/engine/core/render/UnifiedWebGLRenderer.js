@@ -33,7 +33,7 @@ import {
   getCanonicalProgramInfo,
   renderViewportFrame,
 } from './UnifiedViewportRenderer.js';
-import { createScopedEventTarget as _createScopedEventTarget } from '../utils/eventTarget.js';
+import { createScopedEventTarget } from '../utils/eventTarget.js';
 
 export {
   IDENTITY_4,
@@ -52,15 +52,8 @@ export {
   pickViewportTarget,
   createViewportTextureFromImage,
   getCanonicalProgramInfo,
+  createScopedEventTarget,
 };
-
-/**
- * Create a scoped EventTarget attached to a host context, avoiding global window leakage.
- * @returns {EventTarget}
- */
-export function createScopedEventTarget(host = {}) {
-  return _createScopedEventTarget(host);
-}
 
 /**
  * Create a Vertex Array Object (VAO) for static or batched mesh geometry.

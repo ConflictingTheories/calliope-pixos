@@ -188,23 +188,8 @@ export function isUrlAllowedByGrant(url, grant = null) {
   return matched ? { allowed: true } : { allowed: false, reason: 'not-in-allowlist' };
 }
 
-/**
- * Computes lowercase hex SHA-256 digest of a Uint8Array / ArrayBuffer / string.
- * @param {Uint8Array} input - Input.
- * @returns {Promise<string>}
- */
-export async function computeSha256Hex(input) {
-  const bytes =
-    typeof input === 'string'
-      ? new TextEncoder().encode(input)
-      : input instanceof Uint8Array
-        ? input
-        : new Uint8Array(input);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-}
+import { computeSha256Hex } from '../utils/hash.js';
+export { computeSha256Hex };
 
 /**
  * Verifies `.pxz` package bytes against an expected SHA-256 hex digest (with optional `sha256:` prefix).

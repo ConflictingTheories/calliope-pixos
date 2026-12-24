@@ -132,12 +132,12 @@ function CutsceneTool({
 
   const [textContent, setTextContent] = useState('');
   const [selectedEventIndex, setSelectedEventIndex] = useState(null);
-  const [exportAspect, setExportAspect] = useState('16:9');
+  const [exportAspect, setExportAspect] = useState('free');
   const [exportFormat, setExportFormat] = useState('auto');
   const [showSafeZones, setShowSafeZones] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(null);
-  const [splitRatio, setSplitRatio] = useState(70);
+  const [splitRatio, setSplitRatio] = useState(74);
   const [stageMaximized, setStageMaximized] = useState(false);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
   const containerRef = useRef(null);
@@ -190,7 +190,7 @@ function CutsceneTool({
 
     try {
       const result = await cutscenePlayerRef.current.exportVideo({
-        aspect: exportAspect,
+        aspect: exportAspect === 'free' ? '16:9' : exportAspect,
         format: exportFormat,
       });
       if (result?.success) {
@@ -641,6 +641,8 @@ function CutsceneTool({
                 onSwitchZone={handleSwitchZone}
                 onStepEvent={handleStepEvent}
                 showSafeZones={showSafeZones}
+                exportAspect={exportAspect}
+                vfxFiles={vfxFiles}
               />
             </div>
 

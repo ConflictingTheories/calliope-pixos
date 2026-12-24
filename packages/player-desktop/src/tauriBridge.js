@@ -179,8 +179,17 @@ export function installTauriDesktopBridge(win = typeof window !== 'undefined' ? 
   const invoke = tauriGlobal?.core?.invoke || internals?.invoke;
   const listen = tauriGlobal?.event?.listen;
   if (typeof invoke !== 'function') return null;
-  const bridge = createTauriDesktopBridge({ invoke, listen });
-  win.pixosDesktop = bridge;
+  const bridge = Object.freeze(createTauriDesktopBridge({ invoke, listen }));
+  try {
+    Object.defineProperty(win, 'pixosDesktop', {
+      value: bridge,
+      writable: false,
+      configurable: false,
+      enumerable: true,
+    });
+  } catch {
+    win.pixosDesktop = bridge;
+  }
   try {
     win.document?.documentElement?.setAttribute?.('data-desktop-runtime', 'tauri');
   } catch {

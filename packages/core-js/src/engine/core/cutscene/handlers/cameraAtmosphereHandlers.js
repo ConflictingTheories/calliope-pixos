@@ -181,14 +181,29 @@ export async function handleCameraCommand(player, subcmd, params = [], args = {}
       cam.updateViewFromAngles?.();
     };
 
-    for (let s = 1; s <= steps; s++) {
-      if (player.skipRequested || !player.playbackMachine.matches('playing')) break;
-      const rawU = s / steps;
-      const smoothU = rawU * rawU * (3 - 2 * rawU);
-      applyFocus(sampleSpline(smoothU));
-      await player.wait(Math.round(durationMs / steps));
+    const gen = player._playGen;
+    const prevRigManaged = cam._rigManaged;
+    cam._rigManaged = true;
+    try {
+      for (let s = 1; s <= steps; s++) {
+        const active =
+          typeof player.isRunActive === 'function'
+            ? player.isRunActive(gen)
+            : !player.skipRequested && player.playbackMachine.matches('playing');
+        if (!active) break;
+        const rawU = s / steps;
+        const smoothU = rawU * rawU * (3 - 2 * rawU);
+        applyFocus(sampleSpline(smoothU));
+        await player.wait(Math.round(durationMs / steps));
+      }
+      if (gen === player._playGen) {
+        applyFocus(keyframes[keyframes.length - 1]);
+      }
+    } finally {
+      if (gen === player._playGen) {
+        cam._rigManaged = prevRigManaged;
+      }
     }
-    applyFocus(keyframes[keyframes.length - 1]);
   }
 }
 

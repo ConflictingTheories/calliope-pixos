@@ -31,7 +31,7 @@ export const DEFAULT_TRACKS = [
   { id: 't5', timeMs: 620, command: '@damage', args: '$damage [anchor=target] [kind=$kind]' },
 ];
 
-export const VFX_PRESETS = {
+export const VFX_SKILL_PRESETS = {
   'Crimson Flame (Dynamic)': DEFAULT_TRACKS,
   'Ice Nova (AoE Ring)': [
     {

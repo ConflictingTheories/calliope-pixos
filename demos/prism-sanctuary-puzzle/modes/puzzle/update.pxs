@@ -3,23 +3,75 @@ local function _pixos_locked()
   return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked())
 end
 
+local ORACLE_HINTS = {
+  chamber_alpha = 'Oracle: Push the northern prism east first so the center pillar never blocks your return lane.',
+  chamber_beta = 'Oracle: Clear the upper pad before sliding the lower prism past the twin pillars.',
+  chamber_gamma = 'Oracle: Use the central cloister alcove to swing around each crystal without pinning it to the outer wall.',
+  sanctum_apex = 'Oracle: Separate the two central crystals vertically first, then thread each past the four obelisks.',
+}
+
 return function(time, params)
   if _pixos_locked() then return end
-  if Puz.cool > 0 then Puz.cool = math.max(0, Puz.cool - 16.67); return end
 
-  if Puz.solved and Puz.nextZone and pixos.input_pressed('n') then
+  -- Handle Chamber Select & Par Medal Menu ([M])
+  if pixos.ui and pixos.ui.consume_menu then
+    local pick = pixos.ui.consume_menu('puz_chamber_menu')
+    if pick == 'I. Marble Sanctum' then
+      pixos.transition_zone('chamber_alpha', 'fade', 450); return
+    elseif pick == 'II. Hall of Twin Pillars' then
+      pixos.transition_zone('chamber_beta', 'fade', 450); return
+    elseif pick == 'III. Twilight Cloister' then
+      pixos.transition_zone('chamber_gamma', 'fade', 450); return
+    elseif pick == 'IV. Apex of Light' then
+      pixos.transition_zone('sanctum_apex', 'fade', 450); return
+    elseif pick == 'Ask Prism Oracle for a Hint' then
+      local msg = ORACLE_HINTS[Puz.zone] or ORACLE_HINTS.chamber_alpha
+      pixos.play_pixel_vfx('vfx/prism_resonance.pxfx', { targetId = 'seeker' })
+      if pixos.show_bubble then pixos.show_bubble('seeker', msg, { duration = 4200 }) end
+      pixos.show_dialogue('Prism Oracle', msg)
+      return
+    end
+  end
+
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  if Puz.cool > 0 then Puz.cool = math.max(0, Puz.cool - dt); return end
+
+  if (pixos.input_pressed('oracle_hint') or pixos.input_pressed('h')) then
+    local msg = ORACLE_HINTS[Puz.zone] or ORACLE_HINTS.chamber_alpha
+    pixos.play_sfx('audio/sfx/lock.ogg')
+    pixos.play_pixel_vfx('vfx/prism_resonance.pxfx', { targetId = 'seeker' })
+    if pixos.show_bubble then pixos.show_bubble('seeker', msg, { duration = 4200 }) end
+    return
+  end
+
+  if (pixos.input_pressed('chamber_menu') or pixos.input_pressed('m')) and pixos.ui and pixos.ui.menu then
+    pixos.ui.menu('puz_chamber_menu', {
+      title = 'PRISM SANCTUARY · CHAMBERS & ORACLE',
+      items = {
+        'Ask Prism Oracle for a Hint',
+        'I. Marble Sanctum',
+        'II. Hall of Twin Pillars',
+        'III. Twilight Cloister',
+        'IV. Apex of Light',
+        'Close'
+      }
+    })
+    return
+  end
+
+  if Puz.solved and Puz.nextZone and (pixos.input_pressed('next_chamber') or pixos.input_pressed('n')) then
     pixos.transition_zone(Puz.nextZone, 'fade', 500)
     return
   end
 
-  if pixos.input_pressed('r') then
+  if pixos.input_pressed('reset') or pixos.input_pressed('r') then
     puz_load_chamber(Puz.zone)
     puz_sync_sprites(); puz_hud()
     pixos.show_banner('CHAMBER RESET', '#38bdf8', 900)
     return
   end
 
-  if pixos.input_pressed('z') and #Puz.history > 0 then
+  if (pixos.input_pressed('undo') or pixos.input_pressed('z')) and #Puz.history > 0 then
     local snap = table.remove(Puz.history)
     Puz.px, Puz.py = snap.px, snap.py
     Puz.blocks[1].x, Puz.blocks[1].y = snap.b1x, snap.b1y
@@ -30,10 +82,10 @@ return function(time, params)
   end
 
   local dx, dy = 0, 0
-  if pixos.input_pressed('right') or pixos.input_pressed('d') then dx = 1
-  elseif pixos.input_pressed('left') or pixos.input_pressed('a') then dx = -1
-  elseif pixos.input_pressed('down') or pixos.input_pressed('s') then dy = 1
-  elseif pixos.input_pressed('up') or pixos.input_pressed('w') then dy = -1 end
+  if pixos.input_pressed('move_right') or pixos.input_pressed('right') or pixos.input_pressed('d') then dx = 1
+  elseif pixos.input_pressed('move_left') or pixos.input_pressed('left') or pixos.input_pressed('a') then dx = -1
+  elseif pixos.input_pressed('move_down') or pixos.input_pressed('down') or pixos.input_pressed('s') then dy = 1
+  elseif pixos.input_pressed('move_up') or pixos.input_pressed('up') or pixos.input_pressed('w') then dy = -1 end
   if dx == 0 and dy == 0 then return end
 
   local function is_wall(x, y)

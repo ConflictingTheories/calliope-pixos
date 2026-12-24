@@ -170,7 +170,8 @@ function validateNode(value, schema, path, issues, opts) {
       if (target) {
         const nextSeen = new Set(seen);
         nextSeen.add(schema.$ref);
-        const { $ref: _ignored, ...siblings } = schema;
+        const siblings = { ...schema };
+        delete siblings.$ref;
         const nextOpts = { ...opts, _seenRefs: nextSeen };
         validateNode(value, target, path, issues, nextOpts);
         if (Object.keys(siblings).length > 0) {

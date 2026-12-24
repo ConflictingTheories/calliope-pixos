@@ -269,6 +269,16 @@ export default class PxcPlayer {
     });
   }
 
+  /**
+   * Returns true only while playback generation `gen` is still the active, non-skipped run.
+   * Guards async sprite/camera/typewriter loops against competing with a newer cutscene.
+   * @param {number} gen
+   * @returns {boolean}
+   */
+  isRunActive(gen) {
+    return gen === this._playGen && !this.skipRequested && this.playbackMachine.matches('playing');
+  }
+
   /** Play cutscene from script text @param {string} scriptText - Script text. @returns {Promise<void>} */
   async playCutscene(scriptText) {
     if (this.playbackMachine.matches('playing')) {

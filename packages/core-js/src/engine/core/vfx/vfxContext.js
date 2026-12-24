@@ -11,6 +11,8 @@
  * `radius`, `cone`, `line`, `ring`, `cross`) execute with 100% parity.
  */
 
+import { mulberry32 } from '../physics/FixedStep.js';
+
 export const VFX_ANCHOR_MODES = [
   { id: 'target', label: 'Target' },
   { id: 'caster', label: 'Caster' },
@@ -43,17 +45,12 @@ export const VFX_TRIGGER_HOOKS = [
 /**
  * Simple deterministic PRNG (Mulberry32) so variations can be either
  * reproducible (with explicit seed) or randomized per cast (`seed=random`).
+ * Delegates to the canonical `mulberry32` PRNG in `FixedStep.js`.
  * @param {number} seed
  * @returns {() => number}
  */
 export function createSeededRng(seed) {
-  let a = Number(seed) >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return mulberry32(Number(seed) >>> 0 || 1);
 }
 
 /**

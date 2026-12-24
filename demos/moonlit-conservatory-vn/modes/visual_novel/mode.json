@@ -1,5 +1,15 @@
 {
   "name": "visual_novel",
   "setup": "setup.pxs",
-  "update": "update.pxs"
+  "update": "update.pxs",
+  "mappings": {
+    "move_up": ["ArrowUp", "KeyW", "GamepadUp"],
+    "move_down": ["ArrowDown", "KeyS", "GamepadDown"],
+    "move_left": ["ArrowLeft", "KeyA", "GamepadLeft"],
+    "move_right": ["ArrowRight", "KeyD", "GamepadRight"],
+    "read_act": ["Space", "Enter", "GamepadA"],
+    "switch_scene": ["KeyB", "GamepadX"],
+    "next_shot": ["KeyC", "GamepadRB"],
+    "codex_menu": ["KeyM", "GamepadY"]
+  }
 }

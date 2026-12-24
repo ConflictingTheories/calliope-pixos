@@ -1,5 +1,14 @@
 {
   "name": "life_sim",
   "setup": "setup.pxs",
-  "update": "update.pxs"
+  "update": "update.pxs",
+  "mappings": {
+    "move_up": ["ArrowUp", "KeyW", "GamepadUp"],
+    "move_down": ["ArrowDown", "KeyS", "GamepadDown"],
+    "move_left": ["ArrowLeft", "KeyA", "GamepadLeft"],
+    "move_right": ["ArrowRight", "KeyD", "GamepadRight"],
+    "interact": ["KeyE", "Space", "Enter", "GamepadA"],
+    "advance_time": ["KeyT", "GamepadLB"],
+    "craft_menu": ["KeyC", "GamepadY"]
+  }
 }

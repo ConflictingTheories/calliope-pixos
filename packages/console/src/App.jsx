@@ -345,7 +345,10 @@ function App() {
       try {
         const raw = localStorage.getItem('pixospritz_account_session');
         const parsed = raw ? JSON.parse(raw) : null;
-        const hasBearer = Boolean(parsed?.token && parsed.token !== 'local-demo-token');
+        const isDesktop = Boolean(typeof window !== 'undefined' && window.pixosDesktop);
+        const hasBearer = Boolean(
+          isDesktop && parsed?.token && parsed.token !== 'local-demo-token'
+        );
         const authHeaders = hasBearer ? { Authorization: `Bearer ${parsed.token}` } : undefined;
         const [meRes, libRes] = await Promise.all([
           fetch(`${apiBase}/auth/me`, { credentials: 'same-origin', headers: authHeaders }),
@@ -368,9 +371,10 @@ function App() {
             const mergedOwned = Array.from(
               new Set([...(meData.user.purchasedItemIds || []), ...entitlementIds])
             );
+            const isDesktop = Boolean(typeof window !== 'undefined' && window.pixosDesktop);
             const refreshed = {
               user: { ...meData.user, purchasedItemIds: mergedOwned },
-              token: hasBearer ? parsed.token : null,
+              token: isDesktop && hasBearer ? parsed.token : null,
             };
             localStorage.setItem('pixospritz_account_session', JSON.stringify(refreshed));
             setAccountSession(refreshed);

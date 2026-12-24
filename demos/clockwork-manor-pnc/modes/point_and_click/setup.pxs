@@ -1,9 +1,14 @@
--- Clockwork Manor — Noir Detective Mystery Mode
+-- Clockwork Manor — Noir Detective Mystery Mode (Exemplar Edition)
 PnC = PnC or {
   path = {}, pathIdx = 1,
   hasKey = false, hasCrank = false, vaultOpen = false,
   noirMode = false,
+  deductions = 0,
+  contradictionSolved = false,
+  cipherSolved = false,
+  accused = nil,
   clues = { guestbook = false, ledger = false, crank = false, watch = false, vault = false },
+  noirTraces = { foyer = false, study = false, conservatory = false },
   targetHotspot = nil,
 }
 
@@ -13,18 +18,32 @@ function pnc_clue_count()
   return n
 end
 
+function pnc_trace_count()
+  local n = 0
+  for _, v in pairs(PnC.noirTraces) do if v then n = n + 1 end end
+  return n
+end
+
 function pnc_refresh_hud(hoverText)
   local inv = {}
   if PnC.hasKey then table.insert(inv, 'Brass Key') end
   if PnC.hasCrank then table.insert(inv, 'Winding Crank') end
+  if PnC.contradictionSolved then table.insert(inv, 'Alibi Proof') end
   local invStr = #inv > 0 and table.concat(inv, ', ') or 'Empty'
   local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or 'manor_foyer'
-  pixos.ui.counter('clues', { label = 'Clues Found', value = pnc_clue_count(), icon = '🔎' })
+  pixos.ui.counter('clues', { label = 'Clues', value = pnc_clue_count(), icon = '🔎' })
+  pixos.ui.counter('traces', { label = 'Noir Traces', value = pnc_trace_count(), icon = '🕵️' })
   pixos.ui.panel('pnc_hud', {
     title = 'CLOCKWORK MANOR · ' .. string.upper(string.gsub(zone, '_', ' ')),
     lines = {
-      'Inventory: ' .. invStr .. '  |  Noir Vision: ' .. (PnC.noirMode and 'ON [N]' or 'OFF [N]') .. '  |  [C] Case Board',
-      hoverText and ('Note: ' .. hoverText) or (PnC.vaultOpen and 'Secret Vault open in Study! Enter to confront the truth.' or 'Inspect Foyer, Study & East Conservatory to crack the 11:45 alibi.')
+      'Inv: ' .. invStr .. ' | Noir [N]: ' .. (PnC.noirMode and 'ON' or 'OFF') .. ' | [C] Case Board | [X] Deduce',
+      hoverText and ('Note: ' .. hoverText) or (
+        PnC.vaultOpen
+          and 'Secret Vault open in Study! Enter to confront the final truth.'
+          or (PnC.noirMode
+            and 'Silver-Noir Vision active: walk near crime hotspots to uncover hidden forensic traces.'
+            or 'Inspect Foyer, Study & East Conservatory. Press [N] for Noir Vision or [X] to Deduce.')
+      )
     }
   })
 end

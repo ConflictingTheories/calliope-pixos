@@ -233,7 +233,15 @@ export function pickViewportTarget(screenX, screenY, camera, canvas, scene) {
       localMinZ = rawMinZ;
       localMaxZ = Math.max(rawMinZ + 0.4, rawMaxZ);
     }
-    const rotDeg = Array.isArray(obj.rotation) ? obj.rotation : [0, 0, 0];
+    const rotDeg = Array.isArray(obj.rotation)
+      ? obj.rotation
+      : typeof obj.rotation === 'number' && Number.isFinite(obj.rotation)
+        ? isYUp
+          ? [0, obj.rotation, 0]
+          : [0, 0, obj.rotation]
+        : obj.rotation && typeof obj.rotation === 'object'
+          ? [obj.rotation.x ?? 0, obj.rotation.y ?? 0, obj.rotation.z ?? 0]
+          : [0, 0, 0];
     const rxDeg = Number(rotDeg[0]) || 0;
     const ryDeg = Number(rotDeg[1]) || 0;
     const rzDeg = Number(rotDeg[2]) || 0;

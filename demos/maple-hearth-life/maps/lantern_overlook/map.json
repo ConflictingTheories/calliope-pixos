@@ -56,6 +56,12 @@
       "enabled": true,
       "intensity": 0.4,
       "softness": 0.52
+    },
+    "focalShift": {
+      "enabled": true,
+      "focusY": 0.52,
+      "focusRange": 0.28,
+      "blurAmount": 0.42
     }
   },
   "decals": [],

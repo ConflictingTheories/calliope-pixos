@@ -11,19 +11,75 @@ end
 
 return function(time, params)
   if _pixos_locked() then return end
+
+  -- Handle Hearth Crafting & Cooking Menu ([C])
+  if pixos.ui and pixos.ui.consume_menu then
+    local craft = pixos.ui.consume_menu('hearth_craft_menu')
+    if craft == 'Simmer Sunberry Jam (1 Sunberry -> +30 Hunger, +1 Heart)' then
+      if (Life.crops or 0) >= 1 then
+        Life.crops = Life.crops - 1
+        Life.jams = (Life.jams or 0) + 1
+        Life.hunger = math.min(100, Life.hunger + 30)
+        Life.hearts = Life.hearts + 1
+        pixos.play_sfx('audio/sfx/happy.ogg')
+        pixos.play_pixel_vfx('vfx/cozy_hearts.pxfx', { targetId = 'resident' })
+        if pixos.show_bubble then pixos.show_bubble('resident', 'Fresh Sunberry Jam! The cottage smells amazing.', { duration = 2600 }) end
+        life_hud()
+      else
+        pixos.show_banner('Need 1 Sunberry from Maple Meadow Garden!', '#f59e0b', 1400)
+      end
+      return
+    elseif craft == 'Brew Maple-Blossom Tea (10 Coins -> +35 Energy, +20 Fun)' then
+      if (Life.coins or 0) >= 10 then
+        Life.coins = Life.coins - 10
+        Life.teas = (Life.teas or 0) + 1
+        Life.energy = math.min(100, Life.energy + 35)
+        Life.fun = math.min(100, Life.fun + 20)
+        pixos.play_sfx('audio/sfx/happy.ogg')
+        pixos.play_pixel_vfx('vfx/cozy_hearts.pxfx', { targetId = 'resident' })
+        if pixos.show_bubble then pixos.show_bubble('resident', 'Warm maple tea... just what I needed.', { duration = 2400 }) end
+        life_hud()
+      else
+        pixos.show_banner('Need 10 Coins (sell berries at Village Market)!', '#f59e0b', 1400)
+      end
+      return
+    elseif craft == 'Fold Autumn Sky Lantern (15 Coins + 1 Sunberry -> Festival Key)' then
+      if (Life.coins or 0) >= 15 and (Life.crops or 0) >= 1 then
+        Life.coins = Life.coins - 15
+        Life.crops = Life.crops - 1
+        Life.lanterns = (Life.lanterns or 0) + 1
+        Life.hearts = Life.hearts + 1
+        pixos.set_flag('crafted_sky_lantern', true)
+        pixos.play_sfx('audio/sfx/happy.ogg')
+        pixos.play_pixel_vfx('vfx/cozy_hearts.pxfx', { targetId = 'resident' })
+        pixos.show_banner('SKY LANTERN CRAFTED! READY FOR LANTERN OVERLOOK', '#fde047', 2000)
+        life_hud()
+      else
+        pixos.show_banner('Need 15 Coins + 1 Sunberry to craft a Sky Lantern!', '#f59e0b', 1500)
+      end
+      return
+    end
+  end
+
   local pos = pixos.get_sprite_pos('resident')
   if not pos then return end
   local px, py = pos[1], pos[2]
   local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or 'hearth_cottage'
 
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  local dtScale = math.min(2.5, math.max(0.25, dt / 16.67))
   local dx, dy = 0, 0
-  if pixos.input_down('right') or pixos.input_down('d') then dx = 0.085 end
-  if pixos.input_down('left') or pixos.input_down('a') then dx = -0.085 end
-  if pixos.input_down('down') or pixos.input_down('s') then dy = 0.085 end
-  if pixos.input_down('up') or pixos.input_down('w') then dy = -0.085 end
-  if dx ~= 0 or dy ~= 0 then pixos.move_sprite('resident', dx, dy) end
+  if pixos.input_down('move_right') or pixos.input_down('right') or pixos.input_down('d') then dx = 1 end
+  if pixos.input_down('move_left') or pixos.input_down('left') or pixos.input_down('a') then dx = -1 end
+  if pixos.input_down('move_down') or pixos.input_down('down') or pixos.input_down('s') then dy = 1 end
+  if pixos.input_down('move_up') or pixos.input_down('up') or pixos.input_down('w') then dy = -1 end
+  if dx ~= 0 or dy ~= 0 then
+    local invLen = 1 / math.sqrt(dx * dx + dy * dy)
+    local spd = 0.085 * dtScale
+    pixos.move_sprite('resident', dx * invLen * spd, dy * invLen * spd)
+  end
 
-  Life.tickAccum = (Life.tickAccum or 0) + 16.67
+  Life.tickAccum = (Life.tickAccum or 0) + dt
   if Life.tickAccum >= 1200 then
     Life.tickAccum = 0
     Life.energy = math.max(0, Life.energy - 1.0)
@@ -39,7 +95,20 @@ return function(time, params)
     life_apply_time(); life_hud()
   end
 
-  if pixos.input_pressed('t') then
+  if (pixos.input_pressed('craft_menu') or pixos.input_pressed('c')) and pixos.ui and pixos.ui.menu then
+    pixos.ui.menu('hearth_craft_menu', {
+      title = 'HEARTH CRAFTING & COOKING',
+      items = {
+        'Simmer Sunberry Jam (1 Sunberry -> +30 Hunger, +1 Heart)',
+        'Brew Maple-Blossom Tea (10 Coins -> +35 Energy, +20 Fun)',
+        'Fold Autumn Sky Lantern (15 Coins + 1 Sunberry -> Festival Key)',
+        'Close'
+      }
+    })
+    return
+  end
+
+  if pixos.input_pressed('advance_time') or pixos.input_pressed('t') then
     local nextHour = (Life.hour or 9) + 4
     if nextHour >= 24 then
       Life.day = (Life.day or 1) + 1
@@ -49,48 +118,17 @@ return function(time, params)
     life_apply_time(); life_hud()
   end
 
-  if pixos.input_pressed('e') or pixos.input_pressed('space') then
-    if zone == 'hearth_cottage' then
-      if _near_sprite(px, py, 'hearth_cat', 2.2) then
-        pixos.run_trigger('sprite/hearth_cat_talk')
-      elseif _near_sprite(px, py, 'neighbor_lin', 2.4) then
-        pixos.run_trigger('sprite/neighbor_lin_talk')
-      elseif math.abs(px - 2.6) + math.abs(py - 2.6) < 2.3 then
-        Life.energy = 100
-        Life.day = (Life.day or 1) + 1
-        Life.hour = 8
-        Life.hearts = Life.hearts + 1
-        pixos.play_sfx('audio/sfx/happy.ogg')
-        pixos.play_pixel_vfx('heal_aura', { targetId = 'resident' })
-        pixos.show_banner('GOOD MORNING! DAY ' .. tostring(Life.day) .. ' · ENERGY 100%', '#38bdf8', 1500)
-      elseif math.abs(px - 2.6) + math.abs(py - 6.6) < 2.3 then
-        Life.hunger = 100; Life.hearts = Life.hearts + 1
-        pixos.play_sfx('audio/sfx/happy.ogg'); pixos.play_pixel_vfx('sparkle', { targetId = 'resident' })
-        pixos.show_banner('COOKED MAPLE STEW! HUNGER 100%', '#f59e0b', 1300)
-      elseif math.abs(px - 6.8) + math.abs(py - 2.2) < 2.3 then
-        Life.fun = 100; Life.hearts = Life.hearts + 1
-        pixos.play_sfx('audio/sfx/happy.ogg'); pixos.play_pixel_vfx('vfx/cozy_hearts.pxfx', { targetId = 'resident' })
-        pixos.show_banner('COZY READING SESSION! FUN 100%', '#c084fc', 1300)
-      end
-    elseif zone == 'maple_meadow' then
-      if _near_sprite(px, py, 'garden_plot', 2.6) then
-        pixos.run_trigger('sprite/garden_plot')
-      elseif _near_sprite(px, py, 'meadow_cat', 2.3) then
-        pixos.run_trigger('sprite/hearth_cat_talk')
-      end
-    elseif zone == 'village_square' then
-      if _near_sprite(px, py, 'neighbor_lin', 2.5) then
-        pixos.run_trigger('sprite/neighbor_lin_talk')
-      elseif _near_sprite(px, py, 'market_stall', 2.8) then
-        pixos.run_trigger('sprite/market_stall')
-      end
-    elseif zone == 'lantern_overlook' then
-      if _near_sprite(px, py, 'festival_lantern', 2.8) then
-        pixos.run_trigger('sprite/festival_lantern')
-      elseif _near_sprite(px, py, 'neighbor_lin', 2.5) then
-        pixos.run_trigger('sprite/neighbor_lin_talk')
-      end
+  if pixos.input_pressed('interact') or pixos.input_pressed('e') or pixos.input_pressed('space') then
+    if zone == 'hearth_cottage' and _near_sprite(px, py, 'hearth_cat', 2.4) then
+      if pixos.run_trigger then pixos.run_trigger('sprite/hearth_cat_talk') end
+    elseif zone == 'maple_meadow' and _near_sprite(px, py, 'garden_plot', 2.6) then
+      if pixos.run_trigger then pixos.run_trigger('sprite/garden_plot') end
+    elseif zone == 'village_square' and _near_sprite(px, py, 'neighbor_lin', 2.5) then
+      if pixos.run_trigger then pixos.run_trigger('sprite/neighbor_lin_talk') end
+    elseif zone == 'village_square' and _near_sprite(px, py, 'market_stall', 2.6) then
+      if pixos.run_trigger then pixos.run_trigger('sprite/market_stall') end
+    elseif zone == 'lantern_overlook' and _near_sprite(px, py, 'festival_lantern', 2.8) then
+      if pixos.run_trigger then pixos.run_trigger('sprite/festival_lantern') end
     end
-    life_apply_time(); life_hud()
   end
 end

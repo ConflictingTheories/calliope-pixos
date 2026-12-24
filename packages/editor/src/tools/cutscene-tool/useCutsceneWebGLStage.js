@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useMemo } from 'react';
+import directionsSpec from 'pixospritz-specs/constants/directions.json';
 import {
   UnifiedWebGLRenderer,
   buildViewportCameraMatrices,
@@ -23,7 +24,7 @@ import {
 } from './model/cameraFrustumMath.js';
 import { resolveActorAnimatedUv } from './cutscenePlayerHelpers.js';
 
-const ALL_SPRITE_DIRS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+const ALL_SPRITE_DIRS = directionsSpec.spriteSheetRowOrder;
 
 /**
  * Manages the 2.5HD WebGL2 stage canvas, camera bundles, frustum projection,
@@ -355,31 +356,9 @@ export function useCutsceneWebGLStage({
       );
     };
     renderWebGLStageRef.current = renderStage;
-    renderStage(performance.now());
-
-    const hasAnimatedActor = sceneSprites3D.some(sp => {
-      const entry = actorSprites?.[sp.id];
-      const def = typeof entry === 'object' ? entry?.def : null;
-      const frame = resolveActorAnimatedUv(def, sp.facing, sp.anim, 0);
-      return (frame?.frameCount || 1) > 1;
-    });
-    const hasActive3DVfx = activeVfxList.some(fx => !fx.use2dPixelVfx);
-    const needsLoop =
-      sceneMode === 'live' &&
-      !backdropSrc &&
-      liveMapData?.cells?.length > 0 &&
-      (hasActive3DVfx || hasAnimatedActor || playing);
-
-    if (!needsLoop || typeof requestAnimationFrame !== 'function') return undefined;
-    let rafId = null;
-    const tick = ts => {
-      renderStage(ts || performance.now());
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-    };
+    if (!playing) {
+      renderStage(performance.now());
+    }
   }, [
     sceneMode,
     backdropSrc,
@@ -398,6 +377,41 @@ export function useCutsceneWebGLStage({
     renderWebGLStageRef,
     setStageCanvasSize,
   ]);
+
+  const hasAnimatedActor = useMemo(
+    () =>
+      sceneSprites3D.some(sp => {
+        const entry = actorSprites?.[sp.id];
+        const def = typeof entry === 'object' ? entry?.def : null;
+        const frame = resolveActorAnimatedUv(def, sp.facing, sp.anim, 0);
+        return (frame?.frameCount || 1) > 1;
+      }),
+    [sceneSprites3D, actorSprites]
+  );
+  const hasActive3DVfx = useMemo(
+    () => activeVfxList.some(fx => !fx.use2dPixelVfx),
+    [activeVfxList]
+  );
+  const needsLoop =
+    sceneMode === 'live' &&
+    !backdropSrc &&
+    liveMapData?.cells?.length > 0 &&
+    (hasActive3DVfx || hasAnimatedActor || playing);
+
+  // Single stable rAF loop during playback/animation so camera & actor state updates
+  // never tear down and double-render on every 25-32ms React commit.
+  useEffect(() => {
+    if (!needsLoop || typeof requestAnimationFrame !== 'function') return undefined;
+    let rafId = null;
+    const tick = ts => {
+      renderWebGLStageRef.current?.(ts || performance.now());
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [needsLoop, renderWebGLStageRef]);
 
   return {
     resolvedDioramaCamera,

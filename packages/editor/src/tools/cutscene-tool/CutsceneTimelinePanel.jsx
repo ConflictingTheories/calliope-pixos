@@ -37,9 +37,9 @@ const LANE_QUICK_DIRECTIVES = {
   flow: { label: 'Insert Wait (500ms)', directive: 'wait 500' },
 };
 
-const MIN_TIMELINE_HEIGHT = 110;
-const DEFAULT_TIMELINE_HEIGHT = 155;
-const EXPANDED_TIMELINE_HEIGHT = 340;
+const MIN_TIMELINE_HEIGHT = 96;
+const DEFAULT_TIMELINE_HEIGHT = 128;
+const EXPANDED_TIMELINE_HEIGHT = 320;
 const MAX_TIMELINE_HEIGHT = 540;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 16;

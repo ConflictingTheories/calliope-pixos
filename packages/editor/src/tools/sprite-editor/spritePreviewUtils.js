@@ -3,11 +3,12 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+import directionsSpec from 'pixospritz-specs/constants/directions.json';
 import { paintChecker } from '../../shared/utils/paintChecker.js';
 
 export { paintChecker };
 
-export const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+export const DIRECTIONS = directionsSpec.spriteSheetRowOrder;
 
 /**
  * Resolves the frame index list for an animation and direction.

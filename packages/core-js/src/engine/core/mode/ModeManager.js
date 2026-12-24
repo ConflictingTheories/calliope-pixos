@@ -176,7 +176,10 @@ export default class ModeManager {
    */
   async update(time, dtMs) {
     const kb = this.engine?.inputManager?.keyboard;
-    if (this._isUpdating || this.engine?.isGameplayLocked?.()) {
+    const isPausedOrLocked = Boolean(
+      this.engine?.isGameplayLocked?.() || this.engine?.spritz?.world?.isPaused
+    );
+    if (this._isUpdating || isPausedOrLocked) {
       if (kb) {
         kb.justPressedKeys.length = 0;
         kb.justPressedCodes.length = 0;

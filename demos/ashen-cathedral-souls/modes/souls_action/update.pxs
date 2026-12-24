@@ -9,8 +9,9 @@ return function(time, params)
   if not pos then return end
   local px, py = pos[1], pos[2]
   local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  local dtScale = math.min(2.5, math.max(0.25, dt / 16.67))
 
-  Souls.stam = math.min(Souls.maxStam, Souls.stam + (Souls.stamRegen or 0.44))
+  Souls.stam = math.min(Souls.maxStam, Souls.stam + (Souls.stamRegen or 0.44) * dtScale)
   if Souls.rollTimer > 0 then Souls.rollTimer = math.max(0, Souls.rollTimer - dt) end
   if Souls.atkCool > 0 then Souls.atkCool = math.max(0, Souls.atkCool - dt) end
   if Souls.parryWindow > 0 then Souls.parryWindow = math.max(0, Souls.parryWindow - dt) end
@@ -33,30 +34,35 @@ return function(time, params)
   end
 
   local dx, dy = 0, 0
-  if pixos.input_down('right') or pixos.input_down('d') then dx = 1 end
-  if pixos.input_down('left') or pixos.input_down('a') then dx = -1 end
-  if pixos.input_down('down') or pixos.input_down('s') then dy = 1 end
-  if pixos.input_down('up') or pixos.input_down('w') then dy = -1 end
-  if dx ~= 0 or dy ~= 0 then Souls.faceX, Souls.faceY = dx, dy end
+  if pixos.input_down('move_right') or pixos.input_down('right') or pixos.input_down('d') then dx = 1 end
+  if pixos.input_down('move_left') or pixos.input_down('left') or pixos.input_down('a') then dx = -1 end
+  if pixos.input_down('move_down') or pixos.input_down('down') or pixos.input_down('s') then dy = 1 end
+  if pixos.input_down('move_up') or pixos.input_down('up') or pixos.input_down('w') then dy = -1 end
+  if dx ~= 0 or dy ~= 0 then
+    local invLen = 1 / math.sqrt(dx * dx + dy * dy)
+    dx = dx * invLen
+    dy = dy * invLen
+    Souls.faceX, Souls.faceY = dx, dy
+  end
 
-  if pixos.input_pressed('shift') and Souls.rollTimer <= 0 and Souls.stam >= 20 then
+  if (pixos.input_pressed('dodge') or pixos.input_pressed('shift')) and Souls.rollTimer <= 0 and Souls.stam >= 20 then
     Souls.stam = Souls.stam - 20; Souls.rollTimer = 260; Souls.invuln = 340
     pixos.play_sfx('audio/sfx/roll.ogg')
     pixos.play_pixel_vfx('dash_blink', { targetId = 'ashen_knight' })
   end
 
-  if (pixos.input_pressed('l') or pixos.input_pressed('q')) and Souls.parryCool <= 0 and Souls.atkCool <= 0 and Souls.stam >= 12 then
+  if (pixos.input_pressed('parry') or pixos.input_pressed('l') or pixos.input_pressed('q')) and Souls.parryCool <= 0 and Souls.atkCool <= 0 and Souls.stam >= 12 then
     Souls.stam = Souls.stam - 12; Souls.parryWindow = 260; Souls.parryCool = 500
     pixos.play_sfx('audio/sfx/roll.ogg')
     pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { targetId = 'ashen_knight' })
   end
 
-  local spd = Souls.rollTimer > 0 and 0.195 or 0.088
+  local spd = (Souls.rollTimer > 0 and 0.195 or 0.088) * dtScale
   if (dx ~= 0 or dy ~= 0) and Souls.atkCool <= 0 and Souls.parryWindow <= 0 then
     pixos.move_sprite('ashen_knight', dx * spd, dy * spd)
   end
 
-  if pixos.input_pressed('h') and Souls.flasks > 0 and Souls.hp < Souls.maxHp then
+  if (pixos.input_pressed('heal') or pixos.input_pressed('h')) and Souls.flasks > 0 and Souls.hp < Souls.maxHp then
     Souls.flasks = Souls.flasks - 1
     local heal = math.floor(Souls.maxHp * 0.55)
     Souls.hp = math.min(Souls.maxHp, Souls.hp + heal)
@@ -65,21 +71,21 @@ return function(time, params)
     souls_hud()
   end
 
-  -- 3-Hit Light Combo (Space/J), Heavy Cleave (K), Ember Stance Thrust (F)
-  local heavy = pixos.input_pressed('k')
-  local thrust = pixos.input_pressed('f')
-  local light = pixos.input_pressed('space') or pixos.input_pressed('j')
+  -- 3-Hit Light Combo (Space/J/A), Heavy Cleave (K/RB), Ember Stance Thrust (F/Y)
+  local heavy = pixos.input_pressed('attack_heavy') or pixos.input_pressed('k')
+  local thrust = pixos.input_pressed('attack_thrust') or pixos.input_pressed('f')
+  local light = pixos.input_pressed('attack_light') or pixos.input_pressed('space') or pixos.input_pressed('j')
   if (light or heavy or thrust) and Souls.atkCool <= 0 then
     local cost = heavy and 30 or (thrust and 24 or 15)
     if Souls.stam >= cost then
       Souls.stam = Souls.stam - cost
-      local reach, baseDmg, poiseDmg
+      local reach, baseDmg, poiseDmg, arcCos
       if heavy then
         Souls.comboStep = 0; Souls.atkCool = 460
-        reach = 3.0; baseDmg = 48; poiseDmg = 45
+        reach = 3.0; baseDmg = 48; poiseDmg = 45; arcCos = -0.25
       elseif thrust then
         Souls.comboStep = 0; Souls.atkCool = 380
-        reach = 3.45; baseDmg = 38; poiseDmg = 35
+        reach = 3.45; baseDmg = 38; poiseDmg = 35; arcCos = 0.5
       else
         Souls.comboStep = (Souls.comboStep % 3) + 1
         Souls.comboTimer = 750
@@ -87,16 +93,24 @@ return function(time, params)
         reach = 2.45
         baseDmg = Souls.comboStep == 3 and 36 or (Souls.comboStep == 2 and 27 or 22)
         poiseDmg = Souls.comboStep == 3 and 28 or 14
+        arcCos = 0.1
       end
       baseDmg = baseDmg + (Souls.atkBonus or 0)
       pixos.play_sfx('audio/sfx/slash.ogg')
       pixos.play_pixel_vfx((heavy or thrust) and 'dimension_slash' or 'slash', { targetId = 'ashen_knight' })
 
+      local fx, fy = Souls.faceX or 0, Souls.faceY or 1
+      local fLen = math.sqrt(fx * fx + fy * fy)
+      if fLen > 0.001 then fx, fy = fx / fLen, fy / fLen end
+
       local hitAny = false
       for _, e in ipairs(Souls.enemies) do
         if e.alive then
-          local d = math.sqrt((px - e.x)^2 + (py - e.y)^2)
-          if d <= reach then
+          local ex, ey = e.x - px, e.y - py
+          local d = math.sqrt(ex * ex + ey * ey)
+          local dot = d > 0.001 and ((ex / d) * fx + (ey / d) * fy) or 1.0
+          -- Point-blank (< 0.9 tiles) always connects; otherwise require facing arc
+          if d <= reach and (d < 0.9 or dot >= arcCos) then
             hitAny = true
             local isRiposte = e.staggered > 0
             local mult = Souls.riposteMult or 2.5
@@ -190,7 +204,7 @@ return function(time, params)
           if e.cool > 0 then e.cool = e.cool - dt end
           local aggroRange = e.isBoss and 11.5 or 7.5
           if dist > 2.25 and dist < aggroRange then
-            local step = e.phase == 2 and 0.058 or (e.isBoss and 0.046 or 0.038)
+            local step = (e.phase == 2 and 0.058 or (e.isBoss and 0.046 or 0.038)) * dtScale
             local mx = ((px - e.x) / dist) * step
             local my = ((py - e.y) / dist) * step
             pixos.move_sprite(e.id, mx, my)

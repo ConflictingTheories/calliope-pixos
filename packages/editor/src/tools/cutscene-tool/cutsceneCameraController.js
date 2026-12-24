@@ -15,9 +15,13 @@ export async function animateCutsceneCameraTween({
   mapWidth,
   mapHeight,
   stopFlag,
+  cameraAnimGenRef = null,
   setBaseCamera,
   waitMs,
 }) {
+  const myGen = cameraAnimGenRef ? ++cameraAnimGenRef.current : null;
+  const isSuperseded = () =>
+    Boolean(stopFlag.current || (cameraAnimGenRef && cameraAnimGenRef.current !== myGen));
   const dur = Math.max(0, Number(durationMs) || 0);
   const start = { ...(baseCameraRef.current || {}) };
   const resolveNum = (val, fallback) => (Number.isFinite(Number(val)) ? Number(val) : fallback);
@@ -43,8 +47,8 @@ export async function animateCutsceneCameraTween({
   const tY = resolveNum(targetCam.y, sY);
   const tScale = resolveNum(targetCam.scale, sScale);
 
-  if (dur <= 30 || stopFlag.current) {
-    setBaseCamera(targetCam);
+  if (dur <= 30 || isSuperseded()) {
+    if (!isSuperseded()) setBaseCamera(targetCam);
     return;
   }
 
@@ -52,7 +56,7 @@ export async function animateCutsceneCameraTween({
   const stepMs = Math.max(12, Math.round(dur / steps));
   const lerp = (a, b, u) => a + (b - a) * u;
   for (let s = 1; s <= steps; s++) {
-    if (stopFlag.current) break;
+    if (isSuperseded()) break;
     const u = evaluateEasing(s / steps, 'smoothstep');
     const rollVal = lerp(sRoll, tRoll, u);
     setBaseCamera(prev => ({
@@ -71,7 +75,7 @@ export async function animateCutsceneCameraTween({
     }));
     if (s < steps) await waitMs(stepMs);
   }
-  if (!stopFlag.current) {
+  if (!isSuperseded()) {
     setBaseCamera(targetCam);
   }
 }
@@ -86,6 +90,7 @@ export async function applyCutsceneStageCamera(
     baseCameraRef,
     shakeIntervalRef,
     stopFlag,
+    cameraAnimGenRef = null,
     mapWidth,
     mapHeight,
     setBaseCamera,
@@ -156,10 +161,13 @@ export async function applyCutsceneStageCamera(
             ? startCam.roll
             : 0;
 
+      const myGen = cameraAnimGenRef ? ++cameraAnimGenRef.current : null;
+      const isSuperseded = () =>
+        Boolean(stopFlag.current || (cameraAnimGenRef && cameraAnimGenRef.current !== myGen));
       const steps = Math.max(6, Math.min(180, Math.round(railDur / 32)));
       const stepMs = Math.max(16, Math.round(railDur / steps));
       for (let s = 0; s <= steps; s++) {
-        if (stopFlag.current) break;
+        if (isSuperseded()) break;
         const pt = sampleMovementPath(pts, s / steps, 'smoothstep');
         setBaseCamera(prev => ({
           ...prev,
@@ -192,6 +200,7 @@ export async function applyCutsceneStageCamera(
     mapWidth,
     mapHeight,
     stopFlag,
+    cameraAnimGenRef,
     setBaseCamera,
     waitMs,
   });

@@ -65,6 +65,8 @@ const CutscenePlayer = forwardRef(
       onSwitchZone = null,
       onStepEvent = null,
       showSafeZones = false,
+      exportAspect = 'free',
+      vfxFiles = [],
     },
     ref
   ) => {
@@ -157,6 +159,7 @@ const CutscenePlayer = forwardRef(
     const pendingTimersRef = useRef(new Set());
     const shakeIntervalRef = useRef(null);
     const live3dOrbitIntervalRef = useRef(null);
+    const cameraAnimGenRef = useRef(0);
     const baseCameraRef = useRef(baseCamera);
     baseCameraRef.current = baseCamera;
     const liveActorsRef = useRef(liveActors);
@@ -479,8 +482,8 @@ const CutscenePlayer = forwardRef(
       setBackdropOptions(null);
       setPortraitSrc(null);
       setCutinSrc(null);
-      setSpeaker('—');
-      setDialogueText('(press Play)');
+      setSpeaker('');
+      setDialogueText('');
       setCutinVisible(false);
       setPortraitVisible(false);
       setCastSlots({ left: null, center: null, right: null });
@@ -615,6 +618,7 @@ const CutscenePlayer = forwardRef(
           baseCameraRef,
           shakeIntervalRef,
           stopFlag,
+          cameraAnimGenRef,
           mapWidth,
           mapHeight,
           setBaseCamera,
@@ -729,6 +733,7 @@ const CutscenePlayer = forwardRef(
 
     function internalStop() {
       stopFlag.current = true;
+      cameraAnimGenRef.current += 1;
       if (lipSyncIntervalRef.current) {
         clearInterval(lipSyncIntervalRef.current);
         lipSyncIntervalRef.current = null;
@@ -885,7 +890,7 @@ const CutscenePlayer = forwardRef(
           damagePopups={damagePopups}
         />
 
-        {/* Interactive Director Gizmo Overlay (Diorama/Game View Switch, 3D Camera Frustum, Quick Camera & Transition Controls, Actor Drag, Splines) */}
+        {/* Interactive Director Gizmo Overlay (Diorama/Game View Switch, 3D Camera Frustum, Quick Camera, Sprite, VFX & Transition Controls, Actor Drag, Splines) */}
         <CutsceneStageOverlay
           sceneMode={sceneMode}
           playing={playing}
@@ -901,6 +906,43 @@ const CutscenePlayer = forwardRef(
           selectedEvent={selectedEvent}
           onUpdateSelectedDirective={onUpdateSelectedDirective}
           onPreviewTransition={(effect, dir, dur) => runAnimatedTransition(effect, dir, dur)}
+          onPreviewVfx={params => spawnPreviewVfx(params)}
+          onPreviewActorAction={({ actorId, actionKind, animName, facing, x, y, bubbleText }) => {
+            if (!actorId) return;
+            if (actionKind === 'bubble') {
+              setLiveBubbles(prev => ({ ...prev, [actorId]: bubbleText || '!' }));
+              scheduleTimer(() => {
+                setLiveBubbles(prev => {
+                  const next = { ...prev };
+                  delete next[actorId];
+                  return next;
+                });
+              }, 1600);
+              return;
+            }
+            setLiveActors(prev => {
+              const cur = prev[actorId] || {
+                id: actorId,
+                facing: 'S',
+                anim: 'idle',
+                visible: true,
+              };
+              return {
+                ...prev,
+                [actorId]: {
+                  ...cur,
+                  ...(actionKind === 'walk' || actionKind === 'teleport'
+                    ? { mapX: x, mapY: y }
+                    : {}),
+                  ...(actionKind === 'walk' || actionKind === 'anim' ? { anim: animName } : {}),
+                  ...(actionKind === 'face' ? { facing } : {}),
+                },
+              };
+            });
+          }}
+          vfxFiles={vfxFiles}
+          viewportFrame={exportAspect}
+          showSafeZones={showSafeZones}
           mapWidth={mapWidth}
           mapHeight={mapHeight}
           actors={liveActors}

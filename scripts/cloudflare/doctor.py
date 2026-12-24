@@ -26,11 +26,11 @@ class Audit:
         print(f"[{state}] {label}: {detail}")
 
 
-def check_local(audit, cfg, env):
+def check_local(audit, cfg, env, strict=False):
     audit.add("PASS" if cfg["worker_name"] else "FAIL", "Worker name", cfg["worker_name"] or "missing in wrangler.toml")
     d1_ready = bool(cfg["d1_name"] and cfg["d1_id"] and not cfg["d1_id"].startswith("00000000"))
     audit.add(
-        "PASS" if d1_ready else "WARN",
+        "PASS" if d1_ready else ("FAIL" if strict else "WARN"),
         "D1 database_id",
         f"{cfg['d1_name']} ({cfg['d1_id']})" if d1_ready else "placeholder ID in wrangler.toml — run `npx wrangler d1 create pixospritz-ecosystem`",
     )
@@ -45,10 +45,21 @@ def check_local(audit, cfg, env):
         ", ".join(bucket_names) if bucket_names else "none configured in wrangler.toml",
     )
 
+    # Hard-fail if test-only security bypass flags are enabled in deploy config
+    wrangler_raw = (ROOT / "wrangler.toml").read_text(encoding="utf-8", errors="ignore") if (ROOT / "wrangler.toml").is_file() else ""
+    for danger_flag in ("EXPOSE_TEST_TOKENS", "DISABLE_RATE_LIMIT"):
+        enabled = (
+            os.environ.get(danger_flag) == "1"
+            or env.get(danger_flag) == "1"
+            or f'{danger_flag} = "1"' in wrangler_raw
+        )
+        if enabled:
+            audit.add("FAIL", f"Security guard {danger_flag}", "must NOT be set to 1 in production deployments")
+
     for secret in cfg["required_secrets"]:
         present = bool(os.environ.get(secret) or env.get(secret))
         audit.add(
-            "PASS" if present else "WARN",
+            "PASS" if present else ("FAIL" if strict else "WARN"),
             f"Local secret {secret}",
             "present (hidden)" if present else "not in local .env (ensure set as Wrangler secret)",
         )
@@ -77,10 +88,11 @@ def check_cloudflare(audit, cfg, env):
 
 
 def main():
+    strict = "--strict" in sys.argv
     audit = Audit()
     env = cf_domains.load_env()
     cfg = cf_settings.load(strict=False)
-    check_local(audit, cfg, env)
+    check_local(audit, cfg, env, strict=strict)
     check_cloudflare(audit, cfg, env)
     try:
         whoami = subprocess.run(["npx", "wrangler", "whoami"], cwd=ROOT, text=True, capture_output=True, timeout=15)

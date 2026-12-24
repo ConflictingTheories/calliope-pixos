@@ -171,8 +171,8 @@ export default class PortalManager {
   getPortalAt(mapId, x, y) {
     return (
       this.getPortals(mapId).find(p => {
-        const px = p.pos?.[0];
-        const py = p.pos?.[1];
+        const px = p.pos?.[0] ?? p.x;
+        const py = p.pos?.[1] ?? p.y;
         return (
           px !== undefined &&
           py !== undefined &&
@@ -192,12 +192,15 @@ export default class PortalManager {
   resolveDestination(portal) {
     if (!portal) return null;
 
-    const transition = portal.transition
-      ? {
-          effect: portal.transition.effect || 'fade',
-          duration: Number(portal.transition.duration) || 450,
-        }
-      : { effect: 'fade', duration: 450 };
+    const transition =
+      typeof portal.transition === 'string'
+        ? { effect: portal.transition || 'fade', duration: 450 }
+        : portal.transition
+          ? {
+              effect: portal.transition.effect || 'fade',
+              duration: Number(portal.transition.duration) || 450,
+            }
+          : { effect: 'fade', duration: 450 };
 
     // Federated cross-package portal URI
     const uriStr =
@@ -227,16 +230,35 @@ export default class PortalManager {
       };
     }
 
-    const targetMap = portal.targetMap || portal.zones?.[0] || null;
+    const targetMap = portal.targetMap || portal.targetZone || portal.zones?.[0] || null;
     if (!targetMap) return null;
 
-    if (typeof portal.targetX === 'number' && typeof portal.targetY === 'number') {
+    const explicitX =
+      typeof portal.targetX === 'number'
+        ? portal.targetX
+        : Array.isArray(portal.targetPos) && typeof portal.targetPos[0] === 'number'
+          ? portal.targetPos[0]
+          : null;
+    const explicitY =
+      typeof portal.targetY === 'number'
+        ? portal.targetY
+        : Array.isArray(portal.targetPos) && typeof portal.targetPos[1] === 'number'
+          ? portal.targetPos[1]
+          : null;
+    const explicitZ =
+      typeof portal.targetZ === 'number'
+        ? portal.targetZ
+        : Array.isArray(portal.targetPos) && typeof portal.targetPos[2] === 'number'
+          ? portal.targetPos[2]
+          : 0;
+
+    if (explicitX !== null && explicitY !== null) {
       return {
         federated: false,
         targetMap,
-        x: portal.targetX,
-        y: portal.targetY,
-        z: typeof portal.targetZ === 'number' ? portal.targetZ : 0,
+        x: explicitX,
+        y: explicitY,
+        z: explicitZ,
         facing: portal.targetFacing || portal.facing || 'S',
         transition,
         cutscene: portal.cutscene || null,

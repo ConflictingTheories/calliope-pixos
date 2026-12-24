@@ -17,6 +17,9 @@ export default class ZoneHandler {
     this.zoneHosts = new Map();
     /** @type {Map<string, number>} */
     this._lastSnapshotPersistMs = new Map();
+    /** @type {Map<string, number>} */
+    this._lastPortalTeleportMs = new Map();
+    this.portalTeleportCooldownMs = opts.portalTeleportCooldownMs ?? 1500;
     this.snapshotPersistIntervalMs = opts.snapshotPersistIntervalMs ?? 1000;
     this.authority = opts.authority || 'server';
     this.maxUpdatesPerSec = opts.maxUpdatesPerSec ?? 30;
@@ -254,6 +257,7 @@ export default class ZoneHandler {
    */
   handleDisconnect(clientId) {
     this._rateState.delete(clientId);
+    this._lastPortalTeleportMs.delete(clientId);
 
     const client = this.clientManager.getClient(clientId);
     if (client && client.getZoneId()) {
@@ -557,8 +561,23 @@ export default class ZoneHandler {
 
     if (prev) {
       const stepDist = Math.hypot(next.x - prev.x, next.y - prev.y, next.z - prev.z);
-      if (stepDist > this.maxStepDistance) {
+      const isPrivilegedTeleport =
+        Boolean(payload.teleport) &&
+        (client.role === 'director' ||
+          client.role === 'admin' ||
+          this.zoneHosts.get(zoneId) === clientId);
+      const lastPortalMs = this._lastPortalTeleportMs.get(clientId) || 0;
+      const isPortalTeleport =
+        Boolean(payload.teleport) &&
+        typeof payload.portalId === 'string' &&
+        payload.portalId.trim().length > 0 &&
+        nowMs - lastPortalMs >= this.portalTeleportCooldownMs;
+      const allowTeleport = isPrivilegedTeleport || isPortalTeleport;
+      if (!allowTeleport && stepDist > this.maxStepDistance) {
         return { accepted: false, reason: 'speed-exceeded' };
+      }
+      if (isPortalTeleport && stepDist > this.maxStepDistance) {
+        this._lastPortalTeleportMs.set(clientId, nowMs);
       }
     }
 
@@ -603,5 +622,6 @@ export default class ZoneHandler {
     this.zoneHosts?.clear?.();
     this._rateState?.clear?.();
     this._lastSnapshotPersistMs?.clear?.();
+    this._lastPortalTeleportMs?.clear?.();
   }
 }

@@ -235,7 +235,14 @@ export default class API {
     const client = this.clientManager.getClient(clientId);
     if (!client || !client.getZoneId()) return;
 
-    const avatarPatch = payload?.avatar ?? payload ?? {};
+    const avatarPatch = payload?.avatar
+      ? {
+          ...payload.avatar,
+          ...(payload.teleport !== undefined ? { teleport: payload.teleport } : {}),
+          ...(payload.portalId !== undefined ? { portalId: payload.portalId } : {}),
+          ...(payload.seq !== undefined ? { seq: payload.seq } : {}),
+        }
+      : (payload ?? {});
     const result = this.zoneHandler.handleAvatarUpdate(clientId, avatarPatch);
     if (!result.accepted) {
       if (client.ws?.readyState === 1) {
@@ -245,6 +252,7 @@ export default class API {
             type: 'avatar-update-rejected',
             payload: {
               reason: result.reason,
+              ackSeq: payload?.seq,
               authoritative: authAvatar
                 ? {
                     x: authAvatar.x ?? authAvatar.pos?.x ?? 0,

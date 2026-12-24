@@ -1,7 +1,9 @@
--- Maple Hearth — Cozy Multi-Zone Life Sim
+-- Maple Hearth — Cozy Multi-Zone Life Sim (Exemplar Edition)
 Life = Life or {
   energy = 85, hunger = 80, fun = 75, social = 70,
-  hearts = 0, crops = 0, coins = 25, plotStage = 0,
+  hearts = 0, crops = 1, coins = 25, plotStage = 0,
+  jams = 0, teas = 0, lanterns = 0,
+  linFriendship = 1, catBond = 1,
   day = 1, hour = 9, tickAccum = 0,
 }
 
@@ -27,8 +29,10 @@ function life_hud()
   pixos.ui.panel('life_info', {
     title = string.format('MAPLE HEARTH · DAY %d · %02d:00 · %s', Life.day or 1, math.floor(Life.hour % 24), string.upper(string.gsub(zone, '_', ' '))),
     lines = {
-      'Coins: ' .. tostring(Life.coins or 0) .. '  |  [E] Interact / Garden / Market / Friends  |  [T] Advance Time',
-      (Life.hearts >= 5) and 'Festival Ready! Visit Lantern Overlook (East of Village Square)!' or ('Goal: Earn ' .. tostring(5 - Life.hearts) .. ' more Cozy Hearts to unlock the Autumn Lantern Festival!')
+      string.format('Coins: %d | Jams: %d | Tea: %d | Sky Lanterns: %d | [C] Hearth Craft | [T] Time', Life.coins or 0, Life.jams or 0, Life.teas or 0, Life.lanterns or 0),
+      (Life.hearts >= 5 and (Life.lanterns or 0) >= 1)
+        and 'Festival Ready! Bring your Sky Lantern to Lantern Overlook (East of Village Square)!'
+        or ('Goal: Earn ' .. tostring(math.max(0, 5 - Life.hearts)) .. ' Cozy Hearts & craft 1 Sky Lantern ([C]) for the Autumn Festival!')
     }
   })
 end

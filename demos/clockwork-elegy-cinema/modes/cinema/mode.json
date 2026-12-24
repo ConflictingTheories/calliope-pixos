@@ -1,5 +1,16 @@
 {
   "name": "cinema",
   "setup": "setup.pxs",
-  "update": "update.pxs"
+  "update": "update.pxs",
+  "mappings": {
+    "pan_up": ["ArrowUp", "KeyW", "GamepadUp"],
+    "pan_down": ["ArrowDown", "KeyS", "GamepadDown"],
+    "pan_left": ["ArrowLeft", "KeyA", "GamepadLeft"],
+    "pan_right": ["ArrowRight", "KeyD", "GamepadRight"],
+    "play_film": ["Space", "Enter", "GamepadA"],
+    "next_lens": ["KeyC", "GamepadRB"],
+    "next_mood": ["KeyG", "GamepadLB"],
+    "switch_set": ["KeyB", "GamepadX"],
+    "director_menu": ["KeyM", "GamepadY"]
+  }
 }

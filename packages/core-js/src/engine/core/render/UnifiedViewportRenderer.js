@@ -425,27 +425,11 @@ export function renderViewportFrame(
     gl.vertexAttrib2f?.(info.aVertexSurface, 0.0, 0.0);
   }
 
-  // Matrices & base shader state
-  if (info.uProjectionMatrix) gl.uniformMatrix4fv(info.uProjectionMatrix, false, projectionMatrix);
-  if (info.uViewMatrix) gl.uniformMatrix4fv(info.uViewMatrix, false, viewMatrix);
+  // Matrices & base shader state (per-object uniforms always set; frame-level
+  // uniforms are uploaded once via FrameBlock UBO when active, skipping redundant gl.uniform* calls)
   if (info.uModelMatrix) gl.uniformMatrix4fv(info.uModelMatrix, false, IDENTITY_4);
   if (info.uNormalMatrix) gl.uniformMatrix3fv?.(info.uNormalMatrix, false, IDENTITY_3);
   if (info.scale) gl.uniform3f(info.scale, 1.0, 1.0, 1.0);
-  // Match Console ShaderManager.js:315 (uploads camera focus target so Blinn-Phong
-  // specular never produces artificial mirror glare on flat ground tiles and fog
-  // distance radiates naturally from the viewed map center rather than zoom distance).
-  if (info.uCameraPosition) {
-    if (_camera && Number.isFinite(_camera.centerX) && Number.isFinite(_camera.centerY)) {
-      gl.uniform3f(
-        info.uCameraPosition,
-        _camera.centerX,
-        _camera.centerY,
-        (Number.isFinite(_camera.centerZ) ? _camera.centerZ : 0) - 1
-      );
-    } else if (cameraPos) {
-      gl.uniform3f(info.uCameraPosition, cameraPos[0], cameraPos[1], cameraPos[2]);
-    }
-  }
   if (info.runTransition) gl.uniform1f(info.runTransition, 0.0);
   if (info.isSelected) gl.uniform1f(info.isSelected, 0.0);
   if (info.useDiffuse) gl.uniform1f(info.useDiffuse, 0.0);
@@ -461,25 +445,12 @@ export function renderViewportFrame(
   if (info.uUseEmissiveMap) gl.uniform1f(info.uUseEmissiveMap, 0.0);
   if (info.uEmissiveStrength) gl.uniform1f(info.uEmissiveStrength, 1.0);
   if (info.uEmissiveColor) gl.uniform3f(info.uEmissiveColor, 0.0, 0.0, 0.0);
-  if (info.uBounceStrength) gl.uniform1f(info.uBounceStrength, resolvedAtmo.bounceStrength ?? 0.18);
   if (info.uDepthBias) gl.uniform1f(info.uDepthBias, 0.0);
   if (info.uUsePbr) gl.uniform1f(info.uUsePbr, 0.0);
   if (info.uMetallic) gl.uniform1f(info.uMetallic, 0.0);
   if (info.uRoughness) gl.uniform1f(info.uRoughness, 0.55);
   if (info.uWetness) gl.uniform1f(info.uWetness, 0.0);
-  if (info.uWindTime) gl.uniform1f(info.uWindTime, (performance.now?.() || 0) * 0.001);
-  if (info.uWindStrength) gl.uniform1f(info.uWindStrength, resolvedAtmo.windStrength ?? 0.0);
-  if (info.uWindDirection && gl.uniform2f) {
-    const wd = resolvedAtmo.windDirection || [1.0, 0.35];
-    gl.uniform2f(info.uWindDirection, wd[0] ?? 1.0, wd[1] ?? 0.35);
-  }
   if (info.uSwayWeight) gl.uniform1f(info.uSwayWeight, 0.0);
-  if (info.uHdrOutput) {
-    const hdrActive = Boolean(postActive && state.effectManager?.isHdrActive?.());
-    gl.uniform1f(info.uHdrOutput, hdrActive ? 1.0 : 0.0);
-  }
-  if (info.uCameraNear) gl.uniform1f(info.uCameraNear, 0.1);
-  if (info.uCameraFar) gl.uniform1f(info.uCameraFar, 1000.0);
 
   // Bind directional shadow map uniforms (or disable)
   if (state.shadowManager && state.shadowManager.passRenderedThisFrame) {
@@ -531,14 +502,6 @@ export function renderViewportFrame(
 
   if (info.uAmbientColor)
     gl.uniform3f(info.uAmbientColor, skyC[0] ?? 0.68, skyC[1] ?? 0.74, skyC[2] ?? 0.86);
-  if (info.uSunDirection)
-    gl.uniform3f(info.uSunDirection, sd[0] ?? 0.45, sd[1] ?? -0.55, sd[2] ?? 0.72);
-  if (info.uSunColor) gl.uniform3f(info.uSunColor, sc[0] ?? 1.0, sc[1] ?? 0.96, sc[2] ?? 0.88);
-  if (info.uSunIntensity) gl.uniform1f(info.uSunIntensity, sunInt);
-  if (info.uSkyAmbient)
-    gl.uniform3f(info.uSkyAmbient, skyC[0] ?? 0.68, skyC[1] ?? 0.74, skyC[2] ?? 0.86);
-  if (info.uGroundAmbient)
-    gl.uniform3f(info.uGroundAmbient, groundC[0] ?? 0.36, groundC[1] ?? 0.34, groundC[2] ?? 0.42);
   if (info.uRimLightStrength) gl.uniform1f(info.uRimLightStrength, rimStrength);
   if (info.uRimLightColor)
     gl.uniform3f(info.uRimLightColor, rimC[0] ?? 0.85, rimC[1] ?? 0.9, rimC[2] ?? 1.0);
@@ -565,17 +528,18 @@ export function renderViewportFrame(
       : Math.max(fogNear + 12.0, 95.0 / (1.0 + Math.max(0, fogDensity) * 0.8));
   const fogHeightFalloff =
     typeof resolvedAtmo.fogHeightFalloff === 'number' ? resolvedAtmo.fogHeightFalloff : 0.0;
+  const nowSec = (performance.now?.() || 0) * 0.001;
+  const hdrActive = Boolean(postActive && state.effectManager?.isHdrActive?.());
+  const camPosArr =
+    _camera && Number.isFinite(_camera.centerX) && Number.isFinite(_camera.centerY)
+      ? [
+          _camera.centerX,
+          _camera.centerY,
+          (Number.isFinite(_camera.centerZ) ? _camera.centerZ : 0) - 1,
+        ]
+      : cameraPos || [0, 0, 0];
 
   if (state.frameUbo) {
-    const camPosArr =
-      _camera && Number.isFinite(_camera.centerX) && Number.isFinite(_camera.centerY)
-        ? [
-            _camera.centerX,
-            _camera.centerY,
-            (Number.isFinite(_camera.centerZ) ? _camera.centerZ : 0) - 1,
-          ]
-        : cameraPos || [0, 0, 0];
-    const nowSec = (performance.now?.() || 0) * 0.001;
     uploadFrameToUbo(gl, state.frameUbo, {
       viewMatrix,
       projectionMatrix,
@@ -597,9 +561,34 @@ export function renderViewportFrame(
       windTime: nowSec,
       windDirection: resolvedAtmo.windDirection || [1.0, 0.35],
       windStrength: resolvedAtmo.windStrength ?? 0.0,
-      hdrOutput: Boolean(postActive && state.effectManager?.isHdrActive?.()),
+      hdrOutput: hdrActive,
     });
   } else {
+    if (info.uProjectionMatrix)
+      gl.uniformMatrix4fv(info.uProjectionMatrix, false, projectionMatrix);
+    if (info.uViewMatrix) gl.uniformMatrix4fv(info.uViewMatrix, false, viewMatrix);
+    if (info.uCameraPosition) {
+      gl.uniform3f(info.uCameraPosition, camPosArr[0], camPosArr[1], camPosArr[2]);
+    }
+    if (info.uBounceStrength)
+      gl.uniform1f(info.uBounceStrength, resolvedAtmo.bounceStrength ?? 0.18);
+    if (info.uWindTime) gl.uniform1f(info.uWindTime, nowSec);
+    if (info.uWindStrength) gl.uniform1f(info.uWindStrength, resolvedAtmo.windStrength ?? 0.0);
+    if (info.uWindDirection && gl.uniform2f) {
+      const wd = resolvedAtmo.windDirection || [1.0, 0.35];
+      gl.uniform2f(info.uWindDirection, wd[0] ?? 1.0, wd[1] ?? 0.35);
+    }
+    if (info.uHdrOutput) gl.uniform1f(info.uHdrOutput, hdrActive ? 1.0 : 0.0);
+    if (info.uCameraNear) gl.uniform1f(info.uCameraNear, 0.1);
+    if (info.uCameraFar) gl.uniform1f(info.uCameraFar, 1000.0);
+    if (info.uSunDirection)
+      gl.uniform3f(info.uSunDirection, sd[0] ?? 0.45, sd[1] ?? -0.55, sd[2] ?? 0.72);
+    if (info.uSunColor) gl.uniform3f(info.uSunColor, sc[0] ?? 1.0, sc[1] ?? 0.96, sc[2] ?? 0.88);
+    if (info.uSunIntensity) gl.uniform1f(info.uSunIntensity, sunInt);
+    if (info.uSkyAmbient)
+      gl.uniform3f(info.uSkyAmbient, skyC[0] ?? 0.68, skyC[1] ?? 0.74, skyC[2] ?? 0.86);
+    if (info.uGroundAmbient)
+      gl.uniform3f(info.uGroundAmbient, groundC[0] ?? 0.36, groundC[1] ?? 0.34, groundC[2] ?? 0.42);
     if (info.uFogEnabled) gl.uniform1f(info.uFogEnabled, fogOn ? 1.0 : 0.0);
     if (info.uFogColor) gl.uniform3f(info.uFogColor, fc[0] ?? 0.08, fc[1] ?? 0.06, fc[2] ?? 0.14);
     if (info.uFogNear) gl.uniform1f(info.uFogNear, fogNear);

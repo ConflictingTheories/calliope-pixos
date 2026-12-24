@@ -49,13 +49,17 @@
       "enabled": true,
       "mode": "aces",
       "exposure": 1.04,
-      "contrast": 1.34,
-      "saturation": 0.85
+      "contrast": 1.38,
+      "saturation": 0.58
     },
     "vignette": {
       "enabled": true,
       "intensity": 0.58,
       "softness": 0.46
+    },
+    "filmGrain": {
+      "enabled": true,
+      "intensity": 0.14
     }
   },
   "decals": [],

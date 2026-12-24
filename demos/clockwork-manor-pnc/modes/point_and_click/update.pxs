@@ -5,141 +5,147 @@ end
 
 local ZONE_HOTSPOTS = {
   manor_foyer = {
-    { id = 'foyer_guestbook', x = 4.5, y = 6.0, ax = 5, ay = 6, trigger = 'sprite/foyer_guestbook', label = 'Foyer Guestbook' },
-    { id = 'lady_evelyn', x = 10.6, y = 6.2, ax = 10, ay = 7, trigger = 'sprite/lady_evelyn_talk', label = 'Lady Evelyn Vane' },
+    { id = 'foyer_guestbook', x = 4.5, y = 6.0, ax = 5, ay = 6, trigger = 'sprite/foyer_guestbook', label = 'Foyer Guestbook', noirNote = 'Fresh lamp-oil smudge beside the 11:45 signature!' },
+    { id = 'lady_evelyn', x = 10.6, y = 6.2, ax = 10, ay = 7, trigger = 'sprite/lady_evelyn_talk', label = 'Lady Evelyn Vane', noirNote = 'Evelyn keeps glancing nervously toward the Study doorway.' },
   },
   manor_study = {
-    { id = 'desk_clue', x = 3.2, y = 5.2, ax = 4, ay = 5, trigger = 'sprite/desk_clue_talk', label = 'Ledger Desk' },
-    { id = 'clock_gear', x = 10.5, y = 5.5, ax = 10, ay = 6, trigger = 'sprite/clock_gear_talk', label = 'Clock Sundial' },
-    { id = 'secret_shelf', x = 7.0, y = 2.2, ax = 7, ay = 3, trigger = 'sprite/secret_shelf_talk', label = 'Secret Bookcase Vault' },
+    { id = 'desk_clue', x = 3.2, y = 5.2, ax = 4, ay = 5, trigger = 'sprite/desk_clue_talk', label = 'Ledger Desk', noirNote = 'A torn page corner matches the ink from the Conservatory orrery!' },
+    { id = 'clock_gear', x = 10.5, y = 5.5, ax = 10, ay = 6, trigger = 'sprite/clock_gear_talk', label = 'Clock Sundial', noirNote = 'The minute hand was manually forced back 15 minutes with an oiled crank.' },
+    { id = 'secret_shelf', x = 7.0, y = 2.2, ax = 7, ay = 3, trigger = 'sprite/secret_shelf_talk', label = 'Secret Bookcase Vault', noirNote = 'Scratches along the oak rail show the vault opened twice tonight.' },
   },
   clockwork_conservatory = {
-    { id = 'orrery_clue', x = 8.0, y = 5.5, ax = 7, ay = 6, trigger = 'sprite/orrery_riddle', label = 'Pendulum Orrery' },
-    { id = 'professor_hale', x = 9.8, y = 6.4, ax = 9, ay = 7, trigger = 'sprite/professor_hale_talk', label = 'Professor Julian Hale' },
+    { id = 'orrery_clue', x = 8.0, y = 5.5, ax = 7, ay = 6, trigger = 'sprite/orrery_riddle', label = 'Pendulum Orrery', noirNote = 'The brass escapement still ticks at 11:45 — synchronized to the Study clock.' },
+    { id = 'professor_hale', x = 9.8, y = 6.4, ax = 9, ay = 7, trigger = 'sprite/professor_hale_talk', label = 'Professor Julian Hale', noirNote = 'Brass filings and machine oil coat Hale\'s cufflinks.' },
   },
   vault_sanctum = {
-    { id = 'vault_dossier', x = 6.5, y = 4.2, ax = 6, ay = 5, trigger = 'sprite/vault_dossier', label = 'Lord Vane Dossier' },
+    { id = 'vault_dossier', x = 6.5, y = 4.2, ax = 6, ay = 5, trigger = 'sprite/vault_dossier', label = 'Lord Vane Dossier', noirNote = 'The original chronometer patent — signed in secret by both Vane and Hale.' },
   },
 }
 
 return function(time, params)
   if _pixos_locked() then return end
 
-  if pixos.input_pressed('n') then
+  -- Handle Deduction Menu Choices
+  if pixos.ui and pixos.ui.consume_menu then
+    local choice = pixos.ui.consume_menu('pnc_deduction_menu')
+    if choice == 'Pair: Guestbook Ink + Oiled Crank' then
+      if PnC.clues.guestbook and PnC.clues.crank then
+        PnC.contradictionSolved = true
+        pixos.set_flag('contradiction_solved', true)
+        pixos.play_sfx('audio/sfx/clue.ogg')
+        pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = 'detective' })
+        pixos.show_banner('ALIBI SHATTERED! THE 11:45 CHIME WAS RIGGED', '#fde047', 2200)
+        pixos.show_dialogue('Inspector Finch', 'Brilliant! The guestbook smudge and the oiled winding crank prove someone wound the study clock backward to fake an 11:45 alibi.')
+        pnc_refresh_hud('Contradiction proved! Confront the suspects or unlock the Study Vault.')
+      else
+        pixos.show_dialogue('Inspector Finch', 'Not enough evidence yet. Inspect both the Foyer Guestbook and the Study Clock Sundial first.')
+      end
+      return
+    elseif choice == 'Crack the Midnight Cipher (Input)' then
+      if pixos.prompt_input then
+        local ans = pixos.prompt_input('Vault Dial Cipher: At what minute past 11 did the rigged clock stop? (Enter 2 digits)', { placeholder = '45' })
+        if ans and string.find(tostring(ans), '45') then
+          PnC.cipherSolved = true
+          pixos.set_flag('cipher_solved', true)
+          pixos.play_sfx('audio/sfx/vault_open.ogg')
+          pixos.show_banner('CIPHER CRACKED: 11:45 ESCAPEMENT CODE', '#38bdf8', 1800)
+          pnc_refresh_hud('Cipher cracked! The Secret Bookcase in the Study will yield.')
+        elseif ans and tostring(ans) ~= '' then
+          pixos.show_dialogue('Inspector Finch', 'No... "' .. tostring(ans) .. '" does not align with the stopped hands. Check the Study Clock and Orrery.')
+        end
+      end
+      return
+    elseif choice == 'Review Suspect Profiles' then
+      pixos.show_dialogue('Suspect Dossier', 'Lady Evelyn Vane: Heir to Clockwork Manor, claims she never left the Foyer. | Prof. Julian Hale: Co-inventor of the Chronometer, claims he was calibrating the Conservatory Orrery at 11:45.')
+      return
+    end
+  end
+
+  if pixos.input_pressed('noir_vision') or pixos.input_pressed('n') then
     PnC.noirMode = not PnC.noirMode
     if pixos.set_post_processing then
       pixos.set_post_processing({
-        toneMap = { enabled = true, mode = 'aces', contrast = PnC.noirMode and 1.55 or 1.30, saturation = PnC.noirMode and 0.12 or 0.78 },
-        vignette = { enabled = true, intensity = PnC.noirMode and 0.78 or 0.58 }
+        toneMap = { enabled = true, mode = 'aces', contrast = PnC.noirMode and 1.55 or 1.38, saturation = PnC.noirMode and 0.12 or 0.58 },
+        vignette = { enabled = true, intensity = PnC.noirMode and 0.78 or 0.58 },
+        filmGrain = { enabled = true, intensity = PnC.noirMode and 0.22 or 0.14 }
       })
     end
+    pixos.play_sfx('audio/sfx/clue.ogg')
     pixos.show_banner(PnC.noirMode and 'SILVER-NOIR VISION ENABLED' or 'WARM GASLIGHT VISION', '#e2e8f0', 1100)
     pnc_refresh_hud(nil)
   end
 
-  if pixos.input_pressed('c') then
-    local summary = 'Clues (' .. tostring(pnc_clue_count()) .. '/5): '
+  if pixos.input_pressed('case_board') or pixos.input_pressed('c') then
+    local summary = 'Clues (' .. tostring(pnc_clue_count()) .. '/5) · Noir Traces (' .. tostring(pnc_trace_count()) .. '/3): '
       .. (PnC.clues.guestbook and '[Guestbook] ' or '')
       .. (PnC.clues.ledger and '[Patent Ledger] ' or '')
       .. (PnC.clues.crank and '[Oiled Crank] ' or '')
       .. (PnC.clues.watch and '[11:45 Watch] ' or '')
       .. (PnC.clues.vault and '[Vault Open] ' or '')
+      .. (PnC.contradictionSolved and '| ALIBI BROKEN' or '| Press [X] to Deduce!')
     pixos.show_dialogue('Detective Case Board', summary)
+  end
+
+  if (pixos.input_pressed('deduce') or pixos.input_pressed('x')) and pixos.ui and pixos.ui.menu then
+    pixos.ui.menu('pnc_deduction_menu', {
+      title = 'CASE DEDUCTION BOARD',
+      items = {
+        'Pair: Guestbook Ink + Oiled Crank',
+        'Crack the Midnight Cipher (Input)',
+        'Review Suspect Profiles',
+        'Close Board'
+      }
+    })
+    return
   end
 
   local pos = pixos.get_sprite_pos('detective')
   if not pos then return end
   local px, py = pos[1], pos[2]
   local zone = (pixos.get_current_zone_id and pixos.get_current_zone_id()) or 'manor_foyer'
-  local hotspots = ZONE_HOTSPOTS[zone] or {}
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  local dtScale = math.min(2.5, math.max(0.25, dt / 16.67))
 
-  local function live_hs_pos(h)
-    local sp = pixos.get_sprite_pos and pixos.get_sprite_pos(h.id)
-    if sp then return sp[1], sp[2] end
-    return h.x, h.y
+  local dx, dy = 0, 0
+  if pixos.input_down('move_right') or pixos.input_down('right') or pixos.input_down('d') then dx = 1 end
+  if pixos.input_down('move_left') or pixos.input_down('left') or pixos.input_down('a') then dx = -1 end
+  if pixos.input_down('move_down') or pixos.input_down('down') or pixos.input_down('s') then dy = 1 end
+  if pixos.input_down('move_up') or pixos.input_down('up') or pixos.input_down('w') then dy = -1 end
+  if dx ~= 0 or dy ~= 0 then
+    local invLen = 1 / math.sqrt(dx * dx + dy * dy)
+    local spd = 0.092 * dtScale
+    pixos.move_sprite('detective', dx * invLen * spd, dy * invLen * spd)
+    PnC.path = {}
+    PnC.targetHotspot = nil
   end
 
-  local function resolve_hotspot(target)
-    if not target then return nil end
-    for _, h in ipairs(hotspots) do
-      if target.id and target.id == h.id then return h end
-      local tx, ty = target.x or target[1], target.y or target[2]
-      if tx and ty then
-        local hx, hy = live_hs_pos(h)
-        if math.abs(tx - hx) <= 1.3 and math.abs(ty - hy) <= 1.3 then return h end
+  local spots = ZONE_HOTSPOTS[zone] or {}
+  local nearest, nearestDist = nil, 999
+  for _, h in ipairs(spots) do
+    local d = math.sqrt((px - h.x)^2 + (py - h.y)^2)
+    if d < nearestDist then nearestDist = d; nearest = h end
+  end
+
+  -- Noir Vision automatically reveals hidden forensic traces when close to a hotspot
+  if PnC.noirMode and nearest and nearestDist < 2.6 then
+    local traceKey = zone == 'manor_foyer' and 'foyer' or (zone == 'manor_study' and 'study' or (zone == 'clockwork_conservatory' and 'conservatory' or nil))
+    if traceKey and not PnC.noirTraces[traceKey] then
+      PnC.noirTraces[traceKey] = true
+      pixos.play_sfx('audio/sfx/clue.ogg')
+      pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = nearest.id })
+      if pixos.show_bubble then
+        pixos.show_bubble('detective', 'Forensic Trace: ' .. nearest.noirNote, { duration = 3600 })
       end
-    end
-    return nil
-  end
-
-  local function trigger_hotspot(h)
-    if h and h.trigger then
-      pixos.run_trigger(h.trigger)
-      pnc_refresh_hud(h.label)
+      pnc_refresh_hud(nearest.noirNote)
     end
   end
 
-  local hovered = (pixos.get_hovered_target and pixos.get_hovered_target()) or pixos.get_hovered_tile()
-  pixos.clear_tile_highlights()
-  if hovered then
-    local hx, hy = hovered.x or hovered[1], hovered.y or hovered[2]
-    local hs = resolve_hotspot(hovered)
-    if hx and hy then
-      pixos.highlight_tile(hx, hy, hs and 'targetable' or 'move')
+  if (pixos.input_pressed('interact') or pixos.input_pressed('e') or pixos.input_pressed('space')) and nearest and nearestDist < 2.8 then
+    pixos.play_sfx('audio/sfx/clue.ogg')
+    pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = nearest.id })
+    if pixos.run_trigger then
+      pixos.run_trigger(nearest.trigger)
     end
-  end
-
-  local clicked = (pixos.consume_clicked_target and pixos.consume_clicked_target()) or pixos.consume_clicked_tile()
-  if clicked then
-    local hs = resolve_hotspot(clicked)
-    local tx, ty = clicked.x or clicked[1], clicked.y or clicked[2]
-    if hs then
-      PnC.targetHotspot = hs
-      tx, ty = hs.ax, hs.ay
-    else
-      PnC.targetHotspot = nil
-    end
-    if tx and ty then
-      local sx, sy = math.floor(px + 0.5), math.floor(py + 0.5)
-      if math.abs(sx - tx) <= 1 and math.abs(sy - ty) <= 1 and PnC.targetHotspot then
-        local immediate = PnC.targetHotspot; PnC.targetHotspot = nil
-        trigger_hotspot(immediate)
-      else
-        local route = pixos.find_path(sx, sy, tx, ty)
-        if route and #route > 0 then PnC.path = route; PnC.pathIdx = 1 end
-      end
-    end
-  end
-
-  if PnC.path and PnC.pathIdx <= #PnC.path then
-    local wp = PnC.path[PnC.pathIdx]
-    local wx, wy = wp.x or wp[1], wp.y or wp[2]
-    local dx, dy = wx - px, wy - py
-    local dist = math.sqrt(dx * dx + dy * dy)
-    if dist < 0.16 then
-      PnC.pathIdx = PnC.pathIdx + 1
-      if PnC.pathIdx > #PnC.path and PnC.targetHotspot then
-        local hs = PnC.targetHotspot; PnC.targetHotspot = nil
-        trigger_hotspot(hs)
-      end
-    else
-      pixos.move_sprite('detective', (dx / dist) * 0.09, (dy / dist) * 0.09)
-    end
-  else
-    local mx, my = 0, 0
-    if pixos.input_down('right') or pixos.input_down('d') then mx = 0.085 end
-    if pixos.input_down('left') or pixos.input_down('a') then mx = -0.085 end
-    if pixos.input_down('down') or pixos.input_down('s') then my = 0.085 end
-    if pixos.input_down('up') or pixos.input_down('w') then my = -0.085 end
-    if mx ~= 0 or my ~= 0 then pixos.move_sprite('detective', mx, my) end
-    if pixos.input_pressed('e') or pixos.input_pressed('space') then
-      local best, bestD = nil, 2.6
-      for _, h in ipairs(hotspots) do
-        local hx, hy = live_hs_pos(h)
-        local d = math.sqrt((px - hx)^2 + (py - hy)^2)
-        if d < bestD then best, bestD = h, d end
-      end
-      if best then trigger_hotspot(best) end
-    end
+    pnc_refresh_hud('Inspected ' .. nearest.label)
   end
 end

@@ -319,6 +319,9 @@ export default class TransitionManager {
 
     // Ensure transition renders directly onto the default framebuffer at full viewport size
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (typeof gl.bindVertexArray === 'function') {
+      gl.bindVertexArray(null);
+    }
     if (gl.canvas && gl.canvas.width > 0 && gl.canvas.height > 0) {
       gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     }
@@ -347,6 +350,10 @@ export default class TransitionManager {
     gl.disableVertexAttribArray(0);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     gl.useProgram(null);
+    if (this.renderManager) {
+      this.renderManager._activeProgram = null;
+      this.renderManager._frameUniformsUploadedFrame = -1;
+    }
   }
 
   /**

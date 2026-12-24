@@ -6,13 +6,13 @@
  *   1. versions      (workspace package versions match the monorepo root)
  *   2. format:check   (prettier)
  *   3. lint budget    (ratcheted warnings, zero errors)
- *   3. demos          (ensure demo .pxz archives exist)
- *   4. unit tests     (vitest)
- *   5. ordered build  (scripts/build.mjs)
- *   6. contracts      (package manifest checks)
- *   7. conformance    (packages/specs conformance runner)
- *   8. markdown-links (relative Markdown link & code-spanned path check across README.md and docs/)
- *   9. secret scan    (hardcoded-secret patterns in tracked source)
+ *   4. demos          (ensure demo .pxz archives exist + size & RG353V Pocket Profile gates)
+ *   5. unit tests     (vitest)
+ *   6. ordered build  (scripts/build.mjs)
+ *   7. contracts      (package manifest checks)
+ *   8. conformance    (packages/specs conformance runner)
+ *   9. markdown-links (relative Markdown link & code-spanned path check across README.md and docs/)
+ *  10. secret scan    (hardcoded-secret patterns in tracked source)
  *
  * Usage: node scripts/verify.mjs
  * (Also wired as `npm run verify`.)
@@ -21,6 +21,8 @@ import { spawnSync, execSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import JSZip from 'jszip';
+import { validatePocketProfile } from '../packages/specs/src/pocket-profile.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -187,11 +189,61 @@ function checkDemoPxzSizes() {
   console.log(`[verify] OK pxz-size-gate (${checked} archives checked)`);
 }
 
+const FLAGSHIP_POCKET_SLUGS = [
+  'ashen-cathedral-souls',
+  'balamb-garden',
+  'aether-chronicles',
+  'skyward-citadel',
+  'clockwork-manor-pnc',
+  'clockwork-elegy-cinema',
+  'moonlit-conservatory-vn',
+  'maple-hearth-life',
+  'prism-sanctuary-puzzle',
+];
+
+async function checkFlagshipPocketProfile() {
+  console.log('[verify] STEP pocket-profile');
+  const failures = [];
+  let checked = 0;
+  for (const slug of FLAGSHIP_POCKET_SLUGS) {
+    const pxzPath = join(root, 'demos', slug, `${slug}.pxz`);
+    if (!existsSync(pxzPath)) {
+      failures.push(`demos/${slug}/${slug}.pxz: missing flagship archive`);
+      continue;
+    }
+    const buf = readFileSync(pxzPath);
+    const zip = await JSZip.loadAsync(buf);
+    const files = {};
+    for (const [rel, entry] of Object.entries(zip.files)) {
+      if (entry.dir) continue;
+      const isText = /\.(json|pxs|lua|pxc|pxfx|glsl|frag|vert|txt|md)$/i.test(rel);
+      files[rel] = isText ? await entry.async('string') : await entry.async('uint8array');
+    }
+    const res = validatePocketProfile(files, { totalArchiveBytes: buf.length });
+    checked += 1;
+    if (!res.ready) {
+      const errs = res.issues.filter(i => i.severity === 'error');
+      for (const err of errs) {
+        failures.push(`${slug}: [${err.code}] ${err.message}`);
+      }
+    }
+  }
+  if (failures.length) {
+    console.error('[verify] FAILED pocket-profile (RG353V / core-c compatibility):');
+    for (const f of failures) console.error('  - ' + f);
+    process.exit(1);
+  }
+  console.log(
+    `[verify] OK pocket-profile (${checked}/${FLAGSHIP_POCKET_SLUGS.length} flagships Pocket Ready ✓)`
+  );
+}
+
 sh('versions', 'node', ['scripts/sync-versions.mjs', '--check']);
 sh('format', 'npm', ['run', 'format:check']);
 sh('lint', 'npm', ['run', 'lint']);
 sh('demos', 'npm', ['run', 'build:demos', '--', '--if-missing']);
 checkDemoPxzSizes();
+await checkFlagshipPocketProfile();
 sh('unit', 'npm', ['test']);
 sh('build', 'npm', ['run', 'build']);
 sh('contracts', 'npm', ['run', 'contracts']);

@@ -89,10 +89,22 @@ export async function loadTriggerFromZip(zone, trigger, zip) {
     if (file) {
       const luaScript = await file.async('string');
       return async (_this, subject) => {
-        const interpreter = new PixoScriptInterpreter(_this.engine);
+        const engine = _this?.engine || zone?.engine;
+        let interpreter = zone?._triggerInterpreter;
+        if (!interpreter || interpreter.engine !== engine) {
+          interpreter = new PixoScriptInterpreter(engine);
+          interpreter.createEnv();
+          if (zone) {
+            zone._triggerInterpreter = interpreter;
+            zone._triggerScriptsPreloadedZip = null;
+          }
+        }
         interpreter.setScope({ _this, zone, subject });
         interpreter.initLibrary();
-        await zone._preloadScriptsIntoInterpreter(zip, interpreter);
+        if (!zone || zone._triggerScriptsPreloadedZip !== zip) {
+          await zone._preloadScriptsIntoInterpreter(zip, interpreter);
+          if (zone) zone._triggerScriptsPreloadedZip = zip;
+        }
         return interpreter.run(luaScript);
       };
     }

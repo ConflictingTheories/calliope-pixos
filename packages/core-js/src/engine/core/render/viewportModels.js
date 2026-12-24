@@ -490,7 +490,15 @@ export function buildModelWorldTransform(
     rotateMat4(modelMat, modelMat, 90 * DEG_TO_RAD, [1, 0, 0]);
   }
 
-  const rotDeg = Array.isArray(obj.rotation) ? obj.rotation : [0, 0, 0];
+  const rotDeg = Array.isArray(obj.rotation)
+    ? obj.rotation
+    : typeof obj.rotation === 'number' && Number.isFinite(obj.rotation)
+      ? isYUp
+        ? [0, obj.rotation, 0]
+        : [0, 0, obj.rotation]
+      : obj.rotation && typeof obj.rotation === 'object'
+        ? [obj.rotation.x ?? 0, obj.rotation.y ?? 0, obj.rotation.z ?? 0]
+        : [0, 0, 0];
   const rx = Number(rotDeg[0]) || 0;
   let ry = Number(rotDeg[1]) || 0;
   let rz = Number(rotDeg[2]) || 0;

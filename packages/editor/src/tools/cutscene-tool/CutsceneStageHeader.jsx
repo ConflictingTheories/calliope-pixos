@@ -3,8 +3,15 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { Loader2, Maximize2, Minimize2, Video } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Loader2, Maximize2, Minimize2, SlidersHorizontal, Video } from 'lucide-react';
+import { ViewportFrameSwitcher } from '../../shared/components/ViewportFrameSwitcher.jsx';
 
+/**
+ * MapViewportBar-consistent single-row top toolbar for the Cutscene Editor Preview Stage.
+ * Keeps primary framing controls (Map, Aspect Frame, Safe Zones, Export, Expand/Split)
+ * immediately reachable while tucking secondary playback/caption options into a clean popover.
+ */
 export default function CutsceneStageHeader({
   mapIds,
   onSelectLiveMap,
@@ -29,10 +36,31 @@ export default function CutsceneStageHeader({
   stageMaximized,
   setStageMaximized,
 }) {
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsRef = useRef(null);
+
+  useEffect(() => {
+    if (!optionsOpen) return undefined;
+    const onDocDown = e => {
+      if (optionsRef.current && !optionsRef.current.contains(e.target)) {
+        setOptionsOpen(false);
+      }
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') setOptionsOpen(false);
+    };
+    document.addEventListener('mousedown', onDocDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [optionsOpen]);
+
   return (
     <div className="cutscene-tool__pane-header cutscene-tool__pane-header--compact">
-      <h4 className="cutscene-tool__pane-title">Preview Stage</h4>
-      <div className="cutscene-tool__stage-controls">
+      <div className="cutscene-tool__header-left">
+        <span className="cutscene-tool__mode-badge">2.5HD Stage</span>
         {mapIds.length > 0 && typeof onSelectLiveMap === 'function' && (
           <select
             aria-label="Live stage map"
@@ -49,7 +77,7 @@ export default function CutsceneStageHeader({
                 setResolvedLiveMapName(bundle.name || bundle.id || id);
               }
             }}
-            className="ps-input"
+            className="ps-input cutscene-tool__map-select"
             title="Select 2.5HD map for live cutscene preview"
           >
             {mapIds.map(id => (
@@ -59,78 +87,98 @@ export default function CutsceneStageHeader({
             ))}
           </select>
         )}
-        <div className="cutscene-tool__speed-group">
-          <label className="cutscene-tool__control-label">Speed</label>
-          <input
-            type="range"
-            min="8"
-            max="200"
-            value={speed}
-            onChange={e => setSpeed(Number(e.target.value))}
-            className="cutscene-tool__speed-slider"
-          />
-          <span className="cutscene-tool__speed-val">{speed}</span>
-        </div>
-        <label className="cutscene-tool__auto-label">
-          <input
-            type="checkbox"
-            checked={autoAdvance}
-            onChange={e => setAutoAdvance(e.target.checked)}
-            className="cutscene-tool__auto-checkbox"
-          />
-          Auto
-        </label>
+      </div>
 
-        <select
-          aria-label="Export aspect ratio"
+      <div className="cutscene-tool__stage-controls">
+        <ViewportFrameSwitcher
           value={exportAspect}
-          onChange={e => setExportAspect(e.target.value)}
-          disabled={isExporting}
-          className="ps-input"
-          title="Output aspect ratio (16:9 landscape, 9:16 vertical short, 1:1 square, 4:5 portrait)"
-        >
-          <option value="16:9">16:9</option>
-          <option value="9:16">9:16</option>
-          <option value="1:1">1:1</option>
-          <option value="4:5">4:5</option>
-        </select>
-        <select
-          aria-label="Export video format"
-          value={exportFormat}
-          onChange={e => setExportFormat(e.target.value)}
-          disabled={isExporting}
-          className="ps-input"
-          title="Output container format (auto falls back cleanly if codec unsupported)"
-        >
-          <option value="auto">Auto</option>
-          <option value="webm">WebM</option>
-          <option value="mp4">MP4</option>
-        </select>
-        <button
-          type="button"
-          aria-pressed={showSafeZones}
-          onClick={() => setShowSafeZones(v => !v)}
-          className={`cutscene-tool__quick-btn${showSafeZones ? ' is-active' : ''}`}
-          title="Toggle broadcast safe-zone guides (action 90%, title 80%)"
-        >
-          Safe Zones
-        </button>
-        <button
-          type="button"
-          onClick={() => handleExportSubtitles('srt')}
-          className="cutscene-tool__quick-btn"
-          title="Export captions as .srt"
-        >
-          .SRT
-        </button>
-        <button
-          type="button"
-          onClick={() => handleExportSubtitles('vtt')}
-          className="cutscene-tool__quick-btn"
-          title="Export captions as WebVTT (.vtt)"
-        >
-          .VTT
-        </button>
+          onChange={setExportAspect}
+          showSafeGuides={showSafeZones}
+          onToggleSafeGuides={() => setShowSafeZones(v => !v)}
+          includeFree
+          compact
+        />
+
+        <div className="cutscene-tool__options-menu" ref={optionsRef}>
+          <button
+            type="button"
+            className={`cutscene-tool__quick-btn${optionsOpen ? ' is-active' : ''}`}
+            aria-haspopup="menu"
+            aria-expanded={optionsOpen}
+            onClick={() => setOptionsOpen(v => !v)}
+            title="Playback speed, auto-advance, video format, and subtitle exports"
+          >
+            <SlidersHorizontal size={11} aria-hidden="true" /> Output ▾
+          </button>
+          {optionsOpen && (
+            <div
+              className="cutscene-tool__options-popover"
+              role="menu"
+              aria-label="Playback and export options"
+            >
+              <div className="cutscene-tool__popover-row">
+                <label className="cutscene-tool__control-label">Text Speed</label>
+                <input
+                  type="range"
+                  min="8"
+                  max="200"
+                  value={speed}
+                  onChange={e => setSpeed(Number(e.target.value))}
+                  className="cutscene-tool__speed-slider"
+                />
+                <span className="cutscene-tool__speed-val">{speed}</span>
+              </div>
+              <label className="cutscene-tool__auto-label">
+                <input
+                  type="checkbox"
+                  checked={autoAdvance}
+                  onChange={e => setAutoAdvance(e.target.checked)}
+                  className="cutscene-tool__auto-checkbox"
+                />
+                Auto-advance dialogue lines
+              </label>
+              <div className="cutscene-tool__popover-row">
+                <label className="cutscene-tool__control-label" htmlFor="cutscene-export-format">
+                  Video Format
+                </label>
+                <select
+                  id="cutscene-export-format"
+                  aria-label="Export video format"
+                  value={exportFormat}
+                  onChange={e => setExportFormat(e.target.value)}
+                  disabled={isExporting}
+                  className="ps-input"
+                >
+                  <option value="auto">Auto</option>
+                  <option value="webm">WebM</option>
+                  <option value="mp4">MP4</option>
+                </select>
+              </div>
+              <div className="cutscene-tool__popover-row">
+                <span className="cutscene-tool__control-label">Captions</span>
+                <div className="ps-row-xs">
+                  <button
+                    type="button"
+                    onClick={() => handleExportSubtitles('srt')}
+                    className="cutscene-tool__quick-btn"
+                    title="Export captions as .srt"
+                  >
+                    .SRT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExportSubtitles('vtt')}
+                    className="cutscene-tool__quick-btn"
+                    title="Export captions as WebVTT (.vtt)"
+                  >
+                    .VTT
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
         <button
           onClick={handleExportVideo}
           disabled={isExporting}
@@ -148,6 +196,7 @@ export default function CutsceneStageHeader({
             </>
           )}
         </button>
+
         <button
           type="button"
           aria-pressed={stageMaximized}
