@@ -24,7 +24,17 @@ import {
   humanizeField,
   detectTableKey,
 } from './gameDatabaseSchemas.js';
+import {
+  resolveDatabaseCrossRef,
+  buildPackageSuggestions,
+  buildAssetUriMap,
+  resolveFieldPreviewUri,
+  findCrossRefQuickFix,
+  countDatabaseRowBrokenRefs,
+  resolveDatabaseRowThumb,
+} from './gameDatabaseCrossRefs.js';
 import GameDatabaseEntryDetail from './GameDatabaseEntryDetail.jsx';
+import GameDatabaseEntryList from './GameDatabaseEntryList.jsx';
 import GameDatabaseTablesRail from './GameDatabaseTablesRail.jsx';
 import {
   GameDatabaseContextMenu,
@@ -380,155 +390,39 @@ export default function GameDatabaseEditor({
 
   useShellSave(effectivePath, () => (dirty ? handleSave() : undefined));
 
-  const resolveCrossRef = (field, val) => {
-    if (!val || typeof val !== 'string') return null;
-    if (
-      field === 'cutawayScript' ||
-      field === 'vfxScript' ||
-      field === 'script' ||
-      field === 'linkedCutscene' ||
-      field === 'linkedScript' ||
-      field === 'entryCutscene' ||
-      field === 'modelPath'
-    ) {
-      const exists = Array.isArray(packageFiles) ? packageFiles.includes(val) : null;
-      return { targetPath: val, exists };
-    }
-    if (field === 'unlockFlag') {
-      const exists = Array.isArray(packageFiles) ? packageFiles.includes('data/flags.json') : null;
-      return { targetPath: 'data/flags.json', exists };
-    }
-    if (field === 'mapId') {
-      const targetPath = `maps/${val}/map.json`;
-      const exists = Array.isArray(packageFiles) ? packageFiles.includes(targetPath) : null;
-      return { targetPath, exists };
-    }
-    if (field === 'sprite' || field === 'spriteId') {
-      const targetPath = val.startsWith('sprites/') ? val : `sprites/${val}.json`;
-      const exists = Array.isArray(packageFiles) ? packageFiles.includes(targetPath) : null;
-      return { targetPath, exists };
-    }
-    if (field === 'portraitSrc' || field === 'src') {
-      const alt = val.startsWith('textures/') ? val : `textures/${val}`;
-      const match = Array.isArray(packageFiles)
-        ? packageFiles.includes(val)
-          ? val
-          : packageFiles.includes(alt)
-            ? alt
-            : val
-        : val;
-      const exists = Array.isArray(packageFiles) ? packageFiles.includes(match) : null;
-      return { targetPath: match, exists };
-    }
-    if (field === 'classId') {
-      const exists = Array.isArray(packageFiles)
-        ? packageFiles.includes('data/classes.json')
-        : null;
-      return { targetPath: 'data/classes.json', exists };
-    }
-    if (field === 'statusId') {
-      const exists = Array.isArray(packageFiles)
-        ? packageFiles.includes('data/statuses.json')
-        : null;
-      return { targetPath: 'data/statuses.json', exists };
-    }
-    return null;
-  };
+  const pkgSuggestions = useMemo(() => buildPackageSuggestions(packageFiles), [packageFiles]);
+  const assetUriByPath = useMemo(() => buildAssetUriMap(assets), [assets]);
 
-  const pkgSuggestions = useMemo(() => {
-    const files = Array.isArray(packageFiles) ? packageFiles : [];
-    return {
-      characters: files.filter(p => /^characters\/[^/]+\.json$/i.test(p)).sort(),
-      mapId: files.filter(p => /^maps\/[^/]+\/map\.json$/i.test(p)).map(p => p.split('/')[1]),
-      script: files.filter(
-        p => p.endsWith('.vfx.json') || p.endsWith('.pxc') || p.endsWith('.pxs')
-      ),
-      sprite: files
-        .filter(p => /^sprites\/.*\.json$/i.test(p))
-        .map(p => p.replace(/^sprites\//, '').replace(/\.json$/i, '')),
-      src: files.filter(
-        p =>
-          /\.(png|jpg|jpeg|gif|json)$/i.test(p) &&
-          (p.startsWith('textures/') || p.startsWith('sprites/'))
-      ),
-    };
-  }, [packageFiles]);
-
-  const assetUriByPath = useMemo(() => {
-    const map = new Map();
-    for (const a of Array.isArray(assets) ? assets : []) {
-      if (a?.path && a?.uri) map.set(a.path, a.uri);
-    }
-    return map;
-  }, [assets]);
-
-  const resolvePreviewUri = (field, val) => {
-    if (!val || typeof val !== 'string' || assetUriByPath.size === 0) return null;
-    if (field === 'src' || field === 'portraitSrc') {
-      return assetUriByPath.get(val) || assetUriByPath.get(`textures/${val}`) || null;
-    }
-    if (field === 'sprite' || field === 'spriteId') {
-      const clean = val.replace(/^sprites\//, '').replace(/\.json$/i, '');
-      return (
-        assetUriByPath.get(`textures/sprites/${clean}.png`) ||
-        assetUriByPath.get(`sprites/${clean}.png`) ||
-        null
-      );
-    }
-    return null;
-  };
-
-  const findQuickFixTarget = (field, val) => {
-    const pool =
-      field === 'mapId'
-        ? pkgSuggestions.mapId
-        : field === 'sprite' || field === 'spriteId'
-          ? pkgSuggestions.sprite
-          : field === 'src' || field === 'portraitSrc'
-            ? pkgSuggestions.src
-            : pkgSuggestions.script;
-    if (!pool.length) return null;
-    const base = String(val || '')
-      .split('/')
-      .pop()
-      .toLowerCase();
-    return pool.find(p => p.toLowerCase().endsWith(base)) || pool[0] || null;
-  };
-
-  const countRowBrokenRefs = row => {
-    if (!row || typeof row !== 'object' || !Array.isArray(packageFiles)) return 0;
-    let broken = 0;
-    for (const [f, v] of Object.entries(row)) {
-      if (v && typeof v === 'string') {
-        const ref = resolveCrossRef(f, v);
-        if (ref && ref.exists === false) broken += 1;
-      }
-    }
-    return broken;
-  };
-
-  const resolveRowThumb = row => {
-    if (!row || typeof row !== 'object' || assetUriByPath.size === 0) return null;
-    for (const f of ['portraitSrc', 'src', 'sprite', 'spriteId']) {
-      const uri = resolvePreviewUri(f, row[f]);
-      if (uri) return uri;
-    }
-    if (row.overlayLayer?.src) {
-      const uri = resolvePreviewUri('src', row.overlayLayer.src);
-      if (uri) return uri;
-    }
-    return null;
-  };
+  const resolveCrossRef = useCallback(
+    (field, val) => resolveDatabaseCrossRef(field, val, packageFiles),
+    [packageFiles]
+  );
+  const resolvePreviewUri = useCallback(
+    (field, val) => resolveFieldPreviewUri(field, val, assetUriByPath),
+    [assetUriByPath]
+  );
+  const findQuickFixTarget = useCallback(
+    (field, val) => findCrossRefQuickFix(field, val, pkgSuggestions),
+    [pkgSuggestions]
+  );
+  const resolveRowThumb = useCallback(
+    row => resolveDatabaseRowThumb(row, assetUriByPath),
+    [assetUriByPath]
+  );
 
   const brokenRowsTotal = safeRows.reduce(
-    (acc, row) => acc + (countRowBrokenRefs(row) > 0 ? 1 : 0),
+    (acc, row) => acc + (countDatabaseRowBrokenRefs(row, packageFiles) > 0 ? 1 : 0),
     0
   );
 
   const filteredRows = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return safeRows
-      .map((row, idx) => ({ row, idx, brokenCount: countRowBrokenRefs(row) }))
+      .map((row, idx) => ({
+        row,
+        idx,
+        brokenCount: countDatabaseRowBrokenRefs(row, packageFiles),
+      }))
       .filter(({ row, brokenCount }) => {
         if (onlyBrokenRefs && brokenCount === 0) return false;
         if (!q) return true;
@@ -642,7 +536,6 @@ export default function GameDatabaseEditor({
         header={topbar}
         stage={
           <div className="game-db-editor__shell">
-            {/* Left Grouped Tables Rail */}
             <GameDatabaseTablesRail
               tableKey={tableKey}
               selectTable={selectTable}
@@ -656,9 +549,7 @@ export default function GameDatabaseEditor({
               customTableKeys={customTableKeys}
             />
 
-            {/* Right Main Content Area */}
             <div className="game-db-editor__main">
-              {/* Contextual Mental-Model & Cross-Tool Connection Strip */}
               <div className="game-db-editor__banner">
                 <div className="game-db-editor__banner-text">
                   <strong>{activeSchema.label}:</strong> {activeSchema.description}
@@ -756,80 +647,20 @@ export default function GameDatabaseEditor({
                 />
               ) : (
                 <div className="game-db-editor__workspace">
-                  <aside className="game-db-editor__sidebar">
-                    <div className="game-db-editor__sidebar-head">
-                      <div className="game-db-editor__sidebar-title">
-                        <span>{activeSchema.label}</span>
-                        <span>{safeRows.length}</span>
-                      </div>
-                      <input
-                        type="search"
-                        value={filterText}
-                        onChange={e => setFilterText(e.target.value)}
-                        placeholder="Filter entries…"
-                        aria-label="Filter database entries"
-                        className="ps-input game-db__compact-input"
-                      />
-                      {brokenRowsTotal > 0 && (
-                        <button
-                          type="button"
-                          className={`game-db-editor__filter-chip${onlyBrokenRefs ? ' is-active' : ''}`}
-                          onClick={() => setOnlyBrokenRefs(v => !v)}
-                          aria-pressed={onlyBrokenRefs}
-                          title="Show only entries with broken asset references"
-                        >
-                          Broken refs ({brokenRowsTotal})
-                        </button>
-                      )}
-                    </div>
-                    <div className="game-db-editor__list">
-                      {filteredRows.map(({ row, idx, brokenCount }) => {
-                        const rowThumb = resolveRowThumb(row);
-                        return (
-                          <button
-                            key={row.id || idx}
-                            type="button"
-                            className={`game-db-editor__row${idx === selectedIndex ? ' is-selected' : ''}`}
-                            onClick={() => setSelectedIndex(idx)}
-                            onContextMenu={e => openContextMenu(e, { row, idx, brokenCount })}
-                          >
-                            <span className="game-db-editor__row-inner">
-                              {rowThumb && (
-                                <img
-                                  src={rowThumb}
-                                  alt=""
-                                  width={24}
-                                  height={24}
-                                  className="game-db-editor__thumb"
-                                />
-                              )}
-                              <span className="game-db-editor__row-text">
-                                <span className="game-db-editor__row-title">
-                                  {row.name || row.title || row.key || row.id || `Entry ${idx + 1}`}
-                                </span>
-                                {row.id && (
-                                  <span className="game-db-editor__row-sub">{row.id}</span>
-                                )}
-                              </span>
-                              {brokenCount > 0 && (
-                                <span
-                                  className="game-db-editor__broken-badge"
-                                  title={`${brokenCount} broken reference${brokenCount > 1 ? 's' : ''}`}
-                                >
-                                  !{brokenCount}
-                                </span>
-                              )}
-                            </span>
-                          </button>
-                        );
-                      })}
-                      {safeRows.length === 0 && (
-                        <div className="game-db-editor__empty">
-                          No entries yet. Click + Add Entry to begin.
-                        </div>
-                      )}
-                    </div>
-                  </aside>
+                  <GameDatabaseEntryList
+                    activeSchemaLabel={activeSchema.label}
+                    totalCount={safeRows.length}
+                    filterText={filterText}
+                    setFilterText={setFilterText}
+                    brokenRowsTotal={brokenRowsTotal}
+                    onlyBrokenRefs={onlyBrokenRefs}
+                    setOnlyBrokenRefs={setOnlyBrokenRefs}
+                    filteredRows={filteredRows}
+                    selectedIndex={selectedIndex}
+                    setSelectedIndex={setSelectedIndex}
+                    resolveRowThumb={resolveRowThumb}
+                    openContextMenu={openContextMenu}
+                  />
 
                   <GameDatabaseEntryDetail
                     selected={selected}

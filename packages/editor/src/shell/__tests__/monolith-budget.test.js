@@ -37,15 +37,23 @@ describe('Editor monolith size & state-count regression budgets (ED-01 & ED-02)'
 
   it('keeps UnifiedMapEditor.jsx under the ED-02 line budget with single-source history and extracted modules', () => {
     const src = readEditorFile('tools/map-editor/UnifiedMapEditor.jsx');
+    const docStateSrc = readEditorFile('tools/map-editor/hooks/useMapDocumentState.js');
+    const rendererHookSrc = readEditorFile('tools/map-editor/hooks/useMapWebGLRenderer.js');
     const lines = src.trimEnd().split('\n').length;
 
-    expect(lines).toBeLessThanOrEqual(950);
-    expect(src).toContain('useMapHistory');
+    expect(lines).toBeLessThanOrEqual(800);
+    expect(src).toContain('useMapDocumentState');
+    expect(src).toContain('useMapWebGLRenderer');
+    expect(docStateSrc).toContain('useMapHistory');
+    expect(rendererHookSrc).toContain('mapWebGLRenderer');
     expect(src).not.toMatch(/\bhistoryRef\b/);
     expect(src).not.toMatch(/\bhistoryIndexRef\b/);
+    expect(docStateSrc).not.toMatch(/\bhistoryRef\b/);
+    expect(docStateSrc).not.toMatch(/\bhistoryIndexRef\b/);
 
     for (const mod of [
-      'mapWebGLRenderer',
+      'useMapDocumentState',
+      'useMapWebGLRenderer',
       'useMapPackageAssets',
       'useMapBrushTools',
       'useMapEntities',

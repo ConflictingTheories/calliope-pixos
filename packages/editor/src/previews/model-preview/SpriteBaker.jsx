@@ -14,39 +14,16 @@
  *  - Tab 3: Import Baked Pair (drop PNG + JSON from Blender)
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Camera, FolderUp, Sparkles, Terminal } from 'lucide-react';
 import { useToast } from '../../shared/components/Toast.jsx';
-import { createGltfWebGLViewer } from './gltfWebGLRenderer.js';
-import { parse3DModelAsset } from './gltfAssetParser.js';
-import {
-  bakeFromGltfViewer,
-  bakeModularLayerSet,
-  buildBakedSpriteDefinition,
-  buildBlenderCommand,
-  buildSpritePixoscriptDeclaration,
-  getDirectionList,
-  sanitizeSpriteId,
-  selectCoreRpgClips,
-} from './spriteBakerEngine.js';
+import { buildBlenderCommand, getDirectionList } from './spriteBakerEngine.js';
 import SpriteBakerControlsColumn from './SpriteBakerControlsColumn.jsx';
 import { SpriteBakerStage } from './SpriteBakerStage.jsx';
 import { useSpriteBakerParams } from './useSpriteBakerParams.js';
+import { useSpriteBakerViewer } from './useSpriteBakerViewer.js';
+import { useSpriteBakerActions } from './useSpriteBakerActions.js';
 import './SpriteBaker.css';
-import { downloadBlob } from '../../shared/utils/downloadBlob.js';
-
-/**
- * @param {HTMLCanvasElement} canvas - Canvas.
- * @returns {Promise}
- */
-function canvasToBlob(canvas) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(blob => {
-      if (blob) resolve(blob);
-      else reject(new Error('Failed to encode PNG sprite sheet'));
-    }, 'image/png');
-  });
-}
 
 /**
  * @param {{ initialModelUrl?: string, initialModelName?: string, initialMtlContent?: string, initialTextures?: Record<string, any>, [key: string]: any }} props - Component props.
@@ -63,13 +40,9 @@ export default function SpriteBaker({
 }) {
   const toast = useToast();
   const [activeTab, setActiveTab] = useState('browser'); // 'browser' | 'blender' | 'import'
-
-  // Model source state
-  const [modelName, setModelName] = useState(initialModelName || '');
-  const [spriteId, setSpriteId] = useState(() => sanitizeSpriteId(initialModelName || 'hero_3d'));
-  const [parsedAsset, setParsedAsset] = useState(null);
-  const [attachedTextures, setAttachedTextures] = useState([]);
-  const [loadError, setLoadError] = useState('');
+  const [bakeMode, setBakeMode] = useState('single'); // 'single' | 'modular'
+  const [importPngFile, setImportPngFile] = useState(null);
+  const [importJsonFile, setImportJsonFile] = useState(null);
 
   const canvasRef = useRef(null);
   const viewerRef = useRef(null);
@@ -78,21 +51,8 @@ export default function SpriteBaker({
   const attachmentFileRef = useRef(null);
   const importPngRef = useRef(null);
   const importJsonRef = useRef(null);
+  const resetBakedOutputsRef = useRef(null);
 
-  // Modular 3D overlays & attachments state
-  const [bakeMode, setBakeMode] = useState('single'); // 'single' | 'modular'
-  const [meshNodes, setMeshNodes] = useState([]); // [{ index, name, enabled, slot }]
-  const [rigBones, setRigBones] = useState([]); // [{ index, name }]
-  const [attachments, setAttachments] = useState([]); // [{ id, name, slot, mode, attachBoneIndex, visible, scale, offset }]
-  const [bakedLayerResults, setBakedLayerResults] = useState([]); // [{ id, slot, isBody, canvas, dataUrl, spriteJson }]
-
-  // Clips discovered on the loaded GLB/GLTF/OBJ
-  const [availableClips, setAvailableClips] = useState([]);
-  const [selectedClips, setSelectedClips] = useState([]);
-  const [previewClip, setPreviewClip] = useState('');
-  const [previewPlaying, setPreviewPlaying] = useState(true);
-
-  // Bake parameters & Blender CLI helper fields
   const {
     cellWidth,
     setCellWidth,
@@ -122,331 +82,45 @@ export default function SpriteBaker({
     setBlenderOutDir,
   } = useSpriteBakerParams();
 
-  // Baked output state
   const [baking, setBaking] = useState(false);
-  const [progress, setProgress] = useState(null);
-  const [bakedCanvas, setBakedCanvas] = useState(null);
-  const [bakedDataUrl, setBakedDataUrl] = useState('');
-  const [bakedJson, setBakedJson] = useState(null);
 
-  // Import-pair tab state
-  const [importPngFile, setImportPngFile] = useState(null);
-  const [importJsonFile, setImportJsonFile] = useState(null);
-
-  // Load initialModelUrl (from package ModelPreview "Bake to Sprite" for GLB, GLTF, or OBJ)
-  useEffect(() => {
-    if (!initialModelUrl) return undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoadError('');
-        let source = initialModelUrl;
-        if (initialModelUrl.startsWith('blob:') || initialModelUrl.startsWith('http')) {
-          const res = await fetch(initialModelUrl);
-          source = await res.arrayBuffer();
-        }
-        const asset = parse3DModelAsset(source, {
-          fileName: initialModelName,
-          mtlText: initialMtlContent || '',
-          textures: initialTextures || {},
-        });
-        if (cancelled) return;
-        setParsedAsset(asset);
-        if (initialModelName) {
-          setModelName(initialModelName);
-          setSpriteId(sanitizeSpriteId(initialModelName));
-        }
-        if (initialTextures && Object.keys(initialTextures).length > 0) {
-          setAttachedTextures(Object.keys(initialTextures));
-        }
-        const clips = asset.animations.map(a => a.name);
-        setAvailableClips(clips);
-        const core = selectCoreRpgClips(clips, 6);
-        setSelectedClips(core);
-        const idleClip = core.find(c => /idle/i.test(c)) || clips.find(c => /idle/i.test(c));
-        setPreviewClip(idleClip || core[0] || clips[0] || '');
-      } catch (err) {
-        if (!cancelled) setLoadError(err?.message || 'Failed to parse 3D model');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [initialModelUrl, initialModelName, initialMtlContent, initialTextures]);
-
-  const initialTexturesRef = useRef(initialTextures);
-  initialTexturesRef.current = initialTextures;
-  const pitchDegRef = useRef(pitchDeg);
-  pitchDegRef.current = pitchDeg;
-  const previewClipRef = useRef(previewClip);
-  previewClipRef.current = previewClip;
-
-  // Mount & drive our self-contained offline WebGL2 viewer whenever parsedAsset changes
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !parsedAsset) return undefined;
-
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = Math.max(240, Math.round((rect.width || 480) * dpr));
-      const h = Math.max(240, Math.round((rect.height || 340) * dpr));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-    };
-    resize();
-
-    let mounted = true;
-    let viewer;
-    try {
-      viewer = createGltfWebGLViewer(canvas, parsedAsset, {
-        yawDeg: 0,
-        pitchDeg: pitchDegRef.current,
-        initialClip: previewClipRef.current,
-      });
-      viewerRef.current = viewer;
-      setLoadError('');
-      const initTex = initialTexturesRef.current;
-      if (initTex && Object.keys(initTex).length > 0) {
-        (async () => {
-          for (const [texName, uri] of Object.entries(initTex)) {
-            if (!mounted || viewerRef.current !== viewer) return;
-            await viewer.attachExternalTexture(uri, texName).catch(() => {});
-          }
-          if (mounted && viewerRef.current === viewer) {
-            viewer.renderFrame({ transparent: false });
-          }
-        })();
-      }
-      const discoveredNodes = viewer.getMeshNodes().map(n => {
-        const lower = (n.name || '').toLowerCase();
-        const inferredSlot = lower.includes('hair')
-          ? 'hair'
-          : lower.includes('hat') || lower.includes('helm')
-            ? 'hat'
-            : lower.includes('weapon') || lower.includes('sword') || lower.includes('staff')
-              ? 'weapon'
-              : lower.includes('shield') || lower.includes('offhand')
-                ? 'offhand'
-                : lower.includes('cape') || lower.includes('wing') || lower.includes('back')
-                  ? 'back'
-                  : lower.includes('armor')
-                    ? 'armor'
-                    : lower.includes('outfit') || lower.includes('cloth') || lower.includes('shirt')
-                      ? 'outfit'
-                      : 'body';
-        return { ...n, enabled: true, slot: inferredSlot };
-      });
-      setMeshNodes(discoveredNodes);
-      setRigBones(viewer.getBones());
-      setAttachments([]);
-      viewer.renderFrame({ transparent: false });
-    } catch (err) {
-      setLoadError(err?.message || 'WebGL renderer initialization failed');
-      return undefined;
-    }
-
-    const onResize = () => {
-      resize();
-      viewer.renderFrame({ transparent: false });
-    };
-    window.addEventListener('resize', onResize);
-
-    return () => {
-      mounted = false;
-      window.removeEventListener('resize', onResize);
-      viewer.dispose();
-      if (viewerRef.current === viewer) viewerRef.current = null;
-    };
-  }, [parsedAsset]);
-
-  // Sync camera pitch with live viewer
-  useEffect(() => {
-    const v = viewerRef.current;
-    if (!v || baking) return;
-    const { yawDeg, distanceScale } = v.getOrbit();
-    v.setOrbit(yawDeg, Number(pitchDeg ?? 25), distanceScale);
-    v.renderFrame({ transparent: false });
-  }, [pitchDeg, baking]);
-
-  // Live animation loop for interactive 3D preview
-  useEffect(() => {
-    const v = viewerRef.current;
-    if (!v || !parsedAsset || baking) return undefined;
-    v.setClip(previewClip || '');
-    if (!previewPlaying || !previewClip) {
-      v.renderFrame({ transparent: false });
-      return undefined;
-    }
-    let rafId = 0;
-    let start = performance.now();
-    const tick = now => {
-      const elapsed = (now - start) / 1000;
-      v.setTime(elapsed);
-      v.renderFrame({ transparent: false });
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [parsedAsset, previewClip, previewPlaying, baking]);
-
-  const handleLoadModelFiles = useCallback(
-    async fileList => {
-      const files = Array.from(fileList || []);
-      if (files.length === 0) return;
-
-      const modelFile = files.find(f => /\.(glb|gltf|obj)$/i.test(f.name));
-      const mtlFile = files.find(f => /\.mtl$/i.test(f.name));
-      const imageFiles = files.filter(f => /\.(png|jpg|jpeg|webp)$/i.test(f.name));
-
-      if (modelFile) {
-        try {
-          setLoadError('');
-          const isObj = /\.obj$/i.test(modelFile.name);
-          const source = isObj ? await modelFile.text() : await modelFile.arrayBuffer();
-          const mtlText = mtlFile ? await mtlFile.text() : '';
-          const asset = parse3DModelAsset(source, { fileName: modelFile.name, mtlText });
-          setParsedAsset(asset);
-          setModelName(modelFile.name);
-          setSpriteId(sanitizeSpriteId(modelFile.name));
-          setAttachedTextures([]);
-          setBakedCanvas(null);
-          setBakedDataUrl('');
-          setBakedJson(null);
-
-          const clips = asset.animations.map(a => a.name);
-          setAvailableClips(clips);
-          const core = selectCoreRpgClips(clips, 6);
-          setSelectedClips(core);
-          setPreviewClip(core[0] || clips[0] || '');
-
-          toast.success(
-            clips.length > 0
-              ? `Loaded ${modelFile.name} (${clips.length} animations, auto-selected ${core.length} RPG clips)`
-              : `Loaded ${modelFile.name} (${isObj ? 'OBJ/MTL' : '3D'} mesh ready to bake)`
-          );
-
-          // If user also dropped/selected companion textures alongside the model, bind them after viewer mounts
-          if (imageFiles.length > 0) {
-            setTimeout(async () => {
-              const v = viewerRef.current;
-              if (!v) return;
-              const boundNames = [];
-              for (const imgFile of imageFiles) {
-                await v.attachExternalTexture(imgFile, imgFile.name);
-                boundNames.push(imgFile.name);
-              }
-              setAttachedTextures(boundNames);
-              toast.info(`Attached companion texture: ${boundNames.join(', ')}`);
-            }, 60);
-          }
-        } catch (err) {
-          setLoadError(err?.message || 'Failed to parse 3D model');
-          toast.error(`Could not load ${modelFile.name}: ${err?.message || err}`);
-        }
-      } else if (imageFiles.length > 0 && viewerRef.current) {
-        for (const imgFile of imageFiles) {
-          await viewerRef.current.attachExternalTexture(imgFile, imgFile.name);
-        }
-        setAttachedTextures(prev => Array.from(new Set([...prev, ...imageFiles.map(f => f.name)])));
-        toast.success(`Attached texture: ${imageFiles.map(f => f.name).join(', ')}`);
-      }
-    },
-    [toast]
-  );
-
-  const handleAttachTexture = useCallback(
-    async file => {
-      if (!file || !viewerRef.current) return;
-      try {
-        await viewerRef.current.attachExternalTexture(file, file.name);
-        setAttachedTextures(prev => Array.from(new Set([...prev, file.name])));
-        toast.success(`Applied texture ${file.name}`);
-      } catch (err) {
-        toast.error(`Texture load failed: ${err?.message || err}`);
-      }
-    },
-    [toast]
-  );
-
-  const handleAttach3DPart = useCallback(
-    async file => {
-      const v = viewerRef.current;
-      if (!file || !v) return;
-      try {
-        const isObj = /\.obj$/i.test(file.name);
-        const source = isObj ? await file.text() : await file.arrayBuffer();
-        const attAsset = parse3DModelAsset(source, { fileName: file.name });
-        const attId = sanitizeSpriteId(file.name);
-        const lower = file.name.toLowerCase();
-        const guessedSlot = lower.includes('hair')
-          ? 'hair'
-          : lower.includes('hat') || lower.includes('helm')
-            ? 'hat'
-            : lower.includes('shield') || lower.includes('offhand')
-              ? 'offhand'
-              : lower.includes('cape') || lower.includes('wing') || lower.includes('back')
-                ? 'back'
-                : lower.includes('armor')
-                  ? 'armor'
-                  : lower.includes('outfit') || lower.includes('robe') || lower.includes('tunic')
-                    ? 'outfit'
-                    : 'weapon';
-        const added = v.addAttachment(attId, attAsset, {
-          name: file.name,
-          slot: guessedSlot,
-          visible: true,
-          scale: 1,
-          offset: [0, 0, 0],
-        });
-        if (added) {
-          setAttachments(v.listAttachments());
-          toast.success(`Attached 3D part '${attId}' (${added.mode} -> ${guessedSlot})`);
-        }
-      } catch (err) {
-        toast.error(`Failed to attach 3D part: ${err?.message || err}`);
-      }
-    },
-    [toast]
-  );
-
-  const handleUpdateAttachment = useCallback((id, patch) => {
-    const v = viewerRef.current;
-    if (!v) return;
-    v.updateAttachment(id, patch);
-    setAttachments(v.listAttachments());
-  }, []);
-
-  const handleRemoveAttachment = useCallback(id => {
-    const v = viewerRef.current;
-    if (!v) return;
-    v.removeAttachment(id);
-    setAttachments(v.listAttachments());
-  }, []);
-
-  const toggleMeshNode = useCallback(nodeIndex => {
-    setMeshNodes(prev => {
-      const next = prev.map(n => (n.index === nodeIndex ? { ...n, enabled: !n.enabled } : n));
-      if (viewerRef.current) {
-        const activeIds = next.filter(n => n.enabled).map(n => n.index);
-        viewerRef.current.setVisibleNodes(activeIds.length === next.length ? null : activeIds);
-        viewerRef.current.renderFrame({ transparent: false });
-      }
-      return next;
-    });
-  }, []);
-
-  const setMeshNodeSlot = useCallback((nodeIndex, slot) => {
-    setMeshNodes(prev => prev.map(n => (n.index === nodeIndex ? { ...n, slot } : n)));
-  }, []);
-
-  const toggleClip = useCallback(clipName => {
-    setSelectedClips(prev =>
-      prev.includes(clipName) ? prev.filter(c => c !== clipName) : [...prev, clipName]
-    );
-  }, []);
+  const {
+    modelName,
+    spriteId,
+    setSpriteId,
+    parsedAsset,
+    attachedTextures,
+    loadError,
+    meshNodes,
+    rigBones,
+    attachments,
+    availableClips,
+    selectedClips,
+    setSelectedClips,
+    previewClip,
+    setPreviewClip,
+    previewPlaying,
+    setPreviewPlaying,
+    handleLoadModelFiles,
+    handleAttachTexture,
+    handleAttach3DPart,
+    handleUpdateAttachment,
+    handleRemoveAttachment,
+    toggleMeshNode,
+    setMeshNodeSlot,
+    toggleClip,
+  } = useSpriteBakerViewer({
+    initialModelUrl,
+    initialModelName,
+    initialMtlContent,
+    initialTextures,
+    pitchDeg,
+    baking,
+    canvasRef,
+    viewerRef,
+    toast,
+    onResetBakedOutputs: () => resetBakedOutputsRef.current?.(),
+  });
 
   const activeClipSpecs = useMemo(() => {
     if (selectedClips.length > 0) {
@@ -470,6 +144,48 @@ export default function SpriteBaker({
       totalFrames: totalCols * dirs.length,
     };
   }, [activeClipSpecs, cellHeight, cellWidth, dirCount]);
+
+  const {
+    progress,
+    bakedCanvas,
+    bakedDataUrl,
+    bakedJson,
+    bakedLayerResults,
+    resetBakedOutputs,
+    handleBake,
+    handleImportToPackage,
+    handleDownloadOutputs,
+    handleImportExternalPair,
+  } = useSpriteBakerActions({
+    viewerRef,
+    parsedAsset,
+    modelName,
+    spriteId,
+    bakeMode,
+    meshNodes,
+    attachments,
+    selectedClips,
+    activeClipSpecs,
+    sheetSummary,
+    cellWidth,
+    cellHeight,
+    dirCount,
+    framesPerClip,
+    fps,
+    pitchDeg,
+    pixelate,
+    outline,
+    groundShadow,
+    posterizeLevels,
+    importPngFile,
+    importJsonFile,
+    onImportBakedSprite,
+    onImportBakedLayerSet,
+    setBaking,
+    toast,
+  });
+
+  resetBakedOutputsRef.current = resetBakedOutputs;
 
   const blenderCmd = useMemo(
     () =>
@@ -507,263 +223,6 @@ export default function SpriteBaker({
       spriteId,
     ]
   );
-
-  const handleBake = useCallback(async () => {
-    if (!parsedAsset || !viewerRef.current) {
-      toast.warning('Load a .glb or .gltf 3D character model first.');
-      return;
-    }
-    setBaking(true);
-    setProgress({ step: 0, total: sheetSummary.totalFrames, dir: 'S', clip: '' });
-    try {
-      const clipsForCapture =
-        selectedClips.length > 0
-          ? selectedClips.map(name => ({ name, frameCount: framesPerClip, fps }))
-          : [{ name: '', frameCount: framesPerClip, fps }];
-
-      if (bakeMode === 'modular') {
-        const descriptors = [];
-        const enabledNodes = meshNodes.filter(n => n.enabled);
-        const bySlot = new Map();
-        for (const n of enabledNodes) {
-          const s = n.slot || 'body';
-          if (!bySlot.has(s)) bySlot.set(s, []);
-          bySlot.get(s).push(n.index);
-        }
-        if (bySlot.size === 0) {
-          descriptors.push({ id: sanitizeSpriteId(spriteId), slot: 'body', kind: 'base' });
-        } else {
-          for (const [slot, nodeIndices] of bySlot.entries()) {
-            descriptors.push({
-              id:
-                slot === 'body'
-                  ? sanitizeSpriteId(spriteId)
-                  : `${sanitizeSpriteId(spriteId)}_${slot}`,
-              slot,
-              kind: 'nodes',
-              nodeIndices,
-            });
-          }
-        }
-        for (const att of attachments) {
-          if (!att.visible) continue;
-          descriptors.push({
-            id: sanitizeSpriteId(att.id),
-            slot: att.slot || 'weapon',
-            kind: 'attachment',
-            attachmentId: att.id,
-          });
-        }
-
-        const modResult = await bakeModularLayerSet(viewerRef.current, {
-          baseId: spriteId,
-          cellWidth,
-          cellHeight,
-          dirCount,
-          clips: clipsForCapture,
-          pitchDeg,
-          filterOpts: {
-            pixelate,
-            outline,
-            groundShadow,
-            posterizeLevels,
-          },
-          layerDescriptors: descriptors,
-          sourceModel: modelName || null,
-          onProgress: setProgress,
-        });
-
-        const formattedLayers = modResult.layers.map(l => ({
-          ...l,
-          dataUrl: l.canvas.toDataURL('image/png'),
-        }));
-        setBakedLayerResults(formattedLayers);
-        const primary = formattedLayers.find(l => l.isBody) || formattedLayers[0];
-        if (primary) {
-          setBakedCanvas(primary.canvas);
-          setBakedDataUrl(primary.dataUrl);
-          setBakedJson(primary.spriteJson);
-        }
-        toast.success(
-          `Baked ${formattedLayers.length} aligned modular sprite layer(s) under rig ${modResult.rigProfile.id}`
-        );
-      } else {
-        setBakedLayerResults([]);
-        const canvas = await bakeFromGltfViewer(viewerRef.current, {
-          cellWidth,
-          cellHeight,
-          dirCount,
-          clips: clipsForCapture,
-          pitchDeg,
-          filterOpts: {
-            pixelate,
-            outline,
-            groundShadow,
-            posterizeLevels,
-          },
-          onProgress: setProgress,
-        });
-
-        const def = buildBakedSpriteDefinition({
-          spriteId,
-          cellWidth,
-          cellHeight,
-          dirCount,
-          clips: activeClipSpecs,
-          sourceModel: modelName || null,
-          cameraPitch: pitchDeg,
-        });
-
-        setBakedCanvas(canvas);
-        setBakedDataUrl(canvas.toDataURL('image/png'));
-        setBakedJson(def);
-        const linkedActions = Object.keys(def.actions || {});
-        toast.success(
-          `Baked ${sheetSummary.totalFrames} frames (${canvas.width}×${canvas.height}px) · linked actions: ${linkedActions.join(', ') || 'idle'}`
-        );
-      }
-    } catch (err) {
-      toast.error(`Bake failed: ${err?.message || err}`);
-    } finally {
-      setBaking(false);
-      setProgress(null);
-    }
-  }, [
-    activeClipSpecs,
-    attachments,
-    bakeMode,
-    cellHeight,
-    cellWidth,
-    dirCount,
-    fps,
-    framesPerClip,
-    groundShadow,
-    meshNodes,
-    modelName,
-    outline,
-    parsedAsset,
-    pitchDeg,
-    pixelate,
-    posterizeLevels,
-    selectedClips,
-    sheetSummary.totalFrames,
-    spriteId,
-    toast,
-  ]);
-
-  const handleImportToPackage = useCallback(async () => {
-    if (bakedLayerResults.length > 0 && onImportBakedLayerSet) {
-      try {
-        const layersPayload = await Promise.all(
-          bakedLayerResults.map(async l => ({
-            id: l.id,
-            slot: l.slot,
-            isBody: l.isBody,
-            pngBlob: await canvasToBlob(l.canvas),
-            spriteJson: l.spriteJson,
-          }))
-        );
-        await onImportBakedLayerSet({
-          baseId: sanitizeSpriteId(spriteId),
-          layers: layersPayload,
-        });
-        return;
-      } catch (err) {
-        toast.error(`Modular import failed: ${err?.message || err}`);
-        return;
-      }
-    }
-    if (!bakedCanvas || !bakedJson) {
-      toast.warning('Bake a sprite sheet first.');
-      return;
-    }
-    if (!onImportBakedSprite) {
-      toast.warning('Open or create a .pxz package first to import directly.');
-      return;
-    }
-    try {
-      const id = sanitizeSpriteId(spriteId);
-      const pngBlob = await canvasToBlob(bakedCanvas);
-      const pixoscriptDecl = buildSpritePixoscriptDeclaration(id, bakedJson);
-      await onImportBakedSprite({
-        spriteId: id,
-        pngBlob,
-        spriteJson: bakedJson,
-        pixoscriptDecl,
-      });
-    } catch (err) {
-      toast.error(`Import failed: ${err?.message || err}`);
-    }
-  }, [
-    bakedCanvas,
-    bakedJson,
-    bakedLayerResults,
-    onImportBakedLayerSet,
-    onImportBakedSprite,
-    spriteId,
-    toast,
-  ]);
-
-  const handleDownloadOutputs = useCallback(async () => {
-    if (!bakedCanvas || !bakedJson) return;
-    const id = sanitizeSpriteId(spriteId);
-    const pngBlob = await canvasToBlob(bakedCanvas);
-    const decl = buildSpritePixoscriptDeclaration(id, bakedJson);
-    const triggerDownload = (blob, filename) => downloadBlob(blob, filename, { revokeMs: 5000 });
-    triggerDownload(pngBlob, `${id}.png`);
-    triggerDownload(
-      new Blob([`${JSON.stringify(bakedJson, null, 2)}\n`], { type: 'application/json' }),
-      `${id}.json`
-    );
-    triggerDownload(new Blob([decl], { type: 'text/plain' }), `${id}.pxs`);
-    toast.success(`Downloaded ${id}.png + ${id}.json + ${id}.pxs`);
-  }, [bakedCanvas, bakedJson, spriteId, toast]);
-
-  const handleImportExternalPair = useCallback(async () => {
-    if (!importPngFile) {
-      toast.warning('Choose the baked PNG sprite sheet first.');
-      return;
-    }
-    if (!onImportBakedSprite) {
-      toast.warning('Open or create a .pxz package first to import.');
-      return;
-    }
-    try {
-      const id = sanitizeSpriteId(spriteId || importPngFile.name);
-      let spriteJsonObj;
-      if (importJsonFile) {
-        spriteJsonObj = JSON.parse(await importJsonFile.text());
-      } else {
-        spriteJsonObj = buildBakedSpriteDefinition({
-          spriteId: id,
-          cellWidth,
-          cellHeight,
-          dirCount,
-          clips: [{ name: 'idle', frameCount: framesPerClip, fps, loop: true }],
-        });
-      }
-      const pixoscriptDecl = buildSpritePixoscriptDeclaration(id, spriteJsonObj);
-      await onImportBakedSprite({
-        spriteId: id,
-        pngBlob: importPngFile,
-        spriteJson: spriteJsonObj,
-        pixoscriptDecl,
-      });
-    } catch (err) {
-      toast.error(`Import failed: ${err?.message || err}`);
-    }
-  }, [
-    cellHeight,
-    cellWidth,
-    dirCount,
-    fps,
-    framesPerClip,
-    importJsonFile,
-    importPngFile,
-    onImportBakedSprite,
-    spriteId,
-    toast,
-  ]);
 
   const externalTextureHints = parsedAsset?.externalTextures || [];
   const needsExternalTexture = externalTextureHints.length > 0 && attachedTextures.length === 0;
@@ -820,7 +279,6 @@ export default function SpriteBaker({
       </header>
 
       <div className="sprite-baker__body">
-        {/* Left Configuration Column */}
         <SpriteBakerControlsColumn
           activeTab={activeTab}
           modelFileRef={modelFileRef}
@@ -894,7 +352,6 @@ export default function SpriteBaker({
           handleDownloadOutputs={handleDownloadOutputs}
         />
 
-        {/* Right Live Stage */}
         <SpriteBakerStage
           activeTab={activeTab}
           setActiveTab={setActiveTab}

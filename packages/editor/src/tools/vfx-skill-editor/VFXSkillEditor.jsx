@@ -1,37 +1,22 @@
-import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import {
-  Play,
-  Pause,
-  RotateCcw,
-  ExternalLink,
-  Dices,
-  Crosshair,
-  Link2,
-  Sparkles,
-} from 'lucide-react';
 import { useContextMenu } from '../../shared/components/ContextMenu.jsx';
 import {
-  DEFAULT_TRACKS,
   VFX_SKILL_PRESETS,
   compileTracksToPxc,
   parsePxcToTracks,
-  parseBracketArgs,
   renderVfxPreviewFrame,
   screenToIsoCell,
 } from './vfxTimelineUtils.js';
 
 export { compileTracksToPxc, parsePxcToTracks };
-import { buildVfxArgs } from 'pixospritz-core/engine/core/vfx/builtinVfxDefinitions.js';
 import {
   getPixelVfxSource,
   listPixelVfx,
 } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
-import { Button, SegmentedControl } from '@pixospritz/ui';
-import { keymap } from '../../shell/commands/keymap.js';
-import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
-import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToast } from '../../shared/components/Toast.jsx';
+import { useVfxSkillState } from './useVfxSkillState.js';
+import VfxTopbar from './VfxTopbar.jsx';
+import VfxStagePreviewCard from './VfxStagePreviewCard.jsx';
 import VfxEffectLibraryPanel from './VfxEffectLibraryPanel.jsx';
 import PxfxWorkshopPanel from './PxfxWorkshopPanel.jsx';
 import VfxWiringPanel from './VfxWiringPanel.jsx';
@@ -41,13 +26,6 @@ import VfxContextMenu from './VfxContextMenu.jsx';
 import './VFXSkillEditor.css';
 
 const EMPTY_FILES = [];
-
-const DEFAULT_TARGETING = {
-  anchor: 'target',
-  aoeShape: 'single',
-  aoeRadius: 1,
-  staggerMs: 55,
-};
 
 /**
  * @param {{ documentPath?: string, initialSkillName?: string, initialTracks?: Array<any>, initialPxcContent?: string, [key: string]: any }} props - Component props.
@@ -73,56 +51,7 @@ export default function VFXSkillEditor({
 }) {
   const toast = useToast();
   const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
-  const parsedPxc = useMemo(
-    () => (initialPxcContent ? parsePxcToTracks(initialPxcContent) : null),
-    [initialPxcContent]
-  );
-  const initialTracksResolved = useMemo(() => {
-    if (Array.isArray(initialTracks) && initialTracks.length > 0) return initialTracks;
-    if (Array.isArray(initialMetadata?.tracks) && initialMetadata.tracks.length > 0) {
-      return initialMetadata.tracks;
-    }
-    if (parsedPxc?.tracks?.length > 0) return parsedPxc.tracks;
-    return DEFAULT_TRACKS;
-  }, [initialTracks, initialMetadata, parsedPxc]);
 
-  const initialResolvedName = initialMetadata?.name || parsedPxc?.skillName || initialSkillName;
-  const initialTargeting = useMemo(
-    () => ({ ...DEFAULT_TARGETING, ...(initialMetadata?.targeting || {}) }),
-    [initialMetadata]
-  );
-  const initialTriggers = useMemo(
-    () => (Array.isArray(initialMetadata?.triggers) ? initialMetadata.triggers : []),
-    [initialMetadata]
-  );
-
-  const [selectedTrackId, setSelectedTrackId] = useState(
-    () => initialTracksResolved[0]?.id || null
-  );
-  const vfxHistory = useUndoHistory(
-    {
-      skillName: initialResolvedName,
-      tracks: initialTracksResolved,
-      targeting: initialTargeting,
-      triggers: initialTriggers,
-    },
-    { maxHistory: 40, debounceMs: 300 }
-  );
-  const {
-    reset: resetVfxHistory,
-    commit: commitVfxHistory,
-    undo: undoVfxHistory,
-    redo: redoVfxHistory,
-  } = vfxHistory;
-  const skillName = vfxHistory.current.skillName;
-  const tracks = vfxHistory.current.tracks;
-  const targeting = vfxHistory.current.targeting || DEFAULT_TARGETING;
-  const triggers = vfxHistory.current.triggers || [];
-  const history = vfxHistory.entries;
-  const historyIndex = vfxHistory.index;
-
-  const [dirty, setDirty] = useState(false);
-  const [saveError, setSaveError] = useState('');
   const [rawMode, setRawMode] = useState(false);
   const [showDsl, setShowDsl] = useState(true);
   const [showLibrary, setShowLibrary] = useState(false);
@@ -144,219 +73,62 @@ export default function VFXSkillEditor({
   const [simCrit, setSimCrit] = useState(false);
   const [simMultiTarget, setSimMultiTarget] = useState(false);
   const [simSeedRoll, setSimSeedRoll] = useState(101);
-  const [newTriggerHook, setNewTriggerHook] = useState('onSkillHit');
-  const [newTriggerSource, setNewTriggerSource] = useState('');
 
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const lastFrameRef = useRef(null);
 
-  useEffect(() => {
-    const nextName = initialMetadata?.name || parsedPxc?.skillName || initialSkillName;
-    resetVfxHistory({
-      skillName: nextName,
-      tracks: structuredClone(initialTracksResolved),
-      targeting: structuredClone(initialTargeting),
-      triggers: structuredClone(initialTriggers),
-    });
-    setSelectedTrackId(initialTracksResolved[0]?.id || null);
-    setDirty(false);
-  }, [
-    documentPath,
-    initialSkillName,
-    initialTracksResolved,
-    initialTargeting,
-    initialTriggers,
-    initialMetadata?.name,
-    parsedPxc?.skillName,
-    resetVfxHistory,
-  ]);
-
-  const activeStepIndex = useMemo(() => {
-    if (!tracks.length) return -1;
-    const idx = tracks.findIndex(t => t.id === selectedTrackId);
-    return idx >= 0 ? idx : 0;
-  }, [tracks, selectedTrackId]);
-  const activeStep = activeStepIndex >= 0 ? tracks[activeStepIndex] : null;
-
-  const buildSavePayload = useCallback(() => {
-    const baseMeta = initialMetadata && typeof initialMetadata === 'object' ? initialMetadata : {};
-    const maxMs = Math.max(600, ...tracks.map(t => (Number(t.timeMs) || 0) + 450));
-    return {
-      ...baseMeta,
-      id: baseMeta.id || skillName || 'vfx',
-      name: skillName,
-      durationMs: maxMs,
-      targeting,
-      triggers,
-      tracks,
-    };
-  }, [initialMetadata, skillName, targeting, triggers, tracks]);
-
-  const commitState = useCallback(
-    (nextName, nextTracks, { debounced = false, nextTargeting, nextTriggers } = {}) => {
-      commitVfxHistory(
-        {
-          skillName: nextName,
-          tracks: structuredClone(nextTracks),
-          targeting: structuredClone(nextTargeting ?? targeting),
-          triggers: structuredClone(nextTriggers ?? triggers),
-        },
-        { debounced }
-      );
-      setSaveError('');
-      setDirty(true);
-    },
-    [commitVfxHistory, targeting, triggers]
-  );
-
-  const updateTargeting = useCallback(
-    patch => {
-      commitState(skillName, tracks, { nextTargeting: { ...targeting, ...patch } });
-    },
-    [commitState, skillName, tracks, targeting]
-  );
-
-  const undo = useCallback(() => {
-    if (!vfxHistory.canUndo) return;
-    undoVfxHistory();
-    setDirty(true);
-  }, [vfxHistory.canUndo, undoVfxHistory]);
-
-  const redo = useCallback(() => {
-    if (!vfxHistory.canRedo) return;
-    redoVfxHistory();
-    setDirty(true);
-  }, [vfxHistory.canRedo, redoVfxHistory]);
-
-  const undoRef = useRef(null);
-  const redoRef = useRef(null);
-  undoRef.current = undo;
-  redoRef.current = redo;
-
-  const undoEntries = useMemo(
-    () =>
-      Array.from({ length: Math.max(0, historyIndex) }, (_, i) => ({
-        id: `vfx_u_${historyIndex - i}`,
-        label: `VFX timeline edit #${historyIndex - i}`,
-      })),
-    [historyIndex]
-  );
-  const redoEntries = useMemo(
-    () =>
-      Array.from({ length: Math.max(0, history.length - 1 - historyIndex) }, (_, i) => ({
-        id: `vfx_r_${historyIndex + 1 + i}`,
-        label: `VFX timeline edit #${historyIndex + 1 + i}`,
-      })),
-    [history.length, historyIndex]
-  );
-
-  useToolUndoRegistration(onRegisterUndoHandler, {
-    scopeLabel: 'VFX & Skill Editor',
-    canUndo: vfxHistory.canUndo,
-    canRedo: vfxHistory.canRedo,
-    undoLabel: vfxHistory.canUndo ? 'VFX timeline edit' : null,
-    redoLabel: vfxHistory.canRedo ? 'VFX timeline edit' : null,
-    undoEntries,
-    redoEntries,
+  const {
+    skillName,
+    tracks,
+    targeting,
+    triggers,
+    activeStep,
+    activeStepIndex,
+    setSelectedTrackId,
+    dirty,
+    saveError,
+    canUndo,
+    canRedo,
     undo,
     redo,
+    handleSave,
+    commitState,
+    updateTargeting,
+    addKeyframe,
+    insertLibraryEffect,
+    cloneSelectedVfx,
+    handleAddTrigger,
+    newTriggerHook,
+    setNewTriggerHook,
+    newTriggerSource,
+    setNewTriggerSource,
+    vfxFiles,
+    spriteIds,
+    audioFiles,
+    scriptFiles,
+    characterIds,
+    pxfxPackageFiles,
+    companionPxc,
+    hasSkillsDb,
+    hasItemsDb,
+    pxcSource,
+    maxTimeMs,
+  } = useVfxSkillState({
+    documentPath,
+    initialSkillName,
+    initialTracks,
+    initialPxcContent,
+    initialMetadata,
+    packageFiles,
+    onSave,
+    onRegisterUndoHandler,
+    toast,
+    rootRef,
+    playheadMs,
+    setIsPlaying,
+    setPlayheadMs,
   });
-
-  useEffect(() => {
-    const isActive = () => Boolean(rootRef.current?.offsetParent);
-    const offs = [
-      keymap.register('vfx.play-toggle', 'space', () => setIsPlaying(p => !p), {
-        when: isActive,
-        priority: 10,
-      }),
-      keymap.register(
-        'vfx.stop',
-        'escape',
-        () => {
-          setIsPlaying(false);
-          setPlayheadMs(0);
-        },
-        { when: isActive, priority: 10 }
-      ),
-    ];
-    if (typeof onRegisterUndoHandler !== 'function') {
-      offs.push(
-        keymap.register('vfx.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
-        keymap.register('vfx.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
-        keymap.register('vfx.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive })
-      );
-    }
-    return () => offs.forEach(off => off());
-  }, [onRegisterUndoHandler]);
-
-  useEffect(() => {
-    if (!documentPath) return;
-    document.dispatchEvent(
-      new CustomEvent('px:tool-dirty', { detail: { path: documentPath, dirty } })
-    );
-  }, [documentPath, dirty]);
-
-  useShellSave(documentPath, async () => {
-    if (!dirty || !onSave) return;
-    try {
-      await onSave(buildSavePayload());
-      setSaveError('');
-      setDirty(false);
-      toast.success(documentPath ? `Saved ${documentPath}` : 'Saved VFX timeline');
-    } catch (err) {
-      setSaveError(err?.message || 'Failed to save VFX file.');
-    }
-  });
-
-  const vfxFiles = useMemo(
-    () => (packageFiles || []).filter(p => p.endsWith('.vfx.json')).sort(),
-    [packageFiles]
-  );
-  const spriteIds = useMemo(
-    () =>
-      (packageFiles || [])
-        .filter(p => /^sprites\/[^/]+\.json$/i.test(p))
-        .map(p => p.replace(/^sprites\//, '').replace(/\.json$/i, ''))
-        .sort(),
-    [packageFiles]
-  );
-  const audioFiles = useMemo(
-    () => (packageFiles || []).filter(p => /\.(ogg|wav|mp3)$/i.test(p)).sort(),
-    [packageFiles]
-  );
-  const scriptFiles = useMemo(
-    () => (packageFiles || []).filter(p => p.endsWith('.pxs')).sort(),
-    [packageFiles]
-  );
-  const characterIds = useMemo(
-    () =>
-      (packageFiles || [])
-        .filter(p => /^characters\/[^/]+\.json$/i.test(p))
-        .map(p => p.replace(/^characters\//, '').replace(/\.json$/i, ''))
-        .sort(),
-    [packageFiles]
-  );
-  const companionPxc = useMemo(() => {
-    const slug =
-      String(skillName || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, '_')
-        .replace(/^_+|_+$/g, '') || 'skill';
-    const byDoc = documentPath?.endsWith('.vfx.json')
-      ? documentPath.replace(/\.vfx\.json$/i, '.pxc')
-      : null;
-    const candidates = [byDoc, `vfx/${slug}.pxc`, `cutscenes/${slug}.pxc`].filter(Boolean);
-    return candidates.find(c => (packageFiles || []).includes(c)) || null;
-  }, [documentPath, skillName, packageFiles]);
-  const hasSkillsDb = (packageFiles || []).includes('data/skills.json');
-  const hasItemsDb = (packageFiles || []).includes('data/items.json');
-
-  const pxcSource = useMemo(() => compileTracksToPxc(skillName, tracks), [skillName, tracks]);
-  const maxTimeMs = useMemo(
-    () => Math.max(1000, ...tracks.map(t => (t.timeMs || 0) + 450)),
-    [tracks]
-  );
 
   useEffect(() => {
     if (!isPlaying) {
@@ -437,99 +209,27 @@ export default function VFXSkillEditor({
     setIsPlaying(true);
   }, []);
 
-  const addKeyframe = useCallback(
-    (command, explicitTimeMs = null) => {
-      const DEFAULT_ARGS_BY_CMD = {
-        '@hitstop': '120',
-        '@timescale': '0.35 [duration=400]',
-        '@vfx': `sparks [anchor=${targeting.anchor || 'target'}] [count=36] [seed=random]`,
-        '@camera': 'zoom [distance=12] [pitch=24] [duration=350]',
-        '@damage': '$damage [anchor=target] [kind=$kind]',
-        '@transition': 'bayer_fade [duration=600] [color=#090d1a] [direction=out]',
-        '@audio': `sfx ${audioFiles[0] || 'audio/sfx/impact.ogg'}`,
-        '@effect': 'flash 180',
-        '@atmosphere': 'dusk [duration=600]',
-        '@bloom': '[intensity=0.8] [threshold=0.6]',
-        '@focal': '[distance=12] [blur=2.5]',
-        '@light': '[color=#fbbf24] [intensity=1.2]',
-        '@skybox': 'twilight',
-        '@script': `${scriptFiles[0] || 'scripts/skill.pxs'}`,
-        '@sprite': '$caster anim [name=skill]',
-      };
-      const newStep = {
-        id: `t_${Date.now()}_${tracks.length}`,
-        timeMs: explicitTimeMs !== null ? explicitTimeMs : playheadMs,
-        command,
-        args: DEFAULT_ARGS_BY_CMD[command] ?? '$caster anim [name=skill]',
-      };
-      const nextTracks = [...tracks, newStep];
-      commitState(skillName, nextTracks);
-      setSelectedTrackId(newStep.id);
+  const handleSelectPreset = useCallback(
+    presetName => {
+      const preset = VFX_SKILL_PRESETS[presetName];
+      if (!preset) return;
+      const cloned = preset.map((step, i) => ({ ...step, id: `p_${Date.now()}_${i}` }));
+      commitState(presetName, cloned);
+      setSelectedTrackId(cloned[0]?.id || null);
+      setPlayheadMs(0);
+      setIsPlaying(true);
     },
-    [playheadMs, tracks, skillName, commitState, audioFiles, scriptFiles, targeting.anchor]
+    [commitState, setSelectedTrackId]
   );
-
-  const insertLibraryEffect = useCallback(
-    (effectId, def = null) => {
-      const baseArgs = def
-        ? buildVfxArgs(def.id, { ...(def.overrides || {}) })
-        : buildVfxArgs(effectId, { count: 48 });
-      const args = `${baseArgs} [anchor=${targeting.anchor || 'target'}] [seed=random]`;
-      const newStep = {
-        id: `lib_${Date.now()}_${tracks.length}`,
-        timeMs: playheadMs,
-        command: '@vfx',
-        args,
-      };
-      commitState(skillName, [...tracks, newStep]);
-      setSelectedTrackId(newStep.id);
-    },
-    [playheadMs, tracks, skillName, commitState, targeting.anchor]
-  );
-
-  const cloneSelectedVfx = useCallback(() => {
-    const step =
-      tracks.find(t => t.id === selectedTrackId) || tracks.find(t => t.command === '@vfx');
-    if (!step) return;
-    const parsed = parseBracketArgs(step.args);
-    const kind = parsed.positional[0] || 'fire';
-    const copy = {
-      id: `clone_${Date.now()}`,
-      timeMs: (step.timeMs || 0) + 120,
-      command: '@vfx',
-      args: buildVfxArgs(kind, {
-        ...parsed,
-        seed: parsed.seed === 'random' ? 'random' : (Number(parsed.seed) || 0) + 17,
-      }),
-    };
-    commitState(skillName, [...tracks, copy]);
-    setSelectedTrackId(copy.id);
-  }, [tracks, selectedTrackId, skillName, commitState]);
-
-  const handleAddTrigger = useCallback(() => {
-    const next = [
-      ...triggers,
-      {
-        id: `trg_${Date.now()}`,
-        hook: newTriggerHook,
-        sourceId: newTriggerSource.trim() || skillName.toLowerCase().replace(/\s+/g, '_'),
-      },
-    ];
-    commitState(skillName, tracks, { nextTriggers: next });
-    setNewTriggerSource('');
-  }, [triggers, newTriggerHook, newTriggerSource, skillName, tracks, commitState]);
 
   const allPixelVfx = useMemo(() => listPixelVfx(), [pxfxVersion]);
-  const pxfxPackageFiles = useMemo(
-    () => (packageFiles || []).filter(p => p.toLowerCase().endsWith('.pxfx')).sort(),
-    [packageFiles]
+  const libraryEffects = useMemo(
+    () =>
+      libraryCategory === 'all'
+        ? allPixelVfx
+        : allPixelVfx.filter(d => d.category === libraryCategory),
+    [allPixelVfx, libraryCategory]
   );
-  const libraryEffects = useMemo(() => {
-    return libraryCategory === 'all'
-      ? allPixelVfx
-      : allPixelVfx.filter(d => d.category === libraryCategory);
-  }, [allPixelVfx, libraryCategory]);
-
   const libraryCategories = useMemo(
     () => ['all', ...Array.from(new Set(allPixelVfx.map(d => d.category))).sort()],
     [allPixelVfx]
@@ -537,164 +237,37 @@ export default function VFXSkillEditor({
 
   return (
     <div ref={rootRef} className="vfx-skill-editor">
-      {/* Clean Single-Row Studio Topbar */}
-      <header className="vfx-skill-editor__topbar">
-        <div className="vfx-skill-editor__identity">
-          <Sparkles size={15} className="vfx-skill-editor__brand-icon" aria-hidden="true" />
-          <span className="vfx-skill-editor__title">VFX &amp; Skill Studio</span>
-          {vfxFiles.length > 0 && (
-            <select
-              aria-label="Switch VFX file"
-              value={vfxFiles.includes(documentPath) ? documentPath : ''}
-              onChange={e => {
-                const next = e.target.value;
-                if (next) (onSelectVfxFile || onOpenAsset)?.(next);
-              }}
-              className="ps-input vfx-input--id-155"
-            >
-              <option value="">VFX Files ({vfxFiles.length})</option>
-              {vfxFiles.map(vf => (
-                <option key={vf} value={vf}>
-                  {vf.replace(/^vfx\//, '')}
-                </option>
-              ))}
-            </select>
-          )}
-          <input
-            type="text"
-            aria-label="Skill name"
-            value={skillName}
-            onChange={e => commitState(e.target.value, tracks, { debounced: true })}
-            className="ps-input vfx-input--id-180"
-          />
-          <select
-            aria-label="Load VFX preset"
-            value=""
-            onChange={e => {
-              const presetName = e.target.value;
-              const preset = VFX_SKILL_PRESETS[presetName];
-              if (preset) {
-                const cloned = preset.map((step, i) => ({ ...step, id: `p_${Date.now()}_${i}` }));
-                commitState(presetName, cloned);
-                setSelectedTrackId(cloned[0]?.id || null);
-                setPlayheadMs(0);
-                setIsPlaying(true);
-              }
-            }}
-            className="ps-input vfx-input--id-148"
-          >
-            <option value="">Load preset…</option>
-            {Object.keys(VFX_SKILL_PRESETS).map(name => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="vfx-skill-editor__actions">
-          {onOpenAsset && companionPxc && (
-            <Button
-              size="small"
-              variant="ghost"
-              onClick={() => onOpenAsset(companionPxc)}
-              title={`Open ${companionPxc}`}
-            >
-              <ExternalLink size={11} /> Cutaway .pxc
-            </Button>
-          )}
-          {onOpenAsset && hasSkillsDb && (
-            <Button
-              size="small"
-              variant="ghost"
-              onClick={() => onOpenAsset('data/skills.json')}
-              title="Open Skills Database"
-            >
-              <ExternalLink size={11} /> Skills DB
-            </Button>
-          )}
-          {onOpenAsset && hasItemsDb && (
-            <Button
-              size="small"
-              variant="ghost"
-              onClick={() => onOpenAsset('data/items.json')}
-              title="Open Items Database"
-            >
-              <ExternalLink size={11} /> Items DB
-            </Button>
-          )}
-          <Button
-            size="small"
-            variant={showLibrary ? 'primary' : 'secondary'}
-            aria-pressed={showLibrary}
-            onClick={() => setShowLibrary(v => !v)}
-          >
-            {showLibrary ? 'Hide Library' : 'Effect Library'}
-          </Button>
-          <Button
-            size="small"
-            variant={showPxfx ? 'primary' : 'secondary'}
-            aria-pressed={showPxfx}
-            onClick={() => setShowPxfx(v => !v)}
-            title="Author custom pixel VFX in PixoFX (.pxfx) assembly"
-          >
-            {showPxfx ? 'Hide .pxfx' : 'PixoFX (.pxfx)'}
-          </Button>
-          <Button
-            size="small"
-            variant={showWiring ? 'primary' : 'secondary'}
-            aria-pressed={showWiring}
-            onClick={() => setShowWiring(v => !v)}
-          >
-            <Link2 size={11} /> Wiring ({triggers.length})
-          </Button>
-          <Button
-            size="small"
-            variant="ghost"
-            aria-pressed={showDsl}
-            onClick={() => setShowDsl(v => !v)}
-          >
-            {showDsl ? 'Hide .pxc' : 'Show .pxc'}
-          </Button>
-          <span className="vfx-skill-editor__divider-v" aria-hidden="true" />
-          <Button size="small" variant="ghost" disabled={!vfxHistory.canUndo} onClick={undo}>
-            Undo
-          </Button>
-          <Button size="small" variant="ghost" disabled={!vfxHistory.canRedo} onClick={redo}>
-            Redo
-          </Button>
-          {onSave && (
-            <Button
-              size="small"
-              variant="primary"
-              onClick={async () => {
-                try {
-                  await onSave(buildSavePayload());
-                  setSaveError('');
-                  setDirty(false);
-                  toast.success(documentPath ? `Saved ${documentPath}` : 'Saved VFX timeline');
-                } catch (err) {
-                  setSaveError(err?.message || 'Failed to save VFX file.');
-                }
-              }}
-            >
-              {dirty ? 'Save .vfx.json*' : 'Save .vfx.json'}
-            </Button>
-          )}
-          <Button
-            size="small"
-            variant={onSave ? 'secondary' : 'primary'}
-            onClick={() => onExportPxc?.(pxcSource, skillName)}
-          >
-            Export .pxc
-          </Button>
-          {saveError && (
-            <span role="alert" className="vfx-skill-editor__error">
-              {saveError}
-            </span>
-          )}
-        </div>
-      </header>
+      <VfxTopbar
+        documentPath={documentPath}
+        vfxFiles={vfxFiles}
+        skillName={skillName}
+        tracks={tracks}
+        triggersCount={triggers.length}
+        companionPxc={companionPxc}
+        hasSkillsDb={hasSkillsDb}
+        hasItemsDb={hasItemsDb}
+        showLibrary={showLibrary}
+        showPxfx={showPxfx}
+        showWiring={showWiring}
+        showDsl={showDsl}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        dirty={dirty}
+        saveError={saveError}
+        pxcSource={pxcSource}
+        onSelectVfxFile={onSelectVfxFile}
+        onOpenAsset={onOpenAsset}
+        onCommitState={commitState}
+        onSelectPreset={handleSelectPreset}
+        onToggleLibrary={() => setShowLibrary(v => !v)}
+        onTogglePxfx={() => setShowPxfx(v => !v)}
+        onToggleWiring={() => setShowWiring(v => !v)}
+        onToggleDsl={() => setShowDsl(v => !v)}
+        onUndo={undo}
+        onRedo={redo}
+        onSave={onSave ? handleSave : null}
+        onExportPxc={onExportPxc}
+      />
 
       {/* Main 2-Column Studio Workstation: Left Stage + Timeline, Right Selected Cue Inspector */}
       <div className="vfx-skill-editor__workstation">
@@ -767,99 +340,23 @@ export default function VFXSkillEditor({
             />
           )}
 
-          {/* Stage Preview Card */}
-          <section className="vfx-skill-editor__stage-card">
-            <div className="vfx-skill-editor__stage-head">
-              <div className="ps-row-xs">
-                <SegmentedControl
-                  ariaLabel="Stage drag mode"
-                  value={stageDragMode}
-                  onChange={setStageDragMode}
-                  options={[
-                    {
-                      value: 'target',
-                      label: `Target (${targetCoord.x},${targetCoord.y})`,
-                      icon: <Crosshair size={11} />,
-                    },
-                    {
-                      value: 'caster',
-                      label: `Caster (${casterCoord.x},${casterCoord.y})`,
-                      icon: <Crosshair size={11} />,
-                    },
-                  ]}
-                />
-              </div>
-              <div className="ps-row-xs">
-                <Button
-                  size="small"
-                  variant="secondary"
-                  onClick={rollRandomSimulation}
-                  title="Roll fresh random damage & RNG variation seed and replay"
-                >
-                  <Dices size={12} /> Roll Random
-                </Button>
-              </div>
-            </div>
-
-            <div className="vfx-skill-editor__canvas-wrap">
-              <canvas
-                ref={canvasRef}
-                width={640}
-                height={260}
-                aria-label="VFX Live Preview — click or drag to position target or caster"
-                className="vfx-skill-editor__canvas vfx-skill-editor__canvas--interactive"
-                onPointerDown={e => {
-                  setIsDraggingStage(true);
-                  applyStagePointer(e);
-                }}
-                onPointerMove={e => {
-                  if (isDraggingStage) applyStagePointer(e);
-                }}
-                onPointerUp={() => setIsDraggingStage(false)}
-                onPointerLeave={() => setIsDraggingStage(false)}
-                onContextMenu={e => openContextMenu(e, { kind: 'stage' })}
-              />
-            </div>
-
-            <div className="vfx-skill-editor__transport">
-              <Button
-                size="small"
-                variant="primary"
-                onClick={() => setIsPlaying(p => !p)}
-                aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
-              >
-                {isPlaying ? <Pause size={12} /> : <Play size={12} />}
-                {isPlaying ? 'Pause' : 'Play'}
-              </Button>
-              <Button
-                size="small"
-                variant="secondary"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setPlayheadMs(0);
-                }}
-                aria-label="Replay preview"
-              >
-                <RotateCcw size={12} /> Reset
-              </Button>
-              <span className="vfx-skill-editor__playhead">
-                {playheadMs}ms / {maxTimeMs}ms
-              </span>
-              <input
-                type="range"
-                aria-label="Playhead position"
-                min={0}
-                max={maxTimeMs}
-                step={25}
-                value={playheadMs}
-                onChange={e => {
-                  setIsPlaying(false);
-                  setPlayheadMs(Number(e.target.value));
-                }}
-                className="ps-flex-1"
-              />
-            </div>
-          </section>
+          <VfxStagePreviewCard
+            canvasRef={canvasRef}
+            stageDragMode={stageDragMode}
+            setStageDragMode={setStageDragMode}
+            casterCoord={casterCoord}
+            targetCoord={targetCoord}
+            isDraggingStage={isDraggingStage}
+            setIsDraggingStage={setIsDraggingStage}
+            applyStagePointer={applyStagePointer}
+            openContextMenu={openContextMenu}
+            rollRandomSimulation={rollRandomSimulation}
+            isPlaying={isPlaying}
+            setIsPlaying={setIsPlaying}
+            playheadMs={playheadMs}
+            setPlayheadMs={setPlayheadMs}
+            maxTimeMs={maxTimeMs}
+          />
 
           <VfxTimelinePanel
             skillName={skillName}

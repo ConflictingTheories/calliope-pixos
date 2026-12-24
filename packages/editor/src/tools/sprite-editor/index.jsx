@@ -23,8 +23,10 @@ import { useToast } from '../../shared/components/Toast.jsx';
 import { useContextMenu } from '../../shared/components/ContextMenu.jsx';
 import './sprite-editor.css';
 
-import { DIRECTIONS, clampInt, drawFramePreview, getAnimFrames } from './spritePreviewUtils.js';
+import { DIRECTIONS, drawFramePreview, getAnimFrames } from './spritePreviewUtils.js';
 import { renderSpriteSheetCanvas } from './spriteSheetCanvasRenderer.js';
+import { useSpriteSheetCamera } from './useSpriteSheetCamera.js';
+import { useSpriteEditorMutations } from './useSpriteEditorMutations.js';
 import SpriteEditorSheetPanel from './SpriteEditorSheetPanel.jsx';
 import SpriteEditorTabsBody from './SpriteEditorTabsBody.jsx';
 import SpritePreviewRail from './SpritePreviewRail.jsx';
@@ -61,13 +63,7 @@ export default function SpriteEditor({
   const [animationSpeed, setAnimationSpeed] = useState(200);
   const [loop, setLoop] = useState(true);
   const [onionSkin, setOnionSkin] = useState(false);
-  const [camera, setCamera] = useState({ x: 12, y: 12, zoom: 2 });
-  const [panning, setPanning] = useState(false);
-  const [hover, setHover] = useState(null);
-  const cameraRef = useRef(camera);
-  cameraRef.current = camera;
-  const dragRef = useRef(null);
-  const didPan = useRef(false);
+
   const canvasRef = useRef(null);
   const previewCanvasRef = useRef(null);
   const imageRef = useRef(null);
@@ -292,6 +288,62 @@ export default function SpriteEditor({
     return () => unsubs.forEach(off => off());
   }, [onRegisterUndoHandler]);
 
+  const {
+    moveFrameInDirection,
+    appendCellAsFrame,
+    sliceRowAtY,
+    setFramePosition,
+    updateFrameCoordinate,
+    addFrame,
+    removeFrame,
+    duplicateFrame,
+    sliceCurrentRow,
+    autoFill8Directions,
+    updateSpriteProperty,
+    updateAnimation,
+    updateAnimationFrames,
+    addAnimation,
+    removeAnimation,
+  } = useSpriteEditorMutations({
+    spriteData,
+    spriteDataRef,
+    selectedDirection,
+    setSelectedDirection,
+    selectedFrame,
+    setSelectedFrame,
+    selectedAnimation,
+    setSelectedAnimation,
+    frameList,
+    animOrder,
+    sheet,
+    tile,
+    mut,
+    loadSheetImage,
+  });
+
+  const {
+    camera,
+    setCamera,
+    panning,
+    hover,
+    setHover,
+    fitCamera,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    cancelPan,
+    handleContextMenu,
+  } = useSpriteSheetCamera({
+    canvasRef,
+    wrapperRef,
+    sheet,
+    tile,
+    spriteImage,
+    selectedFrame,
+    setFramePosition,
+    openContextMenu,
+  });
+
   // ---- sheet rendering (DPR-aware viewport-sized canvas) ------------
   useEffect(() => {
     renderSpriteSheetCanvas({
@@ -402,308 +454,6 @@ export default function SpriteEditor({
     if (count <= 0) return;
     setIsPlaying(false);
     setSelectedFrame(prev => (prev + delta + count) % count);
-  };
-
-  // ---- canvas interaction (pan / zoom / pick) -----------------------
-  const cellFromEvent = event => {
-    const canvas = canvasRef.current;
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    const sx = event.clientX - rect.left;
-    const sy = event.clientY - rect.top;
-    const cam = cameraRef.current;
-    const x = (sx - cam.x) / cam.zoom;
-    const y = (sy - cam.y) / cam.zoom;
-    if (x < 0 || y < 0 || x >= sheet[0] || y >= sheet[1]) return null;
-    return {
-      x: Math.floor(x / tile[0]) * tile[0],
-      y: Math.floor(y / tile[1]) * tile[1],
-      rawX: Math.floor(x / tile[0]) * tile[0],
-      rawY: Math.floor(y / tile[1]) * tile[1],
-    };
-  };
-
-  const handlePointerDown = event => {
-    if (event.button === 2) return;
-    didPan.current = false;
-    dragRef.current = {
-      x: event.clientX,
-      y: event.clientY,
-      startX: event.clientX,
-      startY: event.clientY,
-    };
-    setPanning(true);
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  };
-
-  const handlePointerMove = event => {
-    const cell = cellFromEvent(event);
-    setHover(cell);
-    const drag = dragRef.current;
-    if (!drag) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    drag.x = event.clientX;
-    drag.y = event.clientY;
-    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 3) {
-      didPan.current = true;
-    }
-    if (didPan.current) setCamera(prev => ({ ...prev, x: prev.x + dx, y: prev.y + dy }));
-  };
-
-  const cancelPan = useCallback(event => {
-    dragRef.current = null;
-    didPan.current = false;
-    setPanning(false);
-    if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  }, []);
-
-  useEffect(() => {
-    const onBlur = () => cancelPan();
-    window.addEventListener('blur', onBlur);
-    return () => window.removeEventListener('blur', onBlur);
-  }, [cancelPan]);
-
-  const handlePointerUp = event => {
-    const drag = dragRef.current;
-    dragRef.current = null;
-    setPanning(false);
-    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    if (drag && !didPan.current) {
-      const cell = cellFromEvent(event);
-      if (cell) setFramePosition(selectedFrame, cell.rawX, cell.rawY);
-    }
-  };
-
-  const fitCamera = useCallback(() => {
-    const wrap = wrapperRef.current;
-    if (!wrap) return;
-    const w = Math.max(1, wrap.clientWidth);
-    const h = Math.max(1, wrap.clientHeight);
-    const availW = Math.max(1, w - 24);
-    const availH = Math.max(1, h - 24);
-    const zoom = Math.max(0.5, Math.min(12, Math.min(availW / sheet[0], availH / sheet[1]) * 0.92));
-    const x = (w - sheet[0] * zoom) / 2;
-    const y = (h - sheet[1] * zoom) / 2;
-    setCamera({ x, y, zoom });
-  }, [sheet]);
-
-  useEffect(() => {
-    fitCamera();
-    const wrap = wrapperRef.current;
-    if (!wrap || typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(() => fitCamera());
-    observer.observe(wrap);
-    return () => observer.disconnect();
-  }, [fitCamera, spriteImage]);
-
-  // Attach wheel zoom with { passive: false } so preventDefault stops page scroll cleanly.
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return undefined;
-    const onWheel = event => {
-      event.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-      const sx = event.clientX - rect.left;
-      const sy = event.clientY - rect.top;
-      const step = event.deltaY < 0 ? 1.25 : 0.8;
-      setCamera(prev => {
-        const zoom = Math.max(0.5, Math.min(12, prev.zoom * step));
-        const k = zoom / prev.zoom;
-        return { zoom, x: sx - (sx - prev.x) * k, y: sy - (sy - prev.y) * k };
-      });
-    };
-    canvas.addEventListener('wheel', onWheel, { passive: false });
-    return () => canvas.removeEventListener('wheel', onWheel);
-  }, [spriteImage]);
-
-  const handleContextMenu = event => {
-    const cell = cellFromEvent(event);
-    openContextMenu(event, { kind: 'sheet', cell });
-  };
-
-  const moveFrameInDirection = (index, delta) => {
-    const target = index + delta;
-    if (target < 0 || target >= frameList.length) return;
-    mut(current => {
-      const frames = { ...current.frames };
-      const list = [...(frames[selectedDirection] || [])];
-      const [item] = list.splice(index, 1);
-      list.splice(target, 0, item);
-      frames[selectedDirection] = list;
-      return { ...current, frames };
-    });
-    setSelectedFrame(target);
-  };
-
-  const appendCellAsFrame = cell => {
-    if (!cell) return;
-    mut(current => {
-      const frames = { ...current.frames };
-      const list = [...(frames[selectedDirection] || []), [cell.rawX, cell.rawY]];
-      frames[selectedDirection] = list;
-      return { ...current, frames };
-    });
-    setSelectedFrame(frameList.length);
-  };
-
-  const sliceRowAtY = (rowY, dir = selectedDirection) => {
-    const cols = Math.max(1, Math.floor(sheet[0] / tile[0]));
-    const sliced = Array.from({ length: cols }, (_, c) => [c * tile[0], rowY]);
-    mut(current => ({
-      ...current,
-      frames: { ...current.frames, [dir]: sliced },
-    }));
-    setSelectedDirection(dir);
-    setSelectedFrame(0);
-  };
-
-  // ---- frame helpers ------------------------------------------------
-  const setFramePosition = (animIndex, rawX, rawY) => {
-    const dirIndex = animOrder[animIndex] ?? animIndex;
-    mut(current => {
-      const frames = { ...current.frames };
-      const list = [...(frames[selectedDirection] || [])];
-      list[dirIndex] = [Math.max(0, rawX), Math.max(0, rawY)];
-      frames[selectedDirection] = list;
-      return { ...current, frames };
-    });
-  };
-
-  const updateFrameCoordinate = (frameIndex, axis, value) => {
-    const dirIndex = animOrder[frameIndex] ?? frameIndex;
-    mut(current => {
-      const frames = { ...current.frames };
-      const list = [...(frames[selectedDirection] || [])];
-      const next = [...(list[dirIndex] || [0, 0])];
-      next[axis] = clampInt(value, 0, (axis === 0 ? sheet[0] : sheet[1]) - 1);
-      list[dirIndex] = next;
-      frames[selectedDirection] = list;
-      return { ...current, frames };
-    });
-  };
-
-  const addFrame = () => {
-    mut(current => {
-      const frames = { ...current.frames };
-      const list = [...(frames[selectedDirection] || []), [0, 0]];
-      frames[selectedDirection] = list;
-      return { ...current, frames };
-    });
-    setSelectedFrame(frameList.length);
-  };
-
-  const removeFrame = () => {
-    if (frameList.length <= 1) return;
-    const dirIndex = animOrder[selectedFrame] ?? selectedFrame;
-    mut(current => {
-      const frames = { ...current.frames };
-      frames[selectedDirection] = (frames[selectedDirection] || []).filter(
-        (_, i) => i !== dirIndex
-      );
-      return { ...current, frames };
-    });
-    setSelectedFrame(Math.max(0, selectedFrame - 1));
-  };
-
-  const duplicateFrame = () => {
-    const dirIndex = animOrder[selectedFrame] ?? selectedFrame;
-    const source = frameList[dirIndex] || [0, 0];
-    mut(current => {
-      const frames = { ...current.frames };
-      const list = [...(frames[selectedDirection] || [])];
-      list.splice(dirIndex + 1, 0, [...source]);
-      frames[selectedDirection] = list;
-      return { ...current, frames };
-    });
-    setSelectedFrame(selectedFrame + 1);
-  };
-
-  // Auto-slice current row across all columns
-  const sliceCurrentRow = () => {
-    const currentIndex = animOrder[selectedFrame] ?? selectedFrame;
-    const rowY = frameList[currentIndex]?.[1] ?? 0;
-    const cols = Math.max(1, Math.floor(sheet[0] / tile[0]));
-    const sliced = Array.from({ length: cols }, (_, c) => [c * tile[0], rowY]);
-    mut(current => ({
-      ...current,
-      frames: { ...current.frames, [selectedDirection]: sliced },
-    }));
-    setSelectedFrame(0);
-  };
-
-  // Auto-fill all 8 directions from sheet rows 0..7
-  const autoFill8Directions = () => {
-    const cols = Math.max(1, Math.floor(sheet[0] / tile[0]));
-    const rows = Math.max(1, Math.floor(sheet[1] / tile[1]));
-    mut(current => {
-      const frames = { ...current.frames };
-      DIRECTIONS.forEach((dir, rIdx) => {
-        const row = Math.min(rIdx, rows - 1);
-        frames[dir] = Array.from({ length: cols }, (_, c) => [c * tile[0], row * tile[1]]);
-      });
-      return { ...current, frames };
-    });
-    setSelectedFrame(0);
-  };
-
-  const updateSpriteProperty = (property, value) => {
-    mut(current => ({ ...current, [property]: value }));
-    if (property === 'src') {
-      loadSheetImage(value, () => false);
-    }
-  };
-
-  // ---- animation helpers -------------------------------------------
-  const updateAnimation = (name, patch) =>
-    mut(current => ({
-      ...current,
-      animations: {
-        ...(current.animations || {}),
-        [name]: { ...(current.animations?.[name] || {}), ...patch },
-      },
-    }));
-
-  const updateAnimationFrames = (name, nextFrames) => {
-    const curAnim = spriteDataRef.current?.animations?.[name];
-    if (curAnim && curAnim.frames && !Array.isArray(curAnim.frames)) {
-      updateAnimation(name, {
-        frames: { ...curAnim.frames, [selectedDirection]: nextFrames },
-      });
-    } else {
-      updateAnimation(name, { frames: nextFrames });
-    }
-  };
-
-  const addAnimation = () => {
-    const base = `animation-${Object.keys(spriteData.animations || {}).length + 1}`;
-    let name = base;
-    let i = 1;
-    while (spriteData.animations?.[name]) name = `${base}_${++i}`;
-    mut(current => ({
-      ...current,
-      animations: {
-        ...(current.animations || {}),
-        [name]: { frames: frameList.map((_, index) => index), speed: 5, loop: true },
-      },
-    }));
-    setSelectedAnimation(name);
-    setSelectedFrame(0);
-  };
-
-  const removeAnimation = () => {
-    if (!selectedAnimation) return;
-    mut(current => {
-      const animations = { ...(current.animations || {}) };
-      delete animations[selectedAnimation];
-      return { ...current, animations };
-    });
-    setSelectedAnimation('');
-    setSelectedFrame(0);
   };
 
   // ---- save ---------------------------------------------------------

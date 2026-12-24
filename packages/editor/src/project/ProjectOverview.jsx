@@ -12,7 +12,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   DoorOpen,
   FileCode2,
@@ -24,10 +23,12 @@ import {
   Plus,
   Settings,
   Sparkles,
-  Star,
 } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 import { validateSemantics } from 'pixospritz-specs/semantic';
+import ProjectJourneyChecklist from './ProjectJourneyChecklist.jsx';
+import ProjectWorldTopologyGraph from './ProjectWorldTopologyGraph.jsx';
+import ProjectMapCardsGrid from './ProjectMapCardsGrid.jsx';
 import './ProjectOverview.css';
 
 /**
@@ -44,7 +45,6 @@ export default function ProjectOverview({
   onTestScene,
   onExport,
   onAddAsset,
-  onCreatePortalLink,
 }) {
   const [manifest, setManifest] = useState(null);
   const [mapsData, setMapsData] = useState([]);
@@ -54,9 +54,6 @@ export default function ProjectOverview({
   useEffect(() => {
     let active = true;
 
-    /**
-     * @returns {Promise<void>}
-     */
     async function analyzeProject() {
       if (!zip) {
         setManifest(null);
@@ -119,7 +116,6 @@ export default function ProjectOverview({
               transitionEffect: s.transition?.effect || 'fade',
               type: s.type || 'portal',
             }));
-          const combinedPortals = [...explicitPortals, ...spritePortals];
 
           parsedMaps.push({
             id: mapId,
@@ -130,7 +126,7 @@ export default function ProjectOverview({
             mode: data.mode || null,
             bounds: data.bounds || [0, 0, 10, 10],
             sprites,
-            portals: combinedPortals,
+            portals: [...explicitPortals, ...spritePortals],
             lights: Array.isArray(data.lights) ? data.lights : [],
             entry: mf.entry,
           });
@@ -327,99 +323,19 @@ export default function ProjectOverview({
         </div>
       </div>
 
-      {/* Game Loop & Creator Journey Mental Model */}
-      {(() => {
-        const modeNames = Array.isArray(manifest?.modes) ? manifest.modes : [];
-        const hasTitleMode = modeNames.some(m => /^(title|start|menu|launch)/i.test(String(m)));
-        const charCount = allFiles.filter(f => /^characters\/.*\.json$/i.test(f)).length;
-        const cutsceneCount = allFiles.filter(f => f.endsWith('.pxc')).length;
-        const stages = [
-          {
-            step: '1',
-            title: 'Launch & Start Menu',
-            detail: hasTitleMode
-              ? 'Title screen mode configured (New Game / Continue .pxa)'
-              : 'Add a "title" mode for Start Menu, Settings & .pxa Load',
-            ok: hasTitleMode,
-            actionLabel: hasTitleMode ? 'Settings' : 'Configure Launch',
-            onClick: onOpenSettings,
-          },
-          {
-            step: '2',
-            title: 'Levels & Multi-Level World',
-            detail: `${mapsData.length} zone${mapsData.length === 1 ? '' : 's'} · ${totalPortals} portal${totalPortals === 1 ? '' : 's'} · Start: ${initialZones[0] || 'unset'}`,
-            ok: mapsData.length > 0 && initialZones.length > 0,
-            actionLabel: mapsData[0] ? 'Edit Start Map' : 'Add Map',
-            onClick: () =>
-              mapsData[0] ? onOpenMap?.(mapsData[0].entry || mapsData[0].path) : onAddAsset?.(),
-          },
-          {
-            step: '3',
-            title: 'Cast & Playable Avatar (.pxa)',
-            detail: `${charCount} character sheet${charCount === 1 ? '' : 's'} · ${totalSprites} placed actors`,
-            ok: charCount > 0 || totalSprites > 0,
-            actionLabel: 'Add Character',
-            onClick: onAddAsset,
-          },
-          {
-            step: '4',
-            title: 'Game Modes & Loop',
-            detail:
-              modeNames.length > 0
-                ? `Modes: ${modeNames.join(', ')}`
-                : 'Wire Explore, Battle, Tactics, Action, Platformer, Puzzle or Story',
-            ok: modeNames.length > 0,
-            actionLabel: 'Triggers & Logic',
-            onClick: onOpenTriggerDrawer,
-          },
-          {
-            step: '5',
-            title: 'Cutscenes, VFX & HUD',
-            detail: `${cutsceneCount} cutscene${cutsceneCount === 1 ? '' : 's'} (.pxc) · Theme & HUD ready`,
-            ok: cutsceneCount > 0 || Boolean(manifest?.hud),
-            actionLabel: 'HUD & Theme',
-            onClick: onOpenHudStudio,
-          },
-        ];
-        return (
-          <div className="project-overview__section" aria-label="Game loop journey">
-            <div className="project-overview__section-title">
-              <span>Game Loop &amp; Incremental Creator Journey</span>
-              <span className="project-overview__section-subtitle">
-                Build your game step by step: Boot Screen → Levels → Playable Avatar (.pxa) → Modes
-                → Cutscenes &amp; Polish.
-              </span>
-            </div>
-            <div className="project-overview__steps-grid">
-              {stages.map(st => (
-                <div
-                  key={st.step}
-                  className={`project-overview__stat-card project-overview__step-card${st.ok ? ' is-ok' : ''}`}
-                >
-                  <div className="ps-flex-col-xs">
-                    <div className="project-overview__step-head">
-                      <span>
-                        {st.step}. {st.title}
-                      </span>
-                      <span className={`project-overview__step-badge${st.ok ? ' is-ok' : ''}`}>
-                        {st.ok ? '✓ Ready' : '○ Next'}
-                      </span>
-                    </div>
-                    <span className="project-overview__step-desc">{st.detail}</span>
-                  </div>
-                  {st.onClick && (
-                    <div>
-                      <Button size="xs" variant="ghost" onClick={st.onClick}>
-                        {st.actionLabel}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
+      <ProjectJourneyChecklist
+        manifest={manifest}
+        allFiles={allFiles}
+        mapsData={mapsData}
+        initialZones={initialZones}
+        totalPortals={totalPortals}
+        totalSprites={totalSprites}
+        onOpenSettings={onOpenSettings}
+        onOpenMap={onOpenMap}
+        onAddAsset={onAddAsset}
+        onOpenTriggerDrawer={onOpenTriggerDrawer}
+        onOpenHudStudio={onOpenHudStudio}
+      />
 
       {/* World Map & Linkages Grid */}
       <div className="project-overview__section">
@@ -430,434 +346,22 @@ export default function ProjectOverview({
           </span>
         </div>
 
-        {mapsData.length > 0 &&
-          (() => {
-            const incomingCount = new Map(mapsData.map(m => [m.id, 0]));
-            mapsData.forEach(m => {
-              (m.portals || []).forEach(p => {
-                if (p.targetMap && incomingCount.has(p.targetMap) && p.targetMap !== m.id) {
-                  incomingCount.set(p.targetMap, (incomingCount.get(p.targetMap) || 0) + 1);
-                }
-              });
-            });
-            const orphanIds = new Set(
-              mapsData
-                .filter(m => !initialZones.includes(m.id) && (incomingCount.get(m.id) || 0) === 0)
-                .map(m => m.id)
-            );
+        <ProjectWorldTopologyGraph
+          mapsData={mapsData}
+          initialZones={initialZones}
+          onOpenMap={onOpenMap}
+          onInspectPortal={onInspectPortal}
+        />
 
-            const count = mapsData.length;
-            const nodeW = 148;
-            const nodeH = 48;
-            const gapX = 72;
-            const gapY = 64;
-            const padX = 24;
-            const padY = 28;
-            const cols = Math.max(1, Math.min(4, count));
-            const rows = Math.ceil(count / cols);
-            const svgW = Math.max(460, padX * 2 + cols * nodeW + (cols - 1) * gapX);
-            const svgH = padY * 2 + rows * nodeH + Math.max(0, rows - 1) * gapY;
-            const positions = new Map();
-            mapsData.forEach((m, i) => {
-              const col = i % cols;
-              const row = Math.floor(i / cols);
-              const x = padX + col * (nodeW + gapX);
-              const y = padY + row * (nodeH + gapY);
-              positions.set(m.id, { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2 });
-            });
-
-            const directedLinks = new Set();
-            mapsData.forEach(m => {
-              (m.portals || []).forEach(p => {
-                if (p.targetMap) directedLinks.add(`${m.id}->${p.targetMap}`);
-              });
-            });
-
-            const pairCounts = new Map();
-            const edges = [];
-            let oneWayCount = 0;
-            let brokenEdgeCount = 0;
-            mapsData.forEach(m => {
-              (m.portals || []).forEach((p, idx) => {
-                const from = positions.get(m.id);
-                const to = p.targetMap ? positions.get(p.targetMap) : null;
-                const transition = p.transitionEffect || p.transition?.effect || 'fade';
-                if (from && to && m.id !== p.targetMap) {
-                  const pairKey = [m.id, p.targetMap].sort().join('::');
-                  const seen = pairCounts.get(pairKey) || 0;
-                  pairCounts.set(pairKey, seen + 1);
-                  const oneWay = !directedLinks.has(`${p.targetMap}->${m.id}`);
-                  if (oneWay) oneWayCount += 1;
-                  edges.push({
-                    key: `${m.id}-${p.id}-${idx}`,
-                    sourceMapId: m.id,
-                    sourceMapPath: m.path,
-                    portalId: p.id,
-                    from,
-                    to,
-                    dangling: false,
-                    oneWay,
-                    transition,
-                    label: `${p.id || p.targetMap} (${transition}${oneWay ? ' · 1-way' : ''})`,
-                    curveSign: seen % 2 === 0 ? 1 : -1,
-                    curveOffset: 22 + Math.floor(seen / 2) * 14,
-                  });
-                } else if (from && p.targetMap && !to) {
-                  brokenEdgeCount += 1;
-                  edges.push({
-                    key: `${m.id}-${p.id}-${idx}`,
-                    sourceMapId: m.id,
-                    sourceMapPath: m.path,
-                    portalId: p.id,
-                    from,
-                    to: { cx: from.cx + 52, cy: from.cy + 38 },
-                    dangling: true,
-                    oneWay: false,
-                    transition,
-                    label: `${p.id}: ${p.targetMap}? (broken)`,
-                    curveSign: 1,
-                    curveOffset: 10,
-                  });
-                }
-              });
-            });
-
-            return (
-              <div className="project-overview__topology">
-                <div className="project-overview__topology-head">
-                  <span className="project-overview__topology-title">
-                    World Portal Graph — click any map to open it, or click an edge to inspect its
-                    portal
-                  </span>
-                  <div className="project-overview__topology-legend">
-                    <span>★ Entry</span>
-                    <span>→ 2-way</span>
-                    {oneWayCount > 0 && (
-                      <span className="project-overview__status--warn">⇢ {oneWayCount} 1-way</span>
-                    )}
-                    {brokenEdgeCount > 0 && (
-                      <span className="project-overview__status--error">
-                        ✕ {brokenEdgeCount} broken
-                      </span>
-                    )}
-                    {orphanIds.size > 0 && (
-                      <span className="project-overview__status--warn">
-                        ⚠ {orphanIds.size} unreachable zone{orphanIds.size === 1 ? '' : 's'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <svg
-                  width={svgW}
-                  height={svgH}
-                  viewBox={`0 0 ${svgW} ${svgH}`}
-                  role="img"
-                  aria-label="World topology graph"
-                  className="project-overview__graph-svg"
-                >
-                  <defs>
-                    <marker
-                      id="px-topo-arrow"
-                      markerWidth="8"
-                      markerHeight="8"
-                      refX="7"
-                      refY="4"
-                      orient="auto"
-                    >
-                      <path d="M0,1 L7,4 L0,7 Z" fill="var(--color-brand-secondary)" />
-                    </marker>
-                    <marker
-                      id="px-topo-arrow-oneway"
-                      markerWidth="8"
-                      markerHeight="8"
-                      refX="7"
-                      refY="4"
-                      orient="auto"
-                    >
-                      <path d="M0,1 L7,4 L0,7 Z" fill="#e3b341" />
-                    </marker>
-                    <marker
-                      id="px-topo-arrow-warn"
-                      markerWidth="8"
-                      markerHeight="8"
-                      refX="7"
-                      refY="4"
-                      orient="auto"
-                    >
-                      <path d="M0,1 L7,4 L0,7 Z" fill="var(--color-error)" />
-                    </marker>
-                  </defs>
-                  {edges.map(e => {
-                    const dx = e.to.cx - e.from.cx;
-                    const dy = e.to.cy - e.from.cy;
-                    const dist = Math.hypot(dx, dy) || 1;
-                    const nx = (-dy / dist) * e.curveOffset * e.curveSign;
-                    const ny = (dx / dist) * e.curveOffset * e.curveSign;
-                    const mx = (e.from.cx + e.to.cx) / 2 + nx;
-                    const my = (e.from.cy + e.to.cy) / 2 + ny;
-                    const d = `M ${e.from.cx} ${e.from.cy} Q ${mx} ${my} ${e.to.cx} ${e.to.cy}`;
-                    const strokeColor = e.dangling
-                      ? 'var(--color-error)'
-                      : e.oneWay
-                        ? '#e3b341'
-                        : 'var(--color-brand-secondary)';
-                    const markerId = e.dangling
-                      ? 'url(#px-topo-arrow-warn)'
-                      : e.oneWay
-                        ? 'url(#px-topo-arrow-oneway)'
-                        : 'url(#px-topo-arrow)';
-                    const lx = (e.from.cx + 2 * mx + e.to.cx) / 4;
-                    const ly = (e.from.cy + 2 * my + e.to.cy) / 4;
-                    return (
-                      <g
-                        key={e.key}
-                        className="project-overview__graph-node"
-                        onClick={() => {
-                          if (onInspectPortal) {
-                            onInspectPortal(e.sourceMapPath, e.portalId);
-                          } else {
-                            onOpenMap?.(e.sourceMapPath);
-                          }
-                        }}
-                      >
-                        <title>{`Inspect portal (${e.transition})`}</title>
-                        <path d={d} fill="none" stroke="transparent" strokeWidth={12} />
-                        <path
-                          d={d}
-                          aria-label={e.label}
-                          fill="none"
-                          stroke={strokeColor}
-                          strokeWidth={1.8}
-                          strokeDasharray={e.dangling ? '4 3' : e.oneWay ? '6 3' : undefined}
-                          strokeOpacity={0.85}
-                          markerEnd={markerId}
-                        />
-                        <text
-                          x={lx}
-                          y={ly - 4}
-                          textAnchor="middle"
-                          fill={strokeColor}
-                          fontSize={9}
-                          className="project-overview__graph-label"
-                        >
-                          {e.transition}
-                          {e.oneWay ? ' (1-way)' : ''}
-                          {e.dangling ? ' (!)' : ''}
-                        </text>
-                      </g>
-                    );
-                  })}
-                  {mapsData.map(m => {
-                    const pos = positions.get(m.id);
-                    if (!pos) return null;
-                    const isInit = initialZones.includes(m.id);
-                    const isOrphan = orphanIds.has(m.id);
-                    const isLinkOrigin = false;
-                    return (
-                      <g
-                        key={m.id}
-                        className={`project-overview__topo-node${isLinkOrigin ? ' is-link-origin' : ''}`}
-                        transform={`translate(${pos.x}, ${pos.y})`}
-                        onClick={() => onOpenMap?.(m.entry || m.path)}
-                      >
-                        <rect
-                          width={nodeW}
-                          height={nodeH}
-                          rx={8}
-                          fill="var(--color-bg-elevated)"
-                          stroke={
-                            isLinkOrigin
-                              ? 'var(--color-brand-accent)'
-                              : isInit
-                                ? 'var(--color-brand-secondary)'
-                                : isOrphan
-                                  ? 'var(--color-warning)'
-                                  : 'var(--color-border-strong)'
-                          }
-                          strokeWidth={isLinkOrigin ? 2.4 : isInit || isOrphan ? 1.8 : 1.2}
-                          strokeDasharray={isLinkOrigin ? '4 2' : undefined}
-                        />
-                        <text
-                          x={nodeW / 2}
-                          y={20}
-                          textAnchor="middle"
-                          fill="var(--color-text-primary)"
-                          fontSize={11}
-                          fontWeight={600}
-                        >
-                          {(m.name || m.id).slice(0, 18)}
-                        </text>
-                        <text
-                          x={nodeW / 2}
-                          y={36}
-                          textAnchor="middle"
-                          fill={
-                            isOrphan ? 'var(--color-warning-text)' : 'var(--color-text-tertiary)'
-                          }
-                          fontSize={9}
-                        >
-                          {isInit ? '★ START · ' : isOrphan ? '⚠ UNREACHABLE · ' : ''}
-                          {(m.portals || []).length} portal
-                          {(m.portals || []).length === 1 ? '' : 's'}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
-            );
-          })()}
-
-        {mapsData.length === 0 ? (
-          <div className="project-overview__map-card">
-            <p className="project-overview__muted-p">
-              No maps found in this package yet. Create a map to start building your world.
-            </p>
-            {onAddAsset && (
-              <Button variant="primary" size="sm" onClick={onAddAsset}>
-                <Plus size={13} aria-hidden="true" />
-                Create First Map
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div className="project-overview__map-grid">
-            {mapsData.map(m => {
-              const isInitial = initialZones.includes(m.id);
-              const hasIncoming = mapsData.some(
-                other => other.id !== m.id && (other.portals || []).some(p => p.targetMap === m.id)
-              );
-              const isOrphan = !isInitial && !hasIncoming;
-              const portals = m.portals || [];
-              const sprites = m.sprites || [];
-
-              return (
-                <div
-                  key={m.id}
-                  className={`project-overview__map-card${isInitial ? ' is-initial' : ''}${isOrphan ? ' is-orphan' : ''}`}
-                >
-                  <div className="project-overview__map-header">
-                    <span className="project-overview__map-name">
-                      <MapIcon size={15} aria-hidden="true" />
-                      <span>{m.name || m.id}</span>
-                    </span>
-                    {isInitial && (
-                      <span className="project-overview__tag-initial">
-                        <Star size={11} aria-hidden="true" /> START ZONE
-                      </span>
-                    )}
-                    {isOrphan && (
-                      <span
-                        className="project-overview__tag-orphan"
-                        title="No portal from another map leads to this zone"
-                      >
-                        <AlertTriangle size={11} aria-hidden="true" /> UNREACHABLE
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="project-overview__map-details">
-                    <div className="project-overview__map-detail-row">
-                      <span className="project-overview__detail-label">Map ID:</span>
-                      <code>{m.id}</code>
-                    </div>
-                    <div className="project-overview__map-detail-row">
-                      <span className="project-overview__detail-label">Tileset:</span>
-                      <span>{m.tileset || 'None'}</span>
-                    </div>
-                    {m.mode && (
-                      <div className="project-overview__map-detail-row">
-                        <span className="project-overview__detail-label">Mode:</span>
-                        <span>{m.mode}</span>
-                      </div>
-                    )}
-                    <div className="project-overview__map-detail-row">
-                      <span className="project-overview__detail-label">Placed Entities:</span>
-                      <span>{sprites.length} sprites / objects</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="project-overview__subhead">
-                      Linked Doorways ({portals.length}):
-                    </div>
-                    {portals.length === 0 ? (
-                      <div className="project-overview__empty-italic">No outgoing portals</div>
-                    ) : (
-                      <div className="project-overview__portals-list">
-                        {portals.map((p, idx) => {
-                          const targetMapExists = !!portalsByMap[p.targetMap];
-                          const targetPortalExists =
-                            !p.targetPortal ||
-                            (portalsByMap[p.targetMap] &&
-                              portalsByMap[p.targetMap].some(tp => tp.id === p.targetPortal));
-                          const isOk = targetMapExists && targetPortalExists;
-
-                          return (
-                            <div key={idx} className="project-overview__portal-item">
-                              <span className="project-overview__portal-src">
-                                {p.id} ({p.x ?? 0}, {p.y ?? 0})
-                              </span>
-                              <button
-                                type="button"
-                                className={`project-overview__portal-target${!isOk ? ' is-dangling' : ''}`}
-                                disabled={!targetMapExists}
-                                onClick={() =>
-                                  targetMapExists && onOpenMap(`maps/${p.targetMap}/map.json`)
-                                }
-                                title={
-                                  !targetMapExists
-                                    ? `Map "${p.targetMap}" does not exist`
-                                    : !targetPortalExists
-                                      ? `Portal "${p.targetPortal}" not found in "${p.targetMap}"`
-                                      : `Open ${p.targetMap}`
-                                }
-                              >
-                                {isOk ? (
-                                  <ArrowRight size={11} aria-hidden="true" />
-                                ) : (
-                                  <AlertTriangle size={11} aria-hidden="true" />
-                                )}{' '}
-                                {p.targetMap || 'None'}
-                                {p.targetPortal ? `:${p.targetPortal}` : ''}
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="project-overview__map-actions">
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      onClick={() => onOpenMap(m.entry || m.path)}
-                    >
-                      Open in Editor
-                    </Button>
-                    {onInspectPortal && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => onInspectPortal(m.path, null)}
-                        title="Open this map in Portal placement mode to click a doorway tile"
-                      >
-                        <DoorOpen size={12} aria-hidden="true" />
-                        Place Portal
-                      </Button>
-                    )}
-                    {onTestScene && (
-                      <Button size="sm" variant="ghost" onClick={() => onTestScene(m.id)}>
-                        Play Map
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <ProjectMapCardsGrid
+          mapsData={mapsData}
+          initialZones={initialZones}
+          portalsByMap={portalsByMap}
+          onOpenMap={onOpenMap}
+          onInspectPortal={onInspectPortal}
+          onTestScene={onTestScene}
+          onAddAsset={onAddAsset}
+        />
       </div>
 
       {/* Linkage & Semantic Diagnostics */}

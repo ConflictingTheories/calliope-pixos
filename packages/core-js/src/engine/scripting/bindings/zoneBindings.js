@@ -260,17 +260,39 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       const ch = layer === undefined || layer === null ? 1 : Number(layer);
       engine.spritz?.world?.currentZone?.clearTileOverlay?.(ch);
     },
-    find_path: (startX, startY, endX, endY) => {
+    find_path: (startX, startY, endX, endY, optsTable = null) => {
       try {
         const world = engine.world || engine.spritz?.world;
         const empty = () => new pixoscript.Table([]);
         if (!world) return empty();
         const zone = world.getZoneById(world.currentZoneId);
         if (!zone) return empty();
+        let sx = startX;
+        let sy = startY;
+        let ex = endX;
+        let ey = endY;
+        let rawOpts = optsTable;
+        // Support both `find_path(sx, sy, ex, ey)` and documented `find_path({x,y}, {x,y}, opts)`
+        const p0 = toPlainVal(startX);
+        const p1 = toPlainVal(startY);
+        if (p0 && typeof p0 === 'object' && p1 && typeof p1 === 'object') {
+          sx = Array.isArray(p0) ? Number(p0[0]) : Number(p0.x);
+          sy = Array.isArray(p0) ? Number(p0[1]) : Number(p0.y);
+          ex = Array.isArray(p1) ? Number(p1[0]) : Number(p1.x);
+          ey = Array.isArray(p1) ? Number(p1[1]) : Number(p1.y);
+          rawOpts = endX;
+        } else {
+          sx = Number(sx);
+          sy = Number(sy);
+          ex = Number(ex);
+          ey = Number(ey);
+        }
+        if (![sx, sy, ex, ey].every(Number.isFinite)) return empty();
+        const opts = (rawOpts ? toPlainVal(rawOpts) : null) || {};
         const pathfinder = new Pathfinder(zone);
-        const path = pathfinder.findPath(startX, startY, endX, endY, {
-          allowDiagonal: false,
-          smoothPath: false,
+        const path = pathfinder.findPath(sx, sy, ex, ey, {
+          allowDiagonal: opts.allowDiagonal ?? false,
+          smoothPath: opts.smoothPath ?? false,
         });
         if (!path) return empty();
         return new pixoscript.Table(
