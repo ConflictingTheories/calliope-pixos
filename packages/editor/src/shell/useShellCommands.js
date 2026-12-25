@@ -65,6 +65,12 @@ export function useShellCommands({
         run: () => modals.openPackImport(null),
       }),
       commands.register({
+        id: 'project.pack-plugins',
+        title: 'Packs & Script Libraries (pixos.lib)…',
+        group: 'project',
+        run: () => handleRailToolSelectRef.current?.('pack-plugins'),
+      }),
+      commands.register({
         id: 'project.open-folder',
         title: 'Open Local Folder Workspace (Git)…',
         group: 'project',

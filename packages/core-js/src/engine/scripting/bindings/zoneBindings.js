@@ -24,11 +24,13 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
         move: [0.3, 0.8, 0.3, 0.5],
         targetable: [0.8, 0.3, 0.3, 0.5],
         targeted: [1.0, 0.2, 0.2, 0.7],
+        cursor: [1.0, 0.85, 0.25, 0.65],
       };
       zone._highlight = colors[style] || colors.move;
       if (typeof zone.setTileOverlay === 'function') {
-        const layer = style === 'targetable' || style === 'targeted' ? 2 : 1;
-        const val = style === 'targeted' ? 240 : 180;
+        const layer =
+          style === 'targetable' || style === 'targeted' ? 2 : style === 'cursor' ? 3 : 1;
+        const val = style === 'targeted' || style === 'cursor' ? 240 : 180;
         zone.setTileOverlay(layer, list, val);
       }
     } catch (e) {
@@ -246,7 +248,27 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       }
     },
     highlight_tiles,
-    highlight_tile: (x, y, color) => highlight_tiles([{ x, y }], color),
+    highlight_tile: (x, y, styleOrColor) => {
+      try {
+        const world = engine.world || engine.spritz?.world;
+        const zone = world?.getZoneById?.(world.currentZoneId);
+        if (!zone?.tileOverlay) return;
+        const key = String(styleOrColor || 'move').toLowerCase();
+        const isDanger =
+          key === 'targeted' ||
+          key === 'targetable' ||
+          key === '#ef4444' ||
+          key === '#dc2626' ||
+          key === '#e11d48';
+        const isAccent =
+          key === 'cursor' || key === '#fbbf24' || key === '#fde047' || key === '#a78bfa';
+        const layer = isDanger ? 2 : isAccent ? 3 : 1;
+        const val = isDanger || isAccent ? 240 : 180;
+        zone.tileOverlay.setCell(x - zone.bounds[0], y - zone.bounds[1], layer, val);
+      } catch (e) {
+        debugWarn('zoneBindings', 'highlight_tile failed', e);
+      }
+    },
     clear_tile_highlights: () => clear_highlight(),
     set_tile_overlay: (layer, tiles, value = 255) => {
       const zone = engine.spritz?.world?.currentZone;

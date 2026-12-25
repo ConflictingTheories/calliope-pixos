@@ -41,6 +41,11 @@ export default class SpatialHash {
     this._keyListPool = [];
     /** @type {Array<Object>} */
     this._cellScratch = [];
+    /** @type {{ min: { x: number, y: number, z: number }, max: { x: number, y: number, z: number } }} */
+    this._aabbScratch = {
+      min: { x: 0, y: 0, z: 0 },
+      max: { x: 0, y: 0, z: 0 },
+    };
     /** @type {number} */
     this._minCellX = Infinity;
     /** @type {number} */
@@ -92,7 +97,7 @@ export default class SpatialHash {
   insert(body) {
     if (!body || !body.getAABB) return;
 
-    const aabb = body.getAABB();
+    const aabb = body.getAABB(this._aabbScratch);
     if (!aabb || !aabb.min || !aabb.max) return;
 
     if (this._bodyCells.has(body)) {
@@ -329,7 +334,7 @@ export default class SpatialHash {
   getPotentialCollisions(body, out = new Set()) {
     if (!body || !body.getAABB) return out;
 
-    const aabb = body.getAABB();
+    const aabb = body.getAABB(this._aabbScratch);
     if (!aabb) return out;
 
     return this.queryAABB(aabb, out, body);

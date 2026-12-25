@@ -127,6 +127,9 @@ export default [
     ignores: [
       'node_modules/**',
       '**/dist/**',
+      '**/dist-player/**',
+      '**/dist-studio/**',
+      '**/player-runtime/**',
       '**/build/**',
       '**/coverage/**',
       '**/.next/**',

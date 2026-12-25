@@ -19,6 +19,7 @@
     "./pack": "./src/pack.js",
     "./ecosystem": "./src/ecosystem.js",
     "./viewport": "./src/viewport.js",
+    "./spritzcut": "./src/spritzcut-directives.js",
     "./scripting/*.json": "./scripting/*.json",
     "./scripting/*": "./scripting/*.json",
     "./math/*.json": "./math/*.json",

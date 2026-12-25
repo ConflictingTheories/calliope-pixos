@@ -461,6 +461,8 @@ export async function loadZoneFromZip(
         const enterFn = enterName ? await zone.loadTriggerFromZip(enterName, zip) : null;
         const exitFn = exitName ? await zone.loadTriggerFromZip(exitName, zip) : null;
         const onlyAvatar = tv.onlyAvatar !== false;
+        const once = Boolean(tv.once);
+        let firedOnce = false;
         const builtSpec = {
           ...tv,
           id: volId,
@@ -469,6 +471,8 @@ export async function loadZoneFromZip(
               ? body => {
                   const sprite = body?.sprite || body;
                   if (onlyAvatar && sprite?.id !== 'avatar') return;
+                  if (once && firedOnce) return;
+                  if (once) firedOnce = true;
                   if (tv.vfxHooks?.onEnter) zone.triggerVfxHook(tv, 'onEnter', sprite?.pos);
                   if (enterFn) enterFn(zone, sprite);
                 }

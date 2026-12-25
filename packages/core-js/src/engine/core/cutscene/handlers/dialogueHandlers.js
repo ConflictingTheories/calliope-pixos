@@ -256,6 +256,8 @@ export async function showDialogue(player, event) {
 
   debug('PxcPlayer', 'Dialogue:', event.actor, event.text);
 
+  const expression = String(event.meta?.expression || char?.expression || 'neutral').toLowerCase();
+
   let portraitImg = char?.portraitImage || null;
   let portraitUrl = char?.portraitUrl || null;
   if (!portraitImg && !portraitUrl && (portrait || sprite)) {
@@ -273,6 +275,52 @@ export async function showDialogue(player, event) {
       );
     }
   }
+
+  // Resolve expression-specific portrait cutout or convention file (<name>_<expr>.png)
+  if (expression && expression !== 'neutral' && char) {
+    char._expressionCache = char._expressionCache || {};
+    const cached = char._expressionCache[expression];
+    if (cached) {
+      portraitUrl = cached.url ?? portraitUrl;
+      portraitImg = cached.img ?? portraitImg;
+    } else {
+      const explicitCutout = char.options?.cutouts?.[expression];
+      const candidates = [];
+      if (explicitCutout) candidates.push(explicitCutout);
+      if (portrait && typeof portrait === 'string') {
+        const alreadyExpr = new RegExp(`_${expression}(\\.[^./]+)$`, 'i').test(portrait);
+        if (!alreadyExpr) {
+          if (/_neutral(\.[^./]+)$/i.test(portrait)) {
+            candidates.push(portrait.replace(/_neutral(\.[^./]+)$/i, `_${expression}$1`));
+          } else if (/(\.[^./]+)$/.test(portrait)) {
+            candidates.push(portrait.replace(/(\.[^./]+)$/, `_${expression}$1`));
+          }
+        }
+      }
+      for (const exprPath of candidates) {
+        try {
+          const exprUrl = await player.loadAsset(exprPath, false);
+          if (!exprUrl || String(exprUrl).startsWith('data:image/svg+xml')) continue;
+          const exprImg = player.callbacks.skipImagePreload
+            ? null
+            : await player.loadImage(exprUrl);
+          if (exprImg || player.callbacks.skipImagePreload) {
+            portraitUrl = exprUrl;
+            if (exprImg) portraitImg = exprImg;
+            char._expressionCache[expression] = { url: exprUrl, img: exprImg };
+            break;
+          }
+        } catch {
+          // Missing expression variant falls back silently to base portrait
+        }
+      }
+      if (!char._expressionCache[expression]) {
+        char._expressionCache[expression] = { url: portraitUrl, img: portraitImg };
+      }
+    }
+  }
+
+  player.engine?.hud?.clearTextboxCache?.();
 
   if (event.isCutin) {
     player.cutinImage = portraitImg;
@@ -292,7 +340,7 @@ export async function showDialogue(player, event) {
     sprite,
     portrait: portraitImg,
     portraitUrl,
-    expression: event.meta?.expression || 'neutral',
+    expression,
     position: event.meta?.position || 'center',
     isCutin: event.isCutin,
     meta: event.meta,
@@ -487,68 +535,10 @@ export function renderDialogue(player) {
   }
 }
 
-/**
- * Handles `@emotion` directive by updating expression state and notifying listeners.
- * @param {PxcPlayer} player - Player.
- * @param {string|null} actor - Actor name or null for current speaker.
- * @param {string} [expression='neutral'] - Expression key.
- */
-export function handleEmotionCommand(player, actor, expression = 'neutral') {
-  const actorKey = actor || player.currentSpeaker;
-  const resolved = expression || 'neutral';
-  player.currentExpression = resolved;
-  if (actorKey && player.characters?.[actorKey]) {
-    player.characters[actorKey].expression = resolved;
-  }
-  dispatchEngineEvent(player.engine, 'pixos:dialogue-emotion', {
-    actor: actorKey || null,
-    expression: resolved,
-  });
-}
-
-/**
- * Handles `@subtitle` directive for captions/movie/podcast overlays.
- * @param {PxcPlayer} player - Player.
- * @param {string} [text=''] - Subtitle text (empty clears).
- * @param {string|null} [speaker=null] - Speaker name.
- * @param {number} [duration=0] - Optional auto-wait duration in ms.
- * @returns {Promise<void>}
- */
-export async function handleSubtitleCommand(player, text = '', speaker = null, duration = 0) {
-  player.currentSubtitle = text || '';
-  dispatchEngineEvent(player.engine, 'pixos:subtitle', {
-    text: text || '',
-    speaker: speaker || player.currentSpeaker || null,
-    duration: duration || 0,
-  });
-  if (duration > 0) {
-    await player.wait(duration);
-  }
-}
-
-/**
- * Handles `@voice` directive (blocking or non-blocking dialogue audio).
- * @param {PxcPlayer} player - Player.
- * @param {{ target?: string, blocking?: boolean, volume?: number }} event
- * @returns {Promise<void>}
- */
-export async function handleVoiceCommand(player, event = {}) {
-  if (!event.target) return;
-  if (event.blocking !== false) {
-    await player.playVoiceBlocking(event.target);
-  } else {
-    await player.playSfx(event.target, { volume: event.volume ?? 1.0, channel: 'dialogue' });
-  }
-}
-
-/**
- * Handles `@branch` directive for conditional/unconditional narrative jumps.
- * @param {PxcPlayer} player - Player.
- * @param {{ target?: string, condition?: string|null }} event
- */
-export function handleBranchCommand(player, event = {}) {
-  const shouldBranch = event.condition ? player.evaluateCondition(event.condition) : true;
-  if (shouldBranch && event.target) {
-    player._pendingBranchTarget = event.target;
-  }
-}
+export {
+  handleEmotionCommand,
+  handleSubtitleCommand,
+  handleVoiceCommand,
+  handlePortraitCommand,
+  handleBranchCommand,
+} from './portraitAndCuesHandlers.js';

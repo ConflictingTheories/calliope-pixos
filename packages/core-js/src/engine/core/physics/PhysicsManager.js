@@ -258,10 +258,13 @@ export default class PhysicsManager {
     let getAABB;
     let getCylinder = null;
     if (shape === 'cylinder') {
-      const center = toVec(spec.center || spec.position || [0, 0, 0]);
+      const center = toVec(spec.center || spec.position || spec.pos || [0, 0, 0]);
       const radius = Math.max(0.01, Number(spec.radius) || 1);
       const zMin = spec.zMin !== undefined ? Number(spec.zMin) : center.z;
-      const zMax = spec.zMax !== undefined ? Number(spec.zMax) : zMin + (Number(spec.depth) || 2);
+      const zMax =
+        spec.zMax !== undefined
+          ? Number(spec.zMax)
+          : zMin + (Number(spec.depth ?? spec.height) || 2);
       getCylinder = () => ({ x: center.x, y: center.y, zMin, zMax, radius });
       getAABB = () =>
         new AABB(
@@ -269,8 +272,19 @@ export default class PhysicsManager {
           new Vector(center.x + radius, center.y + radius, zMax)
         );
     } else {
-      const minV = toVec(spec.min || [0, 0, 0]);
-      const maxV = toVec(spec.max || [minV.x + 1, minV.y + 1, minV.z + 1]);
+      let minV;
+      let maxV;
+      if (!spec.min && !spec.max && spec.pos && Array.isArray(spec.size)) {
+        const p = toVec(spec.pos);
+        const sx = Number(spec.size[0]) || 1;
+        const sy = Number(spec.size[1]) || 1;
+        const sz = Number(spec.size[2] ?? spec.height) || 2;
+        minV = new Vector(p.x - sx * 0.5, p.y - sy * 0.5, p.z);
+        maxV = new Vector(p.x + sx * 0.5, p.y + sy * 0.5, p.z + sz);
+      } else {
+        minV = toVec(spec.min || [0, 0, 0]);
+        maxV = toVec(spec.max || [minV.x + 1, minV.y + 1, minV.z + 1]);
+      }
       getAABB = () => new AABB(minV, maxV);
     }
 

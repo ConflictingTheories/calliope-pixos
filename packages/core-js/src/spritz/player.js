@@ -414,6 +414,9 @@ export default class SpritzPlayer extends DynamicSpritz {
     } else {
       await this.engine?.stateRegistry?.loadFromZip?.(zipAdapter);
     }
+    if (this.engine?.packLibraryManager?.mountFromCartridge) {
+      await this.engine.packLibraryManager.mountFromCartridge(zipAdapter, manifest);
+    }
     const activeLocale =
       this.engine?.localization?.getLocale?.() ||
       manifest.defaultLocale ||

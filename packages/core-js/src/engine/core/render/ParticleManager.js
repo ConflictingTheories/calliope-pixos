@@ -283,16 +283,27 @@ export default class ParticleManager {
   addEmitter = (id, config = {}) => {
     if (!id) return;
     const presetCfg = config.preset ? this.preset(config.preset) || {} : {};
+    const resolvedPos = config.position || config.pos || presetCfg.position || [0, 0, 0];
+    const resolvedArea =
+      config.area ||
+      (Number.isFinite(Number(config.radius)) && Number(config.radius) > 0
+        ? [
+            Number(config.radius) * 2,
+            Number(config.radius) * 2,
+            Math.max(0.5, Number(config.radius) * 0.4),
+          ]
+        : presetCfg.area || [1.0, 1.0, 0.2]);
     const merged = {
       id,
       rate: 4, // particles per second
-      area: [1.0, 1.0, 0.2],
-      position: [0, 0, 0],
+      enabled: config.enabled !== false,
       relativeToZone: false,
       accumMs: 0,
       elapsedMs: 0,
       ...presetCfg,
       ...config,
+      position: resolvedPos,
+      area: resolvedArea,
     };
     this.emitters.set(id, merged);
     return id;
@@ -519,6 +530,55 @@ export default class ParticleManager {
           sway: 0.0014,
           drag: 0.996,
         };
+      case 'snow':
+        return {
+          count: 2,
+          rate: 16,
+          life: 5200,
+          speed: 0.00035,
+          velocity: [0.0005, 0.00025, -0.0014],
+          spread: 0.7,
+          area: [18, 18, 5],
+          size: 0.14,
+          opacity: 0.88,
+          color: [0.93, 0.97, 1.0],
+          gravity: [0, 0, 0],
+          sway: 0.0014,
+          drag: 0.998,
+          blendMode: 'normal',
+        };
+      case 'blizzard':
+        return {
+          count: 3,
+          rate: 28,
+          life: 3600,
+          speed: 0.0008,
+          velocity: [0.0028, 0.0011, -0.0024],
+          spread: 0.9,
+          area: [22, 22, 6],
+          size: 0.15,
+          opacity: 0.82,
+          color: [0.88, 0.95, 1.0],
+          gravity: [0, 0, 0],
+          sway: 0.0018,
+          drag: 0.997,
+          blendMode: 'normal',
+        };
+      case 'alarm_sparks':
+        return {
+          count: 10,
+          rate: 8,
+          life: 620,
+          speed: 0.0045,
+          velocity: [0, 0, 0.003],
+          spread: 1.25,
+          area: [0.6, 0.6, 0.3],
+          size: 0.13,
+          opacity: 0.95,
+          color: [1.0, 0.28, 0.22],
+          gravity: [0, 0, -0.000014],
+          drag: 0.99,
+        };
       case 'weapon':
         return {
           count: 10,
@@ -554,6 +614,7 @@ export default class ParticleManager {
 
     // Step persistent ambient emitters (and expire finite-duration emitters)
     for (const [id, emitter] of this.emitters.entries()) {
+      if (emitter.enabled === false) continue;
       if (emitter.duration > 0) {
         emitter.elapsedMs = (emitter.elapsedMs || 0) + dt;
         if (emitter.elapsedMs >= emitter.duration * 1000) {
@@ -567,7 +628,7 @@ export default class ParticleManager {
       if (emitter.accumMs >= intervalMs) {
         const bursts = Math.min(4, Math.floor(emitter.accumMs / intervalMs));
         emitter.accumMs -= bursts * intervalMs;
-        this.emit(emitter.position || [0, 0, 0], {
+        this.emit(emitter.position || emitter.pos || [0, 0, 0], {
           ...emitter,
           count: bursts,
         });
@@ -883,7 +944,9 @@ export default class ParticleManager {
       if (this.instancePositionBuf) gl.deleteBuffer(this.instancePositionBuf);
       if (this.instanceColorBuf) gl.deleteBuffer(this.instanceColorBuf);
       if (this.instanceSizeBuf) gl.deleteBuffer(this.instanceSizeBuf);
+      if (this._instancedVao) gl.deleteVertexArray?.(this._instancedVao);
     }
+    this._instancedVao = null;
     this.vertexPosBuf = null;
     this.vertexTexBuf = null;
     this.instancePositionBuf = null;

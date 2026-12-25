@@ -39,6 +39,7 @@ const VFXSkillEditor = getTool('vfx-skill-editor').component;
 const ProjectOverview = getTool('world-overview').component;
 const TilesetEditor = getTool('tileset-editor').component;
 const ModeEditor = getTool('mode-editor').component;
+const PackPluginsTool = getTool('pack-plugins').component;
 const ShaderEditor = getTool('shader-editor').component;
 const NetworkEditor = getTool('network-editor').component;
 const UpdateTracker = getTool('update-tracker').component;
@@ -653,6 +654,7 @@ export function useToolOpeners({
           AvatarArchiveViewer,
           HudEditorTool,
           ModeEditor,
+          PackPluginsTool,
           SkyboxEditor,
           ShaderEditor,
           NetworkEditor,

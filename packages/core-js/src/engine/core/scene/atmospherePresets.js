@@ -89,6 +89,21 @@ export const ATMOSPHERE_PRESETS = {
     wetness: 0.22,
     windStrength: 0.25,
   },
+  noir: {
+    fogEnabled: true,
+    fogColor: [0.05, 0.05, 0.07],
+    fogNear: 5,
+    fogFar: 20,
+    bloom: 0.3,
+    vignette: 0.58,
+    vignetteSoftness: 0.48,
+    focalY: 0.5,
+    focalBlur: 1.5,
+    wetness: 0.45,
+    windStrength: 0.3,
+    saturation: 0.15,
+    contrast: 1.28,
+  },
 };
 
 export const ATMOSPHERE_ALIASES = {
@@ -98,6 +113,8 @@ export const ATMOSPHERE_ALIASES = {
   foggy: 'mist',
   calm: 'clear',
   holy: 'celestial',
+  detective: 'noir',
+  monochrome: 'noir',
 };
 
 function normalizeAtmosphereAliases(obj) {

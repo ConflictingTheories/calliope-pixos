@@ -31,6 +31,11 @@ export default class ScenePicker {
     this._pboReadBuf = new Uint8Array(4);
     /** @type {number} */
     this._lastAsyncPickedId = 0;
+    /** @type {{ min: { x: number, y: number, z: number }, max: { x: number, y: number, z: number } }} */
+    this._aabbScratch = {
+      min: { x: 0, y: 0, z: 0 },
+      max: { x: 0, y: 0, z: 0 },
+    };
   }
 
   /**
@@ -357,7 +362,7 @@ export default class ScenePicker {
     let minZ;
     let maxZ;
 
-    const aabb = typeof obj.getAABB === 'function' ? obj.getAABB() : null;
+    const aabb = typeof obj.getAABB === 'function' ? obj.getAABB(this._aabbScratch) : null;
     if (
       aabb?.min &&
       aabb?.max &&

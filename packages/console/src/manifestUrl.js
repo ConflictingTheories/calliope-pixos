@@ -76,6 +76,21 @@ export function resolveEmbedMode(search = window.location.search) {
 }
 
 /**
+ * Returns `true` when the `?standalone=` query parameter requests standalone player lockdown
+ * (used by itch.io / self-hosted web export bundles to hide launcher & Studio chrome).
+ *
+ * @param {string} [search=window.location.search] URL query string.
+ * @returns {boolean}
+ */
+export function resolveStandaloneMode(search = window.location.search) {
+  const params = new URLSearchParams(search);
+  const raw = params.get('standalone');
+  if (raw === null) return false;
+  const normalized = raw.trim().toLowerCase();
+  return normalized === '1' || normalized === 'true' || normalized === 'yes';
+}
+
+/**
  * Rewrites workspace-relative `/packages/demos/...` URLs into hosted `../demos/...` paths.
  *
  * @param {string} url Candidate asset URL.

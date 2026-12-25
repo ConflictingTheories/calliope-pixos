@@ -16,7 +16,7 @@ import { useAccountSession } from './hooks/useAccountSession.js';
 import { useMemoryCardVault } from './hooks/useMemoryCardVault.js';
 import { useConsoleSettings } from './hooks/useConsoleSettings.js';
 import { useConsoleBoot } from './hooks/useConsoleBoot.js';
-import { resolveEmbedMode } from './manifestUrl.js';
+import { resolveEmbedMode, resolveStandaloneMode } from './manifestUrl.js';
 import pkg from '../package.json';
 
 export { resolveViewportDimensions, isPlayableCartridgeUrl, isPixoPackFile };
@@ -66,7 +66,9 @@ function App() {
   } = useConsoleSettings({ engineRef, frameRef });
 
   const [manifestInput, setManifestInput] = useState('');
-  const [standaloneMode, setStandaloneMode] = useState(false);
+  const [standaloneMode, setStandaloneMode] = useState(() =>
+    typeof window !== 'undefined' ? resolveStandaloneMode(window.location.search) : false
+  );
   const [embedMode] = useState(() =>
     typeof window !== 'undefined' ? resolveEmbedMode(window.location.search) : false
   );

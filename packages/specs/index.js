@@ -155,6 +155,13 @@ export {
 export { POCKET_PROFILE_SPEC, validatePocketProfile } from './src/pocket-profile.js';
 
 export {
+  SPRITZCUT_SPEC_VERSION,
+  SPRITZCUT_DIRECTIVES,
+  SPRITZCUT_DIRECTIVE_NAMES,
+  isKnownSpritzCutDirective,
+} from './src/spritzcut-directives.js';
+
+export {
   MULTIPLAYER_PROTOCOL_VERSION,
   CORE_ZONE_CLIENT_MESSAGES,
   LOBBY_SESSION_CLIENT_MESSAGES,

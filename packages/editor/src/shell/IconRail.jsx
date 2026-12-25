@@ -70,6 +70,7 @@ const TOOL_ICONS = {
   'vfx-skill-editor': Sparkles,
   'game-database-editor': Database,
   'mode-editor': Drama,
+  'pack-plugins': Package,
   'hud-editor': LayoutTemplate,
   'menu-editor': ListOrdered,
   'script-editor': FileCode2,

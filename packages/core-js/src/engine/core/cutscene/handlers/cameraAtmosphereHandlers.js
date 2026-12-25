@@ -379,6 +379,12 @@ export function handleAtmosphereCommand(player, preset, args = {}) {
       duration: cfg.duration ?? 350,
     });
   }
+  if ((cfg.saturation !== undefined || cfg.contrast !== undefined) && em?.applyEffect) {
+    em.applyEffect('colorGrade', {
+      ...(cfg.saturation !== undefined ? { uSaturation: Number(cfg.saturation) } : {}),
+      ...(cfg.contrast !== undefined ? { uContrast: Number(cfg.contrast) } : {}),
+    });
+  }
 }
 
 /**

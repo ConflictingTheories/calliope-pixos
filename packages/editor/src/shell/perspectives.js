@@ -140,6 +140,12 @@ export const STUDIO_WORKSPACES = [
         title: 'Game Mode Editor',
         hint: 'Configure explore, tactics, arcade & custom modes',
       },
+      {
+        id: 'pack-plugins',
+        label: 'Packs & Libs',
+        title: 'Packs & Script Libraries',
+        hint: 'Mount .pxpack plugins, configure params & pixos.lib.*',
+      },
     ],
   },
   {
@@ -312,7 +318,7 @@ export function getFormatModeById(modeId) {
   return FORMAT_MODES.find(m => m.id === modeId) || FORMAT_MODES[0];
 }
 
-const CREATOR_MODE_HIDDEN_WORKSPACES = new Set(['code']);
+const CREATOR_MODE_HIDDEN_WORKSPACES = new Set();
 const CREATOR_MODE_HIDDEN_TOOLS = new Set([
   'sprite-baker',
   'model-preview',
@@ -324,7 +330,8 @@ const CREATOR_MODE_HIDDEN_TOOLS = new Set([
 /**
  * Returns the subset of `STUDIO_WORKSPACES` visible for the selected Format Mode.
  * When `creatorMode` is true, streamlines the workspace rail to approachable visual
- * authoring tools (hiding `Code` and advanced shader/3D-pipeline sub-tools).
+ * authoring tools—keeping `script-editor` (Visual Events) reachable while hiding
+ * advanced shader, networking, history, and 3D-pipeline sub-tools.
  * When `showAllTools` is true, returns all 7 workspaces unfiltered.
  * @param {string} modeId
  * @param {boolean} [showAllTools=false]
@@ -341,10 +348,13 @@ export function getWorkspacesForFormatMode(modeId, showAllTools = false, creator
   return STUDIO_WORKSPACES.filter(ws => {
     if (creatorMode && CREATOR_MODE_HIDDEN_WORKSPACES.has(ws.id)) return false;
     return showAllTools || mode.workspaces.includes(ws.id);
-  }).map(ws => ({
-    ...ws,
-    tools: ws.tools.filter(t => !hidden.has(t.id)),
-  }));
+  })
+    .map(ws => ({
+      ...ws,
+      label: creatorMode && ws.id === 'code' ? 'Events' : ws.label,
+      tools: ws.tools.filter(t => !hidden.has(t.id)),
+    }))
+    .filter(ws => ws.tools.length > 0);
 }
 
 /**

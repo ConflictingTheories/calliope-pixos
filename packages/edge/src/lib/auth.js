@@ -96,6 +96,24 @@ function randomTokenHex(byteLen = 24) {
 }
 
 /**
+ * Builds a minimal RFC 5322 plain-text MIME message for Cloudflare `send_email`.
+ * @param {{ from: string, to: string, subject: string, text: string }} msg
+ * @returns {string}
+ */
+function formatPlainTextMime({ from, to, subject, text }) {
+  const safeSubj = String(subject || '').replace(/[\r\n]+/g, ' ');
+  return [
+    `From: ${from}`,
+    `To: ${to}`,
+    `Subject: ${safeSubj}`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8',
+    '',
+    String(text || ''),
+  ].join('\r\n');
+}
+
+/**
  * Dispatches a transactional auth email via Resend API when `RESEND_API_KEY` is configured,
  * or falls back to the Cloudflare `env.EMAIL` binding (RFC 5322 `EmailMessage` in Workers,
  * plain object in unit-test mocks). Logs delivery errors instead of swallowing them silently.
@@ -130,7 +148,17 @@ async function dispatchAuthEmail(env, { to, subject, text }) {
 
   if (!env?.EMAIL || typeof env.EMAIL.send !== 'function') return false;
   try {
-    await env.EMAIL.send({ from, to, subject, text });
+    let payload = { from, to, subject, text };
+    try {
+      const cfEmailMod = 'cloudflare:email';
+      const mod = await import(/* @vite-ignore */ cfEmailMod);
+      if (typeof mod?.EmailMessage === 'function') {
+        payload = new mod.EmailMessage(from, to, formatPlainTextMime({ from, to, subject, text }));
+      }
+    } catch {
+      // Non-Workers test environment: fall back to plain object mock
+    }
+    await env.EMAIL.send(payload);
     return true;
   } catch (err) {
     console.error('[auth] env.EMAIL.send failed:', err?.message || err);
@@ -474,6 +502,14 @@ export async function refreshEdgeToken(env, authHeader) {
     .bind(String(verified.payload.sub))
     .first();
   if (!row) return { status: 404, body: { error: 'User not found.' } };
+
+  if (
+    verified.payload.tv !== undefined &&
+    row.token_version !== undefined &&
+    Number(row.token_version) !== Number(verified.payload.tv)
+  ) {
+    return { status: 401, body: { error: 'Token has been invalidated.' } };
+  }
 
   if (verified.payload.jti) {
     const expiresAt = new Date(

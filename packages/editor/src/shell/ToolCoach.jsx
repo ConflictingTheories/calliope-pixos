@@ -91,6 +91,10 @@ const TIPS = {
     title: 'Project history',
     body: 'Review saved changes here. Use it to remember what you changed before the last playtest.',
   },
+  'pack-plugins': {
+    title: 'Packs & Script Libraries',
+    body: 'Mount reusable .pxpack plugins and scripts/lib/*.pxs modules onto pixos.lib.* and tune parameters with live Playtest HMR.',
+  },
   settings: {
     title: 'Project settings',
     body: 'The manifest lives here: title, starting zones, modes, resolution and save options. Invalid values block export.',

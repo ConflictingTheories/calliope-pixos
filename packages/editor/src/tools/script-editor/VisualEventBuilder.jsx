@@ -135,6 +135,30 @@ function ActionFields({ action, onChange }) {
             value={action.count ?? 24}
             onChange={e => patch({ count: Number(e.target.value) || 24 })}
           />
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="VFX origin sprite ID"
+            placeholder="origin (optional)"
+            value={action.origin ?? ''}
+            onChange={e => patch({ origin: e.target.value })}
+          />
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="VFX target sprite ID"
+            placeholder="target (optional)"
+            value={action.target ?? ''}
+            onChange={e => patch({ target: e.target.value })}
+          />
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="VFX element"
+            placeholder="element (optional)"
+            value={action.element ?? ''}
+            onChange={e => patch({ element: e.target.value })}
+          />
         </>
       );
     case 'transition_zone':
@@ -399,6 +423,56 @@ function ActionFields({ action, onChange }) {
             step={100}
             value={action.duration ?? 600}
             onChange={e => patch({ duration: Number(e.target.value) || 0 })}
+          />
+        </>
+      );
+    case 'call_pack_fn':
+      return (
+        <>
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="Pack library namespace"
+            placeholder="namespace (e.g. quests)"
+            value={action.namespace ?? ''}
+            onChange={e => patch({ namespace: e.target.value })}
+          />
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="Pack library function"
+            placeholder="function (e.g. start)"
+            value={action.fn ?? ''}
+            onChange={e => patch({ fn: e.target.value })}
+          />
+          <input
+            type="text"
+            className="ps-visual-events__input ps-visual-events__input--grow"
+            aria-label="Function arguments"
+            placeholder='Lua args (e.g. "main_quest")'
+            value={action.args ?? ''}
+            onChange={e => patch({ args: e.target.value })}
+          />
+        </>
+      );
+    case 'emit_hook':
+      return (
+        <>
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="Hook event name"
+            placeholder="hook (e.g. quest:started)"
+            value={action.hook ?? ''}
+            onChange={e => patch({ hook: e.target.value })}
+          />
+          <input
+            type="text"
+            className="ps-visual-events__input ps-visual-events__input--grow"
+            aria-label="Hook payload"
+            placeholder='Lua table (e.g. { id = "q1" })'
+            value={action.payload ?? ''}
+            onChange={e => patch({ payload: e.target.value })}
           />
         </>
       );

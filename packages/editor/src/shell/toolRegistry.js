@@ -220,6 +220,13 @@ export const TOOLS = [
     chunk: 'tool-mode',
   }),
   defineTool({
+    id: 'pack-plugins',
+    title: 'Packs & Libraries',
+    load: () => import('../tools/pack-plugins/PackPluginsTool.jsx'),
+    matches: n => /(?:^|\/)packs\/[^/]+\/pack\.json$/i.test(n) || n.endsWith('.pxpack'),
+    chunk: 'tool-packs',
+  }),
+  defineTool({
     id: 'skybox-editor',
     title: 'Skybox Presets',
     load: () => import('../tools/skybox-editor/SkyboxEditor.jsx'),

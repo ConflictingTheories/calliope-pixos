@@ -14,7 +14,7 @@ struct GLEngine;
 struct cJSON;
 
 // Maximum values
-#define ARCHIVE_MAX_FILES 256
+#define ARCHIVE_MAX_FILES 2048
 #define ARCHIVE_MAX_PATH 256
 
 // ============================================

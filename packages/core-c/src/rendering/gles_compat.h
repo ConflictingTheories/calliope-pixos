@@ -16,16 +16,21 @@
     #ifndef USE_GLES
         #define USE_GLES 1
     #endif
+    /* 64-bit ARM Linux handhelds (e.g. RK3566 / Mali-G52 on Anbernic RG353V)
+       support native OpenGL ES 3.0 VAOs unless PIXOS_FORCE_GLES2 is set. */
+    #if defined(__aarch64__) && !defined(PIXOS_FORCE_GLES2) && !defined(USE_GLES3)
+        #define USE_GLES3 1
+    #endif
 #endif
 
 #ifdef USE_GLES
     /* OpenGL ES 2.0/3.0 */
-    #include <GLES2/gl2.h>
-    #include <GLES2/gl2ext.h>
-    
     #ifdef USE_GLES3
         #include <GLES3/gl3.h>
+    #else
+        #include <GLES2/gl2.h>
     #endif
+    #include <GLES2/gl2ext.h>
     
     /* GLES doesn't have these - provide stubs or alternatives */
     #define GL_CLAMP_TO_BORDER GL_CLAMP_TO_EDGE

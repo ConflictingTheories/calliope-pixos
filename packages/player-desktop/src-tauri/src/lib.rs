@@ -9,6 +9,7 @@ use tauri_plugin_dialog::DialogExt;
 
 struct DesktopState {
     mode: Mutex<String>,
+    is_standalone: Mutex<bool>,
     authorized_paths: Mutex<HashSet<PathBuf>>,
     pending_game: Mutex<Option<String>>,
     pending_avatar: Mutex<Option<String>>,
@@ -18,6 +19,7 @@ impl Default for DesktopState {
     fn default() -> Self {
         Self {
             mode: Mutex::new("console".to_string()),
+            is_standalone: Mutex::new(false),
             authorized_paths: Mutex::new(HashSet::new()),
             pending_game: Mutex::new(None),
             pending_avatar: Mutex::new(None),
@@ -217,6 +219,9 @@ fn get_app_mode(state: State<'_, DesktopState>) -> String {
 
 #[tauri::command]
 fn switch_mode(app: AppHandle, state: State<'_, DesktopState>, mode: String) -> Result<String, String> {
+    if *state.is_standalone.lock().unwrap() {
+        return Err("Standalone exported games cannot switch into Studio mode.".into());
+    }
     let normalized = if mode == "studio" { "studio" } else { "console" };
     *state.mode.lock().unwrap() = normalized.to_string();
     if let Some(win) = app.get_webview_window("main") {
@@ -236,6 +241,9 @@ fn open_studio_window(
     state: State<'_, DesktopState>,
     options: Option<OpenStudioOptions>,
 ) -> Result<bool, String> {
+    if *state.is_standalone.lock().unwrap() {
+        return Err("Standalone exported games cannot open Studio.".into());
+    }
     let route = build_studio_route(&options);
     let file_path = options.as_ref().and_then(|o| o.file_path.clone());
     if let Some(existing) = app.get_webview_window("studio") {
@@ -392,6 +400,7 @@ async fn export_executable(
         "id": safe_slug,
         "version": version,
         "mode": "console",
+        "locked": true,
         "bundledGame": "game.pxz"
     });
     let standalone_json = serde_json::to_string_pretty(&standalone_meta)
@@ -401,7 +410,7 @@ async fn export_executable(
     {
         let current_exe = std::env::current_exe()
             .map_err(|e| format!("Unable to resolve current executable: {e}"))?;
-        let src_bundle = current_exe
+        let current_bundle = current_exe
             .parent()
             .and_then(|p| p.parent())
             .and_then(|p| p.parent())
@@ -411,6 +420,25 @@ async fn export_executable(
                     .to_string()
             })?
             .to_path_buf();
+
+        // Prefer a slim Player-only runtime bundle (without Studio/Monaco) if bundled alongside Studio
+        // at Contents/Resources/player-runtime/PixoSpritz.app or as a sibling PixoSpritz.app.
+        let embedded_player = current_bundle
+            .join("Contents")
+            .join("Resources")
+            .join("player-runtime")
+            .join("PixoSpritz.app");
+        let sibling_player = current_bundle
+            .parent()
+            .map(|p| p.join("PixoSpritz.app"))
+            .filter(|p| p != &current_bundle);
+        let src_bundle = if embedded_player.exists() {
+            embedded_player
+        } else if let Some(sib) = sibling_player.filter(|p| p.exists()) {
+            sib
+        } else {
+            current_bundle
+        };
 
         let app_clone = app.clone();
         let suggested = format!("{safe_name}.app");
@@ -475,6 +503,21 @@ async fn export_executable(
     {
         let current_exe = std::env::current_exe()
             .map_err(|e| format!("Unable to resolve current executable: {e}"))?;
+        let ext = current_exe.extension().and_then(|e| e.to_str()).unwrap_or("");
+        // Prefer a slim Player-only binary staged in resources/player-runtime/ over cloning Studio
+        let player_bin_name = if ext.is_empty() {
+            "pixospritz-player".to_string()
+        } else {
+            format!("pixospritz-player.{ext}")
+        };
+        let src_exe = app
+            .path()
+            .resource_dir()
+            .ok()
+            .map(|r| r.join("player-runtime").join(&player_bin_name))
+            .filter(|p| p.exists())
+            .unwrap_or(current_exe);
+
         let app_clone = app.clone();
         let picked = tauri::async_runtime::spawn_blocking(move || {
             app_clone.dialog().file().blocking_pick_folder()
@@ -486,16 +529,16 @@ async fn export_executable(
         };
         let out_dir = parent_dir.join(&safe_name);
         let out_clone = out_dir.clone();
+        let ext_owned = ext.to_string();
         tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
             fs::create_dir_all(&out_clone).map_err(|e| e.to_string())?;
-            let ext = current_exe.extension().and_then(|e| e.to_str()).unwrap_or("");
-            let bin_name = if ext.is_empty() {
+            let bin_name = if ext_owned.is_empty() {
                 safe_name.clone()
             } else {
-                format!("{safe_name}.{ext}")
+                format!("{safe_name}.{ext_owned}")
             };
             let dest_bin = out_clone.join(bin_name);
-            fs::copy(&current_exe, &dest_bin).map_err(|e| e.to_string())?;
+            fs::copy(&src_exe, &dest_bin).map_err(|e| e.to_string())?;
             fs::write(out_clone.join("game.pxz"), &pxz_bytes).map_err(|e| e.to_string())?;
             fs::write(out_clone.join("standalone.json"), &standalone_json)
                 .map_err(|e| e.to_string())?;
@@ -507,14 +550,23 @@ async fn export_executable(
     }
 }
 
+fn canonicalize_or_owned(path: &Path) -> PathBuf {
+    fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+}
+
 #[tauri::command]
 fn read_local_file(state: State<'_, DesktopState>, file_path: String) -> Result<FileReadResult, String> {
-    let path = PathBuf::from(&file_path);
-    let authorized = state.authorized_paths.lock().unwrap().contains(&path);
+    let raw_path = PathBuf::from(&file_path);
+    let canon_path = canonicalize_or_owned(&raw_path);
+    let auth_set = state.authorized_paths.lock().unwrap();
+    let authorized = auth_set.contains(&canon_path)
+        || auth_set.contains(&raw_path)
+        || auth_set.iter().any(|p| canonicalize_or_owned(p) == canon_path);
+    drop(auth_set);
     if !authorized {
         return Err("Unauthorized file path".into());
     }
-    let bytes = fs::read(&path).map_err(|e| format!("Failed to read file: {e}"))?;
+    let bytes = fs::read(&canon_path).map_err(|e| format!("Failed to read file: {e}"))?;
     let name = path
         .file_name()
         .and_then(|n| n.to_str())
@@ -729,6 +781,7 @@ pub fn run() {
             if let Some(candidate) = resolve_bundled_game_path(app.handle()) {
                 bundled_standalone = true;
                 let st = app.state::<DesktopState>();
+                *st.is_standalone.lock().unwrap() = true;
                 *st.mode.lock().unwrap() = "console".to_string();
                 st.authorized_paths.lock().unwrap().insert(candidate.clone());
                 *st.pending_game.lock().unwrap() = Some(candidate.to_string_lossy().to_string());

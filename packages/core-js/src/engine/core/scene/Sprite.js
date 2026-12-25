@@ -119,18 +119,20 @@ export default class Sprite extends Loadable {
     };
   }
 
+  static _UNIT_SQUASH = Object.freeze([1, 1]);
+
   /**
    * Evaluates the current squash & stretch scale pair `[scaleX, scaleY]`.
    * @param {number} [nowMs] - Optional timestamp override (ms).
-   * @returns {[number, number]}
+   * @returns {readonly [number, number]}
    */
   getSquashScale(nowMs = performance.now()) {
     const sq = this._squash;
-    if (!sq) return [1, 1];
+    if (!sq) return Sprite._UNIT_SQUASH;
     const t = (nowMs - sq.startMs) / sq.durationMs;
     if (t >= 1) {
       this._squash = null;
-      return [1, 1];
+      return Sprite._UNIT_SQUASH;
     }
     const clamped = Math.max(0, t);
     const decay = (1 - clamped) * (1 - clamped);
@@ -642,10 +644,11 @@ export default class Sprite extends Loadable {
   }
 
   /**
-   * Returns the AABB for this sprite.
+   * Returns the AABB for this sprite. Pass an optional `out` AABB to reuse without allocating.
+   * @param {AABB} [out]
    * @returns {AABB}
    */
-  getAABB() {
+  getAABB(out) {
     const px = Array.isArray(this.pos) ? (this.pos[0] ?? 0) : (this.pos?.x ?? 0);
     const py = Array.isArray(this.pos) ? (this.pos[1] ?? 0) : (this.pos?.y ?? 0);
     const pz = Array.isArray(this.pos) ? (this.pos[2] ?? 0) : (this.pos?.z ?? 0);
@@ -655,10 +658,21 @@ export default class Sprite extends Loadable {
     const halfX = 0.26 * sx;
     const halfY = 0.26 * sy;
     const heightZ = Math.max(0.8, 1.0 * sz);
-    return new AABB(
-      new Vector(px + 0.5 - halfX, py + 0.5 - halfY, pz),
-      new Vector(px + 0.5 + halfX, py + 0.5 + halfY, pz + heightZ)
-    );
+    const minX = px + 0.5 - halfX;
+    const minY = py + 0.5 - halfY;
+    const maxX = px + 0.5 + halfX;
+    const maxY = py + 0.5 + halfY;
+    const maxZ = pz + heightZ;
+    if (out?.min && out?.max) {
+      out.min.x = minX;
+      out.min.y = minY;
+      out.min.z = pz;
+      out.max.x = maxX;
+      out.max.y = maxY;
+      out.max.z = maxZ;
+      return out;
+    }
+    return new AABB(new Vector(minX, minY, pz), new Vector(maxX, maxY, maxZ));
   }
 
   /**

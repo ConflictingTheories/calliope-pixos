@@ -52,7 +52,7 @@ export function snapCameraYaw(cam, deltaDeg = 90, durationMs = 220) {
   const base = cam._rigTween ? cam._rigTween.targetYawDeg : (cam._yawTargetDeg ?? cam.getYawDeg());
   const snapped = Math.round((base + finiteOr(deltaDeg, 90)) / 90) * 90;
   cam._yawTargetDeg = snapped;
-  if (cam._rigManaged) {
+  if (cam._rigManaged || cam._hd2dActive) {
     startCameraRigTween(cam, {
       targetYawDeg: snapped,
       durationMs,
@@ -71,7 +71,7 @@ export function cycleCameraPitchPreset(cam, durationMs = 220) {
   cam._pitchPresetIdx = ((cam._pitchPresetIdx ?? 0) + 1) % presets.length;
   const nextPitch = presets[cam._pitchPresetIdx];
   cam._pitchTargetDeg = nextPitch;
-  if (cam._rigManaged) {
+  if (cam._rigManaged || cam._hd2dActive) {
     startCameraRigTween(cam, {
       targetPitchDeg: nextPitch,
       durationMs,

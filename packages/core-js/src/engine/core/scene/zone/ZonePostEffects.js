@@ -141,10 +141,18 @@ export function applyPostEffects(em, pp, atm, hasOverride) {
     ) {
       em.configurePipeline(pp.pipeline);
     }
-    if (pp.bloom?.enabled) applyBloom(pp.bloom);
-    if (pp.vignette?.enabled) applyVig(pp.vignette);
+    if (pp.bloom === true) applyBloom({});
+    else if (typeof pp.bloom === 'number' && pp.bloom > 0) applyBloom(pp.bloom);
+    else if (pp.bloom?.enabled) applyBloom(pp.bloom);
+    if (pp.vignette === true) applyVig({});
+    else if (typeof pp.vignette === 'number' && pp.vignette > 0) applyVig(pp.vignette);
+    else if (pp.vignette?.enabled) applyVig(pp.vignette);
     for (const [key, mapUniforms] of POST_EFFECT_MAPPERS) {
-      if (pp[key]?.enabled) em.applyEffect(key, mapUniforms(pp[key]));
+      const val = pp[key];
+      if (val === true) em.applyEffect(key, mapUniforms({}));
+      else if (typeof val === 'number' && val > 0) {
+        em.applyEffect(key, mapUniforms({ intensity: val, amount: val, strength: val }));
+      } else if (val?.enabled) em.applyEffect(key, mapUniforms(val));
     }
   }
   if (pp?.focalShift === undefined && atm && Number(atm.focalBlur) > 0.01) {

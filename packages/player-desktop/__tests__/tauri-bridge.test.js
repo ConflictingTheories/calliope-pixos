@@ -129,8 +129,8 @@ describe('Tauri v2 Desktop Bridge & Scaffold', () => {
     expect(tauriConf.identifier).toBe('com.pixospritz.desktop');
     expect(tauriConf.build.devUrl).toBe('http://localhost:3000');
     expect(tauriConf.build.beforeDevCommand).toContain('dev:console');
-    expect(tauriConf.build.beforeBuildCommand).toContain('build:desktop-bundle');
-    expect(tauriConf.build.frontendDist).toBe('../dist-desktop');
+    expect(tauriConf.build.beforeBuildCommand).toContain('--target=player');
+    expect(tauriConf.build.frontendDist).toBe('../dist-player');
     expect(tauriConf.app.withGlobalTauri).toBe(false);
     expect(tauriConf.app.windows[0].url).toBe('console/index.html');
     expect(tauriConf.bundle.icon).toContain('icons/icon.png');
@@ -142,11 +142,15 @@ describe('Tauri v2 Desktop Bridge & Scaffold', () => {
     );
     expect(tauriStudioConf.productName).toBe('PixoSpritz Studio');
     expect(tauriStudioConf.identifier).toBe('com.pixospritz.studio');
+    expect(tauriStudioConf.build.beforeBuildCommand).toContain('--target=studio');
+    expect(tauriStudioConf.build.frontendDist).toBe('../dist-studio');
     expect(tauriStudioConf.app.withGlobalTauri).toBe(false);
     expect(tauriStudioConf.app.security?.csp).toContain("object-src 'none'");
     expect(tauriStudioConf.app.windows[0].url).toBe('editor/index.html');
 
     const libRs = fs.readFileSync(path.join(pkgRoot, 'src-tauri', 'src', 'lib.rs'), 'utf8');
+    expect(libRs).toContain('is_standalone');
+    expect(libRs).toContain('player-runtime');
     expect(libRs).toContain('async fn open_project_dialog');
     expect(libRs).toContain('async fn open_avatar_dialog');
     expect(libRs).toContain('async fn save_project_file');

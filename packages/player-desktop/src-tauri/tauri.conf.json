@@ -5,9 +5,9 @@
   "identifier": "com.pixospritz.desktop",
   "build": {
     "beforeDevCommand": "npm --prefix ../.. run dev:console",
-    "beforeBuildCommand": "npm --prefix ../.. run build:desktop-bundle",
+    "beforeBuildCommand": "npm --prefix ../.. run build:desktop-bundle -- --target=player",
     "devUrl": "http://localhost:3000",
-    "frontendDist": "../dist-desktop"
+    "frontendDist": "../dist-player"
   },
   "app": {
     "withGlobalTauri": false,

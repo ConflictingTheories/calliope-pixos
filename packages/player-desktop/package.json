@@ -20,8 +20,9 @@
     "tauri:dev": "tauri dev",
     "tauri:dev:studio": "tauri dev --config src-tauri/tauri.studio.conf.json",
     "tauri:build": "tauri build",
+    "tauri:stage-player": "node ../../scripts/stage-player-runtime.mjs",
     "tauri:build:studio": "tauri build --config src-tauri/tauri.studio.conf.json",
-    "tauri:build:all": "npm run tauri:build && npm run tauri:build:studio",
+    "tauri:build:all": "npm run tauri:build && npm run tauri:stage-player && npm run tauri:build:studio",
     "tauri:build:mac": "tauri build --target universal-apple-darwin",
     "tauri:build:win": "tauri build --bundles nsis,msi",
     "tauri:build:linux": "tauri build --bundles appimage,deb"

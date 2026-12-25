@@ -46,6 +46,9 @@ export default class CallbackManager {
     /** @type {Map<string, CallbackRegistration[]>} Wildcard patterns */
     this.wildcardCallbacks = new Map();
 
+    /** @type {Map<string, Array<{ id: string, hook: string, handler: Function, priority: number }>>} */
+    this.filters = new Map();
+
     /** @type {number} Unique ID counter */
     this.idCounter = 0;
 
@@ -571,11 +574,72 @@ export default class CallbackManager {
   }
 
   /**
-   * Clear all callbacks.
+   * Register a middleware filter hook that transforms a value in priority order.
+   * @param {string} hookName - Hook name (e.g. 'battle:before_damage').
+   * @param {Function} handler - `(value, context) => nextValue`.
+   * @param {{ priority?: number }} [options={}]
+   * @returns {string} Registration ID.
+   */
+  addFilter(hookName, handler, options = {}) {
+    const id = `flt_${++this.idCounter}`;
+    const list = this.filters.get(hookName) || [];
+    list.push({
+      id,
+      hook: hookName,
+      handler,
+      priority: Number(options.priority) || 0,
+    });
+    list.sort((a, b) => b.priority - a.priority);
+    this.filters.set(hookName, list);
+    return id;
+  }
+
+  /**
+   * Remove a registered filter hook by ID.
+   * @param {string} id
+   * @returns {boolean}
+   */
+  removeFilter(id) {
+    for (const [hookName, list] of this.filters) {
+      const idx = list.findIndex(r => r.id === id);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        if (list.length === 0) this.filters.delete(hookName);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Pipe a value through all registered filters for `hookName`.
+   * @param {string} hookName
+   * @param {any} initialValue
+   * @param {any} [context]
+   * @returns {any}
+   */
+  applyFilter(hookName, initialValue, context = null) {
+    const list = this.filters.get(hookName);
+    if (!list || list.length === 0) return initialValue;
+    let current = initialValue;
+    for (const reg of [...list]) {
+      try {
+        const next = reg.handler(current, context);
+        if (next !== undefined) current = next;
+      } catch (error) {
+        debugError('CallbackManager', `Error in filter hook "${hookName}":`, error);
+      }
+    }
+    return current;
+  }
+
+  /**
+   * Clear all callbacks and filters.
    */
   clear() {
     this.callbacks.clear();
     this.wildcardCallbacks.clear();
+    this.filters.clear();
     this.eventQueue.length = 0;
     this.pendingRemovals.clear();
   }

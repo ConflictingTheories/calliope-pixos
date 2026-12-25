@@ -11,6 +11,32 @@
  */
 
 import { ASSET_LAYOUTS } from 'pixospritz-specs/asset-layouts';
+import { SPRITZCUT_DIRECTIVE_NAMES } from 'pixospritz-specs/spritzcut';
+import pixoscriptApiSpec from 'pixospritz-specs/scripting/pixoscript-api.json';
+
+/**
+ * Generates a compact, spec-synced `pixos.*` API summary grouped by category
+ * directly from `packages/specs/scripting/pixoscript-api.json`.
+ * @returns {string}
+ */
+function buildPixoScriptApiCatalog() {
+  const api = pixoscriptApiSpec?.api || {};
+  const byCategory = new Map();
+  for (const [name, entry] of Object.entries(api)) {
+    const cat = entry?.category || 'General';
+    if (!byCategory.has(cat)) byCategory.set(cat, []);
+    const sig = entry?.signature ? `pixos.${entry.signature}` : `${name}()`;
+    byCategory.get(cat).push(`- \`${sig}\`: ${entry?.description || ''}`);
+  }
+  const sections = [];
+  for (const cat of [...byCategory.keys()].sort((a, b) => a.localeCompare(b))) {
+    sections.push(`### ${cat}\n${byCategory.get(cat).sort().join('\n')}`);
+  }
+  return sections.join('\n\n');
+}
+
+export const PIXOSCRIPT_API_CATALOG = buildPixoScriptApiCatalog();
+export const SPRITZCUT_DIRECTIVE_CATALOG = SPRITZCUT_DIRECTIVE_NAMES.map(d => `@${d}`).join(', ');
 
 /**
  * PixoScript (Lua) DSL Specification
@@ -119,6 +145,10 @@ pixos.remove_all_zones()
 pixos.transition_zone(zones, 'fade', 500)
 return nil
 \`\`\`
+
+## Complete Spec-Synced \`pixos.*\` API Catalog (v${pixoscriptApiSpec?.version || '1.1.0'})
+
+${PIXOSCRIPT_API_CATALOG}
 
 ## RULES
 1. Always use \`local\` for variables
@@ -245,13 +275,19 @@ waitInput
 @end
 \`\`\`
 
+## Canonical SpritzCut 2.0 Directives
+Supported directives: ${SPRITZCUT_DIRECTIVE_CATALOG}
+
+## Atmosphere Presets
+astral, eclipse, celestial, clear, dawn, dusk, night, storm, mist, noir (aliases: detective, monochrome, dark, sunset, sunrise, foggy, calm, holy)
+
 ## RULES
-1. Always start with @backdrop and @char definitions
-2. Use varied expressions to show emotion
+1. Always start with @mode live (for 2.5HD scenes) or @backdrop and @char definitions
+2. Use varied expressions, @portrait, @bubble, and @subtitle to convey emotion and pacing
 3. Alternate left/right positions for conversation
-4. Use wait commands (500-1500ms) for pacing
-5. Reserve *cutins for dramatic moments
-6. Always end with waitInput and @end
+4. Use @wait or wait commands (500-1500ms) for pacing
+5. Reserve *cutins or @cutin and @flash for dramatic moments
+6. Always end with @end
 7. Keep dialogue concise (2-4 lines per block)
 `;
 

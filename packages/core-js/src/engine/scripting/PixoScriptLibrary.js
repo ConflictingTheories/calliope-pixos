@@ -14,6 +14,7 @@ import { createCutsceneBindings } from '@Engine/scripting/bindings/cutsceneBindi
 import { createDialogueBindings } from '@Engine/scripting/bindings/dialogueBindings.js';
 import { createZoneBindings } from '@Engine/scripting/bindings/zoneBindings.js';
 import { createInputAndCoreBindings } from '@Engine/scripting/bindings/inputAndCoreBindings.js';
+import { createPackAndDbBindings } from '@Engine/scripting/bindings/packAndDbBindings.js';
 import { getSpriteFootSampleCoords } from '@Engine/core/scene/sprite/SpriteMotion.js';
 
 const getWorld = engine => engine?.spritz?.world || engine?.world || null;
@@ -781,9 +782,27 @@ export default class PixoScriptLibrary {
           ? zone?.getSpriteById?.(spriteOrId) || world?.spriteDict?.[spriteOrId]
           : spriteOrId;
       if (spr) {
+        if (spr._prevBlocking === undefined) spr._prevBlocking = spr.blocking !== false;
         spr.visible = false;
         spr.blocking = false;
         engine.physicsManager?.removeBody?.(spr);
+      }
+    };
+    lib.show_sprite = spriteOrId => {
+      const world = getWorld(engine);
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      const spr =
+        typeof spriteOrId === 'string'
+          ? zone?.getSpriteById?.(spriteOrId) || world?.spriteDict?.[spriteOrId]
+          : spriteOrId;
+      if (spr) {
+        spr.visible = true;
+        if (spr._prevBlocking !== undefined) {
+          spr.blocking = spr._prevBlocking;
+        }
+        if (spr.blocking !== false) {
+          engine.physicsManager?.addBody?.(spr);
+        }
       }
     };
     lib.destroy_object = objOrId => {
@@ -883,7 +902,11 @@ export default class PixoScriptLibrary {
       );
     };
 
-    Object.assign(lib, createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }));
+    Object.assign(
+      lib,
+      createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }),
+      createPackAndDbBindings({ engine, pixoscript: this.pixoscript, toPlainVal, toLuaVal })
+    );
 
     return new this.pixoscript.Table(lib);
   };

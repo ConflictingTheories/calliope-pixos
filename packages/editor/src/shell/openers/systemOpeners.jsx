@@ -96,6 +96,30 @@ export function openSystemWorkspaceTab(toolId, ctx) {
     return true;
   }
 
+  if (toolId === 'pack-plugins') {
+    const PackPluginsTool = ctx.PackPluginsTool;
+    if (!PackPluginsTool) return false;
+    openTab(
+      'pack-plugins',
+      'Packs & Libraries',
+      <PackPluginsTool
+        key="pack-plugins"
+        manifest={manifestDataRef.current}
+        packageFiles={Array.from(assetCatalog.byPath.keys())}
+        readPackageText={readPackageText}
+        onSaveManifest={nextManifest => handleSaveManifestRef.current?.(nextManifest)}
+        onWriteFile={async (filePath, content) => {
+          await writeFileRef.current?.(filePath, content);
+          refreshPackageViewRef.current?.();
+        }}
+        onOpenAsset={(targetPath, openOpts) => handleAssetSelectRef.current?.(targetPath, openOpts)}
+        onClose={() => doCloseTab('pack-plugins')}
+      />,
+      'tool'
+    );
+    return true;
+  }
+
   if (toolId === 'skybox-editor') {
     openTab(
       'skybox-editor',

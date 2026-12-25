@@ -20,6 +20,7 @@
 struct GLEngine;
 struct Zone;
 struct Sprite;
+struct cJSON;
 
 // Script execution context
 typedef struct {
@@ -77,6 +78,35 @@ int lua_manager_run_string(LuaManager* lm, const char* script, ScriptContext* ct
  * @return 0 on success, -1 on failure
  */
 int lua_manager_call_function(LuaManager* lm, const char* func_name, ScriptContext* ctx);
+
+/**
+ * Evaluate a PixoPack 1.1 library script and mount its returned export table
+ * onto `pixos.lib.<ns>`.
+ * @param lm Pointer to LuaManager
+ * @param ns Library namespace (e.g., "explore", "battle", "souls")
+ * @param script_src Lua source code of the library chunk
+ * @return 0 on success, -1 on failure
+ */
+int lua_manager_mount_pack_script(LuaManager* lm, const char* ns, const char* script_src);
+
+/**
+ * Populate `pixos._pack_params[key]` from a cJSON object so `pixos.pack_params(key)`
+ * returns resolved pack parameters on ARM handhelds.
+ * @param lm Pointer to LuaManager
+ * @param key Pack ID or plugin namespace
+ * @param params_obj cJSON object of resolved parameter key/values
+ * @return 0 on success, -1 on failure
+ */
+int lua_manager_set_pack_params(LuaManager* lm, const char* key, const struct cJSON* params_obj);
+
+/**
+ * Load a JSON data table (e.g., `data/skills.json` -> `"skills"`) into `pixos.db`.
+ * @param lm Pointer to LuaManager
+ * @param table_name Collection name (e.g., "skills", "items", "statuses")
+ * @param root Parsed cJSON array or object map
+ * @return 0 on success, -1 on failure
+ */
+int lua_manager_load_db_table(LuaManager* lm, const char* table_name, const struct cJSON* root);
 
 /**
  * Register a C function as a Lua global

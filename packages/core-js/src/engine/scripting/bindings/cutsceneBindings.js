@@ -40,18 +40,93 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
     play_pixel_vfx: (kind, xOrOpts, yOrOpts, opts) => {
       try {
         let o = {};
+        let rawOptsObj = null;
         if (xOrOpts && typeof xOrOpts === 'object') {
+          rawOptsObj = xOrOpts;
           o = toPlainVal(xOrOpts) || {};
         } else {
+          rawOptsObj = opts;
           o = toPlainVal(opts) || {};
           if (xOrOpts !== undefined) o.x = Number(xOrOpts);
           if (yOrOpts !== undefined) o.y = Number(yOrOpts);
         }
+
+        // Preserve Lua callback functions (onImpact / onComplete) before plain-object conversion strips them
+        const getCallback = key => {
+          if (typeof o[key] === 'function') return o[key];
+          if (rawOptsObj && typeof rawOptsObj.get === 'function') {
+            const fn = rawOptsObj.get(key);
+            if (typeof fn === 'function') return fn;
+          }
+          return null;
+        };
+        const onImpact = getCallback('onImpact');
+        const onComplete = getCallback('onComplete');
+
+        // Resolve parameterized pack VFX defaults (`<pack>:<vfx>`)
+        const kindStr = String(kind || 'fire');
+        const packVfx = engine.packLibraryManager?.resolvePackVfx?.(kindStr) || null;
+        if (packVfx?.params && typeof packVfx.params === 'object') {
+          const mergedParams = {};
+          for (const [pk, pDef] of Object.entries(packVfx.params)) {
+            const defVal = pDef && typeof pDef === 'object' ? pDef.default : pDef;
+            mergedParams[pk] = o.params && pk in o.params ? o.params[pk] : pk in o ? o[pk] : defVal;
+          }
+          o.params = { ...mergedParams, ...(o.params || {}) };
+        }
+
+        // Normalize ergonomic aliases: `target` -> `targetId`, `origin` -> `originId` + world coords
+        if (o.target && !o.targetId && typeof o.target === 'string') {
+          o.targetId = o.target;
+        }
+        if (o.origin && !o.originId && typeof o.origin === 'string') {
+          o.originId = o.origin;
+        }
+        const zone = engine.spritz?.world?.currentZone || envScope.zone || envScope.map;
+        const resolveEntityPos = id => {
+          if (!id || !zone) return null;
+          const spr = zone.getSpriteById?.(id) || engine.spritz?.world?.spriteDict?.[id] || null;
+          if (!spr?.pos) return null;
+          return Array.isArray(spr.pos) ? [...spr.pos] : [spr.pos.x, spr.pos.y, spr.pos.z ?? 0];
+        };
+        if (o.originId && !o.fromPos) {
+          const fp = resolveEntityPos(o.originId);
+          if (fp) o.fromPos = fp;
+        }
+        if (o.targetId && !o.toPos) {
+          const tp = resolveEntityPos(o.targetId);
+          if (tp) o.toPos = tp;
+        }
+
+        if (onImpact) {
+          const impactDelay = Math.max(
+            0,
+            Number(o.impactMs ?? (Number(o.duration) ? Number(o.duration) * 0.45 : 180))
+          );
+          setTimeout(() => {
+            try {
+              onImpact();
+            } catch (cbErr) {
+              debugWarn('cutsceneBindings', '[play_pixel_vfx] onImpact callback failed:', cbErr);
+            }
+          }, impactDelay);
+        }
+        if (onComplete) {
+          const completeDelay = Math.max(50, Number(o.duration ?? 550));
+          setTimeout(() => {
+            try {
+              onComplete();
+            } catch (cbErr) {
+              debugWarn('cutsceneBindings', '[play_pixel_vfx] onComplete callback failed:', cbErr);
+            }
+          }, completeDelay);
+        }
+
         if (typeof engine.playPixelVfx === 'function') {
-          return engine.playPixelVfx(String(kind || 'fire'), o);
+          return engine.playPixelVfx(kindStr, o);
         }
         dispatchEngineEvent(engine, 'pixos:pixel-vfx', {
-          kind: String(kind || 'fire'),
+          kind: kindStr,
           options: o,
         });
         return true;

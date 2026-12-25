@@ -241,6 +241,7 @@ export function parsePxcCommand(line) {
       };
     }
 
+    case 'bgm':
     case 'music': {
       const mParts = remaining.split(/\s+/).filter(Boolean);
       const first = (mParts[0] || '').toLowerCase();
@@ -259,6 +260,56 @@ export function parsePxcCommand(line) {
         target: mParts[0] || args.track || args.file || args.name,
         params: mParts.slice(1),
         args,
+      };
+    }
+
+    case 'flash': {
+      const flParts = remaining.split(/\s+/).filter(Boolean);
+      const flArgs = { ...args };
+      const positional = [];
+      for (const tok of flParts) {
+        if (tok.includes('=')) Object.assign(flArgs, parsePxcBracket(tok));
+        else positional.push(tok);
+      }
+      return {
+        type: 'effect',
+        subcmd: 'flash',
+        params: positional,
+        args: flArgs,
+      };
+    }
+
+    case 'portrait': {
+      const pParts = remaining.split(/\s+/).filter(Boolean);
+      const pArgs = { ...args };
+      const positional = [];
+      for (const tok of pParts) {
+        if (tok.includes('=')) Object.assign(pArgs, parsePxcBracket(tok));
+        else positional.push(tok);
+      }
+      const first = (positional[0] || '').toLowerCase();
+      const clear = !first || first === 'clear' || first === 'none' || first === 'off';
+      return {
+        type: 'portrait',
+        actor: clear ? null : positional[0],
+        portrait: clear ? null : positional[1] || pArgs.portrait || pArgs.src || pArgs.file || null,
+        expression: pArgs.expression || pArgs.emotion || null,
+        position: pArgs.position || null,
+        clear,
+        args: pArgs,
+      };
+    }
+
+    case 'cutin': {
+      const cMatch = remaining.match(/^(\S+)(?:\s+(.+))?$/);
+      const actor = cMatch ? cMatch[1] : args.actor || args.speaker || '';
+      const rawText = cMatch && cMatch[2] ? cMatch[2].trim().replace(/^["']|["']$/g, '') : '';
+      return {
+        type: 'dialogue',
+        actor,
+        text: rawText,
+        isCutin: true,
+        meta: args,
       };
     }
 
@@ -588,6 +639,7 @@ export function parsePxcScript(scriptText) {
   let parallelBlock = null;
   let pendingSpeaker = null;
   let pendingChoices = null;
+  let pendingChoicePrompt = null;
 
   const pushEvent = evt => {
     if (!evt) return;
@@ -597,8 +649,19 @@ export function parsePxcScript(scriptText) {
 
   const flushChoices = () => {
     if (pendingChoices && pendingChoices.length > 0) {
-      pushEvent({ type: 'choice', options: pendingChoices });
+      pushEvent({
+        type: 'choice',
+        ...(pendingChoicePrompt ? { prompt: pendingChoicePrompt } : {}),
+        options: pendingChoices,
+      });
       pendingChoices = null;
+      pendingChoicePrompt = null;
+    } else if (pendingChoicePrompt) {
+      pushEvent({
+        type: 'choice',
+        options: [{ text: pendingChoicePrompt, label: null }],
+      });
+      pendingChoicePrompt = null;
     }
   };
 
@@ -650,6 +713,16 @@ export function parsePxcScript(scriptText) {
       }
       continue;
     }
+
+    if (line.startsWith('-')) {
+      const dashChoice = line.match(/^-\s+["']?(.+?)["']?\s*->\s*(\S+)\s*$/);
+      if (dashChoice) {
+        pendingSpeaker = null;
+        pendingChoices = pendingChoices || [];
+        pendingChoices.push({ text: dashChoice[1].trim(), label: dashChoice[2].trim() });
+        continue;
+      }
+    }
     flushChoices();
 
     if (line.startsWith('@')) {
@@ -657,6 +730,14 @@ export function parsePxcScript(scriptText) {
       if (event) {
         if (event.type === 'speaker') {
           pendingSpeaker = { actor: event.actor, meta: event.meta };
+        } else if (
+          event.type === 'choice' &&
+          event.options?.length === 1 &&
+          !event.options[0].label
+        ) {
+          pendingSpeaker = null;
+          pendingChoicePrompt = event.options[0].text.replace(/^["']|["']$/g, '');
+          pendingChoices = [];
         } else if (event.type === 'control' && event.cmd === 'parallel') {
           pendingSpeaker = null;
           parallelBlock = [];

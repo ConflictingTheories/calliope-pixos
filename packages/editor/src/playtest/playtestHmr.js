@@ -83,6 +83,23 @@ export async function applyPlaytestHmrPatch(engine, runtimeZip, filePath = null,
   if (kind === 'script') {
     if (cleanPath && content !== null) {
       engine.spritz?.interpreter?.registerScript?.(cleanPath, content);
+      // 1. Hot-reload project-local reusable library (`scripts/lib/*.pxs`) onto `pixos.lib.*`
+      if (/^scripts\/lib\/[^/]+\.pxs$/i.test(cleanPath) && engine.packLibraryManager) {
+        await engine.packLibraryManager.reloadLibraryScript(
+          cleanPath,
+          content,
+          engine.spritz?.interpreter || null
+        );
+      }
+      // 2. Hot-reload active mode scripts (`modes/<name>/<file>.pxs`) so ModeManager swaps live closures
+      const modeMatch = cleanPath.match(/^modes\/([^/]+)\/(setup|update|teardown)\.pxs$/i);
+      if (modeMatch && world?.currentZone?.loadMode) {
+        const modeName = modeMatch[1];
+        const activeMode = engine.modeManager?.getMode?.();
+        if (activeMode === modeName) {
+          await world.currentZone.loadMode(modeName);
+        }
+      }
     } else {
       engine.spritz?.interpreter?.clearModuleCache?.();
     }
@@ -184,6 +201,13 @@ export async function applyPlaytestHmrPatch(engine, runtimeZip, filePath = null,
       if (cleanPath === 'manifest.json') {
         if (parsed.theme) engine.uiManager?.applyTheme?.(parsed.theme);
         if (parsed.hud) engine.uiManager?.applyHudLayout?.(parsed.hud);
+        if (Array.isArray(parsed.packs) && engine.packLibraryManager?.setPackParams) {
+          for (const p of parsed.packs) {
+            if (p && typeof p === 'object' && p.id && p.params) {
+              engine.packLibraryManager.setPackParams(p.id, p.params);
+            }
+          }
+        }
       } else if (cleanPath.endsWith('theme.json')) {
         engine.uiManager?.applyTheme?.(parsed);
       } else if (cleanPath === 'hud.json') {

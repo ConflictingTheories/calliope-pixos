@@ -111,13 +111,19 @@ export async function mountModOverlay(engine, zipOrBytes, modId = 'mod') {
       : await JSZip.loadAsync(zipOrBytes);
   await engine.contentDatabase.loadOverlayFromZip(zip, modId);
   engine.contentDatabase.hydrateEngine(engine, engine.spritz?.world || null);
+  let pluginMount = null;
+  if (engine.packLibraryManager?.mountPackZip && zip.file('pack.json')) {
+    pluginMount = await engine.packLibraryManager.mountPackZip(zip).catch(() => null);
+  }
   engine._callbackManager?.emit?.('mod:mounted', {
     overlayId: modId,
     overlays: [...engine.contentDatabase.appliedOverlays],
+    plugin: pluginMount?.ok ? { id: pluginMount.id, namespace: pluginMount.namespace } : null,
   });
   return {
     ok: true,
     overlayId: modId,
     overlays: [...engine.contentDatabase.appliedOverlays],
+    plugin: pluginMount?.ok ? pluginMount : null,
   };
 }

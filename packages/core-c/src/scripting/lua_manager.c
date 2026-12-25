@@ -18,6 +18,7 @@
 #include "../input_manager.h"
 #include "../camera.h"
 #include "../hud/hud_manager.h"
+#include "../vendor/cJSON.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -549,14 +550,17 @@ static int l_wait(lua_State* L) {
 // ============================================
 
 static const luaL_Reg pixos_lib[] = {
-    // Game State & Persistence
+    // Game State & Persistence (canonical core-js aliases + legacy C names)
     {"log", l_log},
     {"get_flag", l_get_flag},
     {"set_flag", l_set_flag},
     {"has_flag", l_has_flag},
     {"save", l_save},
+    {"save_game", l_save},
     {"load", l_load},
+    {"load_game", l_load},
     {"has_save", l_has_save},
+    {"has_save_slot", l_has_save},
     
     // Zone/World
     {"get_caller", l_get_caller},
@@ -567,22 +571,26 @@ static const luaL_Reg pixos_lib[] = {
     {"set_camera_position", l_set_camera_position},
     {"look_at", l_look_at},
     
-    // Input
+    // Input (canonical core-js alias + legacy C name)
     {"is_action_active", l_is_action_active},
+    {"input_down", l_is_action_active},
     
 #ifdef ENABLE_AUDIO
-    // Audio
+    // Audio (canonical core-js aliases + legacy C names)
     {"play_bgm", l_play_bgm},
+    {"play_music", l_play_bgm},
     {"stop_bgm", l_stop_bgm},
+    {"stop_music", l_stop_bgm},
     {"play_sfx", l_play_sfx},
     {"set_master_volume", l_set_master_volume},
     {"set_bgm_volume", l_set_bgm_volume},
     {"set_sfx_volume", l_set_sfx_volume},
 #endif
     
-    // Sprite/Entity
+    // Sprite/Entity (canonical core-js alias + legacy C name)
     {"move_sprite", l_move_sprite},
     {"sprite_dialogue", l_sprite_dialogue},
+    {"show_dialogue", l_sprite_dialogue},
     
     // Utility
     {"wait", l_wait},
@@ -597,6 +605,17 @@ static const luaL_Reg pixos_lib[] = {
  */
 static int luaopen_pixos(lua_State* L) {
     luaL_newlib(L, pixos_lib);
+
+    // PixoPack 1.1 compatibility namespaces for ARM handheld (core-c) cartridges
+    lua_newtable(L);
+    lua_setfield(L, -2, "lib");
+
+    lua_newtable(L);
+    lua_setfield(L, -2, "db");
+
+    lua_newtable(L);
+    lua_setfield(L, -2, "hooks");
+
     return 1;
 }
 
@@ -631,7 +650,88 @@ int lua_manager_init(LuaManager* lm, Engine* engine) {
     // Register pixos library
     luaL_requiref(lm->L, "pixos", luaopen_pixos, 1);
     lua_pop(lm->L, 1);  // Remove lib from stack
-    
+
+    // Bootstrap PixoPack 1.1 Lua hooks, db & pack_params runtime for ARM handheld parity
+    static const char* PIXOS_PACK_RUNTIME_LUA =
+        "do\n"
+        "  local listeners, filters, params_map, db_tables = {}, {}, {}, {}\n"
+        "  pixos._pack_params = params_map\n"
+        "  pixos._db_tables = db_tables\n"
+        "  pixos.pack_params = function(id) return params_map[id] or {} end\n"
+        "  local function db_get(tbl, id)\n"
+        "    local t = db_tables[tostring(tbl or '')]\n"
+        "    if not t then return nil end\n"
+        "    return t.by_id[tostring(id or '')]\n"
+        "  end\n"
+        "  local function db_list(tbl)\n"
+        "    local t = db_tables[tostring(tbl or '')]\n"
+        "    if not t then return {} end\n"
+        "    return t.rows\n"
+        "  end\n"
+        "  pixos.db = {\n"
+        "    get = db_get,\n"
+        "    list = db_list,\n"
+        "    skill = function(id) return db_get('skills', id) end,\n"
+        "    item = function(id) return db_get('items', id) end,\n"
+        "    class = function(id) return db_get('classes', id) end,\n"
+        "    status = function(id) return db_get('statuses', id) end,\n"
+        "    outfit = function(id) return db_get('outfits', id) end,\n"
+        "    object = function(id) return db_get('objects', id) end,\n"
+        "    stage = function(id) return db_get('stages', id) end,\n"
+        "    faction = function(id) return db_get('factions', id) end,\n"
+        "    flag = function(id) return db_get('flags', id) end,\n"
+        "    character = function(id) return db_get('characters', id) end,\n"
+        "    skills = function() return db_list('skills') end,\n"
+        "    items = function() return db_list('items') end,\n"
+        "    classes = function() return db_list('classes') end,\n"
+        "    statuses = function() return db_list('statuses') end,\n"
+        "    characters = function() return db_list('characters') end\n"
+        "  }\n"
+        "  pixos.hooks = {\n"
+        "    on = function(ev, fn)\n"
+        "      listeners[ev] = listeners[ev] or {}\n"
+        "      table.insert(listeners[ev], { fn = fn, once = false })\n"
+        "    end,\n"
+        "    once = function(ev, fn)\n"
+        "      listeners[ev] = listeners[ev] or {}\n"
+        "      table.insert(listeners[ev], { fn = fn, once = true })\n"
+        "    end,\n"
+        "    off = function(ev, fn)\n"
+        "      if not fn then listeners[ev] = nil return end\n"
+        "      local list = listeners[ev] if not list then return end\n"
+        "      for i = #list, 1, -1 do if list[i].fn == fn then table.remove(list, i) end end\n"
+        "    end,\n"
+        "    emit = function(ev, payload)\n"
+        "      local list = listeners[ev] if not list then return end\n"
+        "      for i = #list, 1, -1 do\n"
+        "        local item = list[i]\n"
+        "        if item.once then table.remove(list, i) end\n"
+        "        pcall(item.fn, payload)\n"
+        "      end\n"
+        "    end,\n"
+        "    filter = function(ev, fn)\n"
+        "      filters[ev] = filters[ev] or {}\n"
+        "      table.insert(filters[ev], fn)\n"
+        "    end,\n"
+        "    apply_filter = function(ev, val, ctx)\n"
+        "      local list = filters[ev] if not list then return val end\n"
+        "      local cur = val\n"
+        "      for _, fn in ipairs(list) do\n"
+        "        local ok, res = pcall(fn, cur, ctx)\n"
+        "        if ok and res ~= nil then cur = res end\n"
+        "      end\n"
+        "      return cur\n"
+        "    end,\n"
+        "    clear = function(ev)\n"
+        "      if ev then listeners[ev] = nil; filters[ev] = nil else listeners, filters = {}, {} end\n"
+        "    end\n"
+        "  }\n"
+        "end\n";
+    if (luaL_dostring(lm->L, PIXOS_PACK_RUNTIME_LUA) != LUA_OK) {
+        fprintf(stderr, "[Lua] Failed to bootstrap PixoPack runtime: %s\n", lua_tostring(lm->L, -1));
+        lua_pop(lm->L, 1);
+    }
+
     // Store engine reference in context
     lm->current_context.engine = engine;
     lm->initialized = true;
@@ -757,6 +857,167 @@ int lua_manager_call_function(LuaManager* lm, const char* func_name, ScriptConte
         return -1;
     }
     
+    return 0;
+}
+
+int lua_manager_mount_pack_script(LuaManager* lm, const char* ns, const char* script_src) {
+    if (lm == NULL || !lm->initialized || ns == NULL || ns[0] == '\0' || script_src == NULL) {
+        return -1;
+    }
+
+    if (luaL_loadstring(lm->L, script_src) != LUA_OK) {
+        fprintf(stderr, "[Lua] Failed to compile pack library '%s': %s\n", ns, lua_tostring(lm->L, -1));
+        lua_pop(lm->L, 1);
+        return -1;
+    }
+
+    if (lua_pcall(lm->L, 0, 1, 0) != LUA_OK) {
+        fprintf(stderr, "[Lua] Failed to evaluate pack library '%s': %s\n", ns, lua_tostring(lm->L, -1));
+        lua_pop(lm->L, 1);
+        return -1;
+    }
+
+    // Stack: [export_value]
+    lua_getglobal(lm->L, "pixos");
+    if (lua_istable(lm->L, -1)) {
+        lua_getfield(lm->L, -1, "lib");
+        if (lua_istable(lm->L, -1)) {
+            lua_pushvalue(lm->L, -3);  // export_value
+            lua_setfield(lm->L, -2, ns);
+        }
+        lua_pop(lm->L, 1);  // pop pixos.lib
+    }
+    lua_pop(lm->L, 2);  // pop pixos & export_value
+    printf("[Lua] Mounted PixoPack library: pixos.lib.%s\n", ns);
+    return 0;
+}
+
+static void push_cjson_to_lua(lua_State* L, const cJSON* item) {
+    if (!item || cJSON_IsNull(item)) {
+        lua_pushnil(L);
+        return;
+    }
+    if (cJSON_IsBool(item)) {
+        lua_pushboolean(L, cJSON_IsTrue(item) ? 1 : 0);
+        return;
+    }
+    if (cJSON_IsNumber(item)) {
+        lua_pushnumber(L, item->valuedouble);
+        return;
+    }
+    if (cJSON_IsString(item)) {
+        lua_pushstring(L, item->valuestring ? item->valuestring : "");
+        return;
+    }
+    if (cJSON_IsArray(item)) {
+        lua_newtable(L);
+        int idx = 1;
+        const cJSON* child = NULL;
+        cJSON_ArrayForEach(child, item) {
+            push_cjson_to_lua(L, child);
+            lua_rawseti(L, -2, idx++);
+        }
+        return;
+    }
+    if (cJSON_IsObject(item)) {
+        lua_newtable(L);
+        const cJSON* child = NULL;
+        cJSON_ArrayForEach(child, item) {
+            if (child->string) {
+                push_cjson_to_lua(L, child);
+                lua_setfield(L, -2, child->string);
+            }
+        }
+        return;
+    }
+    lua_pushnil(L);
+}
+
+int lua_manager_set_pack_params(LuaManager* lm, const char* key, const struct cJSON* params_obj) {
+    if (lm == NULL || !lm->initialized || key == NULL || key[0] == '\0' || params_obj == NULL) {
+        return -1;
+    }
+    lua_getglobal(lm->L, "pixos");
+    if (!lua_istable(lm->L, -1)) {
+        lua_pop(lm->L, 1);
+        return -1;
+    }
+    lua_getfield(lm->L, -1, "_pack_params");
+    if (lua_istable(lm->L, -1)) {
+        push_cjson_to_lua(lm->L, params_obj);
+        lua_setfield(lm->L, -2, key);
+    }
+    lua_pop(lm->L, 2);
+    return 0;
+}
+
+int lua_manager_load_db_table(LuaManager* lm, const char* table_name, const struct cJSON* root) {
+    if (lm == NULL || !lm->initialized || table_name == NULL || table_name[0] == '\0' || root == NULL) {
+        return -1;
+    }
+    lua_getglobal(lm->L, "pixos");
+    if (!lua_istable(lm->L, -1)) {
+        lua_pop(lm->L, 1);
+        return -1;
+    }
+    lua_getfield(lm->L, -1, "_db_tables");
+    if (!lua_istable(lm->L, -1)) {
+        lua_pop(lm->L, 2);
+        return -1;
+    }
+
+    // Build { by_id = {}, rows = {} }
+    lua_newtable(lm->L);  // entry_tbl
+    lua_newtable(lm->L);  // by_id
+    lua_newtable(lm->L);  // rows
+
+    const cJSON* source = root;
+    if (cJSON_IsObject(root)) {
+        const cJSON* entries = cJSON_GetObjectItemCaseSensitive(root, "entries");
+        if (entries && cJSON_IsArray(entries)) {
+            source = entries;
+        } else {
+            const cJSON* named = cJSON_GetObjectItemCaseSensitive(root, table_name);
+            if (named && (cJSON_IsArray(named) || cJSON_IsObject(named))) {
+                source = named;
+            }
+        }
+    }
+
+    int row_idx = 1;
+    if (cJSON_IsArray(source)) {
+        const cJSON* el = NULL;
+        cJSON_ArrayForEach(el, source) {
+            push_cjson_to_lua(lm->L, el);
+            // Store in rows[row_idx]
+            lua_pushvalue(lm->L, -1);
+            lua_rawseti(lm->L, -3, row_idx++);
+            // Store in by_id[id] if el.id is a string
+            if (cJSON_IsObject(el)) {
+                const cJSON* id_item = cJSON_GetObjectItemCaseSensitive(el, "id");
+                if (id_item && cJSON_IsString(id_item) && id_item->valuestring) {
+                    lua_pushvalue(lm->L, -1);
+                    lua_setfield(lm->L, -4, id_item->valuestring);
+                }
+            }
+            lua_pop(lm->L, 1);
+        }
+    } else if (cJSON_IsObject(source)) {
+        const cJSON* el = NULL;
+        cJSON_ArrayForEach(el, source) {
+            if (!el->string) continue;
+            push_cjson_to_lua(lm->L, el);
+            lua_pushvalue(lm->L, -1);
+            lua_rawseti(lm->L, -3, row_idx++);
+            lua_setfield(lm->L, -3, el->string);
+        }
+    }
+
+    lua_setfield(lm->L, -3, "rows");
+    lua_setfield(lm->L, -2, "by_id");
+    lua_setfield(lm->L, -2, table_name);
+
+    lua_pop(lm->L, 2);  // pop _db_tables & pixos
     return 0;
 }
 

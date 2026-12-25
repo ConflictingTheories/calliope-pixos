@@ -19,6 +19,49 @@ import pixoscriptApiSpec from 'pixospritz-specs/scripting/pixoscript-api.json';
 export const PIXOS_API = pixoscriptApiSpec.api;
 
 /**
+ * Live registry of installed `.pxpack` plugin libraries & `scripts/lib/*.pxs` exports
+ * powering dynamic `pixos.lib.<ns>.*` Monaco completions and hover docs.
+ * @type {Record<string, { signature: string, description: string, category?: string, params?: string[] }>}
+ */
+let DYNAMIC_PACK_API = {};
+
+/**
+ * Updates Monaco's live `pixos.lib.*` completion & hover registry from mounted packs/libs.
+ * @param {Array<{ id?: string, namespace: string, name?: string, description?: string, exports?: Array<{ name: string, params?: string[], doc?: string }> }>} packs
+ */
+export function setDynamicPackApi(packs = []) {
+  const next = {};
+  for (const pack of Array.isArray(packs) ? packs : []) {
+    const ns = String(pack?.namespace || '').trim();
+    if (!ns) continue;
+    next[`pixos.lib.${ns}`] = {
+      signature: `lib.${ns}`,
+      description:
+        pack.description || `Mounted library namespace from ${pack.name || pack.id || ns}.`,
+      category: 'Pack Library',
+    };
+    for (const exp of Array.isArray(pack.exports) ? pack.exports : []) {
+      if (!exp?.name) continue;
+      const paramsList = Array.isArray(exp.params) ? exp.params : [];
+      next[`pixos.lib.${ns}.${exp.name}`] = {
+        signature: `lib.${ns}.${exp.name}(${paramsList.join(', ')})`,
+        description: exp.doc || `Exported function from ${pack.name || ns}.`,
+        params: paramsList,
+        category: `Pack: ${pack.name || ns}`,
+      };
+    }
+  }
+  DYNAMIC_PACK_API = next;
+}
+
+/**
+ * Returns the current dynamic `pixos.lib.*` API map.
+ */
+export function getDynamicPackApi() {
+  return DYNAMIC_PACK_API;
+}
+
+/**
  * Register the PixoScript language with Monaco Editor
  * @param {typeof import('monaco-editor')} monaco - Monaco editor instance
  */
@@ -237,8 +280,13 @@ export function registerPixoScriptLanguage(monaco) {
         endLineNumber: position.lineNumber,
         endColumn: word.startColumn,
       });
-      const hasPixosUiPrefix = /\bpixos\.ui\.$/.test(linePrefix);
-      const hasPixosPrefix = !hasPixosUiPrefix && /\bpixos\.$/.test(linePrefix);
+      const libNsMatch = linePrefix.match(/\bpixos\.lib\.([a-zA-Z_][a-zA-Z0-9_]*)\.$/);
+      const hasPixosLibPrefix = !libNsMatch && /\bpixos\.lib\.$/.test(linePrefix);
+      const nestedNsMatch =
+        !libNsMatch && !hasPixosLibPrefix ? linePrefix.match(/\bpixos\.(ui|db|hooks)\.$/) : null;
+      const nestedNs = nestedNsMatch ? nestedNsMatch[1] : null;
+      const hasPixosPrefix =
+        !libNsMatch && !hasPixosLibPrefix && !nestedNs && /\bpixos\.$/.test(linePrefix);
       const range = {
         startLineNumber: position.lineNumber,
         endLineNumber: position.lineNumber,
@@ -247,18 +295,33 @@ export function registerPixoScriptLanguage(monaco) {
       };
 
       const suggestions = [];
+      const combinedApi = { ...PIXOS_API, ...DYNAMIC_PACK_API };
 
-      // Add PixoScript API suggestions
-      for (const [name, doc] of Object.entries(PIXOS_API)) {
-        if (hasPixosUiPrefix && !name.startsWith('pixos.ui.')) continue;
-        const insertText = hasPixosUiPrefix
-          ? name.replace(/^pixos\.ui\./, '')
-          : hasPixosPrefix
-            ? name.replace(/^pixos\./, '')
-            : name;
+      // Add PixoScript & dynamic pack library API suggestions
+      for (const [name, doc] of Object.entries(combinedApi)) {
+        if (libNsMatch) {
+          const expected = `pixos.lib.${libNsMatch[1]}.`;
+          if (!name.startsWith(expected)) continue;
+        } else if (hasPixosLibPrefix) {
+          if (!name.startsWith('pixos.lib.')) continue;
+          if (name.slice('pixos.lib.'.length).includes('.')) continue;
+        } else if (nestedNs) {
+          if (!name.startsWith(`pixos.${nestedNs}.`)) continue;
+        }
+        const insertText = libNsMatch
+          ? name.slice(`pixos.lib.${libNsMatch[1]}.`.length)
+          : hasPixosLibPrefix
+            ? name.slice('pixos.lib.'.length)
+            : nestedNs
+              ? name.slice(`pixos.${nestedNs}.`.length)
+              : hasPixosPrefix
+                ? name.replace(/^pixos\./, '')
+                : name;
         suggestions.push({
           label: name,
-          kind: monaco.languages.CompletionItemKind.Function,
+          kind: hasPixosLibPrefix
+            ? monaco.languages.CompletionItemKind.Module
+            : monaco.languages.CompletionItemKind.Function,
           insertText,
           insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
           documentation: {
@@ -268,8 +331,8 @@ export function registerPixoScriptLanguage(monaco) {
         });
       }
 
-      // Add Lua keywords (skip when completing after "pixos." or "pixos.ui.")
-      if (!hasPixosPrefix && !hasPixosUiPrefix) {
+      // Add Lua keywords (skip when completing after any "pixos." namespace)
+      if (!hasPixosPrefix && !nestedNs && !hasPixosLibPrefix && !libNsMatch) {
         const keywords = [
           'local',
           'function',
@@ -317,13 +380,17 @@ export function registerPixoScriptLanguage(monaco) {
       // than matching the first pixos.* occurrence on the line.
       const lineContent = model.getLineContent(position.lineNumber);
       const beforeWord = lineContent.slice(0, word.startColumn - 1);
-      const apiName = /\bpixos\.ui\.$/.test(beforeWord)
-        ? `pixos.ui.${word.word}`
-        : /\bpixos\.$/.test(beforeWord)
-          ? `pixos.${word.word}`
-          : null;
-      if (apiName && PIXOS_API[apiName]) {
-        const doc = PIXOS_API[apiName];
+      const libFnMatch = beforeWord.match(/\bpixos\.lib\.([a-zA-Z_][a-zA-Z0-9_]*)\.$/);
+      const nestedHoverMatch = beforeWord.match(/\bpixos\.(ui|db|hooks|lib)\.$/);
+      const apiName = libFnMatch
+        ? `pixos.lib.${libFnMatch[1]}.${word.word}`
+        : nestedHoverMatch
+          ? `pixos.${nestedHoverMatch[1]}.${word.word}`
+          : /\bpixos\.$/.test(beforeWord)
+            ? `pixos.${word.word}`
+            : null;
+      const doc = apiName ? PIXOS_API[apiName] || DYNAMIC_PACK_API[apiName] : null;
+      if (doc) {
         return {
           range: new monaco.Range(
             position.lineNumber,

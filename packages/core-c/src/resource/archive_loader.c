@@ -6,6 +6,7 @@
 #include "archive_loader.h"
 #include "../engine.h"
 #include "../hud/hud_manager.h"
+#include "../scripting/lua_manager.h"
 #include "../vendor/cJSON.h"
 
 #include <stdbool.h>
@@ -344,9 +345,12 @@ int archive_load_manifest(ArchiveHandle* archive) {
     
     GameManifest* m = &archive->manifest;
     
-    // Parse basic info
+    // Parse basic info (support both Spritz 1.2 "title" and legacy "name")
+    cJSON* title = cJSON_GetObjectItem(manifest_json, "title");
     cJSON* name = cJSON_GetObjectItem(manifest_json, "name");
-    if (name && cJSON_IsString(name)) {
+    if (title && cJSON_IsString(title)) {
+        strncpy(m->name, title->valuestring, sizeof(m->name) - 1);
+    } else if (name && cJSON_IsString(name)) {
         strncpy(m->name, name->valuestring, sizeof(m->name) - 1);
     } else {
         strcpy(m->name, "Untitled Game");
@@ -369,11 +373,18 @@ int archive_load_manifest(ArchiveHandle* archive) {
         strncpy(m->description, desc->valuestring, sizeof(m->description) - 1);
     }
     
-    // Parse entry point
+    // Parse entry point (support Spritz 1.2 "initialZones" array and legacy "entry.zone")
+    cJSON* initial_zones = cJSON_GetObjectItem(manifest_json, "initialZones");
+    if (initial_zones && cJSON_IsArray(initial_zones) && cJSON_GetArraySize(initial_zones) > 0) {
+        cJSON* first_zone = cJSON_GetArrayItem(initial_zones, 0);
+        if (first_zone && cJSON_IsString(first_zone)) {
+            strncpy(m->entry_zone, first_zone->valuestring, sizeof(m->entry_zone) - 1);
+        }
+    }
     cJSON* entry = cJSON_GetObjectItem(manifest_json, "entry");
     if (entry) {
         cJSON* zone = cJSON_GetObjectItem(entry, "zone");
-        if (zone && cJSON_IsString(zone)) {
+        if (m->entry_zone[0] == '\0' && zone && cJSON_IsString(zone)) {
             strncpy(m->entry_zone, zone->valuestring, sizeof(m->entry_zone) - 1);
         }
         
@@ -665,6 +676,125 @@ int game_package_load(struct GLEngine* engine, const char* archive_path) {
         snprintf(engine->resource_manager->base_path,
                  sizeof(engine->resource_manager->base_path),
                  "%s/", extract_root);
+    }
+
+    // Mount embedded PixoPack 1.1 libraries (`packs/<id>/pack.json`), pack params,
+    // `scripts/lib/*.pxs`, and `data/*.json` into `pixos.db`
+    if (engine->lua) {
+        cJSON* manifest_raw = archive_read_json(&g_current_archive, "manifest.json");
+        cJSON* manifest_packs = manifest_raw ? cJSON_GetObjectItem(manifest_raw, "packs") : NULL;
+
+        for (int i = 0; i < g_current_archive.entry_count; i++) {
+            const char* ep = g_current_archive.entries[i].path;
+            if (g_current_archive.entries[i].is_directory) continue;
+
+            // 1. Embedded folder pack: packs/<id>/pack.json
+            if (starts_with(ep, "packs/") && strlen(ep) > 16) {
+                const char* suffix = ep + strlen(ep) - 10;
+                if (strcmp(suffix, "/pack.json") == 0) {
+                    cJSON* pack_json = archive_read_json(&g_current_archive, ep);
+                    if (pack_json) {
+                        cJSON* pack_id_item = cJSON_GetObjectItem(pack_json, "id");
+                        const char* pack_id = (pack_id_item && cJSON_IsString(pack_id_item))
+                            ? pack_id_item->valuestring
+                            : NULL;
+                        cJSON* plugin = cJSON_GetObjectItem(pack_json, "plugin");
+                        cJSON* ns_item = plugin ? cJSON_GetObjectItem(plugin, "namespace") : NULL;
+                        cJSON* entry_item = plugin ? cJSON_GetObjectItem(plugin, "entry") : NULL;
+
+                        // Merge plugin.params.*.default with manifest.json packs[].params overrides
+                        cJSON* resolved_params = cJSON_CreateObject();
+                        cJSON* param_defs = plugin ? cJSON_GetObjectItem(plugin, "params") : NULL;
+                        if (param_defs && cJSON_IsObject(param_defs)) {
+                            const cJSON* def = NULL;
+                            cJSON_ArrayForEach(def, param_defs) {
+                                if (def->string && cJSON_IsObject(def)) {
+                                    const cJSON* def_val = cJSON_GetObjectItem(def, "default");
+                                    if (def_val) {
+                                        cJSON_AddItemToObject(resolved_params, def->string, cJSON_Duplicate(def_val, 1));
+                                    }
+                                }
+                            }
+                        }
+                        if (manifest_packs && cJSON_IsArray(manifest_packs) && pack_id) {
+                            const cJSON* mp = NULL;
+                            cJSON_ArrayForEach(mp, manifest_packs) {
+                                const cJSON* mp_id = cJSON_IsObject(mp) ? cJSON_GetObjectItem(mp, "id") : NULL;
+                                if (mp_id && cJSON_IsString(mp_id) && strcmp(mp_id->valuestring, pack_id) == 0) {
+                                    const cJSON* overrides = cJSON_GetObjectItem(mp, "params");
+                                    if (overrides && cJSON_IsObject(overrides)) {
+                                        const cJSON* ov = NULL;
+                                        cJSON_ArrayForEach(ov, overrides) {
+                                            if (ov->string) {
+                                                cJSON_DeleteItemFromObject(resolved_params, ov->string);
+                                                cJSON_AddItemToObject(resolved_params, ov->string, cJSON_Duplicate(ov, 1));
+                                            }
+                                        }
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        if (pack_id) {
+                            lua_manager_set_pack_params(engine->lua, pack_id, resolved_params);
+                        }
+                        if (ns_item && cJSON_IsString(ns_item)) {
+                            lua_manager_set_pack_params(engine->lua, ns_item->valuestring, resolved_params);
+                        }
+                        cJSON_Delete(resolved_params);
+
+                        if (ns_item && cJSON_IsString(ns_item) && entry_item && cJSON_IsString(entry_item)) {
+                            size_t dir_len = (size_t)(suffix - ep) + 1;  // includes trailing '/'
+                            char script_path[ARCHIVE_MAX_PATH];
+                            if (dir_len + strlen(entry_item->valuestring) < sizeof(script_path)) {
+                                memcpy(script_path, ep, dir_len);
+                                strcpy(script_path + dir_len, entry_item->valuestring);
+                                char* script_src = NULL;
+                                if (archive_read_text(&g_current_archive, script_path, &script_src) == 0 && script_src) {
+                                    lua_manager_mount_pack_script(engine->lua, ns_item->valuestring, script_src);
+                                    free(script_src);
+                                }
+                            }
+                        }
+                        cJSON_Delete(pack_json);
+                    }
+                }
+            } else if (starts_with(ep, "scripts/lib/")) {
+                // 2. Project-local reusable library: scripts/lib/<name>.pxs
+                size_t elen = strlen(ep);
+                if (elen > 16 && strcmp(ep + elen - 4, ".pxs") == 0) {
+                    const char* fname = ep + 12;
+                    char ns[64];
+                    size_t nlen = (elen - 16 < sizeof(ns) - 1) ? (elen - 16) : (sizeof(ns) - 1);
+                    memcpy(ns, fname, nlen);
+                    ns[nlen] = '\0';
+                    char* script_src = NULL;
+                    if (archive_read_text(&g_current_archive, ep, &script_src) == 0 && script_src) {
+                        lua_manager_mount_pack_script(engine->lua, ns, script_src);
+                        free(script_src);
+                    }
+                }
+            } else if (starts_with(ep, "data/")) {
+                // 3. ContentDatabase JSON tables: data/<collection>.json -> pixos.db
+                size_t elen = strlen(ep);
+                const char* fname = ep + 5;
+                if (elen > 10 && strcmp(ep + elen - 5, ".json") == 0 && strchr(fname, '/') == NULL) {
+                    char tbl[64];
+                    size_t tlen = (elen - 10 < sizeof(tbl) - 1) ? (elen - 10) : (sizeof(tbl) - 1);
+                    memcpy(tbl, fname, tlen);
+                    tbl[tlen] = '\0';
+                    cJSON* db_json = archive_read_json(&g_current_archive, ep);
+                    if (db_json) {
+                        lua_manager_load_db_table(engine->lua, tbl, db_json);
+                        cJSON_Delete(db_json);
+                    }
+                }
+            }
+        }
+
+        if (manifest_raw) {
+            cJSON_Delete(manifest_raw);
+        }
     }
 
     // Load entry zone into engine->world

@@ -136,6 +136,47 @@ export default class PixelVfxOverlayRenderer {
   }
 
   /**
+   * Resolves a sprite ID or world coordinate tuple to `[wx, wy, wz]`.
+   * @param {string|null} spriteId
+   * @param {number[]|null} fallbackPos
+   * @param {number} [zOffset]
+   * @returns {number[]|null}
+   */
+  _resolveWorldPoint(spriteId, fallbackPos, zOffset = 0.55) {
+    const world = this.engine.spritz?.world || this.engine.world;
+    const zone = world?.currentZone;
+    if (spriteId) {
+      const spr = zone?.getSpriteById?.(spriteId) || world?.spriteDict?.[spriteId] || null;
+      if (spr && typeof spr.getVisualCenterWorldPos === 'function') {
+        const yawDeg = this.engine.renderManager?.camera?.getEffectiveYawDeg?.();
+        const [cx, cy, cz] = spr.getVisualCenterWorldPos(yawDeg);
+        return [cx, cy, cz + (Number.isFinite(zOffset) ? zOffset : 0)];
+      }
+      if (spr?.pos) {
+        const sx = Array.isArray(spr.pos) ? spr.pos[0] : spr.pos.x;
+        const sy = Array.isArray(spr.pos) ? spr.pos[1] : spr.pos.y;
+        const sz = Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z;
+        return [
+          sx,
+          sy,
+          (Number.isFinite(sz) ? sz : 0) + (Number.isFinite(zOffset) ? zOffset : 0.65),
+        ];
+      }
+    }
+    if (Array.isArray(fallbackPos) && fallbackPos.length >= 2) {
+      const wx = Number(fallbackPos[0]);
+      const wy = Number(fallbackPos[1]);
+      let wz = fallbackPos[2] !== undefined ? Number(fallbackPos[2]) : undefined;
+      if (!Number.isFinite(wz)) {
+        const h = zone?.getHeight?.(wx + 0.5, wy + 0.5);
+        wz = (Number.isFinite(h) ? h : 0) + (Number.isFinite(zOffset) ? zOffset : 0.55);
+      }
+      if (Number.isFinite(wx) && Number.isFinite(wy)) return [wx, wy, wz];
+    }
+    return null;
+  }
+
+  /**
    * @param {object} entry
    * @param {number} frameW
    * @param {number} frameH
@@ -150,28 +191,41 @@ export default class PixelVfxOverlayRenderer {
       }
       return { visible: true, projected: false };
     }
+    if (anchor.space === 'travel') {
+      const p0 = this._resolveWorldPoint(anchor.originId, anchor.fromPos, anchor.zOffset);
+      const p1 = this._resolveWorldPoint(anchor.targetId, anchor.toPos, anchor.zOffset);
+      if (p0 && p1) {
+        const duration = Math.max(0.05, Number(anchor.duration) || 0.65);
+        const t = Math.max(0, Math.min(1, (entry.elapsed || 0) / duration));
+        const wx = p0[0] + (p1[0] - p0[0]) * t;
+        const wy = p0[1] + (p1[1] - p0[1]) * t;
+        const wz = p0[2] + (p1[2] - p0[2]) * t;
+        const proj = this.engine.projectWorldToScreen(wx, wy, wz, frameW, frameH);
+        if (!proj) return { visible: true, projected: false };
+        return { x: proj.x, y: proj.y, visible: proj.visible, projected: true };
+      }
+      const fallback = p1 || p0;
+      if (fallback) {
+        const proj = this.engine.projectWorldToScreen(
+          fallback[0],
+          fallback[1],
+          fallback[2],
+          frameW,
+          frameH
+        );
+        if (proj) return { x: proj.x, y: proj.y, visible: proj.visible, projected: true };
+      }
+      return { x: frameW * 0.5, y: frameH * 0.48, visible: true, projected: true };
+    }
     const world = this.engine.spritz?.world || this.engine.world;
     const zone = world?.currentZone;
     let wx = anchor.wx;
     let wy = anchor.wy;
     let wz = anchor.wz;
     if (anchor.targetId) {
-      const spr =
-        zone?.getSpriteById?.(anchor.targetId) || world?.spriteDict?.[anchor.targetId] || null;
-      if (spr && typeof spr.getVisualCenterWorldPos === 'function') {
-        const yawDeg = this.engine.renderManager?.camera?.getEffectiveYawDeg?.();
-        const [cx, cy, cz] = spr.getVisualCenterWorldPos(yawDeg);
-        wx = cx;
-        wy = cy;
-        wz = cz + (Number.isFinite(anchor.zOffset) ? anchor.zOffset : 0);
-        anchor.wx = wx;
-        anchor.wy = wy;
-        anchor.wz = wz;
-      } else if (spr?.pos) {
-        wx = Array.isArray(spr.pos) ? spr.pos[0] : spr.pos.x;
-        wy = Array.isArray(spr.pos) ? spr.pos[1] : spr.pos.y;
-        const baseZ = Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z;
-        wz = (Number.isFinite(baseZ) ? baseZ : 0) + (anchor.zOffset ?? 0.65);
+      const pt = this._resolveWorldPoint(anchor.targetId, null, anchor.zOffset);
+      if (pt) {
+        [wx, wy, wz] = pt;
         anchor.wx = wx;
         anchor.wy = wy;
         anchor.wz = wz;
@@ -217,7 +271,11 @@ export default class PixelVfxOverlayRenderer {
         }
       }
     }
-    const fx = createPixelVfx(kind, options);
+    const fxOptions =
+      options.params && typeof options.params === 'object'
+        ? { ...options.params, ...options }
+        : options;
+    const fx = createPixelVfx(kind, fxOptions);
     const normalizedKind = String(kind || 'fire').toLowerCase();
     const isScreenKind =
       normalizedKind === 'rain' ||
@@ -227,19 +285,40 @@ export default class PixelVfxOverlayRenderer {
       normalizedKind === 'star_shower' ||
       normalizedKind === 'sakura_drift' ||
       normalizedKind === 'stardust' ||
-      options.ambient === true;
-    const explicitScreen = options.space === 'screen' || options.screen === true;
-    const targetId = options.targetId || options.spriteId || null;
-    const wp = Array.isArray(options.worldPos) ? options.worldPos : null;
+      fxOptions.ambient === true;
+    const explicitScreen = fxOptions.space === 'screen' || fxOptions.screen === true;
+    const originId = fxOptions.originId || null;
+    const targetId = fxOptions.targetId || fxOptions.spriteId || null;
+    const fromPos = Array.isArray(fxOptions.fromPos) ? fxOptions.fromPos : null;
+    const toPos = Array.isArray(fxOptions.toPos) ? fxOptions.toPos : null;
+    const wp = Array.isArray(fxOptions.worldPos) ? fxOptions.worldPos : null;
     let anchor = null;
-    if (explicitScreen && !Number.isFinite(options.x) && !Number.isFinite(options.y)) {
+    if (explicitScreen && !Number.isFinite(fxOptions.x) && !Number.isFinite(fxOptions.y)) {
       anchor = { space: 'screen' };
     } else if (!isScreenKind && !explicitScreen) {
-      if (targetId) {
+      if ((originId || fromPos) && (targetId || toPos)) {
+        anchor = {
+          space: 'travel',
+          originId: originId ? String(originId) : null,
+          targetId: targetId ? String(targetId) : null,
+          fromPos,
+          toPos,
+          duration: Number(fxOptions.duration) || fx?.duration || 0.65,
+          zOffset: Number.isFinite(fxOptions.zOffset) ? fxOptions.zOffset : 0.55,
+        };
+      } else if (targetId) {
         anchor = {
           space: 'world',
           targetId: String(targetId),
-          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : undefined,
+          zOffset: Number.isFinite(fxOptions.zOffset) ? fxOptions.zOffset : undefined,
+        };
+      } else if (toPos && toPos.length >= 2) {
+        anchor = {
+          space: 'world',
+          wx: Number(toPos[0]),
+          wy: Number(toPos[1]),
+          wz: toPos[2] !== undefined ? Number(toPos[2]) : undefined,
+          zOffset: Number.isFinite(fxOptions.zOffset) ? fxOptions.zOffset : 0.55,
         };
       } else if (wp && wp.length >= 2) {
         anchor = {
@@ -247,27 +326,27 @@ export default class PixelVfxOverlayRenderer {
           wx: Number(wp[0]),
           wy: Number(wp[1]),
           wz: wp[2] !== undefined ? Number(wp[2]) : undefined,
-          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : 0.55,
+          zOffset: Number.isFinite(fxOptions.zOffset) ? fxOptions.zOffset : 0.55,
         };
       } else if (
-        options.space === 'world' ||
-        options.z !== undefined ||
-        (Number.isFinite(options.x) &&
-          Number.isFinite(options.y) &&
+        fxOptions.space === 'world' ||
+        fxOptions.z !== undefined ||
+        (Number.isFinite(fxOptions.x) &&
+          Number.isFinite(fxOptions.y) &&
           Boolean(
             this.engine.renderManager?.camera?.uViewMat && this.engine.renderManager?.uProjMat
           ))
       ) {
         anchor = {
           space: 'world',
-          wx: Number(options.x),
-          wy: Number(options.y),
-          wz: options.z !== undefined ? Number(options.z) : undefined,
-          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : 0.55,
+          wx: Number(fxOptions.x),
+          wy: Number(fxOptions.y),
+          wz: fxOptions.z !== undefined ? Number(fxOptions.z) : undefined,
+          zOffset: Number.isFinite(fxOptions.zOffset) ? fxOptions.zOffset : 0.55,
         };
       }
     }
-    const entry = { fx, kind, type: 'vfx', anchor };
+    const entry = { fx, kind, type: 'vfx', anchor, elapsed: 0 };
     if (
       anchor &&
       this.engine.renderManager?.camera?.uViewMat &&
@@ -283,7 +362,7 @@ export default class PixelVfxOverlayRenderer {
       }
     }
     this.activeEffects.push(entry);
-    this.engine._callbackManager?.emit?.('vfx:pixel', { kind, options });
+    this.engine._callbackManager?.emit?.('vfx:pixel', { kind, options: fxOptions });
     return fx;
   }
 
@@ -333,6 +412,7 @@ export default class PixelVfxOverlayRenderer {
     clearPixelFrame(this.frame);
     const stepDelta = this.paused ? 0 : rawDelta * this.timeScale;
     for (const entry of this.activeEffects) {
+      entry.elapsed = (entry.elapsed || 0) + stepDelta;
       entry.fx.update(stepDelta);
       const resolved = this.resolveAnchor(entry, this.frame.w, this.frame.h);
       if (!resolved.visible) continue;

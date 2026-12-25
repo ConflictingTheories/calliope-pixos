@@ -5,9 +5,9 @@
   "identifier": "com.pixospritz.studio",
   "build": {
     "beforeDevCommand": "npm --prefix ../.. run dev:editor",
-    "beforeBuildCommand": "npm --prefix ../.. run build:desktop-bundle",
+    "beforeBuildCommand": "npm --prefix ../.. run build:desktop-bundle -- --target=studio",
     "devUrl": "http://localhost:3001",
-    "frontendDist": "../dist-desktop"
+    "frontendDist": "../dist-studio"
   },
   "app": {
     "withGlobalTauri": false,
@@ -27,5 +27,8 @@
     "security": {
       "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: http://localhost:* ws://localhost:* blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none';"
     }
+  },
+  "bundle": {
+    "resources": ["player-runtime"]
   }
 }

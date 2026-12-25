@@ -40,7 +40,8 @@ describe('Ecosystem parity audit regressions (editor)', () => {
       <AtmosphereAndLensPanel map={mapState} setMap={setMap} setDirty={setDirty} />
     );
 
-    expect(ENGINE_ATMOSPHERE_PRESETS.length).toBe(9);
+    expect(ENGINE_ATMOSPHERE_PRESETS.length).toBe(10);
+    expect(ENGINE_ATMOSPHERE_PRESETS.some(p => p.id === 'noir')).toBe(true);
     expect(getByText('Engine Atmosphere Presets')).toBeTruthy();
 
     // Toggling a new post-FX effect works

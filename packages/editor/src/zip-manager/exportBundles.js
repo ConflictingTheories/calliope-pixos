@@ -34,8 +34,8 @@ export function buildItchWebBundle({ name, meta = {}, pxzBytes }) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${safeTitle}</title>
   <style>
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #090b10; color: #e2e8f0; font-family: system-ui, sans-serif; display: grid; place-items: center; }
-    iframe { width: 100%; height: 100%; border: 0; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #090b10; color: #e2e8f0; font-family: system-ui, sans-serif; display: grid; place-items: center; overflow: hidden; }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
     .notice { max-width: 560px; padding: 24px; border: 1px solid #334155; border-radius: 12px; background: #0f172a; text-align: center; }
     code { background: #1e293b; padding: 2px 6px; border-radius: 4px; }
   </style>
@@ -43,9 +43,28 @@ export function buildItchWebBundle({ name, meta = {}, pxzBytes }) {
 <body>
   <div id="mount" class="notice">
     <h1>${safeTitle}</h1>
-    <p>Serve alongside the built PixoSpritz Console assets with <code>?manifest=game.pxz</code> to launch automatically, or load the bundled cartridge directly.</p>
+    <p id="status">Checking for PixoSpritz Console runtime…</p>
     <p><a href="./game.pxz" download="${escapeHtml(name)}.pxz" style="color:#38bdf8">Download ${escapeHtml(name)}.pxz</a></p>
   </div>
+  <script>
+    (async function boot() {
+      try {
+        const res = await fetch('./console/index.html', { method: 'HEAD' });
+        if (res.ok) {
+          const frame = document.createElement('iframe');
+          frame.src = './console/index.html?manifest=../game.pxz&standalone=1';
+          frame.allow = 'autoplay; fullscreen; gamepad';
+          document.body.innerHTML = '';
+          document.body.appendChild(frame);
+          return;
+        }
+      } catch (_) {}
+      const el = document.getElementById('status');
+      if (el) {
+        el.innerHTML = 'Copy <code>packages/console/build</code> into <code>./console/</code> alongside this file to auto-launch in-browser, or open with <code>?manifest=game.pxz</code>.';
+      }
+    })();
+  </script>
 </body>
 </html>
 `,
@@ -53,7 +72,7 @@ export function buildItchWebBundle({ name, meta = {}, pxzBytes }) {
   );
   bundle.file(
     'README-ITCH.txt',
-    `Standalone Web / itch.io Bundle (${title} v${meta.version || '1.0.0'})\n\n1. Copy the contents of packages/console/build into this folder.\n2. Serve over HTTP (Netlify / itch.io) or open Console with ?manifest=game.pxz.\n3. Recommended viewport: ${res[0]}x${res[1]}.\n4. Upload via butler: butler push . <user>/<game>:html5\n`,
+    `Standalone Web / itch.io Bundle (${title} v${meta.version || '1.0.0'})\n\n1. Copy packages/console/build into ./console/ inside this folder.\n2. Upload to itch.io / Netlify — index.html auto-launches ./console/index.html?manifest=../game.pxz.\n3. Recommended viewport: ${res[0]}x${res[1]}.\n4. Upload via butler: butler push . <user>/<game>:html5\n`,
     { date: DETERMINISTIC_DATE }
   );
   return bundle;
@@ -87,6 +106,7 @@ export function buildDesktopReleaseBundle({ name, meta = {}, pxzBytes }) {
           fullscreen: Boolean(meta.settings?.fullscreen),
         },
         bundledGame: 'assets/game.pxz',
+        playerOnly: true,
         targets: {
           win: ['zip', 'nsis'],
           mac: ['zip', 'dmg'],
@@ -100,7 +120,7 @@ export function buildDesktopReleaseBundle({ name, meta = {}, pxzBytes }) {
   );
   bundle.file(
     'BUILD-DESKTOP.md',
-    `# Desktop / Steam Release Guide (${title})\n\n1. Copy \`assets/game.pxz\` into \`packages/player-desktop/assets/game.pxz\`.\n2. Replace \`steam_appid.txt\` (480 is Spacewar test ID) with your Steam App ID.\n3. Build console & desktop targets:\n   \`npm run build:console && npm run dist -w pixospritz-player-desktop\`\n4. Upload the generated portable archive to SteamPipe or itch.io.\n`,
+    `# Desktop / Steam Release Guide (${title})\n\n1. Copy \`assets/game.pxz\` into \`packages/player-desktop/assets/game.pxz\`.\n2. Replace \`steam_appid.txt\` (480 is Spacewar test ID) with your Steam App ID.\n3. Build the slim Player-only desktop binary (no Studio included):\n   \`npm run tauri:build -w pixospritz-player-desktop\`\n4. Upload the generated portable archive to SteamPipe or itch.io.\n`,
     { date: DETERMINISTIC_DATE }
   );
   return bundle;
@@ -160,10 +180,10 @@ export function buildSelfHostedMultiplayerBundle({
   );
   bundle.file(
     'server.mjs',
-    `import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
+    `import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import API from 'pixospritz-server/src/v2/api.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || ${port});
@@ -172,8 +192,11 @@ const MAX_PLAYERS = Number(process.env.MAX_PLAYERS || ${Number(net.maxPlayers) |
 const TICK_RATE = Number(process.env.TICK_RATE || ${Number(net.tickRate) || 20});
 
 const cartridge = readFileSync(path.join(__dirname, 'game.pxz'));
+const api = new API({ port: PORT, gameId: ${JSON.stringify(name)}, region: 'self-hosted' });
 
-const server = createServer((req, res) => {
+const baseHandler = api.httpHandler;
+api.httpServer.removeAllListeners('request');
+api.httpServer.on('request', (req, res) => {
   if (req.url === '/game.pxz') {
     res.writeHead(200, {
       'Content-Type': 'application/zip',
@@ -182,17 +205,17 @@ const server = createServer((req, res) => {
     res.end(cartridge);
     return;
   }
-  res.writeHead(200, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-  });
-  res.end(JSON.stringify({ ok: true, title: ${JSON.stringify(title)}, room: ROOM, maxPlayers: MAX_PLAYERS, tickRate: TICK_RATE }));
+  baseHandler(req, res);
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log('[pixospritz] Self-hosted server listening on http://0.0.0.0:' + PORT + ' (room=' + ROOM + ', maxPlayers=' + MAX_PLAYERS + ', tickRate=' + TICK_RATE + ')');
-  console.log('[pixospritz] Tip: run "npx pixospritz-server --port ' + PORT + '" for full WebSocket room relay.');
-});
+api.listen();
+const tickMs = Math.max(16, Math.round(1000 / Math.max(1, TICK_RATE)));
+const timer = setInterval(() => api.processActionQueue(), tickMs);
+
+console.log('[pixospritz] Self-hosted multiplayer gateway listening on port ' + PORT + ' (room=' + ROOM + ', maxPlayers=' + MAX_PLAYERS + ', tickRate=' + TICK_RATE + 'Hz)');
+
+process.on('SIGTERM', async () => { clearInterval(timer); await api.shutdown(); process.exit(0); });
+process.on('SIGINT', async () => { clearInterval(timer); await api.shutdown(); process.exit(0); });
 `,
     { date: DETERMINISTIC_DATE }
   );
@@ -200,7 +223,9 @@ server.listen(PORT, '0.0.0.0', () => {
     'Dockerfile',
     `FROM node:22-alpine
 WORKDIR /app
-COPY package.json server.mjs game.pxz ./
+COPY package.json ./
+RUN npm install --omit=dev
+COPY server.mjs game.pxz ./
 ENV PORT=${port}
 ENV ROOM=${String(net.room || 'default')}
 ENV MAX_PLAYERS=${Number(net.maxPlayers) || 16}

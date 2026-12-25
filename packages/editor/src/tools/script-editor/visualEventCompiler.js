@@ -45,6 +45,8 @@ export const EVENT_ACTIONS = [
   { id: 'unlock_trophy', label: 'Unlock Trophy / Achievement' },
   { id: 'hit_stop', label: 'Hit-Stop Freeze' },
   { id: 'set_time_scale', label: 'Time Scale (Slow-Mo)' },
+  { id: 'call_pack_fn', label: 'Call Pack / Library Function' },
+  { id: 'emit_hook', label: 'Emit Hook Event' },
   { id: 'wait', label: 'Wait (ms)' },
 ];
 
@@ -165,6 +167,10 @@ export function createDefaultAction(type = 'dialogue') {
       return { type: 'hit_stop', duration: 120 };
     case 'set_time_scale':
       return { type: 'set_time_scale', scale: 0.35, duration: 600 };
+    case 'call_pack_fn':
+      return { type: 'call_pack_fn', namespace: 'quests', fn: 'start', args: '"main_quest"' };
+    case 'emit_hook':
+      return { type: 'emit_hook', hook: 'quest:started', payload: '{ id = "main_quest" }' };
     case 'wait':
       return { type: 'wait', duration: 500 };
     case 'dialogue':
@@ -238,8 +244,13 @@ function compileAction(action, indent = '') {
       return `${indent}pixos.add_item(${luaQuote(action.itemId || 'potion')})`;
     case 'remove_item':
       return `${indent}pixos.remove_item(${luaQuote(action.itemId || 'key')}, ${Math.max(1, Number(action.qty) || 1)})`;
-    case 'play_vfx':
-      return `${indent}pixos.play_pixel_vfx(${luaQuote(action.preset || 'sparkle')}, { count = ${Math.max(1, Number(action.count) || 24)} })`;
+    case 'play_vfx': {
+      const parts = [`count = ${Math.max(1, Number(action.count) || 24)}`];
+      if (action.origin) parts.push(`origin = ${luaQuote(action.origin)}`);
+      if (action.target) parts.push(`target = ${luaQuote(action.target)}`);
+      if (action.element) parts.push(`element = ${luaQuote(action.element)}`);
+      return `${indent}pixos.play_pixel_vfx(${luaQuote(action.preset || 'sparkle')}, { ${parts.join(', ')} })`;
+    }
     case 'transition_zone':
       return `${indent}pixos.transition_zone(${luaQuote(action.zoneId || 'main')}, ${luaQuote(action.effect || 'fade')}, ${Math.max(0, Number(action.duration) || 450)}, { x = ${Number(action.x) || 0}, y = ${Number(action.y) || 0}, z = ${Number(action.z) || 0} })`;
     case 'play_sfx':
@@ -274,6 +285,18 @@ function compileAction(action, indent = '') {
       return `${indent}pixos.hit_stop(${Math.max(16, Number(action.duration) || 120)})`;
     case 'set_time_scale':
       return `${indent}pixos.set_time_scale(${Number(action.scale) || 0.35}, ${Math.max(0, Number(action.duration) || 600)})`;
+    case 'call_pack_fn': {
+      const ns = String(action.namespace || 'quests').replace(/[^a-zA-Z0-9_]/g, '') || 'quests';
+      const fn = String(action.fn || 'start').replace(/[^a-zA-Z0-9_]/g, '') || 'start';
+      const rawArgs = String(action.args ?? '').trim();
+      return `${indent}pixos.lib.${ns}.${fn}(${rawArgs})`;
+    }
+    case 'emit_hook': {
+      const rawPayload = String(action.payload ?? '').trim();
+      return rawPayload
+        ? `${indent}pixos.hooks.emit(${luaQuote(action.hook || 'custom:event')}, ${rawPayload})`
+        : `${indent}pixos.hooks.emit(${luaQuote(action.hook || 'custom:event')})`;
+    }
     case 'wait':
       return `${indent}pixos.wait(${Math.max(0, Number(action.duration) || 500)})`;
     default:

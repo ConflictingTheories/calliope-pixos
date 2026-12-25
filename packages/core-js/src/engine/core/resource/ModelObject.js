@@ -63,6 +63,7 @@ function resolveModelScale(norm, reqScale) {
  */
 export default class ModelObject extends Loadable {
   static _posScratch = [0, 0, 0];
+  static _bubbleAnchorScratch = [0, 0, 0];
   static _AXIS_X = [1, 0, 0];
   static _AXIS_Y = [0, 1, 0];
   static _AXIS_Z = [0, 0, 1];
@@ -484,28 +485,38 @@ export default class ModelObject extends Loadable {
   drawTexturedObj = () => drawModelTexturedObj(this);
 
   /**
-   * Return id for picking (based on colour pixel translation)
-   * @returns
+   * Return id for picking (based on colour pixel translation).
+   * Cached per `objId` to avoid per-call array allocations during picking.
+   * @returns {number[]}
    */
   getPickingId = () => {
-    const id = [
-      ((this.objId >> 0) & 0xff) / 0xff,
-      ((this.objId >> 8) & 0xff) / 0xff,
-      ((this.objId >> 16) & 0xff) / 0xff,
-      255,
-    ];
-    return id;
+    if (!this._pickingIdCache || this._pickingIdObjId !== this.objId) {
+      this._pickingIdObjId = this.objId;
+      this._pickingIdCache = [
+        ((this.objId >> 0) & 0xff) / 0xff,
+        ((this.objId >> 8) & 0xff) / 0xff,
+        ((this.objId >> 16) & 0xff) / 0xff,
+        255,
+      ];
+    }
+    return this._pickingIdCache;
   };
 
   /**
-   * Returns the AABB for this object.
+   * Returns the AABB for this object. Pass an optional `out` AABB to reuse without allocating.
+   * @param {AABB} [out]
    * @returns {AABB}
    */
-  getAABB = () => {
+  getAABB = out => {
     const cx = (this.pos?.x ?? 0) + (this.drawOffset?.x ?? 0.5);
     const cy = (this.pos?.y ?? 0) + (this.drawOffset?.y ?? 0.5);
     const pz = this.pos?.z ?? 0;
     const fp = this.contactFootprint;
+    let minX;
+    let minY;
+    let maxX;
+    let maxY;
+    let maxZ;
     if (Array.isArray(fp)) {
       const [ux, uy, uz] = Array.isArray(this.userScale) ? this.userScale : [1, 1, 1];
       const hw = Math.max(0.08, ((Number(fp[0]) || 0.5) * ux) / 2);
@@ -514,28 +525,43 @@ export default class ModelObject extends Loadable {
         0.2,
         fp[2] != null ? Number(fp[2]) * uz : this.size.z * (this.scale?.z ?? 1)
       );
-      return new AABB(new Vector(cx - hw, cy - hd, pz), new Vector(cx + hw, cy + hd, pz + h));
-    }
-    if (fp && typeof fp === 'object') {
+      minX = cx - hw;
+      minY = cy - hd;
+      maxX = cx + hw;
+      maxY = cy + hd;
+      maxZ = pz + h;
+    } else if (fp && typeof fp === 'object') {
       const [ux, uy, uz] = Array.isArray(this.userScale) ? this.userScale : [1, 1, 1];
       const hw = Math.max(0.08, Number(fp.halfW ?? 0.4) * ux);
       const hd = Math.max(0.08, Number(fp.halfD ?? 0.4) * uy);
       const h = Math.max(0.2, Number(fp.height ?? 1.0) * uz);
       const ox = Number(fp.offsetX ?? 0) * ux;
       const oy = Number(fp.offsetY ?? 0) * uy;
-      return new AABB(
-        new Vector(cx + ox - hw, cy + oy - hd, pz),
-        new Vector(cx + ox + hw, cy + oy + hd, pz + h)
-      );
+      minX = cx + ox - hw;
+      minY = cy + oy - hd;
+      maxX = cx + ox + hw;
+      maxY = cy + oy + hd;
+      maxZ = pz + h;
+    } else {
+      const halfX = Math.max(0.08, (this.size?.x ?? 1) * (this.scale?.x ?? 1) * 0.5);
+      const halfY = Math.max(0.08, (this.size?.y ?? 1) * (this.scale?.y ?? 1) * 0.5);
+      const heightZ = Math.max(0.2, (this.size?.z ?? 1) * (this.scale?.z ?? 1));
+      minX = cx - halfX;
+      minY = cy - halfY;
+      maxX = cx + halfX;
+      maxY = cy + halfY;
+      maxZ = pz + heightZ;
     }
-    const worldSize = this.size.mul3(this.scale);
-    const halfX = Math.max(0.08, worldSize.x * 0.5);
-    const halfY = Math.max(0.08, worldSize.y * 0.5);
-    const heightZ = Math.max(0.2, worldSize.z);
-    return new AABB(
-      new Vector(cx - halfX, cy - halfY, pz),
-      new Vector(cx + halfX, cy + halfY, pz + heightZ)
-    );
+    if (out?.min && out?.max) {
+      out.min.x = minX;
+      out.min.y = minY;
+      out.min.z = pz;
+      out.max.x = maxX;
+      out.max.y = maxY;
+      out.max.z = maxZ;
+      return out;
+    }
+    return new AABB(new Vector(minX, minY, pz), new Vector(maxX, maxY, maxZ));
   };
 
   drawObj = () => drawModelUntexturedObj(this);
@@ -649,11 +675,10 @@ export default class ModelObject extends Loadable {
         typeof rm?.camera?.getEffectiveYawDeg === 'function'
           ? rm.camera.getEffectiveYawDeg()
           : (rm?.camera?.cameraAngle || 0) * (rm?.camera?.cameraVector?.z || 0);
-      const anchor = [
-        (this.pos?.x ?? 0) + (this.drawOffset?.x ?? 0.5),
-        (this.pos?.y ?? 0) + (this.drawOffset?.y ?? 0.5),
-        (this.pos?.z ?? 0) + (this.drawOffset?.z ?? 0),
-      ];
+      const anchor = ModelObject._bubbleAnchorScratch;
+      anchor[0] = (this.pos?.x ?? 0) + (this.drawOffset?.x ?? 0.5);
+      anchor[1] = (this.pos?.y ?? 0) + (this.drawOffset?.y ?? 0.5);
+      anchor[2] = (this.pos?.z ?? 0) + (this.drawOffset?.z ?? 0);
       drawEntitySpeechBubble(this, anchor, camYawDeg);
     }
   };

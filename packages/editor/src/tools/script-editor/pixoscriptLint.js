@@ -131,12 +131,14 @@ export function lintPixoScript(source) {
     }
   }
 
-  // 3. Unknown pixos.* API calls (including nested namespaces like pixos.ui.*).
+  // 3. Unknown pixos.* API calls (including nested namespaces like pixos.ui.*, pixos.db.*, pixos.hooks.*, pixos.lib.*).
   const apiRe = /\bpixos\.([a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)?)/g;
   cleanLines.forEach((line, i) => {
     let m;
     while ((m = apiRe.exec(line)) !== null) {
       const full = `pixos.${m[1]}`;
+      // `pixos.lib` and `pixos.lib.<namespace>` are dynamically populated from mounted .pxpack plugins & scripts/lib/*.pxs
+      if (full === 'pixos.lib' || full.startsWith('pixos.lib.')) continue;
       if (!KNOWN_APIS.has(full) && !KNOWN_NAMESPACES.has(full)) {
         // Suggest close matches (cheap edit-distance-free prefix check).
         const suggestion = [...KNOWN_APIS].find(k => k === full || k.startsWith(full + '_'));

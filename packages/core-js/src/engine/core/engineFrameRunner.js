@@ -205,15 +205,27 @@ export function renderEngineFrame(engine) {
 
   const rawDelta = clampedRawMs / 1000;
   const isPausedOrLocked = Boolean(engine.isGameplayLocked() || engine.spritz?.world?.isPaused);
+  const preHitStop = engine._hitStopRemaining > 0;
+  const scaledDeltaMs = isPausedOrLocked
+    ? 0
+    : Math.min(clampedRawMs * (preHitStop ? 0 : engine.timeScale), 100);
+  engine.timer.dtMs = scaledDeltaMs;
+  engine.timer.dtSec = scaledDeltaMs / 1000;
+
+  // 1. Update gameplay modes, particles, and cutscenes BEFORE physics & shadow pass
+  //    so movement, camera snaps, and cutscene cues are 100% frame-synchronized.
+  if (!preHitStop) {
+    engine.modeManager.update(timestamp, scaledDeltaMs);
+    if (!isPausedOrLocked && engine.renderManager && engine.renderManager.updateParticles) {
+      engine.renderManager.updateParticles(timestamp, scaledDeltaMs);
+    }
+  }
+  engine.cutsceneManager.update(rawDelta * 1000);
+
+  // 2. Step fixed-timestep physics & simulation
   const { isHitStopped } = isPausedOrLocked
     ? { isHitStopped: false }
     : engine.stepSimulation(rawDelta, timestamp);
-
-  const scaledDeltaMs = isPausedOrLocked
-    ? 0
-    : Math.min(clampedRawMs * (isHitStopped ? 0 : engine.timeScale), 100);
-  engine.timer.dtMs = scaledDeltaMs;
-  engine.timer.dtSec = scaledDeltaMs / 1000;
 
   if (!isHitStopped && !isPausedOrLocked && !engine.inputManager.handleInput(timestamp)) {
     engine.spritz.update(timestamp);
@@ -234,6 +246,7 @@ export function renderEngineFrame(engine) {
 
   const gl = engine.renderManager.engine.gl;
 
+  // 3. Directional shadow pass (now reflects current-frame mode/cutscene/physics state)
   const shadowSkip = Boolean(
     engine.renderManager.shadowManager?.shouldSkipPass?.(engine.frameCount)
   );
@@ -245,6 +258,7 @@ export function renderEngineFrame(engine) {
     }
   }
 
+  // 4. Main 2.5HD scene + skybox + particles + post-processing
   engine.renderManager.beginScene();
 
   const hasActiveZone = Boolean(engine.spritz?.world?.currentZone);
@@ -257,13 +271,6 @@ export function renderEngineFrame(engine) {
     gl.depthMask(true);
   }
   engine.renderManager.activateShaderProgram();
-
-  if (!isHitStopped) {
-    engine.modeManager.update(timestamp, scaledDeltaMs);
-    if (!isPausedOrLocked && engine.renderManager && engine.renderManager.updateParticles) {
-      engine.renderManager.updateParticles(timestamp, scaledDeltaMs);
-    }
-  }
 
   engine.spritz.render(engine);
   if (engine.renderManager._deferSkyboxToZone) {
@@ -289,7 +296,6 @@ export function renderEngineFrame(engine) {
     }
   }
 
-  engine.cutsceneManager.update(rawDelta * 1000);
   engine.renderManager.updateTransition();
 
   if (engine.debugHeightOverlay && engine.hud.drawHeightDebugOverlay) {

@@ -441,8 +441,11 @@ export default class RenderManager {
   resetVertexAttribArrays = () => {
     /** @type {WebGL2RenderingContext} */
     const { gl } = this.engine;
-    // Disable a reasonable number of attrib arrays (most shaders use < 8)
-    for (let i = 0; i < 8; i++) {
+    const maxAttribs = Math.min(
+      16,
+      (gl.MAX_VERTEX_ATTRIBS && Number(gl.getParameter?.(gl.MAX_VERTEX_ATTRIBS))) || 12
+    );
+    for (let i = 0; i < maxAttribs; i++) {
       gl.disableVertexAttribArray(i);
     }
   };

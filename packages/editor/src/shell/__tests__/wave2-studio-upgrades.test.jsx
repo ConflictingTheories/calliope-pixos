@@ -21,6 +21,17 @@ describe('Wave 2 Studio Upgrades (Format Modes & Unified Templates)', () => {
 
     const fullWs = getWorkspacesForFormatMode('visual-novel', true);
     expect(fullWs).toHaveLength(7);
+
+    // Creator Mode keeps Visual Events (script-editor) reachable while hiding advanced tools
+    const creatorWs = getWorkspacesForFormatMode('game', false, true);
+    const eventsWs = creatorWs.find(ws => ws.id === 'code');
+    expect(eventsWs).toBeTruthy();
+    expect(eventsWs.label).toBe('Events');
+    const eventToolIds = eventsWs.tools.map(t => t.id);
+    expect(eventToolIds).toContain('script-editor');
+    expect(eventToolIds).not.toContain('shader-editor');
+    expect(eventToolIds).not.toContain('network-editor');
+    expect(eventToolIds).not.toContain('update-tracker');
   });
 
   it('IconRail shows All/Focus toggle in focused format modes and reveals all workspaces on click', () => {

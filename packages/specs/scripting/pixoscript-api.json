@@ -82,7 +82,7 @@
     },
     "pixos.ask_input": {
       "signature": "ask_input(prompt: string, options?: table)",
-      "description": "Alias for pixos.prompt_input — prompts the player for text input (riddles, passwords, greetings).",
+      "description": "Alias for pixos.prompt_input \u2014 prompts the player for text input (riddles, passwords, greetings).",
       "params": ["prompt: Prompt text", "options: Input prompt options"],
       "returns": "Promise<string | nil>",
       "example": "local ans = pixos.ask_input(\"What walks on four legs at dawn?\", { speaker = \"Sphinx\" })",
@@ -132,7 +132,7 @@
     },
     "pixos.camera_hd2d_preset": {
       "signature": "camera_hd2d_preset()",
-      "description": "Configures the camera with the 2.5HD diorama projection (FOV 26°, dist 26).",
+      "description": "Configures the camera with the 2.5HD diorama projection (FOV 26\u00b0, dist 26).",
       "category": "Camera"
     },
     "pixos.camera_move_relative": {
@@ -174,7 +174,7 @@
     },
     "pixos.camera_set_angle": {
       "signature": "camera_set_angle(yawDeg: number, pitchDeg: number, distance?: number, durationMs?: number)",
-      "description": "Sets explicit camera yaw, pitch (5°-82°), and optional distance.",
+      "description": "Sets explicit camera yaw, pitch (5\u00b0-82\u00b0), and optional distance.",
       "category": "Camera"
     },
     "pixos.camera_set_mode": {
@@ -184,7 +184,7 @@
     },
     "pixos.camera_snap_yaw": {
       "signature": "camera_snap_yaw(deltaDeg: number)",
-      "description": "Smoothly rotates tactical camera yaw by ±90° across 4 isometric quadrants.",
+      "description": "Smoothly rotates tactical camera yaw by \u00b190\u00b0 across 4 isometric quadrants.",
       "params": ["deltaDeg: Yaw delta in degrees (-90 or 90)"],
       "category": "Camera"
     },
@@ -335,6 +335,108 @@
       "signature": "crossfade_music(src: string, opts?: table)",
       "description": "Crossfades smoothly to a new BGM track via AudioSystem.",
       "category": "Audio"
+    },
+    "pixos.db.character": {
+      "signature": "db.character(id: string)",
+      "description": "Returns an authored character sheet document from characters/<id>.json.",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.characters": {
+      "signature": "db.characters()",
+      "description": "Returns all authored character sheet documents.",
+      "returns": "table",
+      "category": "Database"
+    },
+    "pixos.db.class": {
+      "signature": "db.class(id: string)",
+      "description": "Returns a class definition from data/classes.json.",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.classes": {
+      "signature": "db.classes()",
+      "description": "Returns all authored classes from data/classes.json.",
+      "returns": "table",
+      "category": "Database"
+    },
+    "pixos.db.faction": {
+      "signature": "db.faction(id: string)",
+      "description": "Returns a faction definition from data/factions.json.",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.flag": {
+      "signature": "db.flag(id: string)",
+      "description": "Returns a flag schema definition from data/flags.json.",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.get": {
+      "signature": "db.get(tableName: string, id: string)",
+      "description": "Reads a single authored entry by ID from a Game Database table (e.g. 'skills', 'items', 'classes').",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.item": {
+      "signature": "db.item(id: string)",
+      "description": "Returns an item definition from data/items.json.",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.items": {
+      "signature": "db.items()",
+      "description": "Returns all authored items from data/items.json.",
+      "returns": "table",
+      "category": "Database"
+    },
+    "pixos.db.list": {
+      "signature": "db.list(tableName: string)",
+      "description": "Returns all authored entries from a Game Database table as a list.",
+      "returns": "table",
+      "category": "Database"
+    },
+    "pixos.db.object": {
+      "signature": "db.object(id: string)",
+      "description": "Returns an interactable object definition from data/objects.json.",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.outfit": {
+      "signature": "db.outfit(id: string)",
+      "description": "Returns an outfit definition from data/outfits.json.",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.skill": {
+      "signature": "db.skill(id: string)",
+      "description": "Returns a skill definition from data/skills.json (including merged .pxpack overlays).",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.skills": {
+      "signature": "db.skills()",
+      "description": "Returns all authored skills from data/skills.json.",
+      "returns": "table",
+      "category": "Database"
+    },
+    "pixos.db.stage": {
+      "signature": "db.stage(id: string)",
+      "description": "Returns a stage definition from data/stages.json.",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.status": {
+      "signature": "db.status(id: string)",
+      "description": "Returns a status effect definition from data/statuses.json.",
+      "returns": "table|nil",
+      "category": "Database"
+    },
+    "pixos.db.statuses": {
+      "signature": "db.statuses()",
+      "description": "Returns all authored status effects from data/statuses.json.",
+      "returns": "table",
+      "category": "Database"
     },
     "pixos.delete_save": {
       "signature": "delete_save(slotId: string | number, action?: boolean)",
@@ -757,6 +859,48 @@
       "description": "Freezes gameplay simulation for impact freeze-frames while camera shake continues.",
       "category": "Effects"
     },
+    "pixos.hooks.apply_filter": {
+      "signature": "hooks.apply_filter(hookName: string, initialValue: any, context?: table)",
+      "description": "Pipes a value through all registered filter hooks for `hookName` in priority order.",
+      "returns": "any",
+      "category": "Packs & Hooks"
+    },
+    "pixos.hooks.emit": {
+      "signature": "hooks.emit(hookName: string, payload?: table)",
+      "description": "Emits a named action hook to all subscribed packs and scripts.",
+      "returns": "boolean",
+      "category": "Packs & Hooks"
+    },
+    "pixos.hooks.filter": {
+      "signature": "hooks.filter(hookName: string, fn: function, opts?: table)",
+      "description": "Registers a middleware filter `(value, context) -> nextValue` for a hook pipeline.",
+      "returns": "string",
+      "category": "Packs & Hooks"
+    },
+    "pixos.hooks.list": {
+      "signature": "hooks.list()",
+      "description": "Lists all currently registered action and filter hook names.",
+      "returns": "table",
+      "category": "Packs & Hooks"
+    },
+    "pixos.hooks.off": {
+      "signature": "hooks.off(registrationId: string)",
+      "description": "Unsubscribes a previously registered action or filter hook by ID.",
+      "returns": "boolean",
+      "category": "Packs & Hooks"
+    },
+    "pixos.hooks.on": {
+      "signature": "hooks.on(hookName: string, fn: function, opts?: table)",
+      "description": "Subscribes a Lua callback to a named action hook (supports wildcards and priority).",
+      "returns": "string",
+      "category": "Packs & Hooks"
+    },
+    "pixos.hooks.once": {
+      "signature": "hooks.once(hookName: string, fn: function, opts?: table)",
+      "description": "Subscribes a one-shot Lua callback to a named action hook.",
+      "returns": "string",
+      "category": "Packs & Hooks"
+    },
     "pixos.input_down": {
       "signature": "input_down(key: string)",
       "description": "Returns true while the specified key or gamepad button is held down.",
@@ -934,6 +1078,12 @@
       "signature": "open_menu(menuId: string, opts?: table)",
       "description": "Opens a named UI menu.",
       "category": "HUD"
+    },
+    "pixos.pack_params": {
+      "signature": "pack_params(packIdOrNamespace: string)",
+      "description": "Returns the resolved configuration parameters for a mounted .pxpack plugin.",
+      "returns": "table",
+      "category": "Packs & Hooks"
     },
     "pixos.pause_pixel_vfx": {
       "signature": "pause_pixel_vfx(paused?: boolean)",
@@ -1141,7 +1291,7 @@
     },
     "pixos.say": {
       "signature": "say(sprite_id: string, text: string, options?: table)",
-      "description": "Alias for pixos.show_bubble — floats an in-scene speech bubble over a sprite.",
+      "description": "Alias for pixos.show_bubble \u2014 floats an in-scene speech bubble over a sprite.",
       "params": [
         "sprite_id: Sprite or object ID",
         "text: Bubble text",
@@ -1426,6 +1576,11 @@
       "signature": "show_interaction_prompt(text: string, pos?: table)",
       "description": "Shows an interaction prompt near an entity or on the HUD.",
       "category": "HUD"
+    },
+    "pixos.show_sprite": {
+      "signature": "show_sprite(spriteId: string)",
+      "description": "Makes a previously hidden sprite visible again and restores its blocking physics body if enabled.",
+      "category": "Sprites"
     },
     "pixos.skip_cutscene": {
       "signature": "skip_cutscene()",

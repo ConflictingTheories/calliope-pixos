@@ -82,6 +82,16 @@ export class ZoneRoomDO {
         }
       }
     }
+
+    // Eagerly rehydrate persisted roomMeta (including registeredPortals) and
+    // sharedCollections before processing any post-hibernation requests or frames.
+    const hydrate = async () => {
+      await Promise.all([this._ensureRoomMetaLoaded(), this._ensureSharedLoaded()]);
+    };
+    this._initPromise =
+      typeof this.state?.blockConcurrencyWhile === 'function'
+        ? this.state.blockConcurrencyWhile(hydrate)
+        : hydrate();
   }
 
   /**
@@ -90,6 +100,7 @@ export class ZoneRoomDO {
    * @returns {Promise<Response>}
    */
   async fetch(request) {
+    if (this._initPromise) await this._initPromise;
     const url = new URL(request.url);
     const zoneParam = url.searchParams.get('zoneId');
     if (zoneParam) this.zoneId = zoneParam;
@@ -208,7 +219,8 @@ export class ZoneRoomDO {
    * @param {WebSocket} ws
    * @param {string|ArrayBuffer} message
    */
-  webSocketMessage(ws, message) {
+  async webSocketMessage(ws, message) {
+    if (this._initPromise) await this._initPromise;
     const clientId = this.socketToClientId.get(ws);
     if (!clientId) return;
     const raw =
@@ -706,7 +718,14 @@ export class ZoneRoomDO {
           if (Array.isArray(v)) {
             const key = this._sanitizeCollectionKey(k);
             const existing = this.sharedCollections.get(key) || [];
-            const merged = [...v, ...existing].slice(-MAX_SHARED_ITEMS_PER_COLLECTION);
+            const byId = new Map();
+            for (const item of v) {
+              if (item && item.id !== undefined) byId.set(item.id, item);
+            }
+            for (const item of existing) {
+              if (item && item.id !== undefined) byId.set(item.id, item);
+            }
+            const merged = [...byId.values()].slice(-MAX_SHARED_ITEMS_PER_COLLECTION);
             this.sharedCollections.set(key, merged);
           }
         }

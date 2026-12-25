@@ -4,6 +4,7 @@
  */
 
 import PxcPlayer from './PxcPlayer.js';
+import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 
 /**
  * @fileoverview Pixos Cutscene Manager
@@ -55,6 +56,20 @@ export default class CutsceneManager {
     return this.playPxc(trimmed, callbacks);
   };
 
+  _clearInteractionPrompt = () => {
+    const world =
+      this.engine?.getContext?.()?.world || this.engine?.world || this.engine?.spritz?.world;
+    if (world?._tacticalHudState) {
+      world._tacticalHudState.interactionPrompt = null;
+    }
+    if (this.engine) {
+      dispatchEngineEvent(this.engine, 'pixos:tactical-hud', {
+        type: 'interactionPrompt',
+        payload: { visible: false },
+      });
+    }
+  };
+
   /**
    * Plays a SpritzCut 2.0 (.pxc) script string via the owned PxcPlayer.
    * @param {string} scriptText
@@ -67,6 +82,7 @@ export default class CutsceneManager {
     }
     const gen = ++this._sessionGen;
     this.active = true;
+    this._clearInteractionPrompt();
     const prevCallbacks = { ...this.player.callbacks };
     const wrapped = {
       ...prevCallbacks,
@@ -101,6 +117,7 @@ export default class CutsceneManager {
     }
     const gen = ++this._sessionGen;
     this.active = true;
+    this._clearInteractionPrompt();
     const prevCallbacks = { ...this.player.callbacks };
     this.player.callbacks = {
       ...prevCallbacks,

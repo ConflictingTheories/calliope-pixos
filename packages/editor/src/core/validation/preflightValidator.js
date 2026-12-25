@@ -5,6 +5,7 @@
 
 import { validateCharacter, validateManifest } from 'pixospritz-specs/validator';
 import { validateSemantics } from 'pixospritz-specs/semantic';
+import { validatePackPlugin } from 'pixospritz-specs/pack';
 import { validatePocketProfile } from 'pixospritz-specs';
 import { ALL_KNOWN_TRANSITIONS } from 'pixospritz-core/engine/core/render/effects/TransitionManager.js';
 
@@ -574,6 +575,43 @@ export async function runPreflightValidation(zipOrFiles) {
           filePath: p,
           fixHint: `Fix ${mismatch} in ${p}`,
           message: `PixoScript parse error in "${p}": ${mismatch}`,
+        });
+      }
+    }
+  }
+
+  // 2f. PixoPack 1.1 Plugin & Library Integrity
+  const declaredPacks = Array.isArray(manifest?.packs) ? manifest.packs : [];
+  for (const entry of declaredPacks) {
+    const ref = typeof entry === 'string' ? { id: entry, enabled: true } : entry;
+    if (!ref?.id || ref.enabled === false) continue;
+    const hasArchive = fileSet.has(`packs/${ref.id}.pxpack`);
+    const folderManifestPath = `packs/${ref.id}/pack.json`;
+    const hasFolder = fileSet.has(folderManifestPath);
+    if (!hasArchive && !hasFolder) {
+      issues.push({
+        code: 'missing-declared-pack',
+        severity: 'warning',
+        filePath: 'manifest.json',
+        fixHint: `Embed packs/${ref.id}.pxpack or run npm run build:demos to bundle declared packs`,
+        message: `Declared pack "${ref.id}" is not embedded in packs/ (will only load if installed externally)`,
+      });
+    } else if (hasFolder) {
+      try {
+        const packDoc = JSON.parse((await reader.readText(folderManifestPath)) || '{}');
+        if (packDoc.plugin) {
+          const pluginRes = validatePackPlugin(packDoc.plugin);
+          const pluginIssues = Array.isArray(pluginRes) ? pluginRes : pluginRes?.issues || [];
+          for (const iss of pluginIssues) {
+            issues.push({ ...iss, filePath: folderManifestPath });
+          }
+        }
+      } catch (err) {
+        issues.push({
+          code: 'invalid-pack-json',
+          severity: 'error',
+          filePath: folderManifestPath,
+          message: `${folderManifestPath} is not valid JSON: ${err.message}`,
         });
       }
     }

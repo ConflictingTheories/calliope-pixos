@@ -21,3 +21,8 @@ packages/website/docs/
 *.sqlite-shm
 # Local scratch/QA scripts
 tmp_*
+
+# Staged slim Tauri Player runtime & split desktop dists
+packages/player-desktop/dist-player/
+packages/player-desktop/dist-studio/
+packages/player-desktop/src-tauri/player-runtime/

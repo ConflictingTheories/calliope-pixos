@@ -112,10 +112,10 @@ describe('Website code snippets, tutorial sync, and branding', () => {
     expect(gamesHtml).toContain('Exemplar Flagships');
     expect(gamesHtml).toContain('Genre Prototypes &amp; Starter Sandboxes');
 
-    // Exactly 9 curated flagships in both catalog.json and ecosystem.json
+    // Exactly 10 curated flagships in both catalog.json and ecosystem.json
     const catFlagships = catalog.cartridges.filter(c => c.showcaseTier === 'flagship');
     const catPrototypes = catalog.cartridges.filter(c => c.showcaseTier === 'prototype');
-    expect(catFlagships).toHaveLength(9);
+    expect(catFlagships).toHaveLength(10);
     expect(catFlagships.every(c => c.featured === true)).toBe(true);
     expect(catPrototypes.every(c => c.featured === false)).toBe(true);
 
@@ -125,7 +125,7 @@ describe('Website code snippets, tutorial sync, and branding', () => {
     }
 
     const ecoGames = eco.catalog.filter(i => i.type === 'game');
-    expect(ecoGames.filter(g => g.showcaseTier === 'flagship')).toHaveLength(9);
-    expect(ecoGames.filter(g => g.featured === true)).toHaveLength(9);
+    expect(ecoGames.filter(g => g.showcaseTier === 'flagship')).toHaveLength(10);
+    expect(ecoGames.filter(g => g.featured === true)).toHaveLength(10);
   });
 });

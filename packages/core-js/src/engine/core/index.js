@@ -26,6 +26,7 @@ import DeclarativeHudManager from './ui/DeclarativeHudManager.js';
 import MenuManager from './ui/MenuManager.js';
 import UiFocusManager from './ui/UiFocusManager.js';
 import CallbackManager from '../scripting/CallbackManager.js';
+import PackLibraryManager from '../scripting/PackLibraryManager.js';
 import LocalizationManager from './i18n/LocalizationManager.js';
 import AvatarBundleManager from './character/AvatarBundleManager.js';
 import IdentityContext from './identity/IdentityContext.js';
@@ -139,6 +140,9 @@ export default class GLEngine {
     /** @type {CallbackManager} Unified engine event bus shared with scripting & networking */
     this._callbackManager = this.context.registerService('events', new CallbackManager(this));
     this.eventSystem = this._callbackManager;
+
+    /** @type {PackLibraryManager} Mounted .pxpack plugins & scripts/lib/*.pxs libraries */
+    this.packLibraryManager = this.context.registerService('packs', new PackLibraryManager(this));
 
     /** @type {ScenePicker} Deterministic picking ID allocator and WebGL 1x1 FBO picker */
     this.scenePicker = this.context.registerService('scenePicker', new ScenePicker(this));

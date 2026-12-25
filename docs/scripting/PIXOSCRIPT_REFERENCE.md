@@ -260,6 +260,28 @@ The following bindings are generated from `packages/specs/scripting/pixoscript-a
 | `pixos.show_cutout(sprite: string, cutout: string, position?: string)` | Displays a character portrait cutout on the cutscene stage (left, right, center).        |
 | `pixos.skip_cutscene()`                                                | Skips the currently playing cutscene.                                                    |
 
+### Database
+
+| Function                                      | Description                                                                                         |
+| :-------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `pixos.db.character(id: string)`              | Returns an authored character sheet document from characters/<id>.json.                             |
+| `pixos.db.characters()`                       | Returns all authored character sheet documents.                                                     |
+| `pixos.db.class(id: string)`                  | Returns a class definition from data/classes.json.                                                  |
+| `pixos.db.classes()`                          | Returns all authored classes from data/classes.json.                                                |
+| `pixos.db.faction(id: string)`                | Returns a faction definition from data/factions.json.                                               |
+| `pixos.db.flag(id: string)`                   | Returns a flag schema definition from data/flags.json.                                              |
+| `pixos.db.get(tableName: string, id: string)` | Reads a single authored entry by ID from a Game Database table (e.g. 'skills', 'items', 'classes'). |
+| `pixos.db.item(id: string)`                   | Returns an item definition from data/items.json.                                                    |
+| `pixos.db.items()`                            | Returns all authored items from data/items.json.                                                    |
+| `pixos.db.list(tableName: string)`            | Returns all authored entries from a Game Database table as a list.                                  |
+| `pixos.db.object(id: string)`                 | Returns an interactable object definition from data/objects.json.                                   |
+| `pixos.db.outfit(id: string)`                 | Returns an outfit definition from data/outfits.json.                                                |
+| `pixos.db.skill(id: string)`                  | Returns a skill definition from data/skills.json (including merged .pxpack overlays).               |
+| `pixos.db.skills()`                           | Returns all authored skills from data/skills.json.                                                  |
+| `pixos.db.stage(id: string)`                  | Returns a stage definition from data/stages.json.                                                   |
+| `pixos.db.status(id: string)`                 | Returns a status effect definition from data/statuses.json.                                         |
+| `pixos.db.statuses()`                         | Returns all authored status effects from data/statuses.json.                                        |
+
 ### Dialogue
 
 | Function                                                                              | Description                                                                                                                           |
@@ -453,6 +475,19 @@ The following bindings are generated from `packages/specs/scripting/pixoscript-a
 | `pixos.send_action(action: table)`               | Sends a network action to the server.                                                                    |
 | `pixos.send_chat(text: string, options?: table)` | Sends a zone chat message (floats a speech bubble, logs to chat history, and broadcasts in multiplayer). |
 
+### Packs & Hooks
+
+| Function                                                                         | Description                                                                         |
+| :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `pixos.hooks.apply_filter(hookName: string, initialValue: any, context?: table)` | Pipes a value through all registered filter hooks for `hookName` in priority order. |
+| `pixos.hooks.emit(hookName: string, payload?: table)`                            | Emits a named action hook to all subscribed packs and scripts.                      |
+| `pixos.hooks.filter(hookName: string, fn: function, opts?: table)`               | Registers a middleware filter `(value, context) -> nextValue` for a hook pipeline.  |
+| `pixos.hooks.list()`                                                             | Lists all currently registered action and filter hook names.                        |
+| `pixos.hooks.off(registrationId: string)`                                        | Unsubscribes a previously registered action or filter hook by ID.                   |
+| `pixos.hooks.on(hookName: string, fn: function, opts?: table)`                   | Subscribes a Lua callback to a named action hook (supports wildcards and priority). |
+| `pixos.hooks.once(hookName: string, fn: function, opts?: table)`                 | Subscribes a one-shot Lua callback to a named action hook.                          |
+| `pixos.pack_params(packIdOrNamespace: string)`                                   | Returns the resolved configuration parameters for a mounted .pxpack plugin.         |
+
 ### Party
 
 | Function                                                   | Description                                                                  |
@@ -481,26 +516,27 @@ The following bindings are generated from `packages/specs/scripting/pixoscript-a
 
 ### Sprites
 
-| Function                                                                                                    | Description                                                                           |
-| :---------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| `pixos.destroy_object(objectId: string)`                                                                    | Removes a 3D object from the active zone and clears its physics and light.            |
-| `pixos.destroy_sprite(spriteId: string)`                                                                    | Removes a sprite from the active zone and clears its physics and light.               |
-| `pixos.get_avatar()`                                                                                        | Returns the active player avatar sprite.                                              |
-| `pixos.get_caller()`                                                                                        | Gets the sprite that triggered this script.                                           |
-| `pixos.get_sprite(spriteId: string)`                                                                        | Returns the sprite instance for the given ID, or nil.                                 |
-| `pixos.get_sprite_pos(spriteId: string)`                                                                    | Returns the current {x, y, z} position of a sprite.                                   |
-| `pixos.get_subject()`                                                                                       | Gets the subject sprite (e.g., the one being interacted with).                        |
-| `pixos.hide_object(objectId: string)`                                                                       | Hides a 3D object and disables its blocking collision.                                |
-| `pixos.hide_sprite(spriteId: string)`                                                                       | Hides a sprite and disables its blocking collision.                                   |
-| `pixos.move_sprite(sprite_id: string, location: table, running?: boolean)`                                  | Moves a sprite to a location.                                                         |
-| `pixos.move_to(spriteId: string, x: number, y: number, opts?: table)`                                       | Pathfinds and smoothly moves a sprite to tile coordinates (x, y).                     |
-| `pixos.play_sprite_anim(spriteId: string, animName: string, opts?: table)`                                  | Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).  |
-| `pixos.remove_sprite_layer(spriteId: string, slot: string)`                                                 | Removes an overlay layer slot from a sprite.                                          |
-| `pixos.set_sprite_facing(spriteId: string, direction: string)`                                              | Sets the facing direction of a sprite (up, down, left, right).                        |
-| `pixos.set_sprite_layer(spriteId: string, slot: string, defOrSrc: string \| table, tint?: string \| table)` | Attaches or replaces a modular overlay layer (hair, armor, weapon, etc.) on a sprite. |
-| `pixos.set_sprite_layer_visible(spriteId: string, slot: string, visible: boolean)`                          | Toggles visibility of a modular overlay layer on a sprite.                            |
-| `pixos.set_sprite_pos(spriteId: string, x: number, y: number, z?: number)`                                  | Teleports a sprite to the given coordinates.                                          |
-| `pixos.set_sprite_tint(spriteId: string, slotOrTint: string \| table, maybeTint?: string \| table)`         | Sets the color tint of a sprite or a specific overlay layer slot.                     |
+| Function                                                                                                    | Description                                                                                       |
+| :---------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| `pixos.destroy_object(objectId: string)`                                                                    | Removes a 3D object from the active zone and clears its physics and light.                        |
+| `pixos.destroy_sprite(spriteId: string)`                                                                    | Removes a sprite from the active zone and clears its physics and light.                           |
+| `pixos.get_avatar()`                                                                                        | Returns the active player avatar sprite.                                                          |
+| `pixos.get_caller()`                                                                                        | Gets the sprite that triggered this script.                                                       |
+| `pixos.get_sprite(spriteId: string)`                                                                        | Returns the sprite instance for the given ID, or nil.                                             |
+| `pixos.get_sprite_pos(spriteId: string)`                                                                    | Returns the current {x, y, z} position of a sprite.                                               |
+| `pixos.get_subject()`                                                                                       | Gets the subject sprite (e.g., the one being interacted with).                                    |
+| `pixos.hide_object(objectId: string)`                                                                       | Hides a 3D object and disables its blocking collision.                                            |
+| `pixos.hide_sprite(spriteId: string)`                                                                       | Hides a sprite and disables its blocking collision.                                               |
+| `pixos.move_sprite(sprite_id: string, location: table, running?: boolean)`                                  | Moves a sprite to a location.                                                                     |
+| `pixos.move_to(spriteId: string, x: number, y: number, opts?: table)`                                       | Pathfinds and smoothly moves a sprite to tile coordinates (x, y).                                 |
+| `pixos.play_sprite_anim(spriteId: string, animName: string, opts?: table)`                                  | Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).              |
+| `pixos.remove_sprite_layer(spriteId: string, slot: string)`                                                 | Removes an overlay layer slot from a sprite.                                                      |
+| `pixos.set_sprite_facing(spriteId: string, direction: string)`                                              | Sets the facing direction of a sprite (up, down, left, right).                                    |
+| `pixos.set_sprite_layer(spriteId: string, slot: string, defOrSrc: string \| table, tint?: string \| table)` | Attaches or replaces a modular overlay layer (hair, armor, weapon, etc.) on a sprite.             |
+| `pixos.set_sprite_layer_visible(spriteId: string, slot: string, visible: boolean)`                          | Toggles visibility of a modular overlay layer on a sprite.                                        |
+| `pixos.set_sprite_pos(spriteId: string, x: number, y: number, z?: number)`                                  | Teleports a sprite to the given coordinates.                                                      |
+| `pixos.set_sprite_tint(spriteId: string, slotOrTint: string \| table, maybeTint?: string \| table)`         | Sets the color tint of a sprite or a specific overlay layer slot.                                 |
+| `pixos.show_sprite(spriteId: string)`                                                                       | Makes a previously hidden sprite visible again and restores its blocking physics body if enabled. |
 
 ### State
 

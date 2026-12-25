@@ -134,7 +134,8 @@ export default function StartMenuOverlay({
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         e.stopPropagation();
-        activateItemRef.current(selectedIndex);
+        if (showBriefingRef.current) setShowBriefing(false);
+        else activateItemRef.current(selectedIndex);
       } else if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -261,14 +262,16 @@ export default function StartMenuOverlay({
           <div className="start-menu-briefing" data-testid="start-menu-briefing">
             <div className="start-menu-briefing-header">
               <strong>World Briefing</strong>
-              <Button
-                variant="secondary"
-                size="small"
-                className="launcher-button secondary compact"
-                onClick={() => setShowBriefing(false)}
+              <button
+                type="button"
+                className="start-menu-briefing-back"
+                onClick={e => {
+                  e.stopPropagation();
+                  setShowBriefing(false);
+                }}
               >
                 Back
-              </Button>
+              </button>
             </div>
             <p>{manifest?.description || 'Explore the world and uncover its secrets.'}</p>
             {zones.length > 0 && (
@@ -283,11 +286,22 @@ export default function StartMenuOverlay({
               <div className="start-menu-meta-row">
                 {Object.entries(manifest.controls)
                   .slice(0, 4)
-                  .map(([k, v]) => (
-                    <span key={k}>
-                      <strong>{k}:</strong> {String(v)}
-                    </span>
-                  ))}
+                  .map(([k, v]) => {
+                    const label =
+                      v && typeof v === 'object' && !Array.isArray(v)
+                        ? Object.entries(v)
+                            .slice(0, 3)
+                            .map(([ak, av]) => `${ak}: ${Array.isArray(av) ? av.join('/') : av}`)
+                            .join(' · ')
+                        : Array.isArray(v)
+                          ? v.join(' / ')
+                          : String(v);
+                    return (
+                      <span key={k}>
+                        <strong>{k}:</strong> {label}
+                      </span>
+                    );
+                  })}
               </div>
             )}
             {trophies.length > 0 && (

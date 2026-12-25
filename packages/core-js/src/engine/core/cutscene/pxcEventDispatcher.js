@@ -11,6 +11,7 @@ import { debugWarn } from '../../utils/debugLogger.js';
 import { handleVfxEvent, handleDamageEvent } from './handlers/vfxDamageHandlers.js';
 import {
   handleEmotionCommand,
+  handlePortraitCommand,
   handleSubtitleCommand,
   handleVoiceCommand,
   handleBranchCommand,
@@ -44,6 +45,10 @@ export async function dispatchPxcEvent(player, event) {
 
     case 'char':
       await player.defineCharacter(event.name, event.sprite, event.portrait, event.options);
+      break;
+
+    case 'portrait':
+      await handlePortraitCommand(player, event);
       break;
 
     case 'speaker': {
@@ -155,8 +160,19 @@ export async function dispatchPxcEvent(player, event) {
     case 'set': {
       player._vars = player._vars || player.variables || {};
       player.variables = player._vars;
-      const num = Number(event.value);
-      player._vars[event.key] = event.value !== '' && !Number.isNaN(num) ? num : event.value;
+      const rawVal = typeof event.value === 'string' ? event.value.trim() : event.value;
+      let parsedVal = event.value;
+      if (rawVal === 'true') parsedVal = true;
+      else if (rawVal === 'false') parsedVal = false;
+      else if (typeof rawVal === 'string' && rawVal !== '' && !Number.isNaN(Number(rawVal))) {
+        parsedVal = Number(rawVal);
+      }
+      player._vars[event.key] = parsedVal;
+      if (typeof player.engine?.stateRegistry?.setFlag === 'function') {
+        player.engine.stateRegistry.setFlag(event.key, parsedVal);
+      } else if (typeof player.engine?.store?.setFlag === 'function') {
+        player.engine.store.setFlag(event.key, parsedVal);
+      }
       break;
     }
 

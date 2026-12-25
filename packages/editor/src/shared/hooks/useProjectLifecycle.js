@@ -7,6 +7,7 @@ import { useZipLoader } from '../../shell/useZipLoader.js';
 import { buildPackageAssetList } from './packageAssetListBuilder.js';
 import { binaryToDataUri } from './projectScaffold.js';
 import { useProjectAssetMutations } from './useProjectAssetMutations.js';
+import { setDynamicPackApi } from '../pixoscriptLanguage.js';
 
 /**
  * Coordinates the full package lifecycle for PixoSpritz Studio:
@@ -88,6 +89,69 @@ export function useProjectLifecycle({
       new CustomEvent('px:manifest-updated', { detail: { manifest: manifestData } })
     );
   }, [manifestData]);
+
+  // Keep Monaco `pixos.lib.*` IntelliSense auto-synced whenever a project loads or changes
+  useEffect(() => {
+    if (!zip || !manifestData) {
+      setDynamicPackApi([]);
+      return undefined;
+    }
+    let cancelled = false;
+    const toNs = raw =>
+      String(raw || '')
+        .replace(/^.*\//, '')
+        .replace(/\.(pxs|pxpack)$/i, '')
+        .replace(/[^a-zA-Z0-9_]+/g, '_')
+        .replace(/^_+/, '') || 'lib';
+    (async () => {
+      const entries = [];
+      const packs = Array.isArray(manifestData.packs) ? manifestData.packs : [];
+      for (const p of packs) {
+        const id = typeof p === 'string' ? p : p?.id;
+        if (!id || (typeof p === 'object' && p.enabled === false)) continue;
+        let meta = null;
+        try {
+          const packJsonEntry = sessionRef.current?.findEntryByPath?.(`packs/${id}/pack.json`);
+          if (packJsonEntry) {
+            const raw = await sessionRef.current.getData(packJsonEntry, true);
+            if (raw) meta = JSON.parse(raw);
+          }
+        } catch {
+          /* embedded .pxpack archive or external store pack */
+        }
+        const plugin = meta?.plugin || {};
+        entries.push({
+          id,
+          name: meta?.name || id,
+          namespace: plugin.namespace || toNs(id),
+          description: meta?.description || `Mounted .pxpack plugin (${id})`,
+          exports: Array.isArray(plugin.exports) ? plugin.exports : [],
+        });
+      }
+      // Also scan project-local `scripts/lib/*.pxs`
+      const walkLibs = (node, prefix = '') => {
+        for (const child of node?.children || []) {
+          const full = prefix ? `${prefix}/${child.name}` : child.name;
+          if (child.directory) {
+            walkLibs(child, full);
+          } else if (/^scripts\/lib\/[^/]+\.pxs$/i.test(full)) {
+            entries.push({
+              id: full,
+              name: full,
+              namespace: toNs(full),
+              description: `Project library (${full})`,
+              exports: [],
+            });
+          }
+        }
+      };
+      walkLibs(zip.root || zip);
+      if (!cancelled) setDynamicPackApi(entries);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [zip, manifestData]);
 
   const [pendingPackageOverview, setPendingPackageOverview] = useState(false);
   const [assets, setAssets] = useState([]);
