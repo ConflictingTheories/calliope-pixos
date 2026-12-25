@@ -17,7 +17,8 @@ return function(time, params)
     return
   end
 
-  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
+  local explore = pixos.lib and pixos.lib.explore
+  local dt = explore and explore.dt(time, KHBattle) or 16.67
 
   if KHBattle.phase == 'post_player' then
     KHBattle.phaseTimer = math.max(0, (KHBattle.phaseTimer or 0) - dt)

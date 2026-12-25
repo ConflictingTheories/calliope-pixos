@@ -94,5 +94,17 @@
         }
       ]
     }
-  }
+  },
+  "packs": [
+    {
+      "id": "arcade-shooter-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "maxAmmo": 12,
+        "reloadMs": 900,
+        "comboWindowMs": 2500
+      }
+    }
+  ]
 }

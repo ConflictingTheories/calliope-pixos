@@ -2497,7 +2497,8 @@ end
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
-  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
+  local explore = pixos.lib and pixos.lib.explore
+  local dt = explore and explore.dt(time, FF8Local) or 16.67
   if FF8Local.cooldown > 0 then
     FF8Local.cooldown = math.max(0, FF8Local.cooldown - 16.67)
   end
@@ -2844,7 +2845,8 @@ end
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
-  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
+  local explore = pixos.lib and pixos.lib.explore
+  local dt = explore and explore.dt(time, FF8Battle) or 16.67
 
   if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
     return

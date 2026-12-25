@@ -1,0 +1,18 @@
+{
+  "id": "pip",
+  "name": "Pip Bellwether",
+  "title": "Express Station Witness",
+  "classId": "courier",
+  "level": 10,
+  "exp": 1200,
+  "sprite": "sprites/pip.json",
+  "portraitSrc": "textures/portraits/pip_neutral.png",
+  "stats": {
+    "hp": 75,
+    "sp": 60,
+    "atk": 12,
+    "def": 10,
+    "lck": 24
+  },
+  "tags": ["silent-night-protocol"]
+}

@@ -1,0 +1,9 @@
+-- Claus Vault Door inside Sleigh Hangar
+if not pixos.get_flag('boss_defeated') then
+  pixos.play_sfx('audio/sfx/alarm.ogg')
+  pixos.show_dialogue('Vault Lock', 'MK-X Krampus-Prime is maintaining the containment barrier! Overload the 3 Shield Pylons with [F] EMP and defeat it first!', { portrait = 'textures/portraits/krampus_alert.png' })
+  return
+end
+pixos.set_flag('santa_freed', true)
+pixos.play_sfx('audio/sfx/vault_open.ogg')
+pixos.transition_zone('rooftop_helipad', 'white_out', 700)

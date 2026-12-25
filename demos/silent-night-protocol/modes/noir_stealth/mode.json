@@ -1,0 +1,25 @@
+{
+  "id": "noir_stealth",
+  "name": "Noir Stealth Investigation",
+  "setup": "setup.pxs",
+  "update": "update.pxs",
+  "teardown": "teardown.pxs",
+  "mappings": {
+    "move_up": ["w", "arrowup"],
+    "move_down": ["s", "arrowdown"],
+    "move_left": ["a", "arrowleft"],
+    "move_right": ["d", "arrowright"],
+    "sneak": ["shift"],
+    "dodge": [" "],
+    "interact": ["e"],
+    "attack": ["j"],
+    "emp": ["f"],
+    "decoy": ["q"],
+    "smoke": ["c", "k"],
+    "noir": ["n"],
+    "caseboard": ["x", "tab"],
+    "cam_left": ["[", "z"],
+    "cam_right": ["]", "v"],
+    "cam_pitch": ["p"]
+  }
+}

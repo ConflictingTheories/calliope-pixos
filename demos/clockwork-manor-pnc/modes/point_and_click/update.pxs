@@ -23,6 +23,8 @@ local ZONE_HOTSPOTS = {
 }
 
 return function(time, params)
+  local puzzle = pixos.lib and pixos.lib.puzzle
+  local explore = pixos.lib and pixos.lib.explore
   if _pixos_locked() then return end
 
   -- Handle Deduction Menu Choices
@@ -33,7 +35,10 @@ return function(time, params)
         PnC.contradictionSolved = true
         pixos.set_flag('contradiction_solved', true)
         pixos.play_sfx('audio/sfx/clue.ogg')
-        pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = 'detective' })
+        pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { target = 'detective' })
+        if pixos.hooks and pixos.hooks.emit then
+          pixos.hooks.emit('mystery:alibi_broken', { clueA = 'guestbook', clueB = 'crank' })
+        end
         pixos.show_banner('ALIBI SHATTERED! THE 11:45 CHIME WAS RIGGED', '#fde047', 2200)
         pixos.show_dialogue('Inspector Finch', 'Brilliant! The guestbook smudge and the oiled winding crank prove someone wound the study clock backward to fake an 11:45 alibi.')
         pnc_refresh_hud('Contradiction proved! Confront the suspects or unlock the Study Vault.')
@@ -49,6 +54,9 @@ return function(time, params)
           pixos.set_flag('cipher_solved', true)
           pixos.set_flag('orrery_solved', true)
           if pixos.unlock_trophy then pixos.unlock_trophy('manor_cipher') end
+          if pixos.hooks and pixos.hooks.emit then
+            pixos.hooks.emit('mystery:cipher_solved', { code = '11:45' })
+          end
           pixos.play_sfx('audio/sfx/vault_open.ogg')
           pixos.show_banner('CIPHER CRACKED: 11:45 ESCAPEMENT CODE', '#38bdf8', 1800)
           pnc_refresh_hud('Cipher cracked! The Secret Bookcase in the Study will yield.')
@@ -248,7 +256,10 @@ return function(time, params)
 
   local nearest, nearestDist = nil, 999
   for _, h in ipairs(spots) do
-    local d = math.sqrt((px - h.x)^2 + (py - h.y)^2)
+    local livePos = h.id and pixos.get_sprite_pos and pixos.get_sprite_pos(h.id)
+    local hx = (livePos and livePos[1]) or h.x
+    local hy = (livePos and livePos[2]) or h.y
+    local d = math.sqrt((px - hx)^2 + (py - hy)^2)
     if d < nearestDist then nearestDist = d; nearest = h end
   end
 
@@ -258,7 +269,10 @@ return function(time, params)
     if traceKey and not PnC.noirTraces[traceKey] then
       PnC.noirTraces[traceKey] = true
       pixos.play_sfx('audio/sfx/clue.ogg')
-      pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = nearest.id })
+      pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { origin = 'detective', target = nearest.id })
+      if pixos.hooks and pixos.hooks.emit then
+        pixos.hooks.emit('mystery:clue_found', { trace = traceKey, hotspot = nearest.id })
+      end
       if pixos.show_bubble then
         pixos.show_bubble('detective', 'Forensic Trace: ' .. nearest.noirNote, { duration = 3600 })
       end
@@ -268,7 +282,10 @@ return function(time, params)
 
   if (pixos.input_pressed('interact') or pixos.input_pressed('e') or pixos.input_pressed('space')) and nearest and nearestDist < 2.8 then
     pixos.play_sfx('audio/sfx/clue.ogg')
-    pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { targetId = nearest.id })
+    pixos.play_pixel_vfx('vfx/clue_glint.pxfx', { origin = 'detective', target = nearest.id })
+    if pixos.hooks and pixos.hooks.emit then
+      pixos.hooks.emit('mystery:hotspot_inspected', { hotspot = nearest.id, zone = zone })
+    end
     if pixos.run_trigger then
       pixos.run_trigger(nearest.trigger)
     end

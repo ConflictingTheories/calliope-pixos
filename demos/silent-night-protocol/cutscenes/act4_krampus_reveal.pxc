@@ -1,0 +1,38 @@
+# Silent Night Protocol v4.0 — Act IV: MK-X Krampus-Prime Awakening
+@mode live
+@live3d on
+@transition battle_shatter [duration=600]
+@char HOLLY portrait=textures/portraits/holly_determined.png [slot=left]
+@char KRAMPUS portrait=textures/portraits/krampus_alert.png [slot=right]
+@char MRSCLAUS portrait=textures/portraits/mrs_claus_determined.png [slot=left]
+
+@parallel
+@camera rail (12.5,17.0,1.2) (12.5,10.5,1.6) [duration=2400,distance=12.8,yaw=0,pitch=25]
+@sprite krampus_boss walk 12.5 11.2 [duration=1800,anim=walk]
+@sprite sentinel_h1 walk 7.6 13.5 [duration=1800,anim=walk]
+@sprite sentinel_h2 walk 17.4 13.5 [duration=1800,anim=walk]
+@endparallel
+@sprite krampus_boss animate attack
+@sfx audio/sfx/alarm.ogg
+@vfx vfx/boss_shockwave.pxfx [target=krampus_boss]
+@hitstop 120
+@timescale 0.35 [duration=700]
+@camera shake [intensity=0.52,duration=460]
+@subtitle "WARNING: MK-X KRAMPUS-PRIME ONLINE" [duration=2100]
+@wait 900
+@subtitle clear
+
+*KRAMPUS: [cutin=size=large,expression=alert,position=right] PROTOCOL ABSOLUTE. NO GIFTS. NO INTRUDERS. TOTAL SILENCE.
+@parallel
+@sprite avatar walk 12.5 16.0 [duration=900,anim=dodge,lookAt=krampus_boss]
+@camera pan 14 [duration=1200]
+@endparallel
+@emotion HOLLY shocked
+HOLLY: [expression=shocked,position=left] A clockwork juggernaut blocking the Enchanted Sleigh—and three crimson Shield Pylons feeding its core!
+@bubble mrs_claus_freed_sp "Holly! Overload the 3 Pylons with [F] EMP or [J]!" [duration=2400,style=shout]
+MRSCLAUS: [expression=determined,position=left] (Vault Intercom) Inspector! Smash or overload those three Shield Pylons with [F] EMP or [J] Baton, take cover behind the pillars, and check the West Catwalk for an Overcharge Cell!
+@emotion HOLLY determined
+*HOLLY: [cutin=size=large,expression=determined,position=left] Time to pull the plug on Silent Night!
+@camera reset 460
+@subtitle clear
+@end

@@ -88,7 +88,7 @@
     "click": "Left Click (Walk / Examine / Interact)",
     "move": "WASD / Arrows (Optional)",
     "use": "E / Space (Interact Nearest Hotspot)",
-    "noir": "N (Toggle Silver-Noir Vision) \u00b7 C (Case Board)"
+    "noir": "N (Toggle Silver-Noir Vision) · C (Case Board)"
   },
   "menus": {
     "start": {
@@ -216,5 +216,33 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "explore-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "speed": 0.1,
+        "interactRadius": 2
+      }
+    },
+    {
+      "id": "detective-puzzle-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "maxUndoSteps": 30
+      }
+    },
+    {
+      "id": "quest-journal",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "showToasts": true,
+        "hudAnchor": "top-right"
+      }
+    }
+  ]
 }

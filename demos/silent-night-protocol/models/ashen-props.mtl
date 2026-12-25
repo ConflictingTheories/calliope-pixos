@@ -1,0 +1,18 @@
+# PixoSpritz Bespoke Material Library
+newmtl ashen_stone
+Ka 0.200 0.200 0.200
+Kd 0.800 0.800 0.840
+map_Kd Textures/ashen_props.png
+newmtl ashen_iron
+Ka 0.200 0.200 0.200
+Kd 0.750 0.720 0.680
+map_Kd Textures/ashen_props.png
+newmtl ashen_gold
+Ka 0.200 0.200 0.200
+Kd 0.950 0.850 0.550
+map_Kd Textures/ashen_props.png
+newmtl ashen_ember
+Ka 0.200 0.200 0.200
+Kd 1.000 0.650 0.250
+Ke 0.950 0.450 0.120
+map_Kd Textures/ashen_props.png

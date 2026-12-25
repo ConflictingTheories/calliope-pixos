@@ -10,6 +10,8 @@ local function _near_sprite(px, py, sid, maxDist)
 end
 
 return function(time, params)
+  local clock = pixos.lib and pixos.lib.clock
+  local explore = pixos.lib and pixos.lib.explore
   if _pixos_locked() then return end
 
   -- Handle Hearth Crafting & Cooking Menu ([C])
@@ -51,7 +53,10 @@ return function(time, params)
         Life.hearts = Life.hearts + 1
         pixos.set_flag('crafted_sky_lantern', true)
         pixos.play_sfx('audio/sfx/happy.ogg')
-        pixos.play_pixel_vfx('vfx/cozy_hearts.pxfx', { targetId = 'resident' })
+        pixos.play_pixel_vfx('vfx/cozy_hearts.pxfx', { target = 'resident' })
+        if pixos.hooks and pixos.hooks.emit then
+          pixos.hooks.emit('life:crafted', { item = 'sky_lantern', day = Life.day })
+        end
         pixos.show_banner('SKY LANTERN CRAFTED! READY FOR LANTERN OVERLOOK', '#fde047', 2000)
         life_hud()
       else
@@ -86,12 +91,23 @@ return function(time, params)
     Life.hunger = math.max(0, Life.hunger - 1.2)
     Life.fun = math.max(0, Life.fun - 0.8)
     Life.social = math.max(0, Life.social - 0.7)
+    local prevHour = math.floor(Life.hour or 9)
     local nextHour = (Life.hour or 9) + 0.5
+    local dayWrapped = false
     if nextHour >= 24 then
       Life.day = (Life.day or 1) + 1
       nextHour = nextHour - 24
+      dayWrapped = true
     end
     Life.hour = nextHour
+    if pixos.hooks and pixos.hooks.emit then
+      if math.floor(nextHour) ~= prevHour then
+        pixos.hooks.emit('clock:hour_changed', { day = Life.day, hour = math.floor(nextHour) })
+      end
+      if dayWrapped then
+        pixos.hooks.emit('clock:day_changed', { day = Life.day })
+      end
+    end
     life_apply_time(); life_hud()
   end
 

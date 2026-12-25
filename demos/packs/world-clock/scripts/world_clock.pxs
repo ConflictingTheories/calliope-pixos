@@ -1,26 +1,58 @@
--- PixoSpritz Gameplay Pack: Day-Night & Farming Clock (Pure .pxs module)
--- Drop into any .pxz package alongside data/crops.json
+-- PixoSpritz PixoPack 1.1 Plugin: Day-Night & Farming Clock (`pixos.lib.clock`)
+-- Reads configurable params via pixos.pack_params("world-clock"), exposes
+-- advance/get_time + crop plots, and emits clock:hour_changed/day_changed/phase_changed.
 
 local M = {}
 
+local function get_params()
+  if pixos and pixos.pack_params then
+    return pixos.pack_params("world-clock") or {}
+  end
+  if PACK_PARAMS then return PACK_PARAMS end
+  return {}
+end
+
+local function emit_hook(name, payload)
+  if pixos and pixos.hooks and pixos.hooks.emit then
+    pixos.hooks.emit(name, payload)
+  elseif pixos and pixos.emit then
+    pixos.emit(name, payload)
+  end
+end
+
 function M.create_clock(day, hour, minute)
-  return {
+  local cfg = get_params()
+  local c = {
     day = day or 1,
-    hour = hour or 6,
+    hour = hour ~= nil and hour or (cfg.startHour or 6),
     minute = minute or 0,
     plots = {}
   }
+  M._default = c
+  return c
 end
 
 function M.get_phase(clock)
-  if clock.hour >= 5 and clock.hour < 8 then return "dawn" end
-  if clock.hour >= 8 and clock.hour < 18 then return "day" end
-  if clock.hour >= 18 and clock.hour < 21 then return "dusk" end
+  local c = clock or M._default or M.create_clock()
+  if c.hour >= 5 and c.hour < 8 then return "dawn" end
+  if c.hour >= 8 and c.hour < 18 then return "day" end
+  if c.hour >= 18 and c.hour < 21 then return "dusk" end
   return "night"
+end
+
+function M.get_time(clock)
+  local c = clock or M._default or M.create_clock()
+  return {
+    day = c.day,
+    hour = c.hour,
+    minute = c.minute,
+    phase = M.get_phase(c)
+  }
 end
 
 function M.advance_minutes(clock, delta)
   local prev_phase = M.get_phase(clock)
+  local prev_hour = clock.hour
   local total = clock.hour * 60 + clock.minute + (delta or 15)
   while total >= 1440 do
     total = total - 1440
@@ -28,11 +60,24 @@ function M.advance_minutes(clock, delta)
   end
   clock.hour = math.floor(total / 60)
   clock.minute = total % 60
+  if clock.hour ~= prev_hour then
+    emit_hook("clock:hour_changed", { day = clock.day, hour = clock.hour, minute = clock.minute })
+  end
   local next_phase = M.get_phase(clock)
-  if next_phase ~= prev_phase and pixos and pixos.emit then
-    pixos.emit("clock:phase_changed", next_phase)
+  if next_phase ~= prev_phase then
+    emit_hook("clock:phase_changed", next_phase)
   end
   M.render_hud(clock)
+  return next_phase
+end
+
+function M.advance(minutes, clock)
+  local c = clock or M._default or M.create_clock()
+  local next_phase = M.advance_minutes(c, minutes)
+  if pixos and pixos.set_atmosphere_preset then
+    local preset = next_phase == "dusk" and "sunset" or next_phase
+    pixos.set_atmosphere_preset(preset)
+  end
   return next_phase
 end
 
@@ -44,6 +89,7 @@ function M.advance_day(clock)
     end
     plot.watered = false
   end
+  emit_hook("clock:day_changed", { day = clock.day })
   return clock.day
 end
 

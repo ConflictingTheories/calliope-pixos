@@ -1,0 +1,611 @@
+{
+  "name": "Aurora Plaza — Lockdown Sector 01",
+  "onLoad": "zone/aurora_plaza_load",
+  "audioSrc": "audio/music/aurora_plaza.ogg",
+  "skyboxShader": "texture",
+  "skyboxTexture": "textures/skybox_aurora_alert.png",
+  "atmosphere": {
+    "sunDirection": [-0.28, 0.48, 0.82],
+    "sunColor": [0.46, 0.64, 0.96],
+    "sunIntensity": 0.16,
+    "skyAmbient": [0.1, 0.14, 0.28],
+    "groundAmbient": [0.05, 0.06, 0.12],
+    "fogColor": [0.06, 0.09, 0.2],
+    "fogDensity": 0.0085,
+    "fogNear": 38,
+    "fogFar": 112,
+    "rimLightColor": [0.58, 0.78, 1],
+    "rimLightStrength": 0.48,
+    "wetness": 0.36,
+    "windStrength": 0.26,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.04,
+      "contrast": 1.2,
+      "saturation": 1.12
+    },
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.78,
+      "intensity": 0.26,
+      "radius": 1.5
+    },
+    "focalShift": {
+      "enabled": true,
+      "focusY": 0.5,
+      "focusRange": 0.44,
+      "blurAmount": 0.35,
+      "bokehBoost": 0.28
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.28,
+      "softness": 0.72
+    }
+  },
+  "emitters": [
+    {
+      "id": "plaza_snow",
+      "position": [11, 9, 5.8],
+      "preset": "snow",
+      "rate": 22,
+      "area": [20, 16, 4.2]
+    },
+    {
+      "id": "canal_mist",
+      "position": [5, 10, 0.6],
+      "preset": "mist",
+      "rate": 6,
+      "area": [2.2, 9, 0.45]
+    },
+    {
+      "id": "chimney_smoke",
+      "position": [8, 1.8, 5.4],
+      "preset": "smoke",
+      "rate": 4
+    }
+  ],
+  "decals": [
+    {
+      "id": "crime_ring",
+      "pos": [11.5, 10.9, 1.02],
+      "shape": "ring",
+      "size": 2,
+      "color": [0.96, 0.2, 0.24],
+      "opacity": 0.65
+    },
+    {
+      "id": "watch_glint",
+      "pos": [13.2, 10.8, 1.02],
+      "shape": "circle",
+      "size": 0.52,
+      "color": [1, 0.84, 0.32],
+      "opacity": 0.55
+    }
+  ],
+  "lights": [
+    {
+      "id": "alert_west",
+      "type": "point",
+      "pos": [8.2, 3, 3.8],
+      "color": [1, 0.16, 0.2],
+      "intensity": 2.1,
+      "range": 7.5,
+      "flicker": {
+        "amount": 0.45,
+        "speed": 6
+      }
+    },
+    {
+      "id": "alert_east",
+      "type": "point",
+      "pos": [15.2, 3, 3.8],
+      "color": [1, 0.16, 0.2],
+      "intensity": 2.1,
+      "range": 7.5,
+      "flicker": {
+        "amount": 0.45,
+        "speed": 6
+      }
+    },
+    {
+      "id": "fountain_gold",
+      "type": "point",
+      "pos": [11.5, 10.2, 3.6],
+      "color": [1, 0.78, 0.38],
+      "intensity": 2.4,
+      "range": 9
+    },
+    {
+      "id": "station_cyan",
+      "type": "point",
+      "pos": [2.8, 9.8, 3.2],
+      "color": [0.36, 0.88, 1],
+      "intensity": 1.9,
+      "range": 7
+    },
+    {
+      "id": "alley_amber",
+      "type": "point",
+      "pos": [18.6, 10.4, 3.4],
+      "color": [1, 0.7, 0.28],
+      "intensity": 2,
+      "range": 7
+    },
+    {
+      "id": "gate_lantern",
+      "type": "point",
+      "pos": [11.5, 2.8, 4.2],
+      "color": [1, 0.82, 0.42],
+      "intensity": 2.2,
+      "range": 7.5
+    },
+    {
+      "id": "lamp_w_glow",
+      "type": "point",
+      "pos": [8.6, 13.6, 3.4],
+      "color": [1, 0.72, 0.3],
+      "intensity": 2,
+      "range": 6.5
+    },
+    {
+      "id": "lamp_e_glow",
+      "type": "point",
+      "pos": [14.8, 13.6, 3.4],
+      "color": [1, 0.72, 0.3],
+      "intensity": 2,
+      "range": 6.5
+    },
+    {
+      "id": "spire_glow",
+      "type": "point",
+      "pos": [5.6, 2.4, 6.2],
+      "color": [1, 0.78, 0.34],
+      "intensity": 2.2,
+      "range": 9.5
+    }
+  ],
+  "portals": [
+    {
+      "id": "to_workshop",
+      "pos": [11.5, 2.8, 2],
+      "targetMap": "grand_workshop",
+      "targetPortal": "from_plaza"
+    }
+  ],
+  "objects": [
+    {
+      "id": "lantern_spire",
+      "type": "diorama-lantern-tower",
+      "pos": [5.6, 2.4, 2],
+      "scale": [5.8, 5.8, 5.8],
+      "emissiveStrength": 1.25,
+      "contactFootprint": [0.35, 0.35]
+    },
+    {
+      "id": "workshop_arch",
+      "type": "diorama-stone-arch",
+      "pos": [11.5, 2.4, 2],
+      "scale": [3.9, 3.9, 3.9],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "cottage_nw",
+      "type": "diorama-cottage-mid",
+      "pos": [8, 1.8, 2],
+      "scale": [3.8, 3.8, 3.8],
+      "emissiveStrength": 1.25,
+      "contactFootprint": [0.42, 0.28]
+    },
+    {
+      "id": "cottage_ne",
+      "type": "diorama-cottage-slate",
+      "pos": [15.2, 1.8, 2],
+      "scale": [3.9, 3.9, 3.9],
+      "emissiveStrength": 1.25,
+      "contactFootprint": [0.42, 0.28]
+    },
+    {
+      "id": "crag_nw",
+      "type": "diorama-rock-crag",
+      "pos": [10, 0.5, 2.5],
+      "scale": [2.5, 2.5, 2.5],
+      "contactFootprint": [0.45, 0.4]
+    },
+    {
+      "id": "crag_ne",
+      "type": "diorama-rock-crag",
+      "pos": [13.2, 0.5, 2.5],
+      "scale": [2.6, 2.6, 2.6],
+      "contactFootprint": [0.45, 0.4]
+    },
+    {
+      "id": "terrace_rail_w1",
+      "type": "diorama-parapet",
+      "pos": [6.4, 4.3, 2],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "terrace_rail_w2",
+      "type": "diorama-parapet",
+      "pos": [8.1, 4.3, 2],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "terrace_rail_e1",
+      "type": "diorama-parapet",
+      "pos": [15.8, 4.3, 2],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "alley_cottage_n",
+      "type": "diorama-cottage-thatch",
+      "pos": [19.8, 6.2, 1],
+      "rotation": [0, -90, 0],
+      "scale": [3.6, 3.6, 3.6],
+      "emissiveStrength": 1.25,
+      "contactFootprint": [0.35, 0.35]
+    },
+    {
+      "id": "alley_cottage_s",
+      "type": "diorama-cottage-mid",
+      "pos": [19.8, 11.4, 1],
+      "rotation": [0, -90, 0],
+      "scale": [3.5, 3.5, 3.5],
+      "emissiveStrength": 1.25,
+      "contactFootprint": [0.35, 0.35]
+    },
+    {
+      "id": "plaza_fountain",
+      "type": "diorama-fountain",
+      "pos": [11.5, 10.2, 1],
+      "scale": [2.35, 2.35, 2.35],
+      "contactFootprint": [0.65, 0.65]
+    },
+    {
+      "id": "memorial_pedestal",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [11.5, 11.4, 1],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "coast_crag_w",
+      "type": "diorama-rock-crag",
+      "pos": [2.2, 4.4, 0.25],
+      "scale": [2.6, 2.6, 2.6],
+      "blocking": false
+    },
+    {
+      "id": "coast_crag_e",
+      "type": "diorama-rock-crag",
+      "pos": [19.4, 3.8, 0.25],
+      "scale": [2.8, 2.8, 2.8],
+      "blocking": false
+    },
+    {
+      "id": "coast_pine_nw",
+      "type": "tree-snow-a",
+      "pos": [1.4, 3.2, 0.25],
+      "scale": [3.2, 3.2, 3.2],
+      "swayWeight": 0.14,
+      "blocking": false
+    },
+    {
+      "id": "coast_pine_ne",
+      "type": "tree-snow-b",
+      "pos": [20.2, 2.8, 0.25],
+      "scale": [3.4, 3.4, 3.4],
+      "swayWeight": 0.14,
+      "blocking": false
+    },
+    {
+      "id": "tree_hero_w",
+      "type": "tree-decorated-snow",
+      "pos": [7.8, 8.6, 1],
+      "scale": [3.2, 3.2, 3.2],
+      "swayWeight": 0.14,
+      "contactFootprint": [0.28, 0.28]
+    },
+    {
+      "id": "tree_hero_e",
+      "type": "tree-decorated-snow",
+      "pos": [15.6, 8.6, 1],
+      "scale": [3.2, 3.2, 3.2],
+      "swayWeight": 0.14,
+      "contactFootprint": [0.28, 0.28]
+    },
+    {
+      "id": "pine_sw",
+      "type": "tree-snow-a",
+      "pos": [6.8, 14.2, 1],
+      "scale": [2.8, 2.8, 2.8],
+      "swayWeight": 0.18,
+      "blocking": false
+    },
+    {
+      "id": "pine_se",
+      "type": "tree-snow-b",
+      "pos": [16.4, 14, 1],
+      "scale": [2.9, 2.9, 2.9],
+      "swayWeight": 0.18,
+      "blocking": false
+    },
+    {
+      "id": "bridge_south_stone",
+      "type": "diorama-stone-bridge",
+      "pos": [5, 12, 1],
+      "scale": [3, 3, 3],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "bridge_north_wood",
+      "type": "diorama-wood-bridge",
+      "pos": [6, 7.5, 1],
+      "scale": [3, 3, 3],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "express_wagon",
+      "type": "diorama-covered-wagon",
+      "pos": [2.4, 8, 1],
+      "rotation": [0, 72, 0],
+      "scale": [2.6, 2.6, 2.6],
+      "contactFootprint": [0.42, 0.34]
+    },
+    {
+      "id": "station_stall",
+      "type": "diorama-stall",
+      "pos": [2.4, 11.8, 1],
+      "rotation": [0, 90, 0],
+      "scale": [1.3, 1.3, 1.3],
+      "contactFootprint": [0.65, 0.55]
+    },
+    {
+      "id": "parapet_s1",
+      "type": "diorama-parapet",
+      "pos": [8.8, 14.8, 1],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "parapet_s2",
+      "type": "diorama-parapet",
+      "pos": [14.6, 14.8, 1],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "lamp_sw",
+      "type": "diorama-streetlamp",
+      "pos": [8.6, 13.6, 1],
+      "scale": [2.45, 2.45, 2.45],
+      "emissiveStrength": 1.2,
+      "contactFootprint": [0.14, 0.14]
+    },
+    {
+      "id": "lamp_se",
+      "type": "diorama-streetlamp",
+      "pos": [14.8, 13.6, 1],
+      "scale": [2.45, 2.45, 2.45],
+      "emissiveStrength": 1.2,
+      "contactFootprint": [0.14, 0.14]
+    },
+    {
+      "id": "lamp_nw",
+      "type": "diorama-streetlamp",
+      "pos": [8.4, 6.2, 1],
+      "scale": [2.45, 2.45, 2.45],
+      "emissiveStrength": 1.2,
+      "contactFootprint": [0.14, 0.14]
+    },
+    {
+      "id": "lamp_ne",
+      "type": "diorama-streetlamp",
+      "pos": [15.4, 6.2, 1],
+      "scale": [2.45, 2.45, 2.45],
+      "emissiveStrength": 1.2,
+      "contactFootprint": [0.14, 0.14]
+    },
+    {
+      "id": "bench_w",
+      "type": "diorama-bench",
+      "pos": [9, 10.6, 1],
+      "rotation": [0, 90, 0],
+      "scale": [1.8, 1.8, 1.8],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "bench_e",
+      "type": "diorama-bench",
+      "pos": [14.6, 10.6, 1],
+      "rotation": [0, -90, 0],
+      "scale": [1.8, 1.8, 1.8],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "crate_w",
+      "type": "diorama-crate",
+      "pos": [8, 12.2, 1],
+      "scale": [0.72, 0.72, 0.72]
+    },
+    {
+      "id": "crate_e",
+      "type": "diorama-crate",
+      "pos": [15.4, 12.2, 1],
+      "scale": [0.72, 0.72, 0.72]
+    },
+    {
+      "id": "barrel_alley",
+      "type": "diorama-barrel",
+      "pos": [18.4, 9.8, 1],
+      "scale": [0.7, 0.7, 0.7]
+    },
+    {
+      "id": "sacks_w",
+      "type": "diorama-sacks",
+      "pos": [3.6, 9.2, 1],
+      "scale": [0.78, 0.78, 0.78],
+      "blocking": false
+    },
+    {
+      "id": "snow_pile_1",
+      "type": "snow-pile",
+      "pos": [7.6, 14.6, 1],
+      "scale": [1, 1, 1],
+      "blocking": false
+    },
+    {
+      "id": "snow_pile_2",
+      "type": "snow-pile",
+      "pos": [15.6, 14.6, 1],
+      "scale": [1, 1, 1],
+      "blocking": false
+    },
+    {
+      "id": "present_1",
+      "type": "present-a-cube",
+      "pos": [10.4, 10.6, 1],
+      "scale": [0.46, 0.46, 0.46],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "present_2",
+      "type": "present-b-round",
+      "pos": [12.6, 10.4, 1],
+      "scale": [0.44, 0.44, 0.44],
+      "blocking": false,
+      "contactMode": "none"
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "holly",
+      "pos": [11.5, 14.5, 1],
+      "facing": "N"
+    },
+    {
+      "id": "tinsel_npc",
+      "type": "tinsel",
+      "pos": [18.6, 11.4, 1],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/tinsel_talk"
+      }
+    },
+    {
+      "id": "pip_npc",
+      "type": "pip",
+      "pos": [2.8, 10.2, 1],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/pip_talk"
+      }
+    },
+    {
+      "id": "barnaby_memorial",
+      "type": "prop_memorial",
+      "pos": [11.5, 11.4, 1],
+      "scripts": {
+        "onInteract": "sprite/barnaby_memorial"
+      }
+    },
+    {
+      "id": "clue_watch_sp",
+      "type": "prop_clue",
+      "pos": [13.2, 10.8, 1],
+      "scripts": {
+        "onInteract": "sprite/clue_watch"
+      }
+    },
+    {
+      "id": "clue_ribbon_sp",
+      "type": "prop_clue",
+      "pos": [3.2, 12.2, 1],
+      "scripts": {
+        "onInteract": "sprite/clue_ribbon"
+      }
+    },
+    {
+      "id": "toy_1_sp",
+      "type": "prop_rare_toy",
+      "pos": [2.8, 6.8, 1],
+      "scripts": {
+        "onInteract": "sprite/rare_toy"
+      }
+    },
+    {
+      "id": "fusebox_east",
+      "type": "prop_fusebox",
+      "pos": [19.4, 7.6, 1],
+      "scripts": {
+        "onInteract": "sprite/fusebox_east"
+      }
+    },
+    {
+      "id": "locker_plaza",
+      "type": "prop_locker",
+      "pos": [8.2, 13, 1],
+      "scripts": {
+        "onInteract": "sprite/locker_hide"
+      }
+    },
+    {
+      "id": "workshop_gate_sp",
+      "type": "prop_terminal",
+      "pos": [11.5, 2.8, 2],
+      "scripts": {
+        "onInteract": "sprite/workshop_gate"
+      }
+    },
+    {
+      "id": "sentinel_p1",
+      "type": "sentinel",
+      "pos": [8.8, 11.6, 1],
+      "facing": "E"
+    },
+    {
+      "id": "sentinel_p2",
+      "type": "sentinel",
+      "pos": [14.6, 7.4, 1],
+      "facing": "W"
+    },
+    {
+      "id": "sentinel_p3",
+      "type": "sentinel",
+      "pos": [18.2, 7.2, 1],
+      "facing": "S"
+    }
+  ],
+  "tileset": "silent_night",
+  "bounds": [0, 0, 22, 18],
+  "voidZ": 0,
+  "mode": "noir_stealth"
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "prop_clue",
+    "label": "clue"
+  },
+  {
+    "id": "prop_rare_toy",
+    "label": "rare toy"
+  },
+  {
+    "id": "prop_terminal",
+    "label": "terminal"
+  },
+  {
+    "id": "prop_vent",
+    "label": "vent"
+  },
+  {
+    "id": "prop_pylon",
+    "label": "pylon"
+  },
+  {
+    "id": "prop_emp",
+    "label": "emp"
+  },
+  {
+    "id": "prop_cryptex",
+    "label": "cryptex"
+  },
+  {
+    "id": "prop_memorial",
+    "label": "memorial"
+  },
+  {
+    "id": "prop_lever",
+    "label": "lever"
+  },
+  {
+    "id": "prop_locker",
+    "label": "locker"
+  },
+  {
+    "id": "prop_dial",
+    "label": "dial"
+  },
+  {
+    "id": "prop_fusebox",
+    "label": "fusebox"
+  }
+]

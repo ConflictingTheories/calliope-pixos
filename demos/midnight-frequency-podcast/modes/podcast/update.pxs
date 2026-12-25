@@ -75,6 +75,7 @@ local function _pixos_tick_npcs()
 end
 
 return function(time, params)
+  local cinema = pixos.lib and pixos.lib.cinema
   _pixos_tick_npcs()
   if _pixos_locked() then return end
   if pixos.input_pressed('1') then

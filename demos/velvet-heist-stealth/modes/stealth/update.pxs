@@ -1,5 +1,7 @@
 local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked()) end
 return function(time, params)
+  local puzzle = pixos.lib and pixos.lib.puzzle
+  local explore = pixos.lib and pixos.lib.explore
   if _pixos_locked() then return end
   if Stealth.won then return end
   local pos = pixos.get_sprite_pos('phantom')
@@ -42,7 +44,14 @@ return function(time, params)
       local vx = math.floor(g.x + 0.5)
       local vy = math.floor(g.y + g.dir * step + 0.5)
       if vy > 0 and vy < 11 then pixos.highlight_tile(vx, vy, '#ef4444') end
-      if not inShadow and math.abs(px - g.x) < 1.1 and math.abs(py - (g.y + g.dir * step)) < 0.95 then spotted = true end
+    end
+    if not inShadow then
+      local facing = g.dir > 0 and 'S' or 'N'
+      if puzzle and puzzle.check_vision_cone({ g.x, g.y }, facing, { px, py }, 3.4, 0.72) then
+        spotted = true
+      elseif not puzzle and math.abs(px - g.x) < 1.1 and math.abs(py - (g.y + g.dir * 2)) < 1.8 then
+        spotted = true
+      end
     end
   end
 

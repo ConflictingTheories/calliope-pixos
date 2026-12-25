@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 /**
- * Builds a slim desktop bundle for Tauri (`packages/player-desktop/dist-desktop/`)
- * containing ONLY `console/` and `editor/` without the marketing site, synced docs,
- * or ~125 MB of demo `.pxz` archives.
+ * Builds slim desktop bundles for Tauri:
+ *   --target=player  -> packages/player-desktop/dist-player/ (ONLY console/, zero Studio/Monaco bloat)
+ *   --target=studio  -> packages/player-desktop/dist-studio/ (editor/ + console/ for playtesting)
+ *   (no flag)        -> builds both dist-player/ and dist-studio/ (plus dist-desktop/ alias)
  *
- * Usage: node scripts/build-desktop-bundle.mjs
+ * Usage:
+ *   node scripts/build-desktop-bundle.mjs --target=player
+ *   node scripts/build-desktop-bundle.mjs --target=studio
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +16,11 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
-const OUT_DIR = path.join(REPO_ROOT, 'packages', 'player-desktop', 'dist-desktop');
+const DESKTOP_ROOT = path.join(REPO_ROOT, 'packages', 'player-desktop');
+
+const targetArg = process.argv.find(a => a.startsWith('--target='))?.split('=')[1] || 'all';
+const buildPlayer = targetArg === 'all' || targetArg === 'player';
+const buildStudio = targetArg === 'all' || targetArg === 'studio';
 
 function run(cmd) {
   execSync(cmd, { cwd: REPO_ROOT, stdio: 'inherit' });
@@ -22,21 +29,30 @@ function run(cmd) {
 run('npm run build:script');
 run('npm run build:core-js');
 run('npm run build:console');
-run('npm run build:editor');
-
-fs.rmSync(OUT_DIR, { recursive: true, force: true });
-fs.mkdirSync(OUT_DIR, { recursive: true });
+if (buildStudio) {
+  run('npm run build:editor');
+}
 
 const consoleBuildDir = path.join(REPO_ROOT, 'packages', 'console', 'build');
 const editorBuildDir = path.join(REPO_ROOT, 'packages', 'editor', 'build');
 const editorDemosDir = path.join(editorBuildDir, 'demos');
 
-fs.cpSync(consoleBuildDir, path.join(OUT_DIR, 'console'), {
-  recursive: true,
-});
-fs.cpSync(editorBuildDir, path.join(OUT_DIR, 'editor'), {
-  recursive: true,
-  filter: src => src !== editorDemosDir && !src.startsWith(`${editorDemosDir}${path.sep}`),
-});
+if (buildPlayer) {
+  const playerOut = path.join(DESKTOP_ROOT, 'dist-player');
+  fs.rmSync(playerOut, { recursive: true, force: true });
+  fs.mkdirSync(playerOut, { recursive: true });
+  fs.cpSync(consoleBuildDir, path.join(playerOut, 'console'), { recursive: true });
+  console.log(`[build-desktop-bundle] Slim Player-only bundle ready at ${playerOut}`);
+}
 
-console.log(`[build-desktop-bundle] Slim desktop bundle ready at ${OUT_DIR}`);
+if (buildStudio) {
+  const studioOut = path.join(DESKTOP_ROOT, 'dist-studio');
+  fs.rmSync(studioOut, { recursive: true, force: true });
+  fs.mkdirSync(studioOut, { recursive: true });
+  fs.cpSync(consoleBuildDir, path.join(studioOut, 'console'), { recursive: true });
+  fs.cpSync(editorBuildDir, path.join(studioOut, 'editor'), {
+    recursive: true,
+    filter: src => src !== editorDemosDir && !src.startsWith(`${editorDemosDir}${path.sep}`),
+  });
+  console.log(`[build-desktop-bundle] Studio desktop bundle ready at ${studioOut}`);
+}

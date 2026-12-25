@@ -1,0 +1,36 @@
+# Silent Night Protocol v4.0 — Act III: Seraphina & The Archive Conspiracy
+@mode live
+@live3d on
+@char HOLLY portrait=textures/portraits/holly_neutral.png [slot=left]
+@char SERAPHINA portrait=textures/portraits/seraphina_neutral.png [slot=right]
+
+@parallel
+@camera rail (12.5,14.5,1.2) (12.5,9.8,2.0) [duration=2600,distance=10.6,yaw=-10,pitch=24]
+@sprite avatar walk 12.5 11.2 [duration=2400,anim=walk,lookAt=seraphina_npc]
+@sprite seraphina_npc walk 12.5 9.6 [duration=1800,anim=walk,lookAt=avatar]
+@endparallel
+@sfx audio/sfx/chime.ogg
+@subtitle "SOLSTICE ARCHIVES — ASTROLABE ROTUNDA" [duration=2000]
+@wait 900
+@subtitle clear
+
+SERAPHINA: [expression=neutral,position=right] Inspector Vance. You tread quietly across centuries of parchment.
+@emotion SERAPHINA smirk
+SERAPHINA: [expression=smirk,position=right] Tell me—did you really think Santa’s tiny workshop could survive another billion requests without automation?
+@emotion HOLLY determined
+HOLLY: [expression=determined,position=left] You locked Nicholas and Evelyn in their own vault. And you rewrote the MK-IV Nutcrackers to enforce "Silent Night."
+@vfx vfx/alert_pulse.pxfx [target=seraphina_npc]
+@emotion SERAPHINA shocked
+*SERAPHINA: [cutin=size=large,expression=shocked,position=right] Barnaby found the Master Ledger! He wasn’t supposed to confront Krampus-Prime alone—I only wanted to delay the launch until the board agreed to my protocol!
+@camera shake [intensity=0.28,duration=260]
+@sprite seraphina_npc walk 12.5 9.0 [duration=900,anim=walk]
+@sprite seraphina_npc face S
+@emotion SERAPHINA worried
+SERAPHINA: [expression=worried,position=right] Wait... the defense core locked me OUT too. MK-X Krampus-Prime isn’t obeying me anymore. It judged ALL of us—even Christmas itself—an "inefficiency"!
+@emotion HOLLY determined
+HOLLY: [expression=determined,position=left] Then hand over the Cryptex override before we lose the night.
+SERAPHINA: [expression=worried,position=right] Align the three Star-Seal Dials around the Orrery, then speak the sky’s name—AURORA—at the north pedestal. Grab Tinsel’s Candy-Cane EMP from the southwest alcove!
+@bubble seraphina_npc "3 Star-Seals + AURORA!" [duration=2200,style=shout]
+@camera reset 440
+@subtitle clear
+@end

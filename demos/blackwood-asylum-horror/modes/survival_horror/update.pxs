@@ -1,5 +1,7 @@
 local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked()) end
 return function(time, params)
+  local arcade = pixos.lib and pixos.lib.arcade
+  local explore = pixos.lib and pixos.lib.explore
   if _pixos_locked() then return end
   if Horror.escaped then return end
   local pos = pixos.get_sprite_pos('survivor')
@@ -12,9 +14,10 @@ return function(time, params)
   if pixos.input_down('up') or pixos.input_down('w') then dy = -1 end
   if dx ~= 0 or dy ~= 0 then Horror.faceX, Horror.faceY = dx, dy; pixos.move_sprite('survivor', dx * 0.074, dy * 0.074) end
 
+  local dt = explore and explore.dt(time, Horror) or 16.67
   if pixos.input_pressed('f') then Horror.lightOn = not Horror.lightOn; pixos.play_sfx('audio/sfx/click.ogg'); horror_hud() end
   if Horror.lightOn and Horror.battery > 0 then
-    Horror.battery = math.max(0, Horror.battery - 0.028)
+    Horror.battery = arcade and arcade.drain_meter(Horror.battery, -1.7, dt, 0, 100) or math.max(0, Horror.battery - 0.028)
     pixos.update_light('flashlight', { pos = { px + Horror.faceX * 1.7, py + Horror.faceY * 1.7, 1.5 }, intensity = 1.95 })
   else
     Horror.lightOn = false
@@ -30,9 +33,9 @@ return function(time, params)
     pixos.set_sprite_pos('apparition', Horror.stalkerX, Horror.stalkerY, 0)
   end
 
-  if Horror.scareCool > 0 then Horror.scareCool = Horror.scareCool - 16.67 end
+  if Horror.scareCool > 0 then Horror.scareCool = Horror.scareCool - dt end
   if dist < 2.6 then
-    Horror.sanity = math.max(0, Horror.sanity - 0.25)
+    Horror.sanity = arcade and arcade.drain_meter(Horror.sanity, -15.0, dt, 0, 100) or math.max(0, Horror.sanity - 0.25)
     if Horror.scareCool <= 0 then
       Horror.scareCool = 1400
       pixos.play_sfx('audio/sfx/stalker.ogg')

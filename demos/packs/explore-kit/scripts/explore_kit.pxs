@@ -1,0 +1,187 @@
+-- PixoSpritz PixoPack 1.1 Plugin: Exploration & Interaction Kit (`pixos.lib.explore`)
+-- Strip-mined from all 2.5HD RPG & adventure demos to eliminate duplicated
+-- dt-clamping, camera-relative WASD, click-to-walk, prompt proximity, and follower logic.
+
+local M = {}
+
+local function get_params()
+  if pixos and pixos.pack_params then
+    return pixos.pack_params("explore-kit") or {}
+  end
+  if PACK_PARAMS then return PACK_PARAMS end
+  return {}
+end
+
+local function emit_hook(name, payload)
+  if pixos and pixos.hooks and pixos.hooks.emit then
+    pixos.hooks.emit(name, payload)
+  elseif pixos and pixos.emit then
+    pixos.emit(name, payload)
+  end
+end
+
+-- Safe frame delta (ms): works whether the engine passes dt directly or elapsed timestamp.
+function M.dt(time, state)
+  if type(time) ~= "number" then return 16.67 end
+  if time > 0 and time < 120 then return time end
+  if state and type(state._lastTime) == "number" then
+    local diff = time - state._lastTime
+    state._lastTime = time
+    if diff > 0 and diff < 120 then return diff end
+    return 16.67
+  end
+  if state then state._lastTime = time end
+  return 16.67
+end
+
+function M.handle_camera_keys()
+  if not pixos or not pixos.is_action_pressed then return end
+  if pixos.is_action_pressed("cam_left") and pixos.camera_snap_yaw then
+    pixos.camera_snap_yaw(-90)
+  end
+  if pixos.is_action_pressed("cam_right") and pixos.camera_snap_yaw then
+    pixos.camera_snap_yaw(90)
+  end
+  if pixos.is_action_pressed("cam_pitch") and pixos.camera_cycle_pitch then
+    pixos.camera_cycle_pitch()
+  end
+end
+
+function M.move_avatar(state, opts)
+  opts = opts or {}
+  local spriteId = opts.spriteId or "avatar"
+  local pos = pixos.get_sprite_pos(spriteId)
+  if not pos then return nil, false end
+
+  local cfg = get_params()
+  local speed = opts.speed or (state and state.speed) or cfg.speed or 0.11
+  local dx, dy = 0, 0
+  if pixos.is_action_held("move_up") then dy = -1
+  elseif pixos.is_action_held("move_down") then dy = 1 end
+  if pixos.is_action_held("move_left") then dx = -1
+  elseif pixos.is_action_held("move_right") then dx = 1 end
+
+  local moved = false
+  if dx ~= 0 or dy ~= 0 then
+    if state then state.walkTarget = nil end
+    local rel = pixos.camera_move_relative and pixos.camera_move_relative(dx, dy) or nil
+    local rfx = (rel and pixos.from and pixos.from(rel, "fx")) or dx
+    local rfy = (rel and pixos.from and pixos.from(rel, "fy")) or dy
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      local sx = (rfx / mag) * speed
+      local sy = (rfy / mag) * speed
+      if pixos.can_walk(pos[1] + sx, pos[2] + sy, spriteId) then
+        pixos.move_sprite(spriteId, sx, sy)
+        moved = true
+      elseif pixos.can_walk(pos[1] + sx, pos[2], spriteId) then
+        pixos.move_sprite(spriteId, sx, 0)
+        moved = true
+      elseif pixos.can_walk(pos[1], pos[2] + sy, spriteId) then
+        pixos.move_sprite(spriteId, 0, sy)
+        moved = true
+      end
+    end
+  elseif state and state.walkTarget then
+    local tx = state.walkTarget.x - pos[1]
+    local ty = state.walkTarget.y - pos[2]
+    local dist = math.sqrt(tx * tx + ty * ty)
+    if dist < 0.18 then
+      state.walkTarget = nil
+    else
+      local sx = (tx / dist) * speed
+      local sy = (ty / dist) * speed
+      if pixos.can_walk(pos[1] + sx, pos[2] + sy, spriteId) then
+        pixos.move_sprite(spriteId, sx, sy)
+        moved = true
+      elseif pixos.can_walk(pos[1] + sx, pos[2], spriteId) then
+        pixos.move_sprite(spriteId, sx, 0)
+        moved = true
+      elseif pixos.can_walk(pos[1], pos[2] + sy, spriteId) then
+        pixos.move_sprite(spriteId, 0, sy)
+        moved = true
+      else
+        state.walkTarget = nil
+      end
+    end
+  end
+
+  if moved then
+    emit_hook("explore:step", { spriteId = spriteId, x = pos[1], y = pos[2] })
+  end
+  return pixos.get_sprite_pos(spriteId) or pos, moved
+end
+
+function M.update_interact_prompt(pos, targets, state, opts)
+  if not pos or not targets then return nil end
+  opts = opts or {}
+  local cfg = get_params()
+  local radius = opts.radius or cfg.interactRadius or 2.1
+  local cooldownMs = opts.cooldownMs or cfg.interactCooldownMs or 360
+
+  local near = nil
+  local bestDist = radius
+  for _, t in ipairs(targets) do
+    local d = math.sqrt((pos[1] - t.x) ^ 2 + (pos[2] - t.y) ^ 2)
+    if d < bestDist then
+      bestDist = d
+      near = t
+    end
+  end
+
+  if near then
+    if state.lastPrompt ~= near.prompt then
+      pixos.show_interaction_prompt(near.prompt)
+      state.lastPrompt = near.prompt
+    end
+    if (state.cooldown or 0) <= 0 and pixos.is_action_pressed("interact") then
+      state.cooldown = cooldownMs
+      emit_hook("explore:interact", { script = near.script, prompt = near.prompt })
+      if near.script and pixos.run_trigger then
+        pixos.run_trigger(near.script)
+      end
+      return near
+    end
+  elseif state.lastPrompt then
+    pixos.hide_interaction_prompt()
+    state.lastPrompt = nil
+  end
+  return nil
+end
+
+function M.follow_leader(followerId, leaderPos, opts)
+  opts = opts or {}
+  if not leaderPos then return false end
+  local cpos = pixos.get_sprite_pos(followerId)
+  if not cpos or type(cpos[1]) ~= "number" or type(cpos[2]) ~= "number" then return false end
+
+  local tx = leaderPos[1] + (opts.ox or 0)
+  local ty = leaderPos[2] + (opts.oy or 0)
+  local dx = tx - cpos[1]
+  local dy = ty - cpos[2]
+  local dist = math.sqrt(dx * dx + dy * dy)
+  local minDist = opts.minDist or 0.75
+  local maxDist = opts.maxDist or 12.0
+  if dist > minDist and dist < maxDist then
+    local fastDist = opts.fastDist or 2.5
+    local spd = dist > fastDist and (opts.fastSpeed or 0.1) or (opts.walkSpeed or 0.068)
+    local sx = (dx / dist) * spd
+    local sy = (dy / dist) * spd
+    if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, followerId) then
+      pixos.move_sprite(followerId, sx, sy)
+      if dist > fastDist and opts.runAnim and pixos.play_sprite_anim then
+        pixos.play_sprite_anim(followerId, opts.runAnim)
+      end
+      return true
+    elseif pixos.can_walk(cpos[1] + sx, cpos[2], followerId) then
+      pixos.move_sprite(followerId, sx, 0)
+      return true
+    elseif pixos.can_walk(cpos[1], cpos[2] + sy, followerId) then
+      pixos.move_sprite(followerId, 0, sy)
+      return true
+    end
+  end
+  return false
+end
+
+return M

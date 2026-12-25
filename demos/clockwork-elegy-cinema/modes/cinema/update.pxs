@@ -75,6 +75,7 @@ local function _pixos_tick_npcs(dt, dtScale)
 end
 
 return function(time, params)
+  local cinema = pixos.lib and pixos.lib.cinema
   local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
   local dtScale = math.min(2.5, math.max(0.25, dt / 16.67))
   _pixos_tick_npcs(dt, dtScale)

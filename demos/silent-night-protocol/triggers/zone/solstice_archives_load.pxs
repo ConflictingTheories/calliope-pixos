@@ -1,0 +1,3 @@
+-- Solstice Archives on-load trigger
+pixos.crossfade_music('audio/music/archives_noir.ogg')
+pixos.show_banner('SOLSTICE ARCHIVES — ASTROLABE ROTUNDA', '#a78bfa', 1600)

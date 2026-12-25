@@ -5,19 +5,28 @@
 @char EVELYN portrait=textures/portraits/lady_evelyn.png
 @char HALE portrait=textures/portraits/professor_hale.png
 @mode live
+@atmosphere noir [duration=700]
+@bgm audio/music/manor_mystery.ogg [loop=true,volume=0.62]
 @transition fade_in [duration=1000]
+
 @parallel
 @camera rail (6.5,8.6,3.2) (6.5,4.2,2.0) [duration=3200,distance=11.5,yaw=10,pitch=30]
+@sfx audio/sfx/thunder_distant.wav
 @subtitle "THE CLOCKWORK VAULT · All Five Clues Aligned" [duration=2600]
 @endparallel
 @subtitle clear
 
 @camera focus 6.5,4.2,1.4 [duration=1100,distance=7.8,yaw=-12,pitch=26]
 @vfx vfx/clue_glint.pxfx [target=vault_dossier]
+@sfx audio/sfx/magnify_ping.wav
+@portrait DETECTIVE textures/portraits/detective.png [position=left,expression=determined]
 DETECTIVE: The torn patent contract, the winding crank smeared with observatory oil, and the shattered pocketwatch frozen at 11:45...
 
+@portrait HALE textures/portraits/professor_hale.png [position=right,expression=angry]
+@bubble professor_hale "Watch your tongue, Inspector!" [duration=1600,style=shout]
 HALE: Careful, Inspector—an unfounded accusation inside a nobleman's vault will ruin your reputation!
 
+@portrait EVELYN textures/portraits/lady_evelyn.png [position=right,expression=worried]
 EVELYN: Tell us the truth, Inspector. Who tampered with the grand clock?
 
 @choice "Name the culprit behind the 11:45 alibi:"
@@ -25,22 +34,28 @@ EVELYN: Tell us the truth, Inspector. Who tampered with the grand clock?
   - "Accuse Lady Evelyn Vane (The Clockmaker's Heir)" -> accuse_evelyn
 
 @label accuse_hale
+@flash [color=#fef08a,duration=220,intensity=0.9]
+@hitstop 120
 @sfx audio/sfx/vault_open.ogg
 @vfx sparkle [target=vault_dossier]
 @camera shake 0.22 300
 @subtitle "CASE SOLVED · TRUE ENDING: THE ASTRONOMER'S ALIBI SHATTERED" [duration=3200]
 @subtitle clear
-DETECTIVE: You set the Conservatory Orrery fifteen minutes fast, Hale—so the chimes would cover your escape at 11:45. The oil on the crank sealed your fate.
+@cutin DETECTIVE "You set the Conservatory Orrery fifteen minutes fast, Hale—so the chimes would cover your escape at 11:45. The oil on the crank sealed your fate!" [position=left,expression=sharp]
+@portrait HALE textures/portraits/professor_hale.png [position=right,expression=shocked]
 HALE: ...Curse that pocketwatch!
 @set manor_true_ending true
 @jump done
 
 @label accuse_evelyn
+@sfx audio/sfx/thunder_distant.wav
 @subtitle "COLD TRAIL · THE WRONG HEIR ACCUSED" [duration=2800]
 @subtitle clear
+@portrait EVELYN textures/portraits/lady_evelyn.png [position=right,expression=sad]
 EVELYN: My alibi at 11:45 is ironclad, Inspector—you let the true culprit slip into the rain.
 @set manor_alt_ending true
 
 @label done
+@portrait clear
 @transition fade_out [duration=1400]
 @end

@@ -13,12 +13,17 @@ return function(time, params)
     return
   end
 
-  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
-  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
-  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+  if pixos.lib and pixos.lib.explore then
+    pixos.lib.explore.handle_camera_keys()
+  else
+    if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+    if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+    if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+  end
 
+  local frameDt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
   if TacticsState.phase == 'enemy' then
-    TacticsState.enemyTimer = math.max(0, (TacticsState.enemyTimer or 0) - 16.67)
+    TacticsState.enemyTimer = math.max(0, (TacticsState.enemyTimer or 0) - frameDt)
     if TacticsState.enemyTimer <= 0 then
       tactics_resolve_enemy_turn()
     end
@@ -156,6 +161,9 @@ return function(time, params)
             local geo = tactics_geo_at(tx, ty)
             if geo then
               pixos.show_banner(unit.name .. ' claimed ' .. geo.label .. '!', '#38bdf8', 1100)
+            end
+            if pixos.hooks and pixos.hooks.emit then
+              pixos.hooks.emit('tactics:unit_moved', { unitId = unit.id, x = tx, y = ty, geo = geo and geo.label or nil })
             end
             tactics_open_menu(unit.id)
             return

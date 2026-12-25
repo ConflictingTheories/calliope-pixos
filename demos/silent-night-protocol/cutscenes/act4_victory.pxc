@@ -1,0 +1,30 @@
+# Silent Night Protocol v4.0 — Act IV Victory: Barrier Shattered
+@mode live
+@live3d on
+@char HOLLY portrait=textures/portraits/holly_smirk.png [slot=left]
+@char KRAMPUS portrait=textures/portraits/krampus_alert.png [slot=right]
+@char SANTA portrait=textures/portraits/santa_neutral.png [slot=right]
+@char MRSCLAUS portrait=textures/portraits/mrs_claus_neutral.png [slot=left]
+
+@sprite krampus_boss animate stagger
+@sfx audio/sfx/impact.ogg
+@vfx vfx/emp_burst.pxfx [target=krampus_boss]
+@hitstop 140
+@camera shake [intensity=0.6,duration=500]
+@transition white_out [duration=600]
+@vfx vfx/aurora_miracle.pxfx [target=claus_vault_sp]
+@parallel
+@camera rail (12.5,11.0,1.2) (12.5,4.2,1.6) [duration=2200,distance=11.0,yaw=0,pitch=24]
+@sprite avatar walk 12.5 5.2 [duration=2000,anim=walk,lookAt=claus_vault_sp]
+@endparallel
+@subtitle "CRITICAL OVERLOAD — SILENT NIGHT PROTOCOL TERMINATED" [duration=2200]
+@wait 900
+@subtitle clear
+
+KRAMPUS: [expression=alert,position=right] ...silence... disengaged... merry... chri—
+@sfx audio/sfx/vault_open.ogg
+@bubble avatar "That's a wrap on Krampus-Prime!" [duration=2000,style=shout]
+HOLLY: [expression=smirk,position=left] That ought to keep the gears quiet for a few centuries. Unlock the Golden Claus Vault at the north platform—Santa and Evelyn are waiting!
+@camera reset 420
+@subtitle clear
+@end

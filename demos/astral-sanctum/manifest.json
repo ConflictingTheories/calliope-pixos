@@ -231,5 +231,25 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "explore-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "speed": 0.11,
+        "interactRadius": 2.1
+      }
+    },
+    {
+      "id": "turn-battle",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "atbMode": false,
+        "damageCap": 9999
+      }
+    }
+  ]
 }

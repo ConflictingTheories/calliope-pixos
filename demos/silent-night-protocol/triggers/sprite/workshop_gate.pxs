@@ -1,0 +1,16 @@
+-- Workshop Security Gate (Code 1147)
+if pixos.get_flag('workshop_unlocked') then
+  pixos.play_sfx('audio/sfx/door.ogg')
+  pixos.transition_zone('grand_workshop', 'bayer_fade', 550)
+  return
+end
+local code = pixos.prompt_input('WORKSHOP LOCKDOWN GATE — Enter 4-digit override code:', { speaker = 'Security Keypad', placeholder = 'XXXX' })
+if code and tostring(code) == '1147' then
+  pixos.set_flag('workshop_unlocked', true)
+  pixos.play_sfx('audio/sfx/vault_open.ogg')
+  pixos.show_banner('ACCESS GRANTED — WELCOME TO GRAND WORKSHOP', '#34d399', 1600)
+  pixos.transition_zone('grand_workshop', 'bayer_fade', 550)
+elseif code and tostring(code) ~= '' then
+  pixos.play_sfx('audio/sfx/alarm.ogg')
+  pixos.show_dialogue('Security Keypad', 'INVALID CODE. Hint: Check Barnaby’s stopped pocket watch beside the Plaza Fountain.', { portrait = 'textures/portraits/sentinel_alert.png' })
+end

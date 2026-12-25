@@ -1,5 +1,6 @@
 -- Warden · Cinema Mode Update
 return function(time, params)
+  local cinema = pixos.lib and pixos.lib.cinema
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
 

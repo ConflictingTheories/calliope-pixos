@@ -1,28 +1,57 @@
-# Clockwork Elegy — Act I: The Final Winding
+# ─────────────────────────────────────────────────────────────────────────────
+# CLOCKWORK ELEGY · ACT I · "The Final Winding"
+# ─────────────────────────────────────────────────────────────────────────────
 @mode live
-@transition fade_in [duration=900]
+@atmosphere storm [duration=900]
+@bgm audio/music/elegy_score.ogg [loop=true,volume=0.65]
+@sfx audio/sfx/rain_gust.wav
+@transition fade_in [duration=950]
+
 @parallel
 @camera rail (4.5,7.2,3.0) (8.0,5.5,2.0) [duration=3600,distance=12.4,yaw=-14,pitch=30]
 @subtitle "CLOCKWORK ELEGY · Act I: The Final Winding" [duration=2800]
 @endparallel
 @subtitle clear
-@camera pan [x=4.5,y=5.5,duration=1300]
-@subtitle "ACT I · The Final Winding" [duration=2200]
-@subtitle clear
-@camera zoom [zoom=1.22,duration=1000]
-@camera pan [x=8,y=5.5,duration=1500]
-@vfx vfx/clockwork_pulse.pxfx [target=automaton]
+
+@sfx audio/sfx/act_title.wav
 @char Automaton portrait=textures/portraits/automaton.png
 @char Watchmaker portrait=textures/portraits/watchmaker.png
+@camera pan [x=4.5,y=5.5,duration=1200]
+@sfx audio/sfx/lens_focus.wav
+@camera zoom [zoom=1.22,duration=950]
+
+@parallel
+@camera pan [x=8,y=5.5,duration=1500]
+@vfx vfx/clockwork_pulse.pxfx [target=automaton]
+@sfx audio/sfx/clock_pulse.ogg
+@endparallel
+
+@portrait Automaton textures/portraits/automaton.png [position=left,expression=neutral]
+@bubble automaton "Tick... tock... 11:48." [duration=1600,style=whisper]
 Automaton: "Every gear in this bridge still keeps time with your footsteps, Maker."
-@camera pan [x=11.5,y=5.5,duration=1400]
+
+@camera pan [x=11.5,y=5.5,duration=1350]
+@sfx audio/sfx/gear_turn.wav
+@portrait Watchmaker textures/portraits/watchmaker.png [position=right,expression=worried]
 Watchmaker: "Then step into the lantern light once more—before midnight claims the spire."
+Watchmaker: "I brought the brass tuning key. If we reseat the escapement before the twelfth chime, you won't have to stop."
+
 @camera zoom [zoom=1.35,duration=900]
-Automaton: "My mainspring holds twelve minutes. Not a second more, not a second less."
+@sfx audio/sfx/chime_bell.ogg
+@vfx vfx/clockwork_pulse.pxfx [target=automaton]
+@portrait Automaton textures/portraits/automaton.png [position=left,expression=sad]
+Automaton: "The alloy is tired, Maker. My mainspring holds twelve minutes. Not a second more, not a second less."
+
+@cutin Watchmaker "Twelve minutes is an eternity when we spend them on the bridge we built together." [position=right,expression=determined]
+
+@sfx audio/sfx/rain_gust.wav
 @vfx vfx/clockwork_pulse.pxfx [target=watchmaker]
-Watchmaker: "Twelve minutes is an eternity when we spend them on the bridge we built together."
-@camera pan [x=8,y=5.5,duration=1200]
-@subtitle "The brass lanterns hum in 3/4 time as the spire bells wake..." [duration=2000]
+@camera pan [x=8,y=5.5,duration=1250]
+@bubble watchmaker "Look up—the belfry lanterns!" [duration=1700,style=shout]
+Automaton: "Hear that hum beneath the rain? The viaduct gears are waking to match my pulse."
+
+@subtitle "The brass lanterns hum in 3/4 time as the spire bells wake..." [duration=2200]
 @subtitle clear
+@portrait clear
 @camera zoom [zoom=1.0,duration=900]
 @end

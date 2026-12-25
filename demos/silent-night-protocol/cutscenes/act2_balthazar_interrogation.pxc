@@ -1,0 +1,53 @@
+# Silent Night Protocol v4.0 — Act II: Balthazar Cogsworth Interrogation
+@mode live
+@live3d on
+@char HOLLY portrait=textures/portraits/holly_neutral.png [slot=left]
+@char BALTHAZAR portrait=textures/portraits/balthazar_neutral.png [slot=right]
+
+@parallel
+@camera rail (11.5,3.2,2.2) (8.6,2.8,2.0) [duration=2200,distance=10.2,yaw=10,pitch=24]
+@sprite avatar walk 9.8 2.8 [duration=1800,anim=walk,lookAt=balthazar_npc]
+@sprite balthazar_npc face E
+@endparallel
+@sprite balthazar_npc animate attack
+@sfx audio/sfx/door.ogg
+@subtitle "GRAND WORKSHOP — MEZZANINE FORGE" [duration=1800]
+@wait 900
+@subtitle clear
+
+@emotion BALTHAZAR angry
+BALTHAZAR: [expression=angry,position=right] Hands where I can see ’em! How’d you slip past the tinsel lasers and my Sentinel sweep?!
+@emotion HOLLY smirk
+HOLLY: [expression=smirk,position=left] Heating vents, Chief. Amazing how roomy a boiler duct feels when somebody’s lying to you.
+
+@choice "Press Balthazar about Barnaby's watch"
+? Ask about the missing wrench -> ask_wrench
+? Ask about the red laser levers -> ask_breakers
+? Accuse him of sabotaging Krampus -> accuse_him
+
+@label ask_wrench
+@sprite balthazar_npc walk 8.6 3.0 [duration=900,anim=walk,lookAt=avatar]
+@emotion BALTHAZAR worried
+BALTHAZAR: [expression=worried,position=right] My spare brass wrench? Vanished from my bench at 11:30! Check Barnaby’s locked study through the East Boiler vent—the only red sealing wax in the North Pole comes from the Solstice Archives!
+@goto end_balthazar
+
+@label ask_breakers
+@emotion BALTHAZAR smirk
+BALTHAZAR: [expression=smirk,position=right] You didn’t hear it from me, detective. Pull the three floor levers in holiday order: RED, then GOLD, then PINE. Drops the whole laser corridor dead!
+@goto end_balthazar
+
+@label accuse_him
+@sprite balthazar_npc animate attack
+@emotion BALTHAZAR angry
+*BALTHAZAR: [cutin=size=large,expression=angry,position=right] Me?! I built those sleigh turbines for three centuries! Somebody upstairs in the Archives forged my override stamp!
+@camera shake [intensity=0.22,duration=240]
+@goto end_balthazar
+
+@label end_balthazar
+@emotion HOLLY determined
+@sprite avatar walk 10.6 3.0 [duration=1100,anim=walk]
+HOLLY: [expression=determined,position=left] Then someone framed you and hijacked the defense core from the Solstice Archives. Sit tight, Chief—I’m going up to ask Seraphina Frost a few pointed questions.
+@bubble balthazar_npc "Check the Blueprint on my desk!" [duration=2000,style=shout]
+@camera reset 420
+@subtitle clear
+@end

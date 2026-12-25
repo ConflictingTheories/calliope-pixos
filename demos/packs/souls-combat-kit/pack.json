@@ -1,0 +1,89 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.1.0",
+  "id": "souls-combat-kit",
+  "name": "Souls-Like Action RPG Kit",
+  "version": "1.0.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Stamina management, dodge roll i-frames, timed parries, posture-break ripostes, and flask healing for 2.5HD action RPGs.",
+  "tags": ["gameplay", "combat", "arpg", "souls", "plugin"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/souls_combat.pxs",
+        "name": "Souls Combat Kit module",
+        "files": ["scripts/souls_combat.pxs"]
+      }
+    ]
+  },
+  "plugin": {
+    "namespace": "souls",
+    "entry": "scripts/souls_combat.pxs",
+    "params": {
+      "maxStamina": {
+        "type": "number",
+        "label": "Max Stamina",
+        "min": 40,
+        "max": 300,
+        "default": 100
+      },
+      "staminaRegen": {
+        "type": "number",
+        "label": "Stamina Regen / Frame@60Hz",
+        "min": 0.1,
+        "max": 2.0,
+        "default": 0.44
+      },
+      "dodgeCost": {
+        "type": "number",
+        "label": "Dodge Roll Stamina Cost",
+        "min": 5,
+        "max": 60,
+        "default": 20
+      },
+      "parryWindowMs": {
+        "type": "number",
+        "label": "Parry Window (ms)",
+        "min": 100,
+        "max": 500,
+        "default": 260
+      },
+      "riposteMult": {
+        "type": "number",
+        "label": "Riposte Critical Multiplier",
+        "min": 1.2,
+        "max": 5.0,
+        "default": 2.5
+      }
+    },
+    "exports": [
+      {
+        "name": "create_fighter",
+        "params": ["spriteId", "overrides?"],
+        "doc": "Creates a Souls-like fighter state table with stamina, flasks, and timers."
+      },
+      {
+        "name": "tick_timers",
+        "params": ["fighter", "dtMs?"],
+        "doc": "Ticks dt-scaled stamina regen, i-frames, parry window, and attack cooldowns."
+      },
+      {
+        "name": "try_dodge",
+        "params": ["fighter"],
+        "doc": "Attempts a stamina-consuming dodge roll with i-frames."
+      },
+      {
+        "name": "try_parry",
+        "params": ["fighter"],
+        "doc": "Opens a timed parry window for staggering incoming attacks."
+      },
+      {
+        "name": "resolve_hit",
+        "params": ["fighter", "enemy", "baseDmg", "poiseDmg"],
+        "doc": "Resolves melee damage, posture break, riposte crits, and souls:before_hit filter."
+      }
+    ],
+    "hooks": ["souls:before_hit", "souls:on_parry", "souls:on_posture_break", "souls:on_death"]
+  }
+}

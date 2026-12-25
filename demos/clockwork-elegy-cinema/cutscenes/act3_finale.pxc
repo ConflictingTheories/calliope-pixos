@@ -1,31 +1,55 @@
-# Clockwork Elegy — Act III: Dawn Over the Viaduct
+# ─────────────────────────────────────────────────────────────────────────────
+# CLOCKWORK ELEGY · ACT III · "Dawn Over the Viaduct"
+# ─────────────────────────────────────────────────────────────────────────────
 @mode live
-@transition fade_in [duration=700]
+@atmosphere dawn [duration=1100]
+@bgm audio/music/elegy_score.ogg [loop=true,volume=0.75]
+@sfx audio/sfx/chime_bell.ogg
+@transition fade_in [duration=750]
+
 @parallel
 @camera rail (8.0,5.5,2.2) (8.0,9.5,3.8) [duration=4000,distance=14.0,yaw=0,pitch=26]
 @subtitle "CLOCKWORK ELEGY · Act III: Dawn Over the Viaduct" [duration=3000]
 @endparallel
 @subtitle clear
-@camera pan [x=8,y=5.5,duration=1400]
-@subtitle "ACT III · Dawn Over the Viaduct" [duration=2200]
-@subtitle clear
+
+@sfx audio/sfx/act_title.wav
 @char Automaton portrait=textures/portraits/automaton.png
 @char Watchmaker portrait=textures/portraits/watchmaker.png
+@camera pan [x=8,y=5.5,duration=1400]
 @camera zoom [zoom=1.25,duration=1000]
+
+@parallel
+@flash [color=#fef3c7,duration=320,intensity=0.8]
 @vfx vfx/dawn_flare.pxfx [target=automaton]
 @vfx holy_beam [target=automaton]
+@sfx audio/sfx/chime_bell.ogg
+@endparallel
+
+@portrait Automaton textures/portraits/automaton.png [position=left,expression=happy]
+@bubble automaton "Four hundred chimneys waking..." [duration=1800,style=whisper]
 Automaton: "Listen—the valley bells. Four hundred chimneys waking at once."
+
 @camera pan [x=11,y=5.5,duration=1200]
 @vfx sparkle [target=watchmaker]
+@portrait Watchmaker textures/portraits/watchmaker.png [position=right,expression=sad]
 Watchmaker: "Your spring is almost spent. Let me hold the key while the sun clears the ridge."
+
 @camera pan [x=8,y=5.5,duration=1300]
+@sfx audio/sfx/clock_pulse.ogg
 @vfx vfx/clockwork_pulse.pxfx [target=automaton]
+@portrait Automaton textures/portraits/automaton.png [position=left,expression=smile]
 Automaton: "No need. Keep the key for whoever walks this bridge next."
+
 @camera zoom [zoom=1.4,duration=1000]
 @vfx vfx/dawn_flare.pxfx [target=watchmaker]
-Automaton: "The clocktower turns again. Goodbye, old friend."
-@subtitle "Golden light spills across the terraced viaduct as the final tick settles into stillness..." [duration=2400]
+@sfx audio/sfx/camera_shutter.wav
+@cutin Automaton "The clocktower turns again. Goodbye, old friend." [position=left,expression=smile]
+
+@sfx audio/sfx/curtain_fall.wav
+@subtitle "Golden light spills across the terraced viaduct as the final tick settles into stillness..." [duration=2600]
 @subtitle clear
+@portrait clear
 @camera zoom [zoom=1.0,duration=1100]
 @transition fade_out [duration=1200]
 @end

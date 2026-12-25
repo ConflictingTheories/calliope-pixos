@@ -69,6 +69,26 @@ export async function buildDemoArchive(demoDir, id, { ifMissing = false } = {}) 
   const zip = new JSZip();
   walkDir(demoDir, '', zip, DEMO_EXCLUDED_DIRS[id] || null);
 
+  // Auto-embed any PixoPack 1.1 plugins declared in manifest.packs from demos/packs/<packId>/
+  // so demos stay DRY with zero duplicated script files yet ship 100% self-contained .pxz cartridges.
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const declaredPacks = Array.isArray(manifest?.packs) ? manifest.packs : [];
+    for (const entry of declaredPacks) {
+      const packRef = typeof entry === 'string' ? { id: entry, enabled: true } : entry;
+      if (!packRef?.id || packRef.enabled === false) continue;
+      if (zip.file(`packs/${packRef.id}.pxpack`) || zip.file(`packs/${packRef.id}/pack.json`)) {
+        continue;
+      }
+      const packFolder = join(repoRoot, 'demos', 'packs', packRef.id);
+      if (existsSync(join(packFolder, 'pack.json'))) {
+        walkDir(packFolder, posix.join('packs', packRef.id), zip);
+      }
+    }
+  } catch {
+    // Non-fatal: manifest parse errors are caught by contract validation
+  }
+
   const buffer = await zip.generateAsync({
     type: 'nodebuffer',
     compression: 'DEFLATE',

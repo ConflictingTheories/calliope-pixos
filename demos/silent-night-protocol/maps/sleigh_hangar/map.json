@@ -1,0 +1,317 @@
+{
+  "name": "Crimson Sleigh Hangar — Boss Sector",
+  "onLoad": "zone/sleigh_hangar_load",
+  "audioSrc": "audio/music/krampus_boss.ogg",
+  "skyboxShader": "texture",
+  "skyboxTexture": "textures/skybox_aurora_alert.png",
+  "atmosphere": {
+    "sunDirection": [-0.2, 0.4, 0.88],
+    "sunColor": [1, 0.42, 0.42],
+    "sunIntensity": 0.16,
+    "skyAmbient": [0.12, 0.08, 0.18],
+    "groundAmbient": [0.06, 0.04, 0.09],
+    "fogColor": [0.1, 0.05, 0.1],
+    "fogDensity": 0.0085,
+    "fogNear": 32,
+    "fogFar": 102,
+    "rimLightColor": [1, 0.36, 0.38],
+    "rimLightStrength": 0.58,
+    "wetness": 0.36,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.05,
+      "contrast": 1.22,
+      "saturation": 1.14
+    },
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.74,
+      "intensity": 0.32,
+      "radius": 1.8
+    },
+    "focalShift": {
+      "enabled": true,
+      "focusY": 0.5,
+      "focusRange": 0.44,
+      "blurAmount": 0.35,
+      "bokehBoost": 0.28
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.36,
+      "softness": 0.68
+    }
+  },
+  "emitters": [
+    {
+      "id": "hangar_sparks",
+      "position": [12.5, 10.5, 3.2],
+      "preset": "alarm_sparks",
+      "rate": 8,
+      "area": [10, 8, 1.8]
+    }
+  ],
+  "decals": [
+    {
+      "id": "boss_ring",
+      "pos": [12.5, 10.5, 1.02],
+      "shape": "ring",
+      "size": 4.5,
+      "color": [1, 0.2, 0.24],
+      "opacity": 0.65
+    }
+  ],
+  "lights": [
+    {
+      "id": "boss_core",
+      "type": "point",
+      "pos": [12.5, 10.5, 3.8],
+      "color": [1, 0.22, 0.26],
+      "intensity": 2.6,
+      "range": 12,
+      "flicker": {
+        "amount": 0.4,
+        "speed": 7
+      }
+    },
+    {
+      "id": "pylon_l1",
+      "type": "point",
+      "pos": [6.8, 7.6, 3],
+      "color": [1, 0.42, 0.28],
+      "intensity": 1.9,
+      "range": 7
+    },
+    {
+      "id": "pylon_l2",
+      "type": "point",
+      "pos": [18.2, 7.6, 3],
+      "color": [1, 0.42, 0.28],
+      "intensity": 1.9,
+      "range": 7
+    },
+    {
+      "id": "pylon_l3",
+      "type": "point",
+      "pos": [12.5, 15.8, 3],
+      "color": [0.42, 0.88, 1],
+      "intensity": 1.8,
+      "range": 7
+    },
+    {
+      "id": "vault_glow",
+      "type": "point",
+      "pos": [12.5, 2.8, 3.4],
+      "color": [1, 0.84, 0.46],
+      "intensity": 2.2,
+      "range": 8.5
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_ducts",
+      "pos": [12.5, 19, 1],
+      "targetMap": "subzero_ducts",
+      "targetPortal": "to_hangar"
+    },
+    {
+      "id": "to_rooftop",
+      "pos": [12.5, 2, 1],
+      "targetMap": "rooftop_helipad",
+      "targetPortal": "from_hangar"
+    }
+  ],
+  "objects": [
+    {
+      "id": "hangar_sled",
+      "type": "sled-long",
+      "pos": [12.5, 4.2, 1],
+      "scale": [2.8, 2.8, 2.8]
+    },
+    {
+      "id": "hangar_reindeer_l",
+      "type": "reindeer",
+      "pos": [10.6, 3.2, 1],
+      "scale": [1.45, 1.45, 1.45]
+    },
+    {
+      "id": "hangar_reindeer_r",
+      "type": "reindeer",
+      "pos": [14.4, 3.2, 1],
+      "scale": [1.45, 1.45, 1.45]
+    },
+    {
+      "id": "h_col_nw",
+      "type": "column-large",
+      "pos": [8.4, 9.2, 1],
+      "scale": [3, 3, 3]
+    },
+    {
+      "id": "h_col_ne",
+      "type": "column-large",
+      "pos": [16.6, 9.2, 1],
+      "scale": [3, 3, 3]
+    },
+    {
+      "id": "h_col_sw",
+      "type": "column-large",
+      "pos": [8.4, 13.8, 1],
+      "scale": [3, 3, 3]
+    },
+    {
+      "id": "h_col_se",
+      "type": "column-large",
+      "pos": [16.6, 13.8, 1],
+      "scale": [3, 3, 3]
+    },
+    {
+      "id": "h_brazier_l",
+      "type": "ashen-gothic-brazier",
+      "pos": [9.8, 5.8, 1],
+      "scale": [1.5, 1.5, 1.5],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "h_brazier_r",
+      "type": "ashen-gothic-brazier",
+      "pos": [15.2, 5.8, 1],
+      "scale": [1.5, 1.5, 1.5],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "h_spire_l",
+      "type": "diorama-lantern-tower",
+      "pos": [3, 5.5, 2],
+      "scale": [5.6, 5.6, 5.6],
+      "emissiveStrength": 1.15
+    },
+    {
+      "id": "h_spire_r",
+      "type": "diorama-lantern-tower",
+      "pos": [22, 5.5, 2],
+      "scale": [5.6, 5.6, 5.6],
+      "emissiveStrength": 1.15
+    },
+    {
+      "id": "pylon_base_1",
+      "type": "pillar-stone",
+      "pos": [6.8, 7.6, 1],
+      "scale": [1.2, 1.2, 1.2],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "pylon_base_2",
+      "type": "pillar-stone",
+      "pos": [18.2, 7.6, 1],
+      "scale": [1.2, 1.2, 1.2],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "pylon_base_3",
+      "type": "pillar-stone",
+      "pos": [12.5, 15.8, 1],
+      "scale": [1.2, 1.2, 1.2],
+      "blocking": false,
+      "contactMode": "none"
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "holly",
+      "pos": [12.5, 17.8, 1],
+      "facing": "N"
+    },
+    {
+      "id": "krampus_boss",
+      "type": "krampus_prime",
+      "pos": [12.5, 10.5, 1],
+      "facing": "S"
+    },
+    {
+      "id": "pylon_1",
+      "type": "prop_pylon",
+      "pos": [6.8, 7.6, 1]
+    },
+    {
+      "id": "pylon_2",
+      "type": "prop_pylon",
+      "pos": [18.2, 7.6, 1]
+    },
+    {
+      "id": "pylon_3",
+      "type": "prop_pylon",
+      "pos": [12.5, 15.8, 1]
+    },
+    {
+      "id": "emp_cell_drop",
+      "type": "prop_emp",
+      "pos": [3, 10.5, 2],
+      "scripts": {
+        "onInteract": "sprite/emp_overcharge"
+      }
+    },
+    {
+      "id": "claus_vault_sp",
+      "type": "prop_cryptex",
+      "pos": [12.5, 2.6, 1],
+      "scripts": {
+        "onInteract": "sprite/claus_vault"
+      }
+    },
+    {
+      "id": "santa_freed_sp",
+      "type": "santa_claus",
+      "pos": [11.2, 2.8, 1],
+      "facing": "S"
+    },
+    {
+      "id": "mrs_claus_freed_sp",
+      "type": "mrs_claus",
+      "pos": [13.8, 2.8, 1],
+      "facing": "S"
+    },
+    {
+      "id": "toy_6_sp",
+      "type": "prop_rare_toy",
+      "pos": [22, 10.5, 2],
+      "scripts": {
+        "onInteract": "sprite/rare_toy"
+      }
+    },
+    {
+      "id": "sentinel_h1",
+      "type": "sentinel",
+      "pos": [6.5, 13.5, 1],
+      "facing": "E"
+    },
+    {
+      "id": "sentinel_h2",
+      "type": "sentinel",
+      "pos": [18.5, 13.5, 1],
+      "facing": "W"
+    }
+  ],
+  "tileset": "silent_night",
+  "bounds": [0, 0, 26, 22],
+  "voidZ": 0,
+  "mode": "noir_stealth"
+}

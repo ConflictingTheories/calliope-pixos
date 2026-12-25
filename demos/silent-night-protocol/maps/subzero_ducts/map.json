@@ -1,0 +1,282 @@
+{
+  "name": "Sub-Zero Utility Catwalks",
+  "onLoad": "zone/subzero_ducts_load",
+  "audioSrc": "audio/music/ducts_tension.ogg",
+  "skyboxShader": "night",
+  "atmosphere": {
+    "sunDirection": [-0.35, 0.35, 0.85],
+    "sunColor": [0.48, 0.76, 1],
+    "sunIntensity": 0.14,
+    "skyAmbient": [0.09, 0.14, 0.28],
+    "groundAmbient": [0.04, 0.06, 0.12],
+    "fogColor": [0.05, 0.1, 0.2],
+    "fogDensity": 0.011,
+    "fogNear": 28,
+    "fogFar": 90,
+    "rimLightColor": [0.46, 0.88, 1],
+    "rimLightStrength": 0.56,
+    "wetness": 0.44,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.04,
+      "contrast": 1.22,
+      "saturation": 1.08
+    },
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.76,
+      "intensity": 0.3,
+      "radius": 1.7
+    },
+    "focalShift": {
+      "enabled": true,
+      "focusY": 0.5,
+      "focusRange": 0.44,
+      "blurAmount": 0.35,
+      "bokehBoost": 0.28
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.38,
+      "softness": 0.68
+    }
+  },
+  "emitters": [
+    {
+      "id": "duct_frost",
+      "position": [14, 10, 4.2],
+      "preset": "snow",
+      "rate": 16,
+      "area": [24, 16, 3]
+    },
+    {
+      "id": "cryo_mist",
+      "position": [14, 9.5, 1.2],
+      "preset": "mist",
+      "rate": 7,
+      "area": [18, 4, 0.5]
+    }
+  ],
+  "lights": [
+    {
+      "id": "duct_alert_w",
+      "type": "point",
+      "pos": [3.5, 8.5, 3],
+      "color": [1, 0.2, 0.24],
+      "intensity": 2.2,
+      "range": 7.5,
+      "flicker": {
+        "amount": 0.45,
+        "speed": 6
+      }
+    },
+    {
+      "id": "duct_alert_e",
+      "type": "point",
+      "pos": [24.5, 8.5, 3],
+      "color": [1, 0.2, 0.24],
+      "intensity": 2.2,
+      "range": 7.5,
+      "flicker": {
+        "amount": 0.45,
+        "speed": 6
+      }
+    },
+    {
+      "id": "cryo_n",
+      "type": "point",
+      "pos": [12.5, 3.2, 3.2],
+      "color": [0.4, 0.9, 1],
+      "intensity": 2,
+      "range": 7.5
+    },
+    {
+      "id": "cryo_s",
+      "type": "point",
+      "pos": [12.5, 15.8, 3.2],
+      "color": [0.4, 0.9, 1],
+      "intensity": 2,
+      "range": 7.5
+    },
+    {
+      "id": "cryo_ne",
+      "type": "point",
+      "pos": [21.5, 3.2, 3.2],
+      "color": [0.4, 0.9, 1],
+      "intensity": 2,
+      "range": 7.5
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_archives",
+      "pos": [2.2, 9.5, 1],
+      "targetMap": "solstice_archives",
+      "targetPortal": "to_ducts"
+    },
+    {
+      "id": "to_hangar",
+      "pos": [25.6, 9.5, 1],
+      "targetMap": "sleigh_hangar",
+      "targetPortal": "from_ducts"
+    }
+  ],
+  "objects": [
+    {
+      "id": "d_arch_w",
+      "type": "diorama-stone-arch",
+      "pos": [2, 9.5, 1],
+      "rotation": [0, 90, 0],
+      "scale": [3.8, 3.8, 3.8],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d_arch_e",
+      "type": "diorama-stone-arch",
+      "pos": [25.8, 9.5, 1],
+      "rotation": [0, -90, 0],
+      "scale": [3.8, 3.8, 3.8],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d_crate_1",
+      "type": "diorama-crate",
+      "pos": [7.2, 8.2, 1],
+      "scale": [0.72, 0.72, 0.72]
+    },
+    {
+      "id": "d_crate_2",
+      "type": "diorama-crate",
+      "pos": [14.8, 10.8, 1],
+      "scale": [0.72, 0.72, 0.72]
+    },
+    {
+      "id": "d_barrel_1",
+      "type": "diorama-barrel",
+      "pos": [19.4, 8.4, 1],
+      "scale": [0.7, 0.7, 0.7]
+    },
+    {
+      "id": "d_brazier_1",
+      "type": "ashen-gothic-brazier",
+      "pos": [12.5, 4.6, 2],
+      "scale": [1.4, 1.4, 1.4],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "d_brazier_2",
+      "type": "ashen-gothic-brazier",
+      "pos": [12.5, 14.4, 2],
+      "scale": [1.4, 1.4, 1.4],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "d_crag_1",
+      "type": "diorama-rock-crag",
+      "pos": [14.6, 16.4, 2],
+      "scale": [2.2, 2.2, 2.2]
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "holly",
+      "pos": [3, 9.5, 1],
+      "facing": "E"
+    },
+    {
+      "id": "node_1_sp",
+      "type": "prop_terminal",
+      "pos": [12.5, 3, 2],
+      "scripts": {
+        "onInteract": "sprite/core_node"
+      }
+    },
+    {
+      "id": "node_2_sp",
+      "type": "prop_terminal",
+      "pos": [12.5, 16.2, 2],
+      "scripts": {
+        "onInteract": "sprite/core_node"
+      }
+    },
+    {
+      "id": "node_3_sp",
+      "type": "prop_terminal",
+      "pos": [21.5, 3, 2],
+      "scripts": {
+        "onInteract": "sprite/core_node"
+      }
+    },
+    {
+      "id": "hangar_door_sp",
+      "type": "prop_cryptex",
+      "pos": [25, 9.5, 1],
+      "scripts": {
+        "onInteract": "sprite/hangar_door"
+      }
+    },
+    {
+      "id": "toy_5_sp",
+      "type": "prop_rare_toy",
+      "pos": [14.8, 15.2, 2],
+      "scripts": {
+        "onInteract": "sprite/rare_toy"
+      }
+    },
+    {
+      "id": "locker_d1",
+      "type": "prop_locker",
+      "pos": [8.8, 11.2, 1],
+      "scripts": {
+        "onInteract": "sprite/locker_hide"
+      }
+    },
+    {
+      "id": "sentinel_d1",
+      "type": "sentinel",
+      "pos": [7.5, 9.5, 1],
+      "facing": "E"
+    },
+    {
+      "id": "sentinel_d2",
+      "type": "sentinel",
+      "pos": [13.5, 9.2, 1],
+      "facing": "W"
+    },
+    {
+      "id": "sentinel_d3",
+      "type": "sentinel",
+      "pos": [17.8, 10.6, 1],
+      "facing": "N"
+    },
+    {
+      "id": "sentinel_d4",
+      "type": "sentinel",
+      "pos": [13, 4, 2],
+      "facing": "E"
+    }
+  ],
+  "tileset": "silent_night",
+  "bounds": [0, 0, 28, 20],
+  "voidZ": 0,
+  "mode": "noir_stealth"
+}

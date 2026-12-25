@@ -1,0 +1,30 @@
+# Silent Night Protocol v4.0 — Act I Forensic Deduction: 11:47 PM
+@mode live
+@live3d on
+@char HOLLY portrait=textures/portraits/holly_neutral.png [slot=left]
+@char BARNABY portrait=textures/portraits/barnaby_dossier.png [slot=right]
+
+@parallel
+@camera rail (11.5,11.6,1.2) (13.0,10.8,1.0) [duration=1600,distance=9.4,yaw=-14,pitch=24]
+@sprite avatar walk 12.6 11.0 [duration=1400,anim=walk,lookAt=clue_watch_sp]
+@endparallel
+@sprite avatar animate interact
+@sfx audio/sfx/clue.ogg
+@vfx vfx/noir_scan.pxfx [target=avatar]
+@effect grayscale [uIntensity=0.82,duration=400]
+@subtitle "FORENSIC RECONSTRUCTION — 11:47 PM" [duration=2200]
+@wait 900
+@subtitle clear
+
+@emotion HOLLY shocked
+HOLLY: [expression=shocked,position=left] Crystal shattered across the rim. Second hand pinned flat—11:47.
+BARNABY: [expression=neutral,position=right] (Recorded Memo) If you’re hearing this, Inspector, they turned our own defense grid against the Workshop.
+@camera pan -20 [duration=900]
+@emotion HOLLY determined
+*HOLLY: [cutin=size=large,expression=determined,position=left] 1-1-4-7! Barnaby didn’t break this watch in a fall—he smashed it to leave us the Workshop keypad code!
+@effect disable grayscale
+@bubble avatar "Code 1147. Let's open that Workshop." [duration=2000,style=thought]
+HOLLY: [expression=smirk,position=left] Smart old elf. Your lights aren’t going out on my watch, Barnaby.
+@camera reset 380
+@subtitle clear
+@end

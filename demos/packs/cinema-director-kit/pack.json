@@ -1,0 +1,68 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.1.0",
+  "id": "cinema-director-kit",
+  "name": "Cinema, Visual Novel & Podcast Director Kit",
+  "version": "1.1.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Reusable director camera rig, lens presets, atmosphere mood switcher, slow-motion toggle, and branching VN affinity/choice tracker for films, visual novels, and animated podcasts.",
+  "tags": ["cinema", "visual-novel", "podcast", "camera", "plugin"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/cinema_director_kit.pxs",
+        "name": "Cinema Director Kit module",
+        "files": ["scripts/cinema_director_kit.pxs"]
+      }
+    ]
+  },
+  "plugin": {
+    "namespace": "cinema",
+    "entry": "scripts/cinema_director_kit.pxs",
+    "params": {
+      "orbitStepDeg": {
+        "type": "number",
+        "label": "Orbit Step (deg)",
+        "min": 5,
+        "max": 90,
+        "default": 15
+      },
+      "slowMoScale": {
+        "type": "number",
+        "label": "Slow-Motion Scale",
+        "min": 0.1,
+        "max": 0.9,
+        "default": 0.35
+      },
+      "enableDirectorHud": {
+        "type": "boolean",
+        "label": "Show Director Lens Banners",
+        "default": true
+      }
+    },
+    "exports": [
+      {
+        "name": "create_rig",
+        "params": [],
+        "doc": "Creates a director camera rig state with 5 lens presets."
+      },
+      {
+        "name": "cycle_lens",
+        "params": ["rig"],
+        "doc": "Cycles through Wide / Medium / Close-Up / Hero / Overhead lenses."
+      },
+      {
+        "name": "apply_mood",
+        "params": ["moodName"],
+        "doc": "Applies a named lighting/atmosphere preset and emits cinema:mood_changed."
+      },
+      {
+        "name": "record_choice",
+        "params": ["flagKey", "delta"],
+        "doc": "Adjusts a VN trust/affinity flag and emits vn:choice_made."
+      }
+    ],
+    "hooks": ["cinema:lens_changed", "cinema:mood_changed", "vn:choice_made"]
+  }
+}

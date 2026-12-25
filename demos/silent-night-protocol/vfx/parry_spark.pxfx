@@ -1,0 +1,13 @@
+; PixoFX (.pxfx) — Perfect Parry & Combo Finisher Gold-White Clash
+FX "parry_spark"
+CATEGORY combat
+DURATION 0.48
+SEED 777
+PALETTE #ffffff #fde047 #f97316 #7ef3ff
+
+PHASE 0.00 0.60 front
+  FLASH x=0 y=-10 r=5..24 col=0 glow=1
+  RING  x=0 y=-8 rx=5..34 ry=3..18 col=1 glow=1 thick=3 ease=out
+PHASE 0.18 1.00 front
+  RING  x=0 y=-8 rx=10..48 ry=5..24 col=2 glow=1 thick=2 ease=out
+  SPARK n=22 x=0 y=-8 r=6..36 arm=6..1 col=0..3 glow=1

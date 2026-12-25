@@ -1,0 +1,8 @@
+-- Sleigh Hangar Blast Door
+if snp_node_count() >= 3 then
+  pixos.play_sfx('audio/sfx/vault_open.ogg')
+  pixos.transition_zone('sleigh_hangar', 'battle_shatter', 620)
+else
+  pixos.play_sfx('audio/sfx/alarm.ogg')
+  pixos.show_dialogue('Blast Door', 'LOCKED — Override all 3 Defense Core Nodes in the Sub-Zero Ducts (' .. snp_node_count() .. '/3 complete).', { portrait = 'textures/portraits/sentinel_alert.png' })
+end

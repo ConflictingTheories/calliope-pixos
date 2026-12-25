@@ -4,6 +4,7 @@ local function _pixos_locked()
 end
 
 return function(time, params)
+  local souls = pixos.lib and pixos.lib.souls
   if _pixos_locked() then return end
   local pos = pixos.get_sprite_pos('ashen_knight')
   if not pos then return end
@@ -122,18 +123,24 @@ return function(time, params)
             hitAny = true
             local isRiposte = e.staggered > 0
             local mult = Souls.riposteMult or 2.5
-            local dmg = isRiposte and math.floor(baseDmg * mult) or baseDmg
+            local rawDmg = isRiposte and math.floor(baseDmg * mult) or baseDmg
+            local dmg = (pixos.hooks and pixos.hooks.apply_filter)
+              and math.floor(pixos.hooks.apply_filter('souls:before_hit', rawDmg, { attacker = 'ashen_knight', target = e.id, isRiposte = isRiposte }) or rawDmg)
+              or rawDmg
             e.hp = math.max(0, e.hp - dmg)
             if isRiposte then
               e.staggered = 0; e.poise = e.maxPoise
               if pixos.unlock_trophy then pixos.unlock_trophy('ashen_parry') end
               pixos.show_banner('RIPOSTE CRITICAL (' .. tostring(mult) .. 'x)!', '#fde047', 1000)
-              pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { targetId = e.id })
+              pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { origin = 'ashen_knight', target = e.id })
             else
               e.poise = math.max(0, (e.poise or 50) - poiseDmg)
               if e.poise <= 0 and e.hp > 0 then
                 e.staggered = 2400; e.windup = 0
-                pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { targetId = e.id })
+                pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { origin = 'ashen_knight', target = e.id })
+                if pixos.hooks and pixos.hooks.emit then
+                  pixos.hooks.emit('souls:on_posture_break', { target = e.id, attacker = 'ashen_knight' })
+                end
                 pixos.show_banner('POSTURE BROKEN! STRIKE FOR RIPOSTE', '#fb923c', 1200)
               end
             end
@@ -191,14 +198,20 @@ return function(time, params)
             if dist < hitRange then
               if Souls.parryWindow > 0 then
                 e.staggered = 2400; e.poise = 0; Souls.parryWindow = 0; Souls.invuln = 450
-                pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { targetId = 'ashen_knight' })
+                pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { origin = e.id, target = 'ashen_knight' })
                 pixos.hit_stop(115); pixos.screen_shake(0.28, 220)
+                if pixos.hooks and pixos.hooks.emit then
+                  pixos.hooks.emit('souls:on_parry', { attacker = e.id, defender = 'ashen_knight' })
+                end
                 pixos.show_banner('PERFECT PARRY! STRIKE FOR RIPOSTE', '#fde047', 1200)
               elseif Souls.invuln <= 0 then
                 local dmg = isNova and math.floor(e.atk * 1.25) or e.atk
                 Souls.hp = math.max(0, Souls.hp - dmg)
                 pixos.show_damage_number(px, py, dmg, { type = 'damage' })
                 if Souls.hp <= 0 then
+                  if pixos.hooks and pixos.hooks.emit then
+                    pixos.hooks.emit('souls:on_death', { zone = Souls.zone, droppedSouls = Souls.souls })
+                  end
                   Souls.droppedSouls = Souls.souls; Souls.droppedZone = Souls.zone; Souls.droppedX, Souls.droppedY = px, py
                   Souls.souls = 0; Souls.hp = Souls.maxHp; Souls.stam = Souls.maxStam; Souls.flasks = Souls.maxFlasks
                   pixos.show_banner('YOU DIED — REKINDLED AT BONFIRE', '#dc2626', 2200)

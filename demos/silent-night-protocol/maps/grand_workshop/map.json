@@ -1,0 +1,410 @@
+{
+  "name": "Grand Workshop — Forge & Ducts",
+  "onLoad": "zone/grand_workshop_load",
+  "audioSrc": "audio/music/workshop_stealth.ogg",
+  "skyboxShader": "night",
+  "atmosphere": {
+    "sunDirection": [-0.2, 0.35, 0.9],
+    "sunColor": [1, 0.72, 0.44],
+    "sunIntensity": 0.16,
+    "skyAmbient": [0.14, 0.11, 0.16],
+    "groundAmbient": [0.07, 0.05, 0.07],
+    "fogColor": [0.09, 0.06, 0.09],
+    "fogDensity": 0.008,
+    "fogNear": 34,
+    "fogFar": 102,
+    "rimLightColor": [1, 0.66, 0.34],
+    "rimLightStrength": 0.46,
+    "wetness": 0.2,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.05,
+      "contrast": 1.2,
+      "saturation": 1.12
+    },
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.78,
+      "intensity": 0.28,
+      "radius": 1.5
+    },
+    "focalShift": {
+      "enabled": true,
+      "focusY": 0.5,
+      "focusRange": 0.44,
+      "blurAmount": 0.35,
+      "bokehBoost": 0.28
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.32,
+      "softness": 0.7
+    }
+  },
+  "emitters": [
+    {
+      "id": "forge_embers",
+      "position": [11.5, 2.2, 2.8],
+      "preset": "embers",
+      "rate": 8,
+      "area": [2.2, 0.8, 0.6]
+    }
+  ],
+  "lights": [
+    {
+      "id": "hearth_glow",
+      "type": "point",
+      "pos": [11.5, 2.6, 3.8],
+      "color": [1, 0.56, 0.22],
+      "intensity": 2.5,
+      "range": 11.5,
+      "flicker": {
+        "amount": 0.25,
+        "speed": 5
+      }
+    },
+    {
+      "id": "laser_l",
+      "type": "point",
+      "pos": [7.5, 10, 2.1],
+      "color": [1, 0.2, 0.24],
+      "intensity": 1.8,
+      "range": 6.5,
+      "flicker": {
+        "amount": 0.3,
+        "speed": 7
+      }
+    },
+    {
+      "id": "laser_r",
+      "type": "point",
+      "pos": [16.5, 10, 2.1],
+      "color": [1, 0.2, 0.24],
+      "intensity": 1.8,
+      "range": 6.5,
+      "flicker": {
+        "amount": 0.3,
+        "speed": 7
+      }
+    },
+    {
+      "id": "study_lamp",
+      "type": "point",
+      "pos": [22, 8.8, 2.8],
+      "color": [1, 0.82, 0.44],
+      "intensity": 2,
+      "range": 7.5
+    },
+    {
+      "id": "forge_west",
+      "type": "point",
+      "pos": [5, 14.5, 3.2],
+      "color": [1, 0.76, 0.38],
+      "intensity": 1.8,
+      "range": 8
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_plaza",
+      "pos": [11.5, 19.2, 1],
+      "targetMap": "aurora_plaza",
+      "targetPortal": "to_workshop"
+    },
+    {
+      "id": "to_archives",
+      "pos": [11.5, 3, 2],
+      "targetMap": "solstice_archives",
+      "targetPortal": "from_workshop"
+    }
+  ],
+  "objects": [
+    {
+      "id": "w_arch",
+      "type": "diorama-stone-arch",
+      "pos": [11.5, 19.4, 1],
+      "scale": [3.9, 3.9, 3.9],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "w_rail_l1",
+      "type": "diorama-parapet",
+      "pos": [4.2, 4.3, 2],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "w_rail_l2",
+      "type": "diorama-parapet",
+      "pos": [6.2, 4.3, 2],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "w_rail_r1",
+      "type": "diorama-parapet",
+      "pos": [18, 4.3, 2],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "w_col_1",
+      "type": "column-large",
+      "pos": [6.4, 13.4, 1],
+      "scale": [3, 3, 3]
+    },
+    {
+      "id": "w_col_2",
+      "type": "column-large",
+      "pos": [16.4, 13.4, 1],
+      "scale": [3, 3, 3]
+    },
+    {
+      "id": "w_col_3",
+      "type": "column-large",
+      "pos": [6.4, 7.8, 1],
+      "scale": [3, 3, 3]
+    },
+    {
+      "id": "w_col_4",
+      "type": "column-large",
+      "pos": [16.4, 7.8, 1],
+      "scale": [3, 3, 3]
+    },
+    {
+      "id": "w_brazier_l",
+      "type": "ashen-gothic-brazier",
+      "pos": [9.8, 18.2, 1],
+      "scale": [1.5, 1.5, 1.5],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "w_brazier_r",
+      "type": "ashen-gothic-brazier",
+      "pos": [13.2, 18.2, 1],
+      "scale": [1.5, 1.5, 1.5],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "w_desk",
+      "type": "desk",
+      "pos": [9, 2.6, 2],
+      "scale": [1.4, 1.4, 1.4]
+    },
+    {
+      "id": "w_chair",
+      "type": "chairDesk",
+      "pos": [9, 1.9, 2],
+      "scale": [0.95, 0.95, 0.95],
+      "blocking": false
+    },
+    {
+      "id": "w_study_desk",
+      "type": "desk",
+      "pos": [21.6, 7.6, 1],
+      "scale": [1.4, 1.4, 1.4]
+    },
+    {
+      "id": "w_chest",
+      "type": "chest",
+      "pos": [23.2, 7.6, 1],
+      "scale": [0.9, 0.9, 0.9]
+    },
+    {
+      "id": "w_tree",
+      "type": "tree-decorated-snow",
+      "pos": [4.2, 2.2, 2],
+      "scale": [3.1, 3.1, 3.1]
+    },
+    {
+      "id": "w_crate_1",
+      "type": "diorama-crate",
+      "pos": [4.4, 12.2, 1],
+      "scale": [0.72, 0.72, 0.72]
+    },
+    {
+      "id": "w_barrel_1",
+      "type": "diorama-barrel",
+      "pos": [17.4, 16.4, 1],
+      "scale": [0.7, 0.7, 0.7]
+    },
+    {
+      "id": "w_sacks",
+      "type": "diorama-sacks",
+      "pos": [5, 18, 1],
+      "scale": [0.78, 0.78, 0.78]
+    },
+    {
+      "id": "w_lamp_l",
+      "type": "diorama-streetlamp",
+      "pos": [8, 2.6, 2],
+      "scale": [2.3, 2.3, 2.3],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "w_lamp_r",
+      "type": "diorama-streetlamp",
+      "pos": [15, 2.6, 2],
+      "scale": [2.3, 2.3, 2.3],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "w_banner_l",
+      "type": "banner-red",
+      "pos": [6.4, 1.6, 2],
+      "scale": [2.2, 2.2, 2.2],
+      "blocking": false
+    },
+    {
+      "id": "w_banner_r",
+      "type": "banner-green",
+      "pos": [16.4, 1.6, 2],
+      "scale": [2.2, 2.2, 2.2],
+      "blocking": false
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "holly",
+      "pos": [11.5, 18, 1],
+      "facing": "N"
+    },
+    {
+      "id": "balthazar_npc",
+      "type": "balthazar",
+      "pos": [8.2, 2.6, 2],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/balthazar_talk"
+      }
+    },
+    {
+      "id": "clue_wrench_sp",
+      "type": "prop_clue",
+      "pos": [21.6, 8.8, 1],
+      "scripts": {
+        "onInteract": "sprite/clue_wrench"
+      }
+    },
+    {
+      "id": "clue_blueprint_sp",
+      "type": "prop_clue",
+      "pos": [17.8, 2.6, 2],
+      "scripts": {
+        "onInteract": "sprite/clue_blueprint"
+      }
+    },
+    {
+      "id": "toy_2_sp",
+      "type": "prop_rare_toy",
+      "pos": [23.2, 8.8, 1],
+      "scripts": {
+        "onInteract": "sprite/rare_toy"
+      }
+    },
+    {
+      "id": "toy_3_sp",
+      "type": "prop_rare_toy",
+      "pos": [3.2, 18.4, 1],
+      "scripts": {
+        "onInteract": "sprite/rare_toy"
+      }
+    },
+    {
+      "id": "breaker_red",
+      "type": "prop_lever",
+      "pos": [5.4, 16.4, 1],
+      "scripts": {
+        "onInteract": "sprite/breaker_relay"
+      }
+    },
+    {
+      "id": "breaker_gold",
+      "type": "prop_lever",
+      "pos": [11.5, 7.2, 1],
+      "scripts": {
+        "onInteract": "sprite/breaker_relay"
+      }
+    },
+    {
+      "id": "breaker_pine",
+      "type": "prop_lever",
+      "pos": [17.2, 14.4, 1],
+      "scripts": {
+        "onInteract": "sprite/breaker_relay"
+      }
+    },
+    {
+      "id": "vent_boiler",
+      "type": "prop_vent",
+      "pos": [22, 14, 1],
+      "scripts": {
+        "onInteract": "sprite/vent_shortcut"
+      }
+    },
+    {
+      "id": "vent_study",
+      "type": "prop_vent",
+      "pos": [22, 10.2, 1],
+      "scripts": {
+        "onInteract": "sprite/vent_shortcut"
+      }
+    },
+    {
+      "id": "vent_mezz",
+      "type": "prop_vent",
+      "pos": [22, 2.6, 2],
+      "scripts": {
+        "onInteract": "sprite/vent_shortcut"
+      }
+    },
+    {
+      "id": "locker_w1",
+      "type": "prop_locker",
+      "pos": [3.8, 15.8, 1],
+      "scripts": {
+        "onInteract": "sprite/locker_hide"
+      }
+    },
+    {
+      "id": "sentinel_w1",
+      "type": "sentinel",
+      "pos": [8, 12.6, 1],
+      "facing": "E"
+    },
+    {
+      "id": "sentinel_w2",
+      "type": "sentinel",
+      "pos": [15.4, 7.8, 1],
+      "facing": "W"
+    },
+    {
+      "id": "sentinel_w3",
+      "type": "sentinel",
+      "pos": [15.2, 15.8, 1],
+      "facing": "N"
+    }
+  ],
+  "tileset": "silent_night",
+  "bounds": [0, 0, 26, 22],
+  "voidZ": 0,
+  "mode": "noir_stealth"
+}

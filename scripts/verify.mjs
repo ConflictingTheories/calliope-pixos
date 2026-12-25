@@ -177,6 +177,7 @@ function checkDemoPxzSizes() {
 }
 
 const FLAGSHIP_POCKET_SLUGS = [
+  'silent-night-protocol',
   'ashen-cathedral-souls',
   'balamb-garden',
   'aether-chronicles',

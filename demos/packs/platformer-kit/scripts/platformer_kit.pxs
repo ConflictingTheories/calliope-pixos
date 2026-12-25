@@ -1,0 +1,142 @@
+-- PixoPack 1.1 Plugin: 2.5HD Action Platformer Kit (`pixos.lib.platformer`)
+-- Provides frame-rate-independent (60/120/144Hz) locomotion, coyote time,
+-- buffered jumps, vertical gravity integration, and air-plunge hooks.
+
+local M = {}
+
+local function get_params()
+  if pixos.pack_params then
+    return pixos.pack_params('platformer-kit') or {}
+  end
+  return PACK_PARAMS or {}
+end
+
+function M.create_controller(spriteId, overrides)
+  local p = get_params()
+  local o = overrides or {}
+  return {
+    spriteId = spriteId or 'avatar',
+    walkSpeed = o.walkSpeed or p.walkSpeed or 0.088,
+    runSpeed = o.runSpeed or p.runSpeed or 0.148,
+    gravity = o.gravity or p.gravity or 0.018,
+    jumpForce = o.jumpForce or p.jumpForce or 0.27,
+    coyoteMs = o.coyoteMs or p.coyoteMs or 120,
+    jumpBufferMs = o.jumpBufferMs or p.jumpBufferMs or 140,
+    z = 0,
+    vz = 0,
+    grounded = true,
+    plunging = false,
+    coyoteTimer = 0,
+    faceX = 0,
+    faceY = -1,
+    moving = false,
+    sprinting = false,
+  }
+end
+
+function M.trigger_plunge(ctrl)
+  if not ctrl or ctrl.grounded then return false end
+  local pos = pixos.get_sprite_pos(ctrl.spriteId)
+  if not pos then return false end
+  local floorZ = pixos.get_cell_height(pos[1], pos[2], ctrl.z) or 0
+  if ctrl.z <= floorZ + 0.35 then return false end
+  ctrl.plunging = true
+  ctrl.vz = -0.34
+  return true
+end
+
+function M.step(ctrl, dtMs)
+  if not ctrl then return nil end
+  local pos = pixos.get_sprite_pos(ctrl.spriteId)
+  if not pos then return nil end
+  local px, py = pos[1], pos[2]
+  local dt = dtMs or (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  local dtScale = math.min(2.5, math.max(0.25, dt / 16.67))
+
+  -- 1. Camera-relative movement with wall-sliding
+  local dx, dy = 0, 0
+  if pixos.is_action_held('move_up') then dy = -1
+  elseif pixos.is_action_held('move_down') then dy = 1 end
+  if pixos.is_action_held('move_left') then dx = -1
+  elseif pixos.is_action_held('move_right') then dx = 1 end
+
+  ctrl.sprinting = pixos.is_action_held('sprint')
+  ctrl.moving = (dx ~= 0 or dy ~= 0)
+  local speed = (ctrl.sprinting and ctrl.runSpeed or ctrl.walkSpeed) * dtScale
+
+  if ctrl.moving then
+    local rel = pixos.camera_move_relative(dx, dy)
+    local rfx = (rel and rel.fx) or dx
+    local rfy = (rel and rel.fy) or dy
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      ctrl.faceX, ctrl.faceY = rfx / mag, rfy / mag
+      local sx, sy = ctrl.faceX * speed, ctrl.faceY * speed
+      local canEnter = function(tx, ty)
+        if ctrl.grounded then return pixos.can_walk(tx, ty, ctrl.spriteId, { z = ctrl.z }) end
+        return pixos.can_jump_to(tx, ty, ctrl.z, ctrl.spriteId)
+      end
+      if canEnter(px + sx, py + sy) then
+        if ctrl.grounded then pixos.move_sprite(ctrl.spriteId, sx, sy) end
+        px, py = px + sx, py + sy
+      elseif math.abs(sx) > 0.001 and canEnter(px + sx, py) then
+        if ctrl.grounded then pixos.move_sprite(ctrl.spriteId, sx, 0) end
+        px = px + sx
+      elseif math.abs(sy) > 0.001 and canEnter(px, py + sy) then
+        if ctrl.grounded then pixos.move_sprite(ctrl.spriteId, 0, sy) end
+        py = py + sy
+      end
+    end
+  end
+
+  -- 2. Coyote time + buffered jumping + dt-scaled gravity
+  local floorZ = pixos.get_cell_height(px, py, ctrl.z) or 0
+  if ctrl.grounded and ctrl.z <= floorZ + 0.05 then
+    ctrl.coyoteTimer = ctrl.coyoteMs
+  else
+    ctrl.coyoteTimer = math.max(0, ctrl.coyoteTimer - dt)
+  end
+
+  local canJump = ctrl.grounded or ctrl.coyoteTimer > 0
+  local jumpTriggered = canJump and (
+    (pixos.consume_buffered_action and pixos.consume_buffered_action('jump', ctrl.jumpBufferMs))
+    or pixos.is_action_pressed('jump')
+  )
+  if jumpTriggered then
+    ctrl.vz = ctrl.jumpForce
+    ctrl.grounded = false
+    ctrl.coyoteTimer = 0
+    ctrl.plunging = false
+    if pixos.squash_sprite then pixos.squash_sprite(ctrl.spriteId, 0.82, 1.24, 150) end
+    if pixos.hooks and pixos.hooks.emit then
+      pixos.hooks.emit('platformer:on_jump', { spriteId = ctrl.spriteId, x = px, y = py, z = ctrl.z })
+    end
+  end
+
+  if not ctrl.grounded or ctrl.z > floorZ then
+    ctrl.z = ctrl.z + ctrl.vz * dtScale
+    ctrl.vz = ctrl.vz - ctrl.gravity * dtScale
+    if ctrl.z <= floorZ then
+      local wasPlunging = ctrl.plunging
+      ctrl.z = floorZ
+      ctrl.vz = 0
+      ctrl.grounded = true
+      ctrl.plunging = false
+      if pixos.squash_sprite then
+        pixos.squash_sprite(ctrl.spriteId, wasPlunging and 1.38 or 1.24, wasPlunging and 0.66 or 0.78, 170)
+      end
+      if pixos.hooks and pixos.hooks.emit then
+        pixos.hooks.emit(wasPlunging and 'platformer:on_plunge' or 'platformer:on_land', {
+          spriteId = ctrl.spriteId, x = px, y = py, z = ctrl.z, plunging = wasPlunging,
+        })
+      end
+    end
+    pixos.set_sprite_pos(ctrl.spriteId, px, py, ctrl.z)
+  else
+    ctrl.z = floorZ
+  end
+
+  return { x = px, y = py, z = ctrl.z, grounded = ctrl.grounded }
+end
+
+return M

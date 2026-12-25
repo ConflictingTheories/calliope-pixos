@@ -1,0 +1,37 @@
+[
+  {
+    "id": "emp_pulse",
+    "name": "Candy-Cane EMP Disruptor",
+    "cost": 25,
+    "kind": "gadget",
+    "description": "Stuns Sentinels for 7s, blinds Spotlights for 8s, and overloads Krampus-Prime Shield Pylons."
+  },
+  {
+    "id": "jingle_decoy",
+    "name": "Jingle-Bell Decoy",
+    "cost": 0,
+    "kind": "stealth",
+    "description": "Tosses a resonant brass bell forward to lure patrolling Sentinels within 7 tiles."
+  },
+  {
+    "id": "smoke_cloak",
+    "name": "Frost-Smoke Cloak",
+    "cost": 20,
+    "kind": "stealth",
+    "description": "Deploys 4.5s of freezing mist that conceals Holly in plain sight."
+  },
+  {
+    "id": "dodge_roll",
+    "name": "Tactical Dodge Roll",
+    "cost": 0,
+    "kind": "action",
+    "description": "Quick evasive roll with brief invulnerability frames."
+  },
+  {
+    "id": "noir_lens",
+    "name": "Silver-Noir Forensic Lens",
+    "cost": 0,
+    "kind": "detective",
+    "description": "Shifts optics into high-contrast noir vision, highlighting clues and wiring."
+  }
+]

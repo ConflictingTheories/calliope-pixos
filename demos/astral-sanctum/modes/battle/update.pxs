@@ -6,10 +6,34 @@ return function(time, params)
     return
   end
 
-  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
-  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.lib and pixos.lib.explore then
+    pixos.lib.explore.handle_camera_keys()
+  else
+    if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+    if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+    if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+  end
 
-  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
+  local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+
+  local function db_skill(skillId, fallback)
+    local entry = pixos.db and pixos.db.skill and pixos.db.skill(skillId)
+    if entry then return entry end
+    return fallback or {}
+  end
+
+  local function calc_skill_damage(skillId, fallbackDmg, casterId)
+    local sk = db_skill(skillId)
+    local raw = (sk and sk.baseDamage) or fallbackDmg
+    if pixos.hooks and pixos.hooks.apply_filter then
+      return math.floor(pixos.hooks.apply_filter('battle:before_damage', raw, {
+        caster = casterId,
+        skill = skillId,
+        target = 'aurelion_boss',
+      }) or raw)
+    end
+    return raw
+  end
 
   if AstralBattle.phase == 'post_player' then
     AstralBattle.phaseTimer = math.max(0, (AstralBattle.phaseTimer or 0) - dt)
@@ -78,6 +102,9 @@ return function(time, params)
       pixos.flash_screen(1, 1, 1, 500)
       pixos.set_flag('aurelion_defeated', true)
       if pixos.unlock_trophy then pixos.unlock_trophy('astral_eclipse', 'Eclipse Breaker') end
+      if pixos.hooks and pixos.hooks.emit then
+        pixos.hooks.emit('battle:on_victory', { boss = 'aurelion_boss', turns = AstralBattle.turn })
+      end
       pixos.show_banner('ECLIPSE SHATTERED! AURELION DEFEATED!', '#facc15', 2400)
       pixos.reset_hud()
       pixos.set_mode('explore')
@@ -101,67 +128,79 @@ return function(time, params)
     pixos.set_mode('explore')
     return
   elseif string.find(chosen, 'Dimension Sever', 1, true) then
-    if member.mp < 120 then
-      pixos.show_banner('Lyra needs 120 MP! Use Starlight Slash or Guard to recharge!', '#ef4444', 1200)
+    local sk = db_skill('astral_dimension_sever')
+    local mpCost = (sk and sk.mpCost) or 120
+    if member.mp < mpCost then
+      pixos.show_banner('Lyra needs ' .. tostring(mpCost) .. ' MP! Use Starlight Slash or Guard to recharge!', '#ef4444', 1200)
       astral_open_battle_menu(member.id)
       return
     end
-    member.mp = member.mp - 120
+    member.mp = member.mp - mpCost
     AstralBattle.phase = 'cutscene'
     pixos.hide_action_menu()
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
     pixos.pulse_radial_blur(0.5, 420)
     pixos.pulse_chromatic(0.02, 360)
-    pixos.play_cutscene('cutscenes/astral_dimension_sever.pxc', {
+    local dmg = calc_skill_damage('astral_dimension_sever', 780000, member.id)
+    pixos.play_cutscene((sk and sk.cutawayScript) or 'cutscenes/astral_dimension_sever.pxc', {
       onEnd = function()
         pixos.play_sfx('audio/sfx/sfx_supernova.wav')
-        AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 780000)
-        pixos.show_banner('LYRA — ASTRAL DIMENSION SEVER!! 780,000 DMG!!', '#38bdf8', 1500)
+        AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - dmg)
+        pixos.show_banner('LYRA — ASTRAL DIMENSION SEVER!! ' .. tostring(dmg) .. ' DMG!!', '#38bdf8', 1500)
         finish_player_action()
       end
     })
     return
   elseif string.find(chosen, 'Starlight Slash', 1, true) then
-    member.mp = math.min(member.maxMp, member.mp + 40)
+    local sk = db_skill('starlight_slash')
+    local mpGain = (sk and sk.mpGain) or 40
+    local dmg = calc_skill_damage('starlight_slash', 260000, member.id)
+    member.mp = math.min(member.maxMp, member.mp + mpGain)
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
-    pixos.play_pixel_vfx('slash', { targetId = 'aurelion_boss' })
+    pixos.play_pixel_vfx((sk and sk.vfx) or 'slash', { origin = 'avatar', target = 'aurelion_boss' })
     pixos.screen_shake(0.28, 180)
-    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 260000)
-    pixos.show_banner('LYRA — STARLIGHT SLASH! 260,000 DMG (+40 MP)', '#38bdf8', 1200)
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - dmg)
+    pixos.show_banner('LYRA — STARLIGHT SLASH! ' .. tostring(dmg) .. ' DMG (+' .. tostring(mpGain) .. ' MP)', '#38bdf8', 1200)
   elseif string.find(chosen, 'Bahamut Astralis', 1, true) then
-    if member.mp < 180 then
-      pixos.show_banner('Sera needs 180 MP! Use Aether Channel first!', '#ef4444', 1200)
+    local sk = db_skill('celestial_judgment')
+    local mpCost = (sk and sk.mpCost) or 180
+    if member.mp < mpCost then
+      pixos.show_banner('Sera needs ' .. tostring(mpCost) .. ' MP! Use Aether Channel first!', '#ef4444', 1200)
       astral_open_battle_menu(member.id)
       return
     end
-    member.mp = member.mp - 180
+    member.mp = member.mp - mpCost
     AstralBattle.phase = 'cutscene'
     pixos.hide_action_menu()
     pixos.play_sfx('audio/sfx/sfx_summon.wav')
-    pixos.play_cutscene('cutscenes/celestial_judgment.pxc', {
+    local dmg = calc_skill_damage('celestial_judgment', 680000, member.id)
+    local shardDmg = (sk and sk.shardDamage) or 450000
+    pixos.play_cutscene((sk and sk.cutawayScript) or 'cutscenes/celestial_judgment.pxc', {
       onEnd = function()
         pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
         pixos.flash_screen(1, 0.96, 0.85, 380)
-        AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 680000)
+        AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - dmg)
         if AstralBattle.shardsHp > 0 then
-          AstralBattle.shardsHp = math.max(0, AstralBattle.shardsHp - 450000)
-          pixos.show_banner('BAHAMUT AoE! 680,000 DMG + ECLIPSE SHARDS SHATTERED!', '#facc15', 1600)
+          AstralBattle.shardsHp = math.max(0, AstralBattle.shardsHp - shardDmg)
+          pixos.show_banner('BAHAMUT AoE! ' .. tostring(dmg) .. ' DMG + ECLIPSE SHARDS SHATTERED!', '#facc15', 1600)
         else
-          pixos.show_banner('BAHAMUT ASTRALIS — CELESTIAL JUDGMENT! 680,000 DMG!', '#facc15', 1600)
+          pixos.show_banner('BAHAMUT ASTRALIS — CELESTIAL JUDGMENT! ' .. tostring(dmg) .. ' DMG!', '#facc15', 1600)
         end
         finish_player_action()
       end
     })
     return
   elseif string.find(chosen, 'Astral Elixir', 1, true) then
-    if member.mp < 100 then
-      pixos.show_banner('Sera needs 100 MP for Astral Elixir!', '#ef4444', 1200)
+    local sk = db_skill('astral_elixir')
+    local mpCost = (sk and sk.mpCost) or 100
+    if member.mp < mpCost then
+      pixos.show_banner('Sera needs ' .. tostring(mpCost) .. ' MP for Astral Elixir!', '#ef4444', 1200)
       astral_open_battle_menu(member.id)
       return
     end
-    member.mp = member.mp - 100
+    member.mp = member.mp - mpCost
     pixos.play_sfx('audio/sfx/sfx_summon.wav')
-    pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+    pixos.play_pixel_vfx((sk and sk.vfx) or 'heal_aura', { target = 'avatar' })
     for _, id in ipairs({ 'lyra', 'sera', 'orion' }) do
       local m = AstralBattle.party[id]
       if m then m.hp = m.maxHp end
@@ -170,40 +209,47 @@ return function(time, params)
   elseif string.find(chosen, 'Aether Channel', 1, true) then
     member.mp = math.min(member.maxMp, member.mp + 120)
     pixos.play_sfx('audio/sfx/sfx_summon.wav')
-    pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+    pixos.play_pixel_vfx('heal_aura', { target = 'avatar' })
     pixos.show_banner('SERA — AETHER CHANNEL! +120 MP!', '#60a5fa', 1100)
   elseif string.find(chosen, 'Spirit Storm', 1, true) then
-    if member.mp < 110 then
-      pixos.show_banner('Orion needs 110 MP for Spirit Storm!', '#ef4444', 1200)
+    local sk = db_skill('spirit_storm')
+    local mpCost = (sk and sk.mpCost) or 110
+    if member.mp < mpCost then
+      pixos.show_banner('Orion needs ' .. tostring(mpCost) .. ' MP for Spirit Storm!', '#ef4444', 1200)
       astral_open_battle_menu(member.id)
       return
     end
-    member.mp = member.mp - 110
+    member.mp = member.mp - mpCost
+    local dmg = calc_skill_damage('spirit_storm', 420000, member.id)
+    local shardDmg = (sk and sk.shardDamage) or 300000
     pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
-    pixos.play_pixel_vfx('spirit_storm', { targetId = 'aurelion_boss' })
-    pixos.play_pixel_vfx('meteor_rain', { targetId = 'aurelion_boss' })
+    pixos.play_pixel_vfx((sk and sk.vfx) or 'spirit_storm', { origin = 'avatar', target = 'aurelion_boss' })
+    pixos.play_pixel_vfx('meteor_rain', { target = 'aurelion_boss' })
     if pixos.unlock_trophy then pixos.unlock_trophy('astral_summon', 'Celestial Caller') end
     pixos.pulse_radial_blur(0.38, 320)
     pixos.screen_shake(0.45, 280)
-    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 420000)
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - dmg)
     if AstralBattle.shardsHp > 0 then
-      AstralBattle.shardsHp = math.max(0, AstralBattle.shardsHp - 300000)
-      pixos.show_banner('ORION — SPIRIT STORM AoE! 420,000 DMG + SHARDS HIT!', '#60a5fa', 1400)
+      AstralBattle.shardsHp = math.max(0, AstralBattle.shardsHp - shardDmg)
+      pixos.show_banner('ORION — SPIRIT STORM AoE! ' .. tostring(dmg) .. ' DMG + SHARDS HIT!', '#60a5fa', 1400)
     else
-      pixos.show_banner('ORION — CHRONO SPIRIT STORM! 420,000 DMG!', '#60a5fa', 1400)
+      pixos.show_banner('ORION — CHRONO SPIRIT STORM! ' .. tostring(dmg) .. ' DMG!', '#60a5fa', 1400)
     end
   elseif string.find(chosen, 'CHRONO BREAK', 1, true) then
-    if member.mp < 60 then
-      pixos.show_banner('Orion needs 60 MP for Chrono Break!', '#ef4444', 1200)
+    local sk = db_skill('chrono_break')
+    local mpCost = (sk and sk.mpCost) or 60
+    if member.mp < mpCost then
+      pixos.show_banner('Orion needs ' .. tostring(mpCost) .. ' MP for Chrono Break!', '#ef4444', 1200)
       astral_open_battle_menu(member.id)
       return
     end
-    member.mp = member.mp - 60
+    member.mp = member.mp - mpCost
+    local dmg = calc_skill_damage('chrono_break', 180000, member.id)
     AstralBattle.bossWeakened = true
-    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 180000)
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - dmg)
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
     pixos.screen_shake(0.3, 200)
-    pixos.show_banner('ORION — CHRONO BREAK! AURELION ATK -40% NEXT TURN!', '#a855f7', 1400)
+    pixos.show_banner('ORION — CHRONO BREAK! ' .. tostring(dmg) .. ' DMG · AURELION ATK -40% NEXT TURN!', '#a855f7', 1400)
   elseif string.find(chosen, 'Guard', 1, true) or string.find(chosen, 'Aegis Stance', 1, true) then
     member.guarded = true
     member.mp = math.min(member.maxMp, member.mp + 75)

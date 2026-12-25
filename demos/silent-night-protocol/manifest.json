@@ -1,0 +1,436 @@
+{
+  "id": "silent-night-protocol",
+  "title": "Silent Night Protocol: Operation Crimson Sleigh",
+  "version": "4.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "genre": "Holiday Noir Stealth-Detective Thriller",
+  "author": "PixoSpritz",
+  "description": "Head Elf Barnaby is dead. Santa and Mrs. Claus have vanished. Slip past MK-IV Nutcracker Sentinels with multi-waypoint corner-turning patrols, footstep hearing, hunt/radio alerts, Silent Takedowns, lockers, Frost-Smoke cloaks, and Jingle Decoys across 6 non-rectangular, multi-tier 2.5HD worlds. Align the Solstice Star-Seals, crack the Cryptex, shatter two alibis, recover 6 heirloom toys, and survive 3-phase MK-X Krampus-Prime!",
+  "aestheticLineage": "Da Vinci Code × Chinatown × Metal Gear Solid × Arthur Christmas × Die Hard × Sly Cooper",
+  "initialZones": ["aurora_plaza"],
+  "maps": [
+    "aurora_plaza",
+    "grand_workshop",
+    "solstice_archives",
+    "subzero_ducts",
+    "sleigh_hangar",
+    "rooftop_helipad"
+  ],
+  "modes": ["noir_stealth"],
+  "tilesets": ["silent_night"],
+  "sprites": [
+    "holly",
+    "balthazar",
+    "seraphina",
+    "tinsel",
+    "pip",
+    "sentinel",
+    "santa_claus",
+    "mrs_claus",
+    "krampus_prime",
+    "prop_clue",
+    "prop_rare_toy",
+    "prop_terminal",
+    "prop_vent",
+    "prop_pylon",
+    "prop_emp",
+    "prop_cryptex",
+    "prop_memorial",
+    "prop_lever",
+    "prop_locker",
+    "prop_dial",
+    "prop_fusebox"
+  ],
+  "models": [
+    "models/ashen-gothic-brazier.obj",
+    "models/banner-green.obj",
+    "models/banner-red.obj",
+    "models/bench.obj",
+    "models/bookcaseClosed.obj",
+    "models/bookcaseOpen.obj",
+    "models/candy-cane-green.obj",
+    "models/candy-cane-red.obj",
+    "models/chairCushion.obj",
+    "models/chairDesk.obj",
+    "models/chest.obj",
+    "models/clockwork-pendulum-orrery.obj",
+    "models/column-large.obj",
+    "models/conservatory-brass-telescope.obj",
+    "models/desk.obj",
+    "models/diorama-barrel.obj",
+    "models/diorama-bench.obj",
+    "models/diorama-bush.obj",
+    "models/diorama-cottage-mid.obj",
+    "models/diorama-cottage-slate.obj",
+    "models/diorama-cottage-thatch.obj",
+    "models/diorama-covered-wagon.obj",
+    "models/diorama-crate.obj",
+    "models/diorama-fence.obj",
+    "models/diorama-fountain.obj",
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-parapet.obj",
+    "models/diorama-rock-crag.obj",
+    "models/diorama-sacks.obj",
+    "models/diorama-stall.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-stone-bridge.obj",
+    "models/diorama-streetlamp.obj",
+    "models/diorama-wood-bridge.obj",
+    "models/dungeon-column.obj",
+    "models/lampRoundTable.obj",
+    "models/lantern.obj",
+    "models/lights-colored.obj",
+    "models/pillar-stone.obj",
+    "models/present-a-cube.obj",
+    "models/present-a-rectangle.obj",
+    "models/present-b-round.obj",
+    "models/reindeer.obj",
+    "models/rocks-large.obj",
+    "models/sled-long.obj",
+    "models/snow-pile.obj",
+    "models/tree-decorated-snow.obj",
+    "models/tree-snow-a.obj",
+    "models/tree-snow-b.obj",
+    "models/velvet-vitrine-pedestal.obj",
+    "models/wreath-decorated.obj"
+  ],
+  "textures": [
+    "textures/portraits/balthazar.png",
+    "textures/portraits/balthazar_angry.png",
+    "textures/portraits/balthazar_neutral.png",
+    "textures/portraits/balthazar_smirk.png",
+    "textures/portraits/balthazar_worried.png",
+    "textures/portraits/barnaby_dossier.png",
+    "textures/portraits/holly.png",
+    "textures/portraits/holly_determined.png",
+    "textures/portraits/holly_neutral.png",
+    "textures/portraits/holly_shocked.png",
+    "textures/portraits/holly_smirk.png",
+    "textures/portraits/krampus_alert.png",
+    "textures/portraits/mrs_claus.png",
+    "textures/portraits/mrs_claus_determined.png",
+    "textures/portraits/mrs_claus_neutral.png",
+    "textures/portraits/pip.png",
+    "textures/portraits/pip_neutral.png",
+    "textures/portraits/pip_worried.png",
+    "textures/portraits/santa_claus.png",
+    "textures/portraits/santa_neutral.png",
+    "textures/portraits/santa_worried.png",
+    "textures/portraits/sentinel_alert.png",
+    "textures/portraits/seraphina.png",
+    "textures/portraits/seraphina_neutral.png",
+    "textures/portraits/seraphina_shocked.png",
+    "textures/portraits/seraphina_smirk.png",
+    "textures/portraits/seraphina_worried.png",
+    "textures/portraits/tinsel.png",
+    "textures/portraits/tinsel_neutral.png",
+    "textures/portraits/tinsel_smirk.png",
+    "textures/silent_night_tiles.png",
+    "textures/skybox_aurora_alert.png",
+    "textures/sprites/balthazar.png",
+    "textures/sprites/holly.png",
+    "textures/sprites/krampus_prime.png",
+    "textures/sprites/mrs_claus.png",
+    "textures/sprites/pip.png",
+    "textures/sprites/prop_clue.png",
+    "textures/sprites/prop_cryptex.png",
+    "textures/sprites/prop_dial.png",
+    "textures/sprites/prop_emp.png",
+    "textures/sprites/prop_fusebox.png",
+    "textures/sprites/prop_lever.png",
+    "textures/sprites/prop_locker.png",
+    "textures/sprites/prop_memorial.png",
+    "textures/sprites/prop_pylon.png",
+    "textures/sprites/prop_rare_toy.png",
+    "textures/sprites/prop_terminal.png",
+    "textures/sprites/prop_vent.png",
+    "textures/sprites/santa_claus.png",
+    "textures/sprites/sentinel.png",
+    "textures/sprites/seraphina.png",
+    "textures/sprites/tinsel.png",
+    "textures/ui/panel_border.png"
+  ],
+  "audio": [
+    "audio/music/archives_noir.ogg",
+    "audio/music/aurora_plaza.ogg",
+    "audio/music/ducts_tension.ogg",
+    "audio/music/krampus_boss.ogg",
+    "audio/music/miracle_finale.ogg",
+    "audio/music/workshop_stealth.ogg",
+    "audio/sfx/alarm.ogg",
+    "audio/sfx/chime.ogg",
+    "audio/sfx/clue.ogg",
+    "audio/sfx/coin.ogg",
+    "audio/sfx/decoy_bells.ogg",
+    "audio/sfx/door.ogg",
+    "audio/sfx/door_latch.wav",
+    "audio/sfx/emp_zap.ogg",
+    "audio/sfx/footstep.ogg",
+    "audio/sfx/impact.ogg",
+    "audio/sfx/magnify_ping.wav",
+    "audio/sfx/pickup.ogg",
+    "audio/sfx/select.ogg",
+    "audio/sfx/vault_open.ogg"
+  ],
+  "cutscenes": [
+    "cutscenes/act1_opening.pxc",
+    "cutscenes/act1_crime_deduction.pxc",
+    "cutscenes/act2_balthazar_interrogation.pxc",
+    "cutscenes/act3_seraphina_archives.pxc",
+    "cutscenes/act3_cryptex_vault.pxc",
+    "cutscenes/act4_krampus_reveal.pxc",
+    "cutscenes/act4_victory.pxc",
+    "cutscenes/act5_miracle.pxc"
+  ],
+  "vfx": [
+    "vfx/baton_slash.pxfx",
+    "vfx/parry_spark.pxfx",
+    "vfx/emp_burst.pxfx",
+    "vfx/frost_smoke.pxfx",
+    "vfx/noir_scan.pxfx",
+    "vfx/alert_pulse.pxfx",
+    "vfx/boss_shockwave.pxfx",
+    "vfx/aurora_miracle.pxfx"
+  ],
+  "characters": [
+    "characters/holly.json",
+    "characters/balthazar.json",
+    "characters/seraphina.json",
+    "characters/tinsel.json",
+    "characters/pip.json",
+    "characters/santa_claus.json",
+    "characters/mrs_claus.json"
+  ],
+  "data": {
+    "items": "data/items.json",
+    "skills": "data/skills.json"
+  },
+  "triggers": [
+    "triggers/sprite/balthazar_talk.pxs",
+    "triggers/sprite/barnaby_memorial.pxs",
+    "triggers/sprite/breaker_relay.pxs",
+    "triggers/sprite/claus_vault.pxs",
+    "triggers/sprite/clue_blueprint.pxs",
+    "triggers/sprite/clue_ledger.pxs",
+    "triggers/sprite/clue_manifest.pxs",
+    "triggers/sprite/clue_ribbon.pxs",
+    "triggers/sprite/clue_watch.pxs",
+    "triggers/sprite/clue_wrench.pxs",
+    "triggers/sprite/core_node.pxs",
+    "triggers/sprite/cryptex_pedestal.pxs",
+    "triggers/sprite/emp_overcharge.pxs",
+    "triggers/sprite/emp_pickup.pxs",
+    "triggers/sprite/fusebox_east.pxs",
+    "triggers/sprite/hangar_door.pxs",
+    "triggers/sprite/locker_hide.pxs",
+    "triggers/sprite/pip_talk.pxs",
+    "triggers/sprite/rare_toy.pxs",
+    "triggers/sprite/rooftop_epilogue.pxs",
+    "triggers/sprite/seraphina_talk.pxs",
+    "triggers/sprite/star_dial.pxs",
+    "triggers/sprite/tinsel_talk.pxs",
+    "triggers/sprite/vent_shortcut.pxs",
+    "triggers/sprite/workshop_gate.pxs",
+    "triggers/zone/aurora_plaza_load.pxs",
+    "triggers/zone/grand_workshop_load.pxs",
+    "triggers/zone/rooftop_helipad_load.pxs",
+    "triggers/zone/sleigh_hangar_load.pxs",
+    "triggers/zone/solstice_archives_load.pxs",
+    "triggers/zone/subzero_ducts_load.pxs"
+  ],
+  "shadows": {
+    "enabled": true,
+    "softness": 0.65,
+    "resolution": 1024,
+    "bias": 0.0045,
+    "ambientOcclusion": 0.44,
+    "spriteShadowMode": "directional"
+  },
+  "postProcessing": {
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.12,
+      "saturation": 1.05
+    },
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.74,
+      "intensity": 0.36,
+      "radius": 1.8
+    },
+    "focalShift": {
+      "enabled": true,
+      "focusY": 0.5,
+      "focusRange": 0.25,
+      "blurAmount": 1.15,
+      "bokehBoost": 0.45
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.36,
+      "softness": 0.68
+    }
+  },
+  "theme": {
+    "preset": "royal-velvet",
+    "panelBg": "rgba(11, 15, 28, 0.94)",
+    "panelBorder": "#d99a36",
+    "accentColor": "#e8a849",
+    "textColor": "#f8fafc",
+    "mutedTextColor": "#cbd5e1",
+    "successColor": "#34d399"
+  },
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.78,
+    "sfxVolume": 0.9,
+    "language": "en",
+    "movement": {
+      "mode": "free-roam",
+      "basis": "camera",
+      "diagonals": true,
+      "speed": 4.5
+    }
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true,
+    "autosaveInterval": 180,
+    "quicksave": true,
+    "includeFlags": true,
+    "includeInventory": true
+  },
+  "byoc": {
+    "enabled": true,
+    "policy": "unrestricted",
+    "allowedRigProfiles": ["hd2d_96x128_8dir", "rig_96x128_4dir"],
+    "allowedUniverses": ["pixospritz-festival"],
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": true,
+    "allowCrossWorldSkills": true,
+    "allowCrossWorldStats": false
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": true
+  },
+  "menus": {
+    "start": {
+      "title": "SILENT NIGHT PROTOCOL",
+      "subtitle": "Operation Crimson Sleigh — Holiday Noir Stealth-Detective Thriller",
+      "items": [
+        {
+          "label": "Begin Investigation",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Case Briefing & Controls",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "CASE DOSSIER",
+      "items": ["Resume", "Trophies", "Controls"]
+    }
+  },
+  "controls": {
+    "Move": "WASD / Arrows",
+    "Sneak": "Shift",
+    "Dodge": "Space",
+    "Attack / Parry": "J",
+    "EMP Pulse": "F",
+    "Jingle Decoy": "Q",
+    "Frost-Smoke": "C / K",
+    "Interact / KO": "E",
+    "Noir Lens": "N",
+    "Caseboard": "X / Tab",
+    "Camera": "[ / ] · P"
+  },
+  "trophies": [
+    {
+      "id": "silent_night_detective",
+      "title": "North Pole Gumshoe",
+      "description": "Collect all 6 forensic clues and shatter both alibis."
+    },
+    {
+      "id": "silent_night_ghost",
+      "title": "Silent Night Ghost",
+      "description": "Reach the Sleigh Hangar with zero full lockdowns."
+    },
+    {
+      "id": "silent_night_toymaker",
+      "title": "Heirloom Rescuer",
+      "description": "Recover all 6 named Rare Vintage Toys."
+    },
+    {
+      "id": "silent_night_cryptex",
+      "title": "Master of the Solstice",
+      "description": "Solve the Workshop Levers, Star-Seal Dials, and Solstice Cryptex."
+    },
+    {
+      "id": "silent_night_core_breaker",
+      "title": "Krampus Unplugged",
+      "description": "Defeat 3-phase MK-X Krampus-Prime."
+    },
+    {
+      "id": "silent_night_miracle",
+      "title": "Operation Crimson Sleigh",
+      "description": "Rescue Santa & Mrs. Claus and launch the Enchanted Sleigh."
+    }
+  ],
+  "universe": {
+    "id": "pixospritz-festival",
+    "name": "PixoSpritz Shared Universe"
+  },
+  "modding": {
+    "allowMods": true
+  },
+  "locales": ["en"],
+  "defaultLocale": "en",
+  "packs": [
+    {
+      "id": "explore-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "speed": 0.11,
+        "interactRadius": 2.1
+      }
+    },
+    {
+      "id": "quest-journal",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "showToasts": true,
+        "hudAnchor": "top-right"
+      }
+    },
+    {
+      "id": "detective-puzzle-kit",
+      "version": "1.1.0",
+      "enabled": true
+    }
+  ]
+}

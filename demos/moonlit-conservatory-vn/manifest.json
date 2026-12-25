@@ -84,7 +84,7 @@
     "advance": "Space / Enter (Replay / Advance)",
     "chapters": "1 / 2 / 3 (Jump Act)",
     "scene": "B (Toggle Atrium / Balcony)",
-    "camera": "C (Shot) \u00b7 Q/E (Orbit) \u00b7 Z/X (Zoom)",
+    "camera": "C (Shot) · Q/E (Orbit) · Z/X (Zoom)",
     "walk": "WASD / Arrows (Explore Stage)",
     "menu": "Esc"
   },
@@ -211,5 +211,16 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "cinema-director-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "orbitStepDeg": 15,
+        "enableDirectorHud": true
+      }
+    }
+  ]
 }

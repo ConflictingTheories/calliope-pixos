@@ -1,0 +1,82 @@
+-- PixoSpritz PixoPack 1.1 Plugin: Tactical RPG Grid & AI Kit (`pixos.lib.tactics`)
+-- Strip-mined from aether-chronicles & verdant-sanctum tactical modes.
+
+local M = {}
+
+local function get_params()
+  if pixos and pixos.pack_params then
+    return pixos.pack_params("tactics-kit") or {}
+  end
+  if PACK_PARAMS then return PACK_PARAMS end
+  return {}
+end
+
+local function apply_filter(name, value, ctx)
+  if pixos and pixos.hooks and pixos.hooks.apply_filter then
+    return pixos.hooks.apply_filter(name, value, ctx)
+  end
+  return value
+end
+
+local function emit_hook(name, payload)
+  if pixos and pixos.hooks and pixos.hooks.emit then
+    pixos.hooks.emit(name, payload)
+  elseif pixos and pixos.emit then
+    pixos.emit(name, payload)
+  end
+end
+
+function M.manhattan(x1, y1, x2, y2)
+  return math.abs((x1 or 0) - (x2 or 0)) + math.abs((y1 or 0) - (y2 or 0))
+end
+
+function M.in_range(ax, ay, bx, by, range)
+  return M.manhattan(ax, ay, bx, by) <= (range or 1)
+end
+
+function M.calc_damage(attacker, defender, skill, opts)
+  opts = opts or {}
+  local cfg = get_params()
+  local atk = (attacker and attacker.atk) or 20
+  local def = (defender and defender.def) or 8
+  local power = (skill and skill.power) or 12
+  local raw = math.floor(atk * 1.25 + power - def * 0.7)
+
+  local heightDiff = (opts.attackerZ or 0) - (opts.defenderZ or 0)
+  if heightDiff > 0 then
+    raw = math.floor(raw * (1 + (cfg.elevationBonus or 0.15)))
+  end
+  if opts.geoBoost then
+    raw = math.floor(raw * (1 + (cfg.geoChainBonus or 0.25)))
+    emit_hook("tactics:geo_chain", { attacker = attacker and attacker.id, bonus = cfg.geoChainBonus or 0.25 })
+  end
+  raw = apply_filter("tactics:before_damage", raw, {
+    attacker = attacker and attacker.id,
+    defender = defender and defender.id,
+    skill = skill and skill.id
+  })
+  local cap = cfg.damageCap or 9999
+  if raw < 1 then return 1 end
+  if raw > cap then return cap end
+  return raw
+end
+
+function M.pick_ai_target(enemy, allies)
+  if not enemy or not allies then return nil end
+  local best = nil
+  local bestScore = -999999
+  for _, ally in ipairs(allies) do
+    if ally and (ally.hp or 0) > 0 then
+      local dist = M.manhattan(enemy.x or 0, enemy.y or 0, ally.x or 0, ally.y or 0)
+      local lowHpBonus = math.max(0, 100 - (ally.hp or 100)) * 0.4
+      local score = lowHpBonus - dist * 12
+      if score > bestScore then
+        bestScore = score
+        best = ally
+      end
+    end
+  end
+  return best
+end
+
+return M

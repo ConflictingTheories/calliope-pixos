@@ -1,0 +1,12 @@
+-- Candy-Cane EMP Disruptor Pickup (v2.0)
+if pixos.get_flag('emp_acquired') then
+  pixos.ui.toast('Press [F] for EMP Disruptor or [J] for Baton Combo!', { kind = 'info', durationMs = 1400 })
+  return
+end
+pixos.set_flag('emp_acquired', true)
+pixos.add_item('emp_disruptor')
+pixos.hide_sprite('emp_drop_sp')
+SNP.emp = SNP.maxEmp
+pixos.play_sfx('audio/sfx/pickup.ogg')
+pixos.play_pixel_vfx('vfx/emp_burst.pxfx', { targetId = 'avatar' })
+pixos.show_dialogue('Holly Vance', 'Tinsel’s Candy-Cane EMP Disruptor! Press [F] to blast an arc wave that stuns Sentinels, blinds spotlights, and overloads boss Shield Pylons—or press [J] for a 3-hit Baton Combo & Perfect Parry!', { portrait = 'textures/portraits/holly_smirk.png' })

@@ -29,11 +29,16 @@ return function(time, params)
     return
   end
 
-  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
-  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
-  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+  if pixos.lib and pixos.lib.explore then
+    pixos.lib.explore.handle_camera_keys()
+  else
+    if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+    if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+    if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+  end
 
   local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  local dtScale = math.min(2.5, math.max(0.25, dt / 16.67))
   if Platformer.attackTimer > 0 then Platformer.attackTimer = math.max(0, Platformer.attackTimer - dt) end
   if Platformer.comboResetTimer > 0 then
     Platformer.comboResetTimer = math.max(0, Platformer.comboResetTimer - dt)
@@ -114,7 +119,7 @@ return function(time, params)
   elseif pixos.is_action_held('move_right') then dx = 1 end
 
   local sprinting = pixos.is_action_held('sprint')
-  local speed = sprinting and Platformer.runSpeed or Platformer.walkSpeed
+  local speed = (sprinting and Platformer.runSpeed or Platformer.walkSpeed) * dtScale
   local moving = (dx ~= 0 or dy ~= 0)
 
   if moving then
@@ -180,8 +185,8 @@ return function(time, params)
   end
 
   if not Platformer.grounded or Platformer.z > floorZ then
-    Platformer.z = Platformer.z + Platformer.vz
-    Platformer.vz = Platformer.vz - Platformer.gravity
+    Platformer.z = Platformer.z + Platformer.vz * dtScale
+    Platformer.vz = Platformer.vz - Platformer.gravity * dtScale
     if Platformer.z <= floorZ then
       Platformer.z = floorZ
       Platformer.vz = 0
@@ -356,7 +361,7 @@ return function(time, params)
         })
         pixos.show_banner(enemy.name .. ' winds up! Jump or dodge!', '#f97316', 500)
       elseif dist < 5.0 and dist > 1.15 then
-        local spd = enemy.id == 'spire_guardian' and 0.036 or 0.030
+        local spd = (enemy.id == 'spire_guardian' and 0.036 or 0.030) * dtScale
         local stepX = ((px - enemy.x) / dist) * spd
         local stepY = ((py - enemy.y) / dist) * spd
         local nx, ny = enemy.x + stepX, enemy.y + stepY
@@ -364,7 +369,7 @@ return function(time, params)
         if pixos.can_walk(enemy.x, ny, enemy.id) then enemy.y = ny end
         pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y)
       elseif dist >= 5.0 then
-        local nx = enemy.x + enemy.dir * 0.018
+        local nx = enemy.x + enemy.dir * 0.018 * dtScale
         if math.abs(nx - enemy.homeX) > 1.2 or not pixos.can_walk(nx, enemy.y, enemy.id) then
           enemy.dir = -enemy.dir
         else
@@ -418,12 +423,15 @@ return function(time, params)
     end
     if not nearAction then
       local npcTargets = {
-        { x = 5, y = 11, prompt = '[E] Talk to Ranger Lyra', trigger = 'sprite/lyra_talk' },
-        { x = 3, y = 3, prompt = '[E] Open Skyward Chest', trigger = 'sprite/treasure_chest' },
-        { x = 14, y = 3, prompt = '[E] Ascend to Sky Spire Summit', trigger = 'sprite/spire_portal' },
+        { id = 'ranger_lyra', x = 5, y = 11, prompt = '[E] Talk to Ranger Lyra', trigger = 'sprite/lyra_talk' },
+        { id = 'treasure_chest', x = 3, y = 3, prompt = '[E] Open Skyward Chest', trigger = 'sprite/treasure_chest' },
+        { id = 'spire_portal', x = 14, y = 3, prompt = '[E] Ascend to Sky Spire Summit', trigger = 'sprite/spire_portal' },
       }
       for _, t in ipairs(npcTargets) do
-        if math.sqrt((px - t.x) ^ 2 + (py - t.y) ^ 2) < 1.9 then
+        local livePos = t.id and pixos.get_sprite_pos and pixos.get_sprite_pos(t.id)
+        local tx = (livePos and livePos[1]) or t.x
+        local ty = (livePos and livePos[2]) or t.y
+        if math.sqrt((px - tx) ^ 2 + (py - ty) ^ 2) < 1.9 then
           nearPrompt = t.prompt
           nearAction = function()
             platformer_set_anim('interact')

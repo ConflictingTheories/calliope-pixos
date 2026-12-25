@@ -1,20 +1,49 @@
--- PixoSpritz Gameplay Pack: Turn-Based Battle (Pure .pxs module, zero engine coupling)
--- Drop into any .pxz package alongside data/skills.json
+-- PixoSpritz PixoPack 1.1 Plugin: Turn-Based Battle (`pixos.lib.battle`)
+-- Reads configurable params via pixos.pack_params("turn-battle"), resolves skills
+-- from pixos.db.skill(), triggers parameterized VFX with origin/target, and emits
+-- battle:before_damage / battle:on_turn_start / battle:on_victory hooks.
 
 local M = {}
 
+local function get_params()
+  if pixos and pixos.pack_params then
+    return pixos.pack_params("turn-battle") or {}
+  end
+  if PACK_PARAMS then return PACK_PARAMS end
+  return {}
+end
+
+local function emit_hook(name, payload)
+  if pixos and pixos.hooks and pixos.hooks.emit then
+    pixos.hooks.emit(name, payload)
+  elseif pixos and pixos.emit then
+    pixos.emit(name, payload)
+  end
+end
+
+local function apply_filter(name, value, ctx)
+  if pixos and pixos.hooks and pixos.hooks.apply_filter then
+    return pixos.hooks.apply_filter(name, value, ctx)
+  end
+  return value
+end
+
 function M.create_encounter(player, enemy, opts)
   opts = opts or {}
+  local cfg = get_params()
   return {
     turn = 1,
     outcome = "ongoing",
     defending = false,
+    atbMode = opts.atbMode ~= nil and opts.atbMode or (cfg.atbMode == true),
+    damageCap = opts.damageCap or cfg.damageCap or 9999,
     canFlee = opts.canFlee ~= false,
     rewardGold = opts.rewardGold or (enemy and enemy.rewardGold) or 0,
     rewardXp = opts.rewardXp or (enemy and enemy.rewardXp) or 0,
     returnMode = opts.returnMode or nil,
     rewardPaid = false,
     player = {
+      id = player.id or "avatar",
       name = player.name or "Hero",
       hp = player.hp or 100,
       maxHp = player.maxHp or 100,
@@ -24,23 +53,69 @@ function M.create_encounter(player, enemy, opts)
       def = player.def or 8
     },
     enemy = {
+      id = enemy.id or "enemy",
       name = enemy.name or "Foe",
       hp = enemy.hp or 65,
       maxHp = enemy.maxHp or 65,
       atk = enemy.atk or 14,
-      def = enemy.def or 6
+      def = enemy.def or 6,
+      weakness = enemy.weakness or nil
     }
   }
 end
 
-function M.calc_damage(atk, def, power)
-  local raw = math.floor((atk * 1.4) + power - (def * 0.8))
+function M.start(encounter)
+  if not encounter then return nil end
+  emit_hook("battle:on_turn_start", { turn = encounter.turn or 1, actor = encounter.player and encounter.player.name or "Hero" })
+  M.render_hud(encounter)
+  return encounter
+end
+
+function M.calc_damage(atk, def, power, opts)
+  opts = opts or {}
+  local cfg = get_params()
+  local cap = opts.damageCap or cfg.damageCap or 9999
+  local raw = math.floor((atk * 1.4) + (power or 10) - (def * 0.8))
+  if opts.weakness and opts.element and opts.weakness == opts.element then
+    raw = math.floor(raw * 1.5)
+  end
+  raw = apply_filter("battle:before_damage", raw, opts)
   if raw < 1 then return 1 end
+  if raw > cap then return cap end
   return raw
 end
 
+function M.resolve_skill(skillOrId)
+  if type(skillOrId) == "table" then return skillOrId end
+  if type(skillOrId) == "string" and pixos and pixos.db and pixos.db.skill then
+    local found = pixos.db.skill(skillOrId)
+    if found then return found end
+  end
+  return { id = tostring(skillOrId or "strike"), name = tostring(skillOrId or "Strike"), power = 15, mpCost = 0 }
+end
+
+function M.cast_skill(state, casterId, skillId, targetId)
+  local skill = M.resolve_skill(skillId)
+  if pixos and pixos.play_pixel_vfx then
+    local vfxKind = skill.vfx or (skill.element == "ice" and "ice" or (skill.element == "fire" and "fire" or (skill.element == "lightning" and "lightning" or "slash")))
+    pixos.play_pixel_vfx(vfxKind, {
+      origin = casterId or (state and state.player and state.player.id) or "avatar",
+      target = targetId or (state and state.enemy and state.enemy.id) or "enemy",
+      element = skill.element
+    })
+  end
+  if state and type(state) == "table" and state.player and state.enemy then
+    return M.player_skill(state, skill)
+  end
+  return skill
+end
+
 local function enemy_counter_turn(state)
-  local edmg = M.calc_damage(state.enemy.atk, state.player.def, 8)
+  local edmg = M.calc_damage(state.enemy.atk, state.player.def, 8, {
+    damageCap = state.damageCap,
+    attacker = state.enemy.name,
+    target = state.player.name
+  })
   if state.defending then
     edmg = math.max(1, math.floor(edmg * 0.5))
     state.defending = false
@@ -50,12 +125,14 @@ local function enemy_counter_turn(state)
     state.outcome = "defeat"
   else
     state.turn = state.turn + 1
+    emit_hook("battle:on_turn_start", { turn = state.turn, actor = state.player.name })
   end
   return edmg
 end
 
-function M.player_skill(state, skill)
+function M.player_skill(state, skillOrId)
   if state.outcome ~= "ongoing" then return state end
+  local skill = M.resolve_skill(skillOrId)
   local cost = skill.mpCost or 0
   if state.player.mp < cost then
     if pixos and pixos.ui and pixos.ui.toast then
@@ -70,7 +147,13 @@ function M.player_skill(state, skill)
     local heal = math.abs(skill.power)
     state.player.hp = math.min(state.player.maxHp, state.player.hp + heal)
   else
-    local dmg = M.calc_damage(state.player.atk, state.enemy.def, skill.power or 10)
+    local dmg = M.calc_damage(state.player.atk, state.enemy.def, skill.power or 10, {
+      damageCap = state.damageCap,
+      element = skill.element,
+      weakness = state.enemy.weakness,
+      attacker = state.player.name,
+      target = state.enemy.name
+    })
     state.enemy.hp = math.max(0, state.enemy.hp - dmg)
   end
 
@@ -164,6 +247,7 @@ function M.finish_encounter(state)
         pixos.set_flag("xp", curXp + state.rewardXp)
       end
     end
+    emit_hook("battle:on_victory", { rewardGold = state.rewardGold, rewardXp = state.rewardXp, turn = state.turn })
   end
   if pixos and pixos.emit then
     pixos.emit("battle:ended", { outcome = state.outcome, turn = state.turn })

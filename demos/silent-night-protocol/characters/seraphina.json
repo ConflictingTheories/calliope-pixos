@@ -1,0 +1,18 @@
+{
+  "id": "seraphina",
+  "name": "Seraphina Frost",
+  "title": "Head Archivist",
+  "classId": "archivist",
+  "level": 10,
+  "exp": 1200,
+  "sprite": "sprites/seraphina.json",
+  "portraitSrc": "textures/portraits/seraphina_neutral.png",
+  "stats": {
+    "hp": 90,
+    "sp": 120,
+    "atk": 22,
+    "def": 14,
+    "lck": 24
+  },
+  "tags": ["silent-night-protocol"]
+}

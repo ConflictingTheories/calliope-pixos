@@ -1,0 +1,12 @@
+; PixoFX (.pxfx) — Candy-Cane Baton Melee Slash Arc
+FX "baton_slash"
+CATEGORY combat
+DURATION 0.34
+SEED 211
+PALETTE #ffffff #7ef3ff #fbbf24
+
+PHASE 0.00 0.55 front
+  FLASH x=0 y=-8 r=3..16 col=0 glow=1
+  RING  x=0 y=-6 rx=6..34 ry=3..14 col=1 glow=1 thick=3 ease=out
+PHASE 0.15 1.00 front
+  SPARK n=14 x=0 y=-8 r=4..28 arm=5..1 col=2..0 glow=1

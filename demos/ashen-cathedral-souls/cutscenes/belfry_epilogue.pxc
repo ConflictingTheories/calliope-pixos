@@ -4,7 +4,9 @@
 @char KNIGHT portrait=textures/portraits/ashen_knight.png
 @char SERA portrait=textures/portraits/blind_ringer.png
 @mode live
+@atmosphere eclipse [duration=900]
 @transition fade_in [duration=1200]
+
 @parallel
 @camera rail (6.5,9.5,3.6) (6.5,4.2,2.8) [duration=3600,distance=11.5,yaw=12,pitch=28]
 @subtitle "THE BELFRY OF ASH · Summit of the Cathedral" [duration=2800]
@@ -14,6 +16,8 @@
 @vfx vfx/ember_nova.pxfx [target=bell_of_ash]
 @camera focus 5.8,5.2,2.2 [duration=1200,distance=8.0,yaw=-16,pitch=24]
 @sprite blind_ringer animate talk
+@portrait SERA textures/portraits/blind_ringer.png [position=right,expression=sad]
+@bubble blind_ringer "He was my brother once..." [duration=1700,style=whisper]
 SERA: I heard Malakor's halberd fall from three stories below... He was my brother once, before the fire took his mercy.
 
 SERA: The rope is in your hand, Ash-Bearer. Strike the bronze and wake the valley—or cut the cord and let the ash sleep forever.
@@ -23,6 +27,9 @@ SERA: The rope is in your hand, Ash-Bearer. Strike the bronze and wake the valle
   - "Snuff the Ember & Grant the Cathedral Quiet Ash" -> silence
 
 @label rekindle
+@atmosphere dawn [duration=1100]
+@flash [color=#fb923c,duration=320,intensity=0.9]
+@hitstop 140
 @sfx audio/sfx/clang.ogg
 @camera shake 0.38 600
 @vfx supernova [target=bell_of_ash]
@@ -31,11 +38,12 @@ SERA: The rope is in your hand, Ash-Bearer. Strike the bronze and wake the valle
 @subtitle "ENDING I · DAWN OF THE SECOND EMBER" [duration=3400]
 @endparallel
 @subtitle clear
-KNIGHT: Let the bronze carry across the hills. The long night breaks at last.
+@cutin KNIGHT "Let the bronze carry across the hills. The long night breaks at last." [position=left,expression=determined]
 @set ending_rekindle true
 @jump finale
 
 @label silence
+@atmosphere noir [duration=1100]
 @sfx audio/sfx/roll.ogg
 @vfx dash_blink [target=bell_of_ash]
 @parallel
@@ -43,9 +51,10 @@ KNIGHT: Let the bronze carry across the hills. The long night breaks at last.
 @subtitle "ENDING II · AGE OF QUIET ASH" [duration=3400]
 @endparallel
 @subtitle clear
-KNIGHT: No more endless burnings, Malakor. Rest in peace.
+@cutin KNIGHT "No more endless burnings, Malakor. Rest in peace." [position=left,expression=sad]
 @set ending_silence true
 
 @label finale
+@portrait clear
 @transition fade_out [duration=1600]
 @end

@@ -1,0 +1,9 @@
+-- Rooftop Launch Deck Epilogue Interaction (shows dynamic Detective Rank)
+local clues = snp_clue_count()
+local toys = snp_toy_count()
+local rank = pixos.get_state('detective_rank') or ((clues >= 6 and toys >= 6 and SNP.lockdowns == 0) and 'S' or ((clues >= 4 or SNP.lockdowns == 0) and 'A' or 'B'))
+local msg = rank == 'S' and 'Flawless ghost detective work! Zero lockdowns, every clue and heirloom recovered. North Pole legend!'
+  or (rank == 'A' and 'Sharp eye, Inspector! Christmas launches on schedule—return anytime to chase Rank S!'
+  or 'You saved Christmas against the odds! Hunt down all 6 clues, 6 heirloom toys, and zero lockdowns for Rank S.')
+pixos.play_sfx('audio/sfx/chime.ogg')
+pixos.show_dialogue('Santa Claus', 'FINAL DETECTIVE RANK: ' .. rank .. '  |  Clues: ' .. clues .. '/6 · Rare Toys: ' .. toys .. '/6 · Lockdowns: ' .. tostring(SNP.lockdowns) .. '\n' .. msg, { portrait = 'textures/portraits/santa_neutral.png' })

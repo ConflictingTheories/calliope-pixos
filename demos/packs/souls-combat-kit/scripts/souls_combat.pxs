@@ -1,0 +1,102 @@
+-- PixoPack 1.1 Plugin: Souls-Like Action RPG Kit (`pixos.lib.souls`)
+-- Provides dt-scaled stamina, dodge roll i-frames, timed parry windows,
+-- posture breaks, riposte crits, and composable combat filter hooks.
+
+local M = {}
+
+local function get_params()
+  if pixos.pack_params then
+    return pixos.pack_params('souls-combat-kit') or {}
+  end
+  return PACK_PARAMS or {}
+end
+
+function M.create_fighter(spriteId, overrides)
+  local p = get_params()
+  local o = overrides or {}
+  local maxStam = o.maxStam or p.maxStamina or 100
+  return {
+    spriteId = spriteId or 'avatar',
+    hp = o.hp or 100,
+    maxHp = o.maxHp or 100,
+    stam = maxStam,
+    maxStam = maxStam,
+    stamRegen = o.stamRegen or p.staminaRegen or 0.44,
+    dodgeCost = o.dodgeCost or p.dodgeCost or 20,
+    parryWindowMs = o.parryWindowMs or p.parryWindowMs or 260,
+    riposteMult = o.riposteMult or p.riposteMult or 2.5,
+    flasks = o.flasks or 3,
+    maxFlasks = o.maxFlasks or 3,
+    rollTimer = 0,
+    invuln = 0,
+    atkCool = 0,
+    parryWindow = 0,
+    parryCool = 0,
+    comboStep = 0,
+    comboTimer = 0,
+  }
+end
+
+function M.tick_timers(f, dtMs)
+  if not f then return false end
+  local dt = dtMs or (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
+  local dtScale = math.min(2.5, math.max(0.25, dt / 16.67))
+  local prevInt = math.floor(f.stam)
+  f.stam = math.min(f.maxStam, f.stam + f.stamRegen * dtScale)
+  if f.rollTimer > 0 then f.rollTimer = math.max(0, f.rollTimer - dt) end
+  if f.atkCool > 0 then f.atkCool = math.max(0, f.atkCool - dt) end
+  if f.parryWindow > 0 then f.parryWindow = math.max(0, f.parryWindow - dt) end
+  if f.parryCool > 0 then f.parryCool = math.max(0, f.parryCool - dt) end
+  if f.invuln > 0 then f.invuln = math.max(0, f.invuln - dt) end
+  if f.comboTimer > 0 then
+    f.comboTimer = math.max(0, f.comboTimer - dt)
+    if f.comboTimer <= 0 then f.comboStep = 0 end
+  end
+  return math.floor(f.stam) ~= prevInt
+end
+
+function M.try_dodge(f)
+  if not f or f.rollTimer > 0 or f.stam < f.dodgeCost then return false end
+  f.stam = f.stam - f.dodgeCost
+  f.rollTimer = 260
+  f.invuln = 340
+  return true
+end
+
+function M.try_parry(f)
+  if not f or f.parryCool > 0 or f.atkCool > 0 or f.stam < 12 then return false end
+  f.stam = f.stam - 12
+  f.parryWindow = f.parryWindowMs
+  f.parryCool = 500
+  return true
+end
+
+function M.resolve_hit(f, enemy, baseDmg, poiseDmg)
+  if not f or not enemy or not enemy.alive then return 0, false end
+  local isRiposte = (enemy.staggered or 0) > 0
+  local dmg = isRiposte and math.floor(baseDmg * f.riposteMult) or baseDmg
+  if pixos.hooks and pixos.hooks.apply_filter then
+    dmg = math.floor(pixos.hooks.apply_filter('souls:before_hit', dmg, {
+      attacker = f.spriteId,
+      target = enemy.id,
+      isRiposte = isRiposte,
+    }) or dmg)
+  end
+  enemy.hp = math.max(0, enemy.hp - dmg)
+  if isRiposte then
+    enemy.staggered = 0
+    enemy.poise = enemy.maxPoise or 50
+  else
+    enemy.poise = math.max(0, (enemy.poise or 50) - (poiseDmg or 15))
+    if enemy.poise <= 0 and enemy.hp > 0 then
+      enemy.staggered = 2400
+      enemy.windup = 0
+      if pixos.hooks and pixos.hooks.emit then
+        pixos.hooks.emit('souls:on_posture_break', { target = enemy.id, attacker = f.spriteId })
+      end
+    end
+  end
+  return dmg, isRiposte
+end
+
+return M

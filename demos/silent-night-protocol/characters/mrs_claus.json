@@ -1,0 +1,18 @@
+{
+  "id": "mrs_claus",
+  "name": "Evelyn Claus",
+  "title": "Tactical Director",
+  "classId": "tactician",
+  "level": 10,
+  "exp": 1200,
+  "sprite": "sprites/mrs_claus.json",
+  "portraitSrc": "textures/portraits/mrs_claus_neutral.png",
+  "stats": {
+    "hp": 140,
+    "sp": 140,
+    "atk": 28,
+    "def": 24,
+    "lck": 28
+  },
+  "tags": ["silent-night-protocol"]
+}

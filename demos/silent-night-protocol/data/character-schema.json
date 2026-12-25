@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "stats": [
+    {
+      "key": "hp",
+      "label": "Vitality",
+      "default": 100
+    },
+    {
+      "key": "sp",
+      "label": "EMP Charge",
+      "default": 100
+    },
+    {
+      "key": "atk",
+      "label": "Strike",
+      "default": 25
+    },
+    {
+      "key": "def",
+      "label": "Resolve",
+      "default": 15
+    },
+    {
+      "key": "lck",
+      "label": "Intuition",
+      "default": 20
+    }
+  ]
+}

@@ -94,5 +94,25 @@
         }
       ]
     }
-  }
+  },
+  "packs": [
+    {
+      "id": "explore-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "speed": 0.09,
+        "interactRadius": 1.8
+      }
+    },
+    {
+      "id": "arcade-shooter-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "maxAmmo": 6,
+        "reloadMs": 1200
+      }
+    }
+  ]
 }

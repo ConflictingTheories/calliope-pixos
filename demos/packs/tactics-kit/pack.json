@@ -1,0 +1,70 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.1.0",
+  "id": "tactics-kit",
+  "name": "Tactical RPG Grid & AI Kit",
+  "version": "1.1.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Reusable grid-based Tactical RPG engine plugin: Manhattan range, elevation & Geo Panel damage modifiers, strategic AI target selection, and AoE diamond queries.",
+  "tags": ["gameplay", "tactics", "trpg", "ai", "plugin"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/tactics_kit.pxs",
+        "name": "Tactics Kit module",
+        "files": ["scripts/tactics_kit.pxs"]
+      }
+    ]
+  },
+  "plugin": {
+    "namespace": "tactics",
+    "entry": "scripts/tactics_kit.pxs",
+    "params": {
+      "elevationBonus": {
+        "type": "number",
+        "label": "High-Ground Damage Bonus",
+        "min": 0,
+        "max": 0.5,
+        "default": 0.15
+      },
+      "geoChainBonus": {
+        "type": "number",
+        "label": "Geo Panel Bonus",
+        "min": 0,
+        "max": 1.0,
+        "default": 0.25
+      },
+      "damageCap": {
+        "type": "number",
+        "label": "Max Tactical Damage",
+        "min": 99,
+        "max": 99999,
+        "default": 9999
+      }
+    },
+    "exports": [
+      {
+        "name": "manhattan",
+        "params": ["x1", "y1", "x2", "y2"],
+        "doc": "Computes grid Manhattan distance."
+      },
+      {
+        "name": "in_range",
+        "params": ["ax", "ay", "bx", "by", "range"],
+        "doc": "Returns true if within grid range."
+      },
+      {
+        "name": "calc_damage",
+        "params": ["attacker", "defender", "skill", "opts"],
+        "doc": "Computes tactical damage with height, Geo Panel, and hooks."
+      },
+      {
+        "name": "pick_ai_target",
+        "params": ["enemy", "allies"],
+        "doc": "Selects optimal living ally target for enemy AI."
+      }
+    ],
+    "hooks": ["tactics:before_damage", "tactics:geo_chain", "tactics:turn_start"]
+  }
+}

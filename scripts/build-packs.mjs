@@ -348,6 +348,13 @@ export async function buildPacks({ targetDir = outDir } = {}) {
     buildScriptModulePack('quest-journal'),
     buildScriptModulePack('turn-battle'),
     buildScriptModulePack('world-clock'),
+    buildScriptModulePack('platformer-kit'),
+    buildScriptModulePack('souls-combat-kit'),
+    buildScriptModulePack('explore-kit'),
+    buildScriptModulePack('tactics-kit'),
+    buildScriptModulePack('detective-puzzle-kit'),
+    buildScriptModulePack('cinema-director-kit'),
+    buildScriptModulePack('arcade-shooter-kit'),
   ];
 
   const built = [];

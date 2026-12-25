@@ -297,7 +297,7 @@
     "Interact": "Space / E",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Ico \u00b7 Shadow of the Colossus \u00b7 Diablo 2 \u00b7 Chrono Cross",
+  "aestheticLineage": "Ico · Shadow of the Colossus · Diablo 2 · Chrono Cross",
   "id": "emberfall-haven",
   "universe": {
     "id": "pixospritz-festival",
@@ -305,5 +305,25 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "explore-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "speed": 0.115,
+        "interactRadius": 2.1
+      }
+    },
+    {
+      "id": "quest-journal",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "showToasts": true,
+        "hudAnchor": "top-right"
+      }
+    }
+  ]
 }

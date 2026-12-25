@@ -1,5 +1,6 @@
 -- Tactics mode per-frame update (Elemental Trials)
 return function(time, params)
+  local tactics = pixos.lib and pixos.lib.tactics
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
   if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then

@@ -1,0 +1,18 @@
+{
+  "id": "tinsel",
+  "name": "Tinsel McJingle",
+  "title": "Information Broker",
+  "classId": "rogue",
+  "level": 10,
+  "exp": 1200,
+  "sprite": "sprites/tinsel.json",
+  "portraitSrc": "textures/portraits/tinsel_neutral.png",
+  "stats": {
+    "hp": 85,
+    "sp": 90,
+    "atk": 20,
+    "def": 12,
+    "lck": 30
+  },
+  "tags": ["silent-night-protocol"]
+}

@@ -1,0 +1,7 @@
+-- Clue 2: Torn Velvet Ribbon
+pixos.play_sfx('audio/sfx/clue.ogg')
+pixos.play_pixel_vfx('vfx/noir_scan.pxfx', { targetId = 'avatar' })
+pixos.set_flag('clue_ribbon', true)
+pixos.hide_sprite('clue_ribbon_sp')
+pixos.show_dialogue('Holly Vance', 'Midnight-navy velvet ribbon with antique gold filigree caught on the bridge rail. That’s not standard elf issue—that matches the Solstice Archives uniform!', { portrait = 'textures/portraits/holly_determined.png' })
+pixos.ui.toast('Clue Added: Gold-Trimmed Velvet Ribbon', { kind = 'success', durationMs = 2200 })

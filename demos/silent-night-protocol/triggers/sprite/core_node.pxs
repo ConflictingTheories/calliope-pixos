@@ -1,0 +1,16 @@
+-- Sub-Zero Defense Core Override Node
+local idx = pixos.get_state('active_arg') or '1'
+local flag = 'node_' .. tostring(idx) .. '_hacked'
+if pixos.get_flag(flag) then
+  pixos.ui.toast('Node ' .. tostring(idx) .. ' already overridden.', { kind = 'info', durationMs = 1100 })
+  return
+end
+pixos.set_flag(flag, true)
+pixos.play_sfx('audio/sfx/chime.ogg')
+pixos.play_pixel_vfx('vfx/emp_burst.pxfx', { targetId = 'avatar' })
+local total = snp_node_count()
+pixos.show_banner('DEFENSE CORE NODE ' .. tostring(idx) .. ' OVERRIDDEN (' .. total .. '/3)', '#38bdf8', 1700)
+if total >= 3 then
+  pixos.play_sfx('audio/sfx/vault_open.ogg')
+  pixos.show_banner('ALL NODES DOWN! SLEIGH HANGAR BLAST DOOR UNLOCKED', '#34d399', 2200)
+end

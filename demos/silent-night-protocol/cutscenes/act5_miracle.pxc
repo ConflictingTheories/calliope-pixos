@@ -1,0 +1,38 @@
+# Silent Night Protocol v4.0 — Act V Finale: Operation Crimson Sleigh
+@mode live
+@live3d on
+@transition bayer_fade [duration=700]
+@char HOLLY portrait=textures/portraits/holly_neutral.png [slot=left]
+@char SANTA portrait=textures/portraits/santa_neutral.png [slot=right]
+@char MRSCLAUS portrait=textures/portraits/mrs_claus_neutral.png [slot=right]
+@char SERAPHINA portrait=textures/portraits/seraphina_worried.png [slot=left]
+
+@parallel
+@camera rail (6.5,8.0,1.2) (10.5,5.8,1.5) [duration=3000,distance=12.6,yaw=-8,pitch=24]
+@sprite avatar walk 10.5 8.4 [duration=2200,anim=walk,lookAt=santa_epilogue]
+@sprite santa_epilogue walk 9.8 7.5 [duration=1900,anim=walk,lookAt=avatar]
+@sprite mrs_claus_epilogue walk 11.2 7.5 [duration=1900,anim=walk,lookAt=avatar]
+@sprite seraphina_epilogue walk 8.0 8.6 [duration=2200,anim=walk,lookAt=santa_epilogue]
+@endparallel
+@sfx audio/sfx/decoy_bells.ogg
+@vfx vfx/aurora_miracle.pxfx [target=santa_epilogue]
+@bloom intensity=0.52 threshold=0.68 radius=2.2
+@subtitle "DECEMBER 24 — 11:59 PM — STARLIGHT LAUNCH DECK" [duration=2200]
+@wait 900
+@subtitle clear
+
+SANTA: [expression=neutral,position=right] The aurora burns green again, Inspector Vance. Every chimney on Earth owes its light to you tonight.
+MRSCLAUS: [expression=neutral,position=right] And to old Barnaby. His sacrifice—and your sharp eye—kept the workshop true to why we fly in the first place.
+SERAPHINA: [expression=worried,position=left] I tried to control Christmas with brass and locks. I’m sorry, Commander. I’ll spend every winter earning back their trust.
+@emotion HOLLY smirk
+*HOLLY: [cutin=size=large,expression=smirk,position=left] Keep your ledger open, Archivist. I’ll be watching from Aurora Plaza.
+@do setFlag [name=christmas_saved,value=true]
+SANTA: [expression=neutral,position=right] Take the Starlight Detective Badge and the First Silver Bell. Wherever your .pxa avatar travels in PixoSpritz, carry our thanks—and ring for those who still believe!
+@sfx audio/sfx/chime.ogg
+@vfx vfx/aurora_miracle.pxfx [target=avatar]
+@subtitle clear
+@subtitle "CASE CLOSED — MERRY CHRISTMAS FROM PIXOSPRITZ" [duration=3000]
+@wait 1800
+@camera reset 450
+@subtitle clear
+@end

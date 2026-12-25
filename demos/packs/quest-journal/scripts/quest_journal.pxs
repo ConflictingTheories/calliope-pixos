@@ -1,8 +1,33 @@
--- PixoSpritz Gameplay Pack: Quest Journal (Pure .pxs module, zero engine coupling)
--- Drop into any .pxz package alongside data/quests.json
+-- PixoSpritz PixoPack 1.1 Plugin: Quest Journal (`pixos.lib.quests`)
+-- Reads configurable params via pixos.pack_params("quest-journal"), syncs flags,
+-- and emits quest:started / quest:updated / quest:completed hooks.
 
 local M = {}
 M.quests = {}
+
+local function get_params()
+  if pixos and pixos.pack_params then
+    return pixos.pack_params("quest-journal") or {}
+  end
+  if PACK_PARAMS then return PACK_PARAMS end
+  return {}
+end
+
+local function emit_hook(name, payload)
+  if pixos and pixos.hooks and pixos.hooks.emit then
+    pixos.hooks.emit(name, payload)
+  elseif pixos and pixos.emit then
+    pixos.emit(name, payload)
+  end
+end
+
+local function show_toast(msg, duration)
+  local cfg = get_params()
+  if cfg.showToasts == false then return end
+  if pixos and pixos.ui and pixos.ui.toast then
+    pixos.ui.toast(msg, duration or 2.2)
+  end
+end
 
 function M.register(id, title, total_stages, reward)
   M.quests[id] = {
@@ -25,9 +50,8 @@ function M.start(id)
     pixos.set_flag("quest:" .. id .. ":status", "active")
     pixos.set_flag("quest:" .. id .. ":stage", 1)
   end
-  if pixos and pixos.ui and pixos.ui.toast then
-    pixos.ui.toast("Quest Started: " .. q.title, 2.5)
-  end
+  emit_hook("quest:started", { id = id, title = q.title, stage = 1, total = q.total })
+  show_toast("Quest Started: " .. q.title, 2.5)
   M.render_hud(id)
   return true
 end
@@ -42,9 +66,8 @@ function M.advance(id)
   if pixos and pixos.set_flag then
     pixos.set_flag("quest:" .. id .. ":stage", q.stage)
   end
-  if pixos and pixos.ui and pixos.ui.toast then
-    pixos.ui.toast("Updated: " .. q.title .. " (" .. q.stage .. "/" .. q.total .. ")", 2.0)
-  end
+  emit_hook("quest:updated", { id = id, title = q.title, stage = q.stage, total = q.total })
+  show_toast("Updated: " .. q.title .. " (" .. q.stage .. "/" .. q.total .. ")", 2.0)
   M.render_hud(id)
   return true
 end
@@ -90,9 +113,8 @@ function M.complete(id)
     pixos.set_flag("quest:" .. id .. ":status", "completed")
   end
   M.grant_reward(id)
-  if pixos and pixos.ui and pixos.ui.toast then
-    pixos.ui.toast("Quest Completed: " .. q.title, 3.0)
-  end
+  emit_hook("quest:completed", { id = id, title = q.title, reward = q.reward })
+  show_toast("Quest Completed: " .. q.title, 3.0)
   M.render_hud(id)
   return true
 end
@@ -107,10 +129,11 @@ function M.render_hud(active_id)
   if not (pixos and pixos.ui and pixos.ui.panel) then return end
   local q = M.quests[active_id]
   if not q then return end
+  local cfg = get_params()
   pixos.ui.panel("quest_tracker", {
     title = q.title,
     subtitle = q.status == "completed" and "Completed" or ("Step " .. q.stage .. " / " .. q.total),
-    anchor = "top-right"
+    anchor = cfg.hudAnchor or "top-right"
   })
 end
 

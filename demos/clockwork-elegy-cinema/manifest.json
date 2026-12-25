@@ -6,7 +6,7 @@
   "kind": "movie",
   "formatVersion": "1.2.0",
   "genre": "Animated Film",
-  "description": "Flagship two-set 2.5HD animated short film directed in SpritzCut 2.0 across a rain-slicked clocktower viaduct and the Brass Pendulum Sanctum. Features full real-time director camera controls (pan, 360\u00b0 orbit, pitch, dolly zoom, 5 lens presets, DOF/bokeh, slow-mo, weather mood switching), rich textured diorama architecture, wet reflections, and custom clockwork_pulse.pxfx.",
+  "description": "Flagship two-set 2.5HD animated short film directed in SpritzCut 2.0 across a rain-slicked clocktower viaduct and the Brass Pendulum Sanctum. Features full real-time director camera controls (pan, 360° orbit, pitch, dolly zoom, 5 lens presets, DOF/bokeh, slow-mo, weather mood switching), rich textured diorama architecture, wet reflections, and custom clockwork_pulse.pxfx.",
   "author": "PixoSpritz",
   "tags": ["Cinema", "Movie", "Machinima", "Camera Rails", "2.5HD", "VFX", "Director Mode"],
   "initialZones": ["clocktower_viaduct"],
@@ -75,11 +75,11 @@
   },
   "controls": {
     "pan": "WASD / Arrows (Pan Camera)",
-    "orbit": "Q / E (Orbit Yaw) \u00b7 R / F (Tilt Pitch)",
+    "orbit": "Q / E (Orbit Yaw) · R / F (Tilt Pitch)",
     "zoom": "Z / X (Dolly Zoom In / Out)",
-    "lens": "C (5 Cinema Lens Presets) \u00b7 H (Reset)",
-    "fx": "V (DOF Bokeh) \u00b7 T (Slow-Mo) \u00b7 G (Lighting Mood)",
-    "acts": "1 / 2 / 3 (Jump Act) \u00b7 B (Switch Set) \u00b7 Space (Replay)"
+    "lens": "C (5 Cinema Lens Presets) · H (Reset)",
+    "fx": "V (DOF Bokeh) · T (Slow-Mo) · G (Lighting Mood)",
+    "acts": "1 / 2 / 3 (Jump Act) · B (Switch Set) · Space (Replay)"
   },
   "menus": {
     "start": {
@@ -198,5 +198,17 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "cinema-director-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "orbitStepDeg": 15,
+        "slowMoScale": 0.35,
+        "enableDirectorHud": true
+      }
+    }
+  ]
 }

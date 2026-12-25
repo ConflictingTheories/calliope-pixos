@@ -98,10 +98,10 @@
   },
   "controls": {
     "move": "WASD / Arrows",
-    "attack": "Space / J (3-Hit Combo) \u00b7 K (Heavy Cleave) \u00b7 F (Ember Thrust)",
-    "parry": "L / Q (Perfect Parry \u2192 2.5x\u20133.0x Riposte)",
+    "attack": "Space / J (3-Hit Combo) · K (Heavy Cleave) · F (Ember Thrust)",
+    "parry": "L / Q (Perfect Parry → 2.5x–3.0x Riposte)",
     "dodge": "Shift (Dodge Roll i-frames)",
-    "heal": "H (Ember Flask) \u00b7 E (Bonfire, Sera & Relics)"
+    "heal": "H (Ember Flask) · E (Bonfire, Sera & Relics)"
   },
   "menus": {
     "start": {
@@ -226,5 +226,17 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "souls-combat-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "maxStamina": 100,
+        "staminaRegenPerSec": 28,
+        "riposteMultiplier": 2.5
+      }
+    }
+  ]
 }

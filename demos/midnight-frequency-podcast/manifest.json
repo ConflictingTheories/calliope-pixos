@@ -100,5 +100,16 @@
         }
       ]
     }
-  }
+  },
+  "packs": [
+    {
+      "id": "cinema-director-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "orbitStepDeg": 10,
+        "enableDirectorHud": true
+      }
+    }
+  ]
 }

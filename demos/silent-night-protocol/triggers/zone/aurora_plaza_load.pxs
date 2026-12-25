@@ -1,0 +1,8 @@
+-- Aurora Plaza on-load trigger
+pixos.crossfade_music('audio/music/aurora_plaza.ogg')
+if not pixos.get_flag('opening_seen') then
+  pixos.set_flag('opening_seen', true)
+  pixos.play_cutscene('cutscenes/act1_opening.pxc')
+else
+  pixos.show_banner('AURORA PLAZA — LOCKDOWN SECTOR 01', '#e8a849', 1500)
+end

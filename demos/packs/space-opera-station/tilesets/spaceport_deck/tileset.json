@@ -214,8 +214,5 @@
         "stairs": true
       }
     }
-  },
-  "reflectiveness": {
-    "SPACE_CRYSTAL": 0.8
   }
 }

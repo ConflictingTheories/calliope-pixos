@@ -1,13 +1,13 @@
 {
   "format": "pixopack",
-  "formatVersion": "1.0.0",
+  "formatVersion": "1.1.0",
   "id": "world-clock",
   "name": "World Clock & Farming",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "PixoSpritz",
   "license": "CC0-1.0",
   "description": "Day/night clock, calendar events, and crop growth driven by emitted world events.",
-  "tags": ["gameplay", "simulation", "farming"],
+  "tags": ["gameplay", "simulation", "farming", "plugin"],
   "contents": {
     "scripts": [
       {
@@ -16,5 +16,34 @@
         "files": ["scripts/world_clock.pxs", "data/crops.json"]
       }
     ]
+  },
+  "plugin": {
+    "namespace": "clock",
+    "entry": "scripts/world_clock.pxs",
+    "params": {
+      "minutesPerRealSecond": {
+        "type": "number",
+        "label": "In-Game Minutes / Sec",
+        "min": 1,
+        "max": 60,
+        "default": 10
+      },
+      "startHour": {
+        "type": "number",
+        "label": "Starting Hour (0-23)",
+        "min": 0,
+        "max": 23,
+        "default": 8
+      }
+    },
+    "exports": [
+      {
+        "name": "advance",
+        "params": ["minutes"],
+        "doc": "Advances the world clock and updates atmosphere."
+      },
+      { "name": "get_time", "params": [], "doc": "Returns the current day, hour, and phase." }
+    ],
+    "hooks": ["clock:hour_changed", "clock:day_changed", "clock:phase_changed"]
   }
 }

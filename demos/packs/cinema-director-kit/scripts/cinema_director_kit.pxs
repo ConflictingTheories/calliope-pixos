@@ -1,0 +1,88 @@
+-- PixoSpritz PixoPack 1.1 Plugin: Cinema, VN & Podcast Director Kit (`pixos.lib.cinema`)
+-- Strip-mined from clockwork-elegy-cinema, moonlit-conservatory-vn, and midnight-frequency-podcast.
+
+local M = {}
+
+local LENSES = {
+  { id = "wide", label = "Wide Establishing (24mm)", distance = 13.5, pitch = 24 },
+  { id = "medium", label = "Medium Two-Shot (50mm)", distance = 10.2, pitch = 20 },
+  { id = "closeup", label = "Intimate Close-Up (85mm)", distance = 7.4, pitch = 16 },
+  { id = "hero", label = "Low-Angle Hero (35mm)", distance = 8.6, pitch = 12 },
+  { id = "overhead", label = "Diorama Overhead", distance = 15.0, pitch = 42 }
+}
+
+local function get_params()
+  if pixos and pixos.pack_params then
+    return pixos.pack_params("cinema-director-kit") or {}
+  end
+  if PACK_PARAMS then return PACK_PARAMS end
+  return {}
+end
+
+local function emit_hook(name, payload)
+  if pixos and pixos.hooks and pixos.hooks.emit then
+    pixos.hooks.emit(name, payload)
+  elseif pixos and pixos.emit then
+    pixos.emit(name, payload)
+  end
+end
+
+function M.create_rig()
+  return {
+    lensIndex = 1,
+    slowMo = false,
+    mood = "dusk"
+  }
+end
+
+function M.cycle_lens(rig)
+  rig = rig or M.create_rig()
+  rig.lensIndex = (rig.lensIndex % #LENSES) + 1
+  local lens = LENSES[rig.lensIndex]
+  if pixos and pixos.camera_zoom then
+    pixos.camera_zoom(lens.distance, 350)
+  end
+  local cfg = get_params()
+  if cfg.enableDirectorHud ~= false and pixos and pixos.show_banner then
+    pixos.show_banner("LENS: " .. lens.label, "#38bdf8", 1200)
+  end
+  emit_hook("cinema:lens_changed", { id = lens.id, label = lens.label, distance = lens.distance })
+  return lens
+end
+
+function M.toggle_slow_mo(rig)
+  rig = rig or M.create_rig()
+  local cfg = get_params()
+  rig.slowMo = not rig.slowMo
+  local scale = rig.slowMo and (cfg.slowMoScale or 0.35) or 1.0
+  if pixos and pixos.set_time_scale then
+    pixos.set_time_scale(scale, 0)
+  end
+  return rig.slowMo, scale
+end
+
+function M.apply_mood(moodName)
+  local preset = tostring(moodName or "dusk")
+  if pixos and pixos.set_atmosphere_preset then
+    pixos.set_atmosphere_preset(preset)
+  end
+  emit_hook("cinema:mood_changed", { preset = preset })
+  return preset
+end
+
+function M.record_choice(flagKey, delta)
+  local key = tostring(flagKey or "trust")
+  local step = tonumber(delta) or 1
+  local cur = 0
+  if pixos and pixos.get_flag then
+    cur = tonumber(pixos.get_flag(key)) or 0
+  end
+  local nextVal = cur + step
+  if pixos and pixos.set_flag then
+    pixos.set_flag(key, nextVal)
+  end
+  emit_hook("vn:choice_made", { flag = key, value = nextVal, delta = step })
+  return nextVal
+end
+
+return M

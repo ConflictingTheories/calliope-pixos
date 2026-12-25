@@ -1,0 +1,9 @@
+-- Clue 1: Stopped Pocket Watch (11:47)
+pixos.play_sfx('audio/sfx/clue.ogg')
+pixos.play_pixel_vfx('vfx/noir_scan.pxfx', { targetId = 'avatar' })
+if not pixos.get_flag('clue_watch') then
+  pixos.set_flag('clue_watch', true)
+  pixos.play_cutscene('cutscenes/act1_crime_deduction.pxc')
+else
+  pixos.show_dialogue('Evidence Log', 'Cracked golden pocket watch frozen at 11:47. Workshop Keypad Code: 1147.', { portrait = 'textures/portraits/holly_neutral.png' })
+end

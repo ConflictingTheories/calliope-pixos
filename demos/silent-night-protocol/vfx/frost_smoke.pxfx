@@ -1,0 +1,12 @@
+; PixoFX (.pxfx) — Frost-Smoke Cloak Billowing Mist Cloud
+FX "frost_smoke"
+CATEGORY stealth
+DURATION 0.90
+SEED 404
+PALETTE #e0f2fe #7dd3fc #38bdf8 #0f172a
+
+PHASE 0.00 0.70 back
+  RING  x=0 y=-4 rx=8..44 ry=5..26 col=2 glow=1 thick=4 ease=out
+PHASE 0.15 1.00 front
+  RING  x=0 y=-8 rx=12..54 ry=7..30 col=0 glow=1 thick=2 ease=out
+  SPARK n=20 x=0 y=-8 r=6..36 arm=4..1 col=0..1 glow=1

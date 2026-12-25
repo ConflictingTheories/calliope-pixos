@@ -1,13 +1,13 @@
 {
   "format": "pixopack",
-  "formatVersion": "1.0.0",
+  "formatVersion": "1.1.0",
   "id": "quest-journal",
   "name": "Quest Journal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "PixoSpritz",
   "license": "CC0-1.0",
   "description": "Drop-in quest tracking: register, start, and complete quests with a HUD journal panel and toasts.",
-  "tags": ["gameplay", "quests", "ui"],
+  "tags": ["gameplay", "quests", "ui", "plugin"],
   "contents": {
     "scripts": [
       {
@@ -16,5 +16,31 @@
         "files": ["scripts/quest_journal.pxs", "data/quests.json"]
       }
     ]
+  },
+  "plugin": {
+    "namespace": "quests",
+    "entry": "scripts/quest_journal.pxs",
+    "params": {
+      "showToasts": { "type": "boolean", "label": "Show Quest Toasts", "default": true },
+      "hudAnchor": {
+        "type": "enum",
+        "label": "Journal HUD Anchor",
+        "values": ["top-left", "top-right", "bottom-left"],
+        "default": "top-right"
+      }
+    },
+    "exports": [
+      {
+        "name": "start",
+        "params": ["questId"],
+        "doc": "Starts a quest and updates the HUD journal."
+      },
+      {
+        "name": "complete",
+        "params": ["questId"],
+        "doc": "Completes a quest and emits quest:completed."
+      }
+    ],
+    "hooks": ["quest:started", "quest:updated", "quest:completed"]
   }
 }

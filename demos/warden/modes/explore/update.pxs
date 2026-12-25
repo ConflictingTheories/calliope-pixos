@@ -1,6 +1,7 @@
 -- Warden · Explore Mode Update
 -- Movement, proximity prompts, NPC triggers and the story director.
 return function(time, params)
+  local explore = pixos.lib and pixos.lib.explore
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
 

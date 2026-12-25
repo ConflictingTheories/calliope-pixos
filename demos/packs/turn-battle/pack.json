@@ -1,13 +1,13 @@
 {
   "format": "pixopack",
-  "formatVersion": "1.0.0",
+  "formatVersion": "1.1.0",
   "id": "turn-battle",
   "name": "Turn-Based Battle",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "PixoSpritz",
   "license": "CC0-1.0",
-  "description": "Genre-agnostic turn-based battle loop with skill data, HP/MP meters, and toasts.",
-  "tags": ["gameplay", "combat", "ui"],
+  "description": "Genre-agnostic turn-based battle loop with skill data, HP/MP meters, hooks, and toasts.",
+  "tags": ["gameplay", "combat", "ui", "plugin"],
   "contents": {
     "scripts": [
       {
@@ -16,5 +16,28 @@
         "files": ["scripts/turn_battle.pxs", "data/skills.json"]
       }
     ]
+  },
+  "plugin": {
+    "namespace": "battle",
+    "entry": "scripts/turn_battle.pxs",
+    "params": {
+      "atbMode": { "type": "boolean", "label": "Active Time Battle Gauge", "default": false },
+      "damageCap": {
+        "type": "number",
+        "label": "Max Damage Cap",
+        "min": 99,
+        "max": 999999,
+        "default": 9999
+      }
+    },
+    "exports": [
+      { "name": "start", "params": ["encounter"], "doc": "Starts a turn-based battle encounter." },
+      {
+        "name": "cast_skill",
+        "params": ["caster", "skillId", "target"],
+        "doc": "Executes a skill from pixos.db.skill()."
+      }
+    ],
+    "hooks": ["battle:before_damage", "battle:on_turn_start", "battle:on_victory"]
   }
 }

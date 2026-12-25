@@ -1,0 +1,17 @@
+-- Die-Hard 3-Hatch Heating Vent Duct Network (v2.0 exact coordinates & z=1.0 / z=2.0)
+local dest = pixos.get_state('active_arg') or 'study'
+pixos.play_sfx('audio/sfx/door_latch.wav')
+pixos.play_transition('scanline_wipe', 380)
+if dest == 'study' then
+  pixos.set_sprite_pos('avatar', 22.0, 10.2, 1.0)
+  SNP.z = 1.0
+  pixos.show_banner('VENT EXIT: BARNABY’S LOCKED STUDY', '#38bdf8', 1400)
+elseif dest == 'mezz' then
+  pixos.set_sprite_pos('avatar', 21.8, 2.8, 2.0)
+  SNP.z = 2.0
+  pixos.show_banner('VENT EXIT: NORTH MEZZANINE FORGE', '#38bdf8', 1400)
+else
+  pixos.set_sprite_pos('avatar', 22.0, 14.5, 1.0)
+  SNP.z = 1.0
+  pixos.show_banner('VENT EXIT: EAST BOILER ROOM', '#38bdf8', 1400)
+end

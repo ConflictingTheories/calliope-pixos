@@ -1,0 +1,18 @@
+{
+  "id": "holly",
+  "name": "Inspector Holly Vance",
+  "title": "Solstice Detective",
+  "classId": "investigator",
+  "level": 10,
+  "exp": 1200,
+  "sprite": "sprites/holly.json",
+  "portraitSrc": "textures/portraits/holly_neutral.png",
+  "stats": {
+    "hp": 100,
+    "sp": 100,
+    "atk": 28,
+    "def": 16,
+    "lck": 22
+  },
+  "tags": ["silent-night-protocol"]
+}

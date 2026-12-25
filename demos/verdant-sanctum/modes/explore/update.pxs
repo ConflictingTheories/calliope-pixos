@@ -31,9 +31,13 @@ return function(time, params)
     return
   end
 
-  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
-  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
-  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+  if pixos.lib and pixos.lib.explore then
+    pixos.lib.explore.handle_camera_keys()
+  else
+    if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+    if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+    if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+  end
 
   if pixos.is_action_pressed('battle') then
     pixos.hide_interaction_prompt()

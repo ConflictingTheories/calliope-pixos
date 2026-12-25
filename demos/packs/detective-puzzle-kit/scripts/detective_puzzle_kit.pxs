@@ -1,0 +1,102 @@
+-- PixoSpritz PixoPack 1.1 Plugin: Detective, Puzzle & Stealth Kit (`pixos.lib.puzzle`)
+-- Strip-mined from clockwork-manor-pnc, prism-sanctuary-puzzle, and velvet-heist-stealth.
+
+local M = {}
+
+local function get_params()
+  if pixos and pixos.pack_params then
+    return pixos.pack_params("detective-puzzle-kit") or {}
+  end
+  if PACK_PARAMS then return PACK_PARAMS end
+  return {}
+end
+
+local function emit_hook(name, payload)
+  if pixos and pixos.hooks and pixos.hooks.emit then
+    pixos.hooks.emit(name, payload)
+  elseif pixos and pixos.emit then
+    pixos.emit(name, payload)
+  end
+end
+
+function M.create_undo_stack()
+  return { items = {} }
+end
+
+function M.push_state(stack, snapshot)
+  if not stack or not stack.items then return 0 end
+  local cfg = get_params()
+  local cap = cfg.maxUndoSteps or 50
+  table.insert(stack.items, snapshot)
+  while #stack.items > cap do
+    table.remove(stack.items, 1)
+  end
+  return #stack.items
+end
+
+function M.pop_state(stack)
+  if not stack or not stack.items or #stack.items == 0 then return nil end
+  return table.remove(stack.items)
+end
+
+function M.calc_par_rating(moves, par)
+  local m = moves or 0
+  local p = par or 10
+  if m <= p then return "S" end
+  if m <= math.ceil(p * 1.25) then return "A" end
+  if m <= math.ceil(p * 1.6) then return "B" end
+  return "C"
+end
+
+function M.add_clue(clueId, label)
+  if not clueId then return false end
+  local key = "clue:" .. tostring(clueId)
+  if pixos and pixos.get_flag and pixos.get_flag(key) then
+    return false
+  end
+  if pixos and pixos.set_flag then
+    pixos.set_flag(key, true)
+    local count = (tonumber(pixos.get_flag("clues_found")) or 0) + 1
+    pixos.set_flag("clues_found", count)
+  end
+  emit_hook("puzzle:clue_found", { id = clueId, label = label or clueId })
+  if pixos and pixos.show_banner then
+    pixos.show_banner("CLUE LOGGED: " .. tostring(label or clueId), "#fbbf24", 1600)
+  end
+  return true
+end
+
+function M.has_all_clues(clueIds)
+  if not clueIds or not (pixos and pixos.get_flag) then return false end
+  for _, cid in ipairs(clueIds) do
+    if not pixos.get_flag("clue:" .. tostring(cid)) then
+      return false
+    end
+  end
+  return true
+end
+
+function M.check_vision_cone(guardPos, facing, targetPos, range, fovCos)
+  if not guardPos or not targetPos then return false end
+  local cfg = get_params()
+  local maxR = range or cfg.defaultVisionRange or 5.5
+  local dx = targetPos[1] - guardPos[1]
+  local dy = targetPos[2] - guardPos[2]
+  local dist = math.sqrt(dx * dx + dy * dy)
+  if dist > maxR or dist < 0.001 then return false end
+
+  local fx, fy = 0, 1
+  if facing == "N" then fx, fy = 0, -1
+  elseif facing == "S" then fx, fy = 0, 1
+  elseif facing == "E" then fx, fy = 1, 0
+  elseif facing == "W" then fx, fy = -1, 0 end
+
+  local dot = (dx / dist) * fx + (dy / dist) * fy
+  local spotted = dot >= (fovCos or 0.65)
+  if spotted then
+    emit_hook("stealth:spotted", { dist = dist, facing = facing })
+  end
+  return spotted
+end
+
+return M

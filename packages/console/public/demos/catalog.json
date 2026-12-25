@@ -15,7 +15,7 @@
     "manifest": "../demos/aether-chronicles/manifest.json",
     "pxzUrl": "../demos/aether-chronicles/aether-chronicles.pxz",
     "zones": 2,
-    "uncompressedMB": 7.26,
+    "uncompressedMB": 7.27,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -43,7 +43,7 @@
     "manifest": "../demos/ashen-cathedral-souls/manifest.json",
     "pxzUrl": "../demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
     "zones": 5,
-    "uncompressedMB": 6.2,
+    "uncompressedMB": 6.43,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -73,7 +73,7 @@
     "manifest": "../demos/astral-sanctum/manifest.json",
     "pxzUrl": "../demos/astral-sanctum/astral-sanctum.pxz",
     "zones": 2,
-    "uncompressedMB": 8.46,
+    "uncompressedMB": 8.47,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -124,7 +124,7 @@
     "manifest": "../demos/clockwork-elegy-cinema/manifest.json",
     "pxzUrl": "../demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
     "zones": 2,
-    "uncompressedMB": 5.48,
+    "uncompressedMB": 5.76,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -155,7 +155,7 @@
     "manifest": "../demos/clockwork-manor-pnc/manifest.json",
     "pxzUrl": "../demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
     "zones": 4,
-    "uncompressedMB": 4.63,
+    "uncompressedMB": 4.76,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -185,7 +185,7 @@
     "manifest": "../demos/emberfall-haven/manifest.json",
     "pxzUrl": "../demos/emberfall-haven/emberfall-haven.pxz",
     "zones": 3,
-    "uncompressedMB": 11.14,
+    "uncompressedMB": 11.15,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
@@ -304,7 +304,7 @@
     "manifest": "../demos/maple-hearth-life/manifest.json",
     "pxzUrl": "../demos/maple-hearth-life/maple-hearth-life.pxz",
     "zones": 4,
-    "uncompressedMB": 4.98,
+    "uncompressedMB": 5.16,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -355,7 +355,7 @@
     "manifest": "../demos/moonlit-conservatory-vn/manifest.json",
     "pxzUrl": "../demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
     "zones": 3,
-    "uncompressedMB": 6.93,
+    "uncompressedMB": 7.1,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -385,7 +385,7 @@
     "manifest": "../demos/neon-breach-fps/manifest.json",
     "pxzUrl": "../demos/neon-breach-fps/neon-breach-fps.pxz",
     "zones": 1,
-    "uncompressedMB": 2.58,
+    "uncompressedMB": 2.59,
     "armReady": true,
     "pocketReady": true,
     "tags": ["FPS", "First-Person", "Shooter", "Sci-Fi", "Hitscan", "Pixel VFX"]
@@ -406,7 +406,7 @@
     "manifest": "../demos/prism-sanctuary-puzzle/manifest.json",
     "pxzUrl": "../demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
     "zones": 4,
-    "uncompressedMB": 5.22,
+    "uncompressedMB": 5.41,
     "armReady": true,
     "pocketReady": true,
     "tags": [
@@ -415,6 +415,33 @@
       "Sokoban",
       "Undo",
       "Multi-Chamber",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
+  },
+  {
+    "id": "silent-night-protocol",
+    "packageKind": "spritz",
+    "origin": "official_demo",
+    "medium": "game",
+    "showcaseTier": "flagship",
+    "title": "Silent Night Protocol: Operation Crimson Sleigh",
+    "label": "Silent Night Protocol: Operation Crimson Sleigh (Holiday Noir Stealth-Detective Thriller)",
+    "author": "PixoSpritz",
+    "version": "4.0.0",
+    "genre": "Holiday Noir Stealth-Detective Thriller",
+    "featured": true,
+    "description": "Head Elf Barnaby is dead. Santa and Mrs. Claus have vanished. Slip past MK-IV Nutcracker Sentinels with multi-waypoint corner-turning patrols, footstep hearing, hunt/radio alerts, Silent Takedowns, lockers, Frost-Smoke cloaks, and Jingle Decoys across 6 non-rectangular, multi-tier 2.5HD worlds. Align the Solstice Star-Seals, crack the Cryptex, shatter two alibis, recover 6 heirloom toys, and survive 3-phase MK-X Krampus-Prime!",
+    "manifest": "../demos/silent-night-protocol/manifest.json",
+    "pxzUrl": "../demos/silent-night-protocol/silent-night-protocol.pxz",
+    "zones": 6,
+    "uncompressedMB": 12.31,
+    "armReady": true,
+    "pocketReady": true,
+    "tags": [
+      "Holiday Noir Stealth-Detective Thriller",
+      "noir_stealth",
       "Cutscenes",
       "Pixel VFX",
       "Characters"
@@ -436,7 +463,7 @@
     "manifest": "../demos/skyward-citadel/manifest.json",
     "pxzUrl": "../demos/skyward-citadel/skyward-citadel.pxz",
     "zones": 2,
-    "uncompressedMB": 7.65,
+    "uncompressedMB": 7.66,
     "armReady": true,
     "pocketReady": true,
     "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
@@ -552,7 +579,7 @@
     "manifest": "../demos/yuletide-nocturne/manifest.json",
     "pxzUrl": "../demos/yuletide-nocturne/yuletide-nocturne.pxz",
     "zones": 4,
-    "uncompressedMB": 10.2,
+    "uncompressedMB": 10.21,
     "armReady": true,
     "pocketReady": true,
     "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]

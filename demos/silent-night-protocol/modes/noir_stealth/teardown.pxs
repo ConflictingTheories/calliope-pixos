@@ -1,0 +1,2 @@
+-- Clean teardown for noir_stealth mode
+pixos.clear_tile_highlights()

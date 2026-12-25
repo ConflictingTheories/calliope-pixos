@@ -1,5 +1,6 @@
 local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked()) end
 return function(time, params)
+  local arcade = pixos.lib and pixos.lib.arcade
   if _pixos_locked() then return end
   local pos = pixos.get_sprite_pos('fps_agent')
   if not pos then return end
@@ -22,16 +23,19 @@ return function(time, params)
   if mx ~= 0 or my ~= 0 then pixos.move_sprite('fps_agent', mx, my) end
 
   if pixos.input_pressed('r') then
-    FPS.ammo = FPS.maxAmmo; pixos.play_sfx('audio/sfx/reload.ogg')
+    if arcade then arcade.start_reload(FPS) end
+    FPS.ammo = FPS.maxAmmo; FPS.reloading = false; pixos.play_sfx('audio/sfx/reload.ogg')
     pixos.show_banner('RELOADED', '#22d3ee', 700); fps_hud()
   end
 
   if (pixos.input_pressed('space') or pixos.input_pressed('f')) and FPS.fireCool <= 0 then
-    if FPS.ammo <= 0 then
+    local fired = arcade and arcade.fire(FPS) or (FPS.ammo > 0)
+    if not fired then
       pixos.ui.toast('Out of Pulse Cells! Press [R] to reload.', { kind = 'warn', durationMs = 1100 })
       return
     end
-    FPS.ammo = FPS.ammo - 1; FPS.fireCool = 190
+    if not arcade then FPS.ammo = FPS.ammo - 1 end
+    FPS.fireCool = 190
     pixos.play_sfx('audio/sfx/blaster.ogg')
     pixos.play_pixel_vfx('vfx/muzzle_flash.pxfx', { targetId = 'fps_agent' })
     pixos.screen_shake(0.14, 90)
@@ -44,10 +48,11 @@ return function(time, params)
           local dot = (vx / dist) * fx + (vy / dist) * fy
           if dot > 0.86 then
             d.hp = math.max(0, d.hp - 30)
-            pixos.play_pixel_vfx('impact', { targetId = d.id })
+            pixos.play_pixel_vfx('impact', { origin = 'fps_agent', target = d.id })
             pixos.show_damage_number(d.x, d.y, 30, { type = 'crit' })
             if d.hp <= 0 then
               d.alive = false; pixos.set_sprite_pos(d.id, -50, -50, 0)
+              if arcade then arcade.add_score(FPS, 150) end
               pixos.play_sfx('audio/sfx/drone_down.ogg')
               pixos.play_pixel_vfx('explosion', { targetId = d.id })
               if fps_remaining() == 0 then

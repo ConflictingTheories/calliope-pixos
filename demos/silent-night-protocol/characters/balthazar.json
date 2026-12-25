@@ -1,0 +1,18 @@
+{
+  "id": "balthazar",
+  "name": "Balthazar Cogsworth",
+  "title": "Chief Engineer",
+  "classId": "engineer",
+  "level": 10,
+  "exp": 1200,
+  "sprite": "sprites/balthazar.json",
+  "portraitSrc": "textures/portraits/balthazar_neutral.png",
+  "stats": {
+    "hp": 110,
+    "sp": 70,
+    "atk": 24,
+    "def": 22,
+    "lck": 14
+  },
+  "tags": ["silent-night-protocol"]
+}

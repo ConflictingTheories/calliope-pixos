@@ -1,0 +1,15 @@
+-- East Alley Security Fuse Box Sabotage (v2.0 exact coordinates & z=1.0)
+if pixos.get_flag('fusebox_cut') then
+  pixos.ui.toast('East Alley alarm beacon is already disabled.', { kind = 'info', durationMs = 1200 })
+  return
+end
+pixos.set_flag('fusebox_cut', true)
+pixos.play_sprite_anim('fusebox_east', 'active')
+pixos.play_sfx('audio/sfx/emp_zap.ogg')
+if pixos.update_light then
+  pixos.update_light('alert_east', { intensity = 0.14 })
+end
+pixos.emit_particles({ 19.4, 7.6, 1.9 }, { count = 20, life = 480, speed = 0.1, size = 0.14, color = { 0.4, 0.9, 1.0 } })
+pixos.screen_shake(0.2, 180)
+pixos.show_banner('EAST ALLEY BEACON DISABLED — DARKNESS RESTORED!', '#38bdf8', 1700)
+pixos.ui.toast('Sector 01 east alarm circuit cut.', { kind = 'success', durationMs = 1800 })

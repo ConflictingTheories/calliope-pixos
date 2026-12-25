@@ -1,0 +1,18 @@
+{
+  "id": "santa_claus",
+  "name": "Nicholas Claus",
+  "title": "Commander of the North Pole",
+  "classId": "commander",
+  "level": 10,
+  "exp": 1200,
+  "sprite": "sprites/santa_claus.json",
+  "portraitSrc": "textures/portraits/santa_neutral.png",
+  "stats": {
+    "hp": 180,
+    "sp": 150,
+    "atk": 35,
+    "def": 30,
+    "lck": 35
+  },
+  "tags": ["silent-night-protocol"]
+}

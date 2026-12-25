@@ -11,6 +11,7 @@ local ORACLE_HINTS = {
 }
 
 return function(time, params)
+  local puzzle = pixos.lib and pixos.lib.puzzle
   if _pixos_locked() then return end
 
   -- Handle Chamber Select & Par Medal Menu ([M])
@@ -136,8 +137,11 @@ return function(time, params)
       pixos.unlock_trophy('prism_par')
     end
     pixos.play_sfx('audio/sfx/lock.ogg')
-    pixos.play_pixel_vfx('holy_beam', { targetId = 'prism_a' })
-    pixos.play_pixel_vfx('holy_beam', { targetId = 'prism_b' })
+    pixos.play_pixel_vfx('holy_beam', { origin = 'seeker', target = 'prism_a' })
+    pixos.play_pixel_vfx('holy_beam', { origin = 'seeker', target = 'prism_b' })
+    if pixos.hooks and pixos.hooks.emit then
+      pixos.hooks.emit('puzzle:chamber_cleared', { zone = Puz.zone, moves = Puz.moves, par = Puz.par })
+    end
     local star = Puz.moves <= Puz.par and ' ★ PAR MASTERED!' or ''
     pixos.show_banner(Puz.title .. ' CLEARED IN ' .. tostring(Puz.moves) .. ' MOVES!' .. star, '#38bdf8', 2400)
     if Puz.zone == 'chamber_beta' and not pixos.get_flag('seen_chamber_resonance') then

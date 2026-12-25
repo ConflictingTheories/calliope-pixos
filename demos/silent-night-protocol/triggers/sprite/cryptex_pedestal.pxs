@@ -1,0 +1,21 @@
+-- Solstice Astrolabe Cryptex Pedestal (3 Star-Seal Dials + Passphrase: AURORA)
+if pixos.get_flag('cryptex_solved') then
+  pixos.play_sfx('audio/sfx/door.ogg')
+  pixos.transition_zone('subzero_ducts', 'iris_wipe', 600)
+  return
+end
+if snp_dial_count() < 3 then
+  pixos.play_sfx('audio/sfx/alarm.ogg')
+  pixos.show_dialogue('Astrolabe Safe', 'SEALED — Align all 3 Star-Seal Dials around the Orrery Rotunda first (' .. snp_dial_count() .. '/3 aligned).', { portrait = 'textures/portraits/seraphina_smirk.png' })
+  return
+end
+local ans = pixos.prompt_input('SOLSTICE CRYPTEX — Speak the northern sky passphrase:', { speaker = 'Astrolabe Safe', placeholder = 'AURORA' })
+if ans and string.upper(tostring(ans)) == 'AURORA' then
+  pixos.set_flag('cryptex_solved', true)
+  snp_check_trophies()
+  pixos.play_cutscene('cutscenes/act3_cryptex_vault.pxc')
+  pixos.transition_zone('subzero_ducts', 'iris_wipe', 650)
+elseif ans and tostring(ans) ~= '' then
+  pixos.play_sfx('audio/sfx/alarm.ogg')
+  pixos.show_dialogue('Astrolabe Safe', 'The rings refuse to align. Check the Defense Blueprint in the Grand Workshop mezzanine.', { portrait = 'textures/portraits/seraphina_smirk.png' })
+end

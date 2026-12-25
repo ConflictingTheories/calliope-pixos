@@ -284,5 +284,34 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "explore-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "speed": 0.11,
+        "interactRadius": 2
+      }
+    },
+    {
+      "id": "souls-combat-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "maxStamina": 100,
+        "riposteMultiplier": 2
+      }
+    },
+    {
+      "id": "cinema-director-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "orbitStepDeg": 15,
+        "enableDirectorHud": false
+      }
+    }
+  ]
 }

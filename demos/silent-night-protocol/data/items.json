@@ -1,0 +1,35 @@
+[
+  {
+    "id": "starlight_badge",
+    "name": "Starlight Detective Badge",
+    "category": "key_item",
+    "persistInSave": true,
+    "shareable": true,
+    "tags": ["portable-pxa"],
+    "description": "Awarded to Inspector Holly Vance for solving Operation Crimson Sleigh."
+  },
+  {
+    "id": "first_silver_bell",
+    "name": "First Silver Bell",
+    "category": "key_item",
+    "persistInSave": true,
+    "shareable": true,
+    "tags": ["portable-pxa"],
+    "description": "Rings only for those who still believe. Travels inside your .pxa avatar."
+  },
+  {
+    "id": "emp_disruptor",
+    "name": "Candy-Cane EMP Disruptor",
+    "category": "gadget",
+    "persistInSave": true,
+    "description": "Overloads holiday defense automatons, spotlights, and shield pylons."
+  },
+  {
+    "id": "vintage_toy",
+    "name": "Rare Vintage Toy",
+    "category": "collectable",
+    "stackable": true,
+    "maxStack": 6,
+    "description": "Heirloom prototype toys recovered during the lockdown."
+  }
+]

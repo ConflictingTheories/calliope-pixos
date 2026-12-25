@@ -130,6 +130,7 @@ local function action_tick_enemy(e, px, py, dt)
 end
 
 return function(time, params)
+  local souls = pixos.lib and pixos.lib.souls
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
   if pixos.is_input_locked() then return end

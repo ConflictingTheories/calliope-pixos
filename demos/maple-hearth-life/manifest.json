@@ -205,5 +205,25 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "explore-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "speed": 0.105,
+        "interactRadius": 2
+      }
+    },
+    {
+      "id": "world-clock",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "minutesPerRealSecond": 10,
+        "startHour": 7
+      }
+    }
+  ]
 }

@@ -1,0 +1,95 @@
+-- PixoSpritz PixoPack 1.1 Plugin: Arcade Shooter & Survival Meters (`pixos.lib.arcade`)
+-- Strip-mined from neon-breach-fps, starwing-corridor-rail, blackwood-asylum-horror, and horizon-drift-infinite.
+
+local M = {}
+
+local function get_params()
+  if pixos and pixos.pack_params then
+    return pixos.pack_params("arcade-shooter-kit") or {}
+  end
+  if PACK_PARAMS then return PACK_PARAMS end
+  return {}
+end
+
+local function emit_hook(name, payload)
+  if pixos and pixos.hooks and pixos.hooks.emit then
+    pixos.hooks.emit(name, payload)
+  elseif pixos and pixos.emit then
+    pixos.emit(name, payload)
+  end
+end
+
+function M.create_weapon(opts)
+  opts = opts or {}
+  local cfg = get_params()
+  local maxAmmo = opts.maxAmmo or cfg.maxAmmo or 12
+  return {
+    ammo = maxAmmo,
+    maxAmmo = maxAmmo,
+    reloadMs = opts.reloadMs or cfg.reloadMs or 900,
+    reloading = false,
+    reloadTimer = 0
+  }
+end
+
+function M.fire(weapon)
+  if not weapon or weapon.reloading or (weapon.ammo or 0) <= 0 then
+    return false
+  end
+  weapon.ammo = weapon.ammo - 1
+  emit_hook("arcade:hit", { ammo = weapon.ammo, maxAmmo = weapon.maxAmmo })
+  return true
+end
+
+function M.start_reload(weapon)
+  if not weapon or weapon.reloading or weapon.ammo >= weapon.maxAmmo then
+    return false
+  end
+  weapon.reloading = true
+  weapon.reloadTimer = weapon.reloadMs or 900
+  emit_hook("arcade:reload", { maxAmmo = weapon.maxAmmo })
+  return true
+end
+
+function M.tick_reload(weapon, dtMs)
+  if not weapon or not weapon.reloading then return false end
+  weapon.reloadTimer = math.max(0, (weapon.reloadTimer or 0) - (dtMs or 16.67))
+  if weapon.reloadTimer <= 0 then
+    weapon.reloading = false
+    weapon.ammo = weapon.maxAmmo
+    return true
+  end
+  return false
+end
+
+function M.add_score(state, points)
+  local cfg = get_params()
+  state.combo = (state.combo or 0) + 1
+  state.comboTimer = cfg.comboWindowMs or 2500
+  local mult = math.min(8, 1 + math.floor(state.combo / 3))
+  local gained = math.floor((points or 100) * mult)
+  state.score = (state.score or 0) + gained
+  if state.combo > 0 and state.combo % 5 == 0 then
+    emit_hook("arcade:combo_milestone", { combo = state.combo, mult = mult, score = state.score })
+  end
+  return gained, mult
+end
+
+function M.tick_combo(state, dtMs)
+  if not state or (state.comboTimer or 0) <= 0 then return end
+  state.comboTimer = math.max(0, state.comboTimer - (dtMs or 16.67))
+  if state.comboTimer <= 0 then
+    state.combo = 0
+  end
+end
+
+function M.drain_meter(val, ratePerSec, dtMs, minVal, maxVal)
+  local lo = minVal or 0
+  local hi = maxVal or 100
+  local nextVal = (val or 0) + (ratePerSec or 0) * ((dtMs or 16.67) / 1000)
+  if nextVal < lo then return lo end
+  if nextVal > hi then return hi end
+  return nextVal
+end
+
+return M

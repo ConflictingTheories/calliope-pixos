@@ -2,6 +2,7 @@
 -- interaction triggers, and pending zone transitions using safe JS-bridge helpers.
 
 return function(time, params)
+  local explore = pixos.lib and pixos.lib.explore
     local world = pixos.get_world()
     if world and pixos.from(world, 'isPaused') then
         return

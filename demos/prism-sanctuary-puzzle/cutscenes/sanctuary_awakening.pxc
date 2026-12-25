@@ -4,15 +4,20 @@
 @char SEEKER portrait=textures/portraits/seeker.png
 @char ORACLE portrait=textures/portraits/prism_oracle.png
 @mode live
+@atmosphere celestial [duration=900]
 @transition fade_in [duration=1200]
+
 @parallel
 @camera rail (4.0,5.5,2.6) (10.2,5.0,2.4) [duration=3600,distance=11.5,yaw=12,pitch=36]
 @subtitle "APEX OF LIGHT · All Four Chambers Harmonized" [duration=2800]
 @endparallel
 @subtitle clear
 
+@flash [color=#bae6fd,duration=240,intensity=0.8]
 @vfx holy_beam [target=apex_altar]
 @sfx audio/sfx/lock.ogg
+@portrait ORACLE textures/portraits/prism_oracle.png [position=right,expression=radiant]
+@bubble prism_oracle "The Apex Lens awakens!" [duration=1700,style=shout]
 ORACLE: Every refraction converges upon the Apex Lens. Choose the spectrum that will crown the Sanctuary sky!
 
 @choice "Which spectrum will awaken the Apex Lens?"
@@ -20,26 +25,31 @@ ORACLE: Every refraction converges upon the Apex Lens. Choose the spectrum that 
   - "Emerald Solstice (Eternal Blooming Terraces)" -> spectrum_emerald
 
 @label spectrum_azure
+@atmosphere dawn [duration=1000]
+@flash [color=#7dd3fc,duration=280,intensity=0.85]
 @vfx holy_beam [target=prism_a]
 @parallel
 @camera rail (10.2,5.0,2.4) (6.5,5.5,4.2) [duration=3600,distance=15.5,yaw=0,pitch=46]
 @subtitle "ENDING I · SPECTRUM OF AZURE DAWN" [duration=3000]
 @endparallel
 @subtitle clear
-SEEKER: Pure cyan light ripples across every koi channel.
+@cutin SEEKER "Pure cyan light ripples across every koi channel." [position=left,expression=happy]
 @set prism_ending_azure true
 @jump end_seq
 
 @label spectrum_emerald
+@atmosphere clear [duration=1000]
+@flash [color=#6ee7b7,duration=280,intensity=0.85]
 @vfx vfx/prism_resonance.pxfx [target=prism_b]
 @parallel
 @camera rail (10.2,5.0,2.4) (6.5,5.5,4.2) [duration=3600,distance=15.5,yaw=0,pitch=46]
 @subtitle "ENDING II · SPECTRUM OF EMERALD SOLSTICE" [duration=3000]
 @endparallel
 @subtitle clear
-SEEKER: Warm emerald radiance awakens the ancient terrace gardens.
+@cutin SEEKER "Warm emerald radiance awakens the ancient terrace gardens." [position=left,expression=happy]
 @set prism_ending_emerald true
 
 @label end_seq
+@portrait clear
 @transition fade_out [duration=1500]
 @end

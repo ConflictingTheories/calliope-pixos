@@ -1,0 +1,75 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.1.0",
+  "id": "explore-kit",
+  "name": "Exploration & Interaction Kit",
+  "version": "1.1.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Reusable 2.5HD overworld exploration runtime: safe delta-time, camera-relative WASD & click-to-walk movement with wall sliding, proximity interaction prompts, camera snapping, and companion follower AI.",
+  "tags": ["gameplay", "explore", "movement", "camera", "plugin"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/explore_kit.pxs",
+        "name": "Explore Kit module",
+        "files": ["scripts/explore_kit.pxs"]
+      }
+    ]
+  },
+  "plugin": {
+    "namespace": "explore",
+    "entry": "scripts/explore_kit.pxs",
+    "params": {
+      "speed": {
+        "type": "number",
+        "label": "Avatar Move Speed",
+        "min": 0.03,
+        "max": 0.4,
+        "default": 0.11
+      },
+      "interactRadius": {
+        "type": "number",
+        "label": "Interact Radius (tiles)",
+        "min": 0.8,
+        "max": 4.5,
+        "default": 2.1
+      },
+      "interactCooldownMs": {
+        "type": "number",
+        "label": "Interact Cooldown (ms)",
+        "min": 80,
+        "max": 1200,
+        "default": 360
+      }
+    },
+    "exports": [
+      {
+        "name": "dt",
+        "params": ["time", "state"],
+        "doc": "Returns safe frame delta in ms regardless of elapsed-time vs delta-ms input."
+      },
+      {
+        "name": "handle_camera_keys",
+        "params": [],
+        "doc": "Handles cam_left, cam_right, and cam_pitch bindings."
+      },
+      {
+        "name": "move_avatar",
+        "params": ["state", "opts"],
+        "doc": "Camera-relative WASD + slide collision + click-to-walk."
+      },
+      {
+        "name": "update_interact_prompt",
+        "params": ["pos", "targets", "state"],
+        "doc": "Shows nearest prompt and dispatches interact trigger."
+      },
+      {
+        "name": "follow_leader",
+        "params": ["followerId", "leaderPos", "opts"],
+        "doc": "Smoothly moves a companion sprite toward a leader."
+      }
+    ],
+    "hooks": ["explore:interact", "explore:step"]
+  }
+}

@@ -2,26 +2,70 @@
   {
     "id": "astral_dimension_sever",
     "name": "OVERLOAD: Astral Dimension Sever",
-    "mpCost": 0,
+    "mpCost": 120,
     "power": 9.9,
+    "baseDamage": 780000,
     "type": "physical",
+    "element": "astral",
     "vfxScript": "vfx/astral_dimension_sever.vfx.json",
     "cutawayScript": "cutscenes/astral_dimension_sever.pxc"
   },
   {
+    "id": "starlight_slash",
+    "name": "Starlight Slash",
+    "mpCost": 0,
+    "mpGain": 40,
+    "power": 3.5,
+    "baseDamage": 260000,
+    "type": "physical",
+    "element": "astral",
+    "vfx": "slash"
+  },
+  {
     "id": "celestial_judgment",
     "name": "SUMMON: Bahamut Astralis — Celestial Judgment",
-    "mpCost": 120,
+    "mpCost": 180,
     "power": 12,
+    "baseDamage": 680000,
+    "shardDamage": 450000,
     "element": "holy",
     "vfxScript": "vfx/celestial_judgment.vfx.json",
     "cutawayScript": "cutscenes/celestial_judgment.pxc"
+  },
+  {
+    "id": "astral_elixir",
+    "name": "Astral Elixir",
+    "mpCost": 100,
+    "power": 0,
+    "type": "heal",
+    "element": "holy",
+    "vfx": "heal_aura"
+  },
+  {
+    "id": "spirit_storm",
+    "name": "CHRONO AoE: Spirit Storm Barrage",
+    "mpCost": 110,
+    "power": 7.5,
+    "baseDamage": 420000,
+    "shardDamage": 300000,
+    "element": "chrono",
+    "vfx": "spirit_storm"
+  },
+  {
+    "id": "chrono_break",
+    "name": "CHRONO BREAK",
+    "mpCost": 60,
+    "power": 3.0,
+    "baseDamage": 180000,
+    "element": "chrono",
+    "debuff": "weaken"
   },
   {
     "id": "eclipse_apocalypse",
     "name": "SOVEREIGN ART: Eclipse Apocalypse",
     "mpCost": 0,
     "power": 10.5,
+    "baseDamage": 3600,
     "element": "void",
     "vfxScript": "vfx/eclipse_apocalypse.vfx.json",
     "cutawayScript": "cutscenes/eclipse_apocalypse.pxc"

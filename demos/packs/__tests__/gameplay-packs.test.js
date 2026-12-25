@@ -126,4 +126,110 @@ return phase1 .. ":" .. tostring(c.day) .. ":" .. tostring(ready) .. ":" .. tost
 `;
     expect(env.parse(harness).exec()).toBe('day:3:true:sunberry:45:45:sunberry:false:true');
   });
+
+  it('Explore Kit parses, computes safe dt, and handles proximity prompts', () => {
+    const src = fs.readFileSync(
+      path.join(packsRoot, 'explore-kit/scripts/explore_kit.pxs'),
+      'utf8'
+    );
+    const env = createEnv();
+    expect(() => env.parse(src)).not.toThrow();
+
+    const harness = `
+local shown = ""
+local ran = ""
+pixos = {
+  show_interaction_prompt = function(p) shown = p end,
+  hide_interaction_prompt = function() shown = "" end,
+  is_action_pressed = function(a) return a == "interact" end,
+  run_trigger = function(s) ran = s end,
+}
+${src.replace(/return M\s*$/, '')}
+local st = { cooldown = 0 }
+local d1 = M.dt(16.5, st)
+local d2 = M.dt(1000, st)
+local d3 = M.dt(1020, st)
+M.update_interact_prompt({ 5, 5 }, { { x = 5.5, y = 5, prompt = "Talk", script = "npc/talk" } }, st)
+return tostring(d1) .. ":" .. tostring(d2) .. ":" .. tostring(d3) .. ":" .. shown .. ":" .. ran
+`;
+    expect(env.parse(harness).exec()).toBe('16.5:16.67:20:Talk:npc/talk');
+  });
+
+  it('Tactics Kit parses, computes elevation/geo damage, and picks strategic AI target', () => {
+    const src = fs.readFileSync(
+      path.join(packsRoot, 'tactics-kit/scripts/tactics_kit.pxs'),
+      'utf8'
+    );
+    const env = createEnv();
+    expect(() => env.parse(src)).not.toThrow();
+
+    const harness = `
+pixos = {}
+${src.replace(/return M\s*$/, '')}
+local dmg = M.calc_damage({ id = "hero", atk = 20 }, { id = "foe", def = 10 }, { id = "strike", power = 10 }, { attackerZ = 2, defenderZ = 0, geoBoost = true })
+local tgt = M.pick_ai_target({ x = 2, y = 2 }, { { id = "a", x = 8, y = 8, hp = 100 }, { id = "b", x = 3, y = 2, hp = 30 } })
+return tostring(M.manhattan(1, 2, 4, 6)) .. ":" .. tostring(dmg > 30) .. ":" .. tgt.id
+`;
+    expect(env.parse(harness).exec()).toBe('7:true:b');
+  });
+
+  it('Platformer, Souls, Detective/Puzzle, Cinema, and Arcade Kits all parse and execute cleanly', () => {
+    const kitFiles = [
+      'platformer-kit/scripts/platformer_kit.pxs',
+      'souls-combat-kit/scripts/souls_combat.pxs',
+      'detective-puzzle-kit/scripts/detective_puzzle_kit.pxs',
+      'cinema-director-kit/scripts/cinema_director_kit.pxs',
+      'arcade-shooter-kit/scripts/arcade_shooter_kit.pxs',
+    ];
+    for (const rel of kitFiles) {
+      const src = fs.readFileSync(path.join(packsRoot, rel), 'utf8');
+      const env = createEnv();
+      expect(() => env.parse(src)).not.toThrow();
+    }
+
+    const puzzleSrc = fs.readFileSync(
+      path.join(packsRoot, 'detective-puzzle-kit/scripts/detective_puzzle_kit.pxs'),
+      'utf8'
+    );
+    const env = createEnv();
+    const puzzleRes = env
+      .parse(
+        `
+pixos = {}
+${puzzleSrc.replace(/return M\s*$/, '')}
+local st = M.create_undo_stack()
+M.push_state(st, "s1")
+M.push_state(st, "s2")
+local popped = M.pop_state(st)
+local rank = M.calc_par_rating(8, 10)
+local seen = M.check_vision_cone({ 0, 0 }, "E", { 3, 0 }, 5, 0.7)
+return popped .. ":" .. rank .. ":" .. tostring(seen)
+`
+      )
+      .exec();
+    expect(puzzleRes).toBe('s2:S:true');
+
+    const arcadeSrc = fs.readFileSync(
+      path.join(packsRoot, 'arcade-shooter-kit/scripts/arcade_shooter_kit.pxs'),
+      'utf8'
+    );
+    const arcadeRes = env
+      .parse(
+        `
+pixos = {}
+${arcadeSrc.replace(/return M\s*$/, '')}
+local w = M.create_weapon({ maxAmmo = 2, reloadMs = 500 })
+local f1 = M.fire(w)
+local f2 = M.fire(w)
+local f3 = M.fire(w)
+M.start_reload(w)
+local done = M.tick_reload(w, 600)
+local st = {}
+local pts, mult = M.add_score(st, 100)
+return tostring(f1) .. ":" .. tostring(f2) .. ":" .. tostring(f3) .. ":" .. tostring(done) .. ":" .. tostring(w.ammo) .. ":" .. tostring(pts) .. ":" .. tostring(mult)
+`
+      )
+      .exec();
+    expect(arcadeRes).toBe('true:true:false:true:2:100:1');
+  });
 });

@@ -287,5 +287,43 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "explore-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "speed": 0.11,
+        "interactRadius": 2
+      }
+    },
+    {
+      "id": "turn-battle",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "atbMode": false,
+        "damageCap": 9999
+      }
+    },
+    {
+      "id": "tactics-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "elevationBonus": 0.15,
+        "geoChainBonus": 0.2
+      }
+    },
+    {
+      "id": "quest-journal",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "showToasts": true,
+        "hudAnchor": "top-right"
+      }
+    }
+  ]
 }

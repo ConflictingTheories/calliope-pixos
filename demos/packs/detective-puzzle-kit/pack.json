@@ -1,0 +1,65 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.1.0",
+  "id": "detective-puzzle-kit",
+  "name": "Detective, Puzzle & Stealth Kit",
+  "version": "1.1.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Reusable investigation, spatial puzzle, and stealth library: infinite undo stacks, par-move ratings, clue board tracking, and guard vision-cone detection.",
+  "tags": ["gameplay", "puzzle", "detective", "stealth", "plugin"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/detective_puzzle_kit.pxs",
+        "name": "Detective & Puzzle Kit module",
+        "files": ["scripts/detective_puzzle_kit.pxs"]
+      }
+    ]
+  },
+  "plugin": {
+    "namespace": "puzzle",
+    "entry": "scripts/detective_puzzle_kit.pxs",
+    "params": {
+      "maxUndoSteps": {
+        "type": "number",
+        "label": "Max Undo History",
+        "min": 5,
+        "max": 200,
+        "default": 50
+      },
+      "defaultVisionRange": {
+        "type": "number",
+        "label": "Guard Vision Range",
+        "min": 2,
+        "max": 12,
+        "default": 5.5
+      }
+    },
+    "exports": [
+      { "name": "create_undo_stack", "params": [], "doc": "Creates a bounded undo history stack." },
+      {
+        "name": "push_state",
+        "params": ["stack", "snapshot"],
+        "doc": "Pushes a puzzle state snapshot."
+      },
+      { "name": "pop_state", "params": ["stack"], "doc": "Pops the most recent snapshot." },
+      {
+        "name": "calc_par_rating",
+        "params": ["moves", "par"],
+        "doc": "Returns S / A / B / C mastery rank."
+      },
+      {
+        "name": "add_clue",
+        "params": ["clueId", "label"],
+        "doc": "Records a clue flag and emits puzzle:clue_found."
+      },
+      {
+        "name": "check_vision_cone",
+        "params": ["guardPos", "facing", "targetPos", "range", "fovCos"],
+        "doc": "Returns true if target is inside a guard's vision cone."
+      }
+    ],
+    "hooks": ["puzzle:clue_found", "puzzle:solved", "stealth:spotted"]
+  }
+}

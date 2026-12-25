@@ -94,5 +94,16 @@
         }
       ]
     }
-  }
+  },
+  "packs": [
+    {
+      "id": "world-clock",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "minutesPerRealSecond": 12,
+        "startHour": 8
+      }
+    }
+  ]
 }

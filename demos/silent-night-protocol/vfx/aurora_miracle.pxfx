@@ -1,0 +1,14 @@
+; PixoFX (.pxfx) — Aurora Borealis Christmas Miracle Burst
+FX "aurora_miracle"
+CATEGORY miracle
+DURATION 1.15
+SEED 1225
+PALETTE #fef08a #34d399 #38bdf8 #ffffff
+
+PHASE 0.00 0.65 back
+  RING  x=0 y=-4 rx=6..52 ry=4..30 col=1 glow=1 thick=3 ease=out
+PHASE 0.22 0.95 front
+  RING  x=0 y=-10 rx=10..64 ry=6..36 col=2 glow=1 thick=2 ease=out
+  FLASH x=0 y=-12 r=4..18 col=3 glow=1
+PHASE 0.05 1.00 front
+  SPARK n=28 x=0 y=-12 r=6..42 arm=5..1 col=0..3 glow=1

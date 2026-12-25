@@ -1,0 +1,20 @@
+-- Solstice Archives Star-Seal Dial Puzzle (1..3)
+local idx = pixos.get_state('active_arg') or '1'
+local flag = 'dial_' .. tostring(idx) .. '_aligned'
+if pixos.get_flag(flag) then
+  pixos.ui.toast('Star-Seal Dial ' .. tostring(idx) .. ' is already locked on alignment.', { kind = 'info', durationMs = 1200 })
+  return
+end
+pixos.set_flag(flag, true)
+pixos.play_sprite_anim('dial_' .. tostring(idx), 'active')
+pixos.play_sfx('audio/sfx/chime.ogg')
+pixos.play_pixel_vfx('vfx/aurora_miracle.pxfx', { targetId = 'avatar' })
+local total = snp_dial_count()
+local label = idx == '1' and 'NORTH' or (idx == '2' and 'XII' or 'AURORA')
+pixos.show_banner('STAR-SEAL DIAL ' .. tostring(idx) .. ' [' .. label .. '] ALIGNED (' .. tostring(total) .. '/3)', '#38bdf8', 1700)
+if total >= 3 then
+  pixos.play_sfx('audio/sfx/vault_open.ogg')
+  pixos.show_banner('ALL STAR-SEALS ALIGNED! CRYPTEX READY [AURORA]', '#fde047', 2300)
+  pixos.show_dialogue('Holly Vance', 'The astrolabe rings stopped spinning and snapped into line. Now the Cryptex pedestal at the north arch will accept the passphrase: AURORA.', { portrait = 'textures/portraits/holly_smirk.png' })
+end
+snp_check_trophies()

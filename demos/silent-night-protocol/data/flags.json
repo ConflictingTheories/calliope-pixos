@@ -1,0 +1,122 @@
+[
+  {
+    "id": "opening_seen",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "clue_watch",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "clue_ribbon",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "clue_wrench",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "clue_blueprint",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "clue_ledger",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "clue_manifest",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "alibi_balthazar_cleared",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "alibi_shattered",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "fusebox_cut",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "workshop_unlocked",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "breakers_solved",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "emp_acquired",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "dial_1_aligned",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "dial_2_aligned",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "dial_3_aligned",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "cryptex_solved",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "node_1_hacked",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "node_2_hacked",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "node_3_hacked",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "boss_revealed",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "boss_defeated",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "santa_freed",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "id": "miracle_seen",
+    "type": "boolean",
+    "default": false
+  }
+]

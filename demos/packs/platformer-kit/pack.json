@@ -1,0 +1,86 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.1.0",
+  "id": "platformer-kit",
+  "name": "2.5HD Action Platformer Kit",
+  "version": "1.0.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Frame-rate-independent 2.5HD jumping, gravity, coyote time, jump buffering, wall-sliding, and air-plunge shockwaves.",
+  "tags": ["gameplay", "platformer", "physics", "plugin"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/platformer_kit.pxs",
+        "name": "Platformer Kit module",
+        "files": ["scripts/platformer_kit.pxs"]
+      }
+    ]
+  },
+  "plugin": {
+    "namespace": "platformer",
+    "entry": "scripts/platformer_kit.pxs",
+    "params": {
+      "walkSpeed": {
+        "type": "number",
+        "label": "Walk Speed (tiles/frame@60Hz)",
+        "min": 0.02,
+        "max": 0.5,
+        "default": 0.088
+      },
+      "runSpeed": {
+        "type": "number",
+        "label": "Sprint Speed (tiles/frame@60Hz)",
+        "min": 0.04,
+        "max": 0.6,
+        "default": 0.148
+      },
+      "gravity": {
+        "type": "number",
+        "label": "Gravity",
+        "min": 0.004,
+        "max": 0.1,
+        "default": 0.018
+      },
+      "jumpForce": {
+        "type": "number",
+        "label": "Jump Force",
+        "min": 0.1,
+        "max": 0.8,
+        "default": 0.27
+      },
+      "coyoteMs": {
+        "type": "number",
+        "label": "Coyote Time (ms)",
+        "min": 0,
+        "max": 300,
+        "default": 120
+      },
+      "jumpBufferMs": {
+        "type": "number",
+        "label": "Jump Buffer (ms)",
+        "min": 0,
+        "max": 300,
+        "default": 140
+      }
+    },
+    "exports": [
+      {
+        "name": "create_controller",
+        "params": ["spriteId", "overrides?"],
+        "doc": "Creates a 2.5HD platformer character controller state table."
+      },
+      {
+        "name": "step",
+        "params": ["ctrl", "dtMs?"],
+        "doc": "Steps dt-scaled locomotion, coyote-time jumping, gravity, and landing hooks."
+      },
+      {
+        "name": "trigger_plunge",
+        "params": ["ctrl"],
+        "doc": "Initiates an airborne plunge attack if the controller is above the floor."
+      }
+    ],
+    "hooks": ["platformer:on_jump", "platformer:on_land", "platformer:on_plunge"]
+  }
+}

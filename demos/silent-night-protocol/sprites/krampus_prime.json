@@ -1,0 +1,55 @@
+{
+  "type": "npc",
+  "src": "sprites/krampus_prime.png",
+  "sheetSize": [512, 512],
+  "tileSize": [128, 128],
+  "worldSize": [2.75, 2.75],
+  "defaultAnimation": "idle",
+  "billboard": true,
+  "blocking": true,
+  "anchor": [0.5, 0.92],
+  "hotspotOffset": [0.5, 0.5, 0],
+  "portraitSrc": "portraits/krampus_alert.png",
+  "frames": {
+    "S": [
+      [0, 0],
+      [128, 0],
+      [256, 0],
+      [384, 0],
+      [0, 128],
+      [128, 128],
+      [256, 128],
+      [384, 128],
+      [0, 256],
+      [128, 256],
+      [256, 256],
+      [384, 256],
+      [0, 384],
+      [128, 384],
+      [256, 384],
+      [384, 384]
+    ]
+  },
+  "animations": {
+    "idle": {
+      "frames": [0, 1, 2, 3],
+      "speed": 4,
+      "loop": true
+    },
+    "charge": {
+      "frames": [4, 5, 6, 7],
+      "speed": 8,
+      "loop": true
+    },
+    "attack": {
+      "frames": [8, 9, 10, 11],
+      "speed": 12,
+      "loop": false
+    },
+    "stagger": {
+      "frames": [12, 13, 14, 15],
+      "speed": 10,
+      "loop": true
+    }
+  }
+}

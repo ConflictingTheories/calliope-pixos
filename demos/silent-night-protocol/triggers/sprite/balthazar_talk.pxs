@@ -1,0 +1,2 @@
+-- Balthazar Cogsworth interrogation
+pixos.play_cutscene('cutscenes/act2_balthazar_interrogation.pxc')

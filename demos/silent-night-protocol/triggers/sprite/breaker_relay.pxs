@@ -1,0 +1,27 @@
+-- Workshop 3-Lever Breaker Puzzle (Red -> Gold -> Pine)
+if pixos.get_flag('breakers_solved') then
+  pixos.ui.toast('Tinsel laser corridor already disabled!', { kind = 'info', durationMs = 1200 })
+  return
+end
+local color = pixos.get_state('active_arg') or 'red'
+local expected = { 'red', 'gold', 'pine' }
+local nextIdx = #SNP.breakerSeq + 1
+if color == expected[nextIdx] then
+  table.insert(SNP.breakerSeq, color)
+  pixos.play_sprite_anim('breaker_' .. tostring(color), 'active')
+  pixos.play_sfx('audio/sfx/chime.ogg')
+  pixos.show_banner('LEVER ' .. string.upper(color) .. ' ENGAGED (' .. #SNP.breakerSeq .. '/3)', '#34d399', 1300)
+  if #SNP.breakerSeq >= 3 then
+    pixos.set_flag('breakers_solved', true)
+    pixos.play_sfx('audio/sfx/vault_open.ogg')
+    pixos.show_banner('WORKSHOP TINSEL LASERS DISABLED!', '#fde047', 2000)
+  end
+else
+  SNP.breakerSeq = {}
+  pixos.play_sprite_anim('breaker_red', 'idle')
+  pixos.play_sprite_anim('breaker_gold', 'idle')
+  pixos.play_sprite_anim('breaker_pine', 'idle')
+  pixos.play_sfx('audio/sfx/alarm.ogg')
+  pixos.screen_shake(0.2, 180)
+  pixos.ui.toast('Wrong sequence! Levers reset. Order: RED → GOLD → PINE', { kind = 'error', durationMs = 2400 })
+end

@@ -1,0 +1,14 @@
+-- Rooftop Launch Deck Epilogue on-load trigger with dynamic Detective Rank
+pixos.crossfade_music('audio/music/miracle_finale.ogg')
+if not pixos.get_flag('miracle_seen') then
+  pixos.set_flag('miracle_seen', true)
+  pixos.add_item('starlight_badge')
+  pixos.add_item('first_silver_bell')
+  pixos.unlock_trophy('silent_night_miracle', 'Operation Crimson Sleigh')
+  local clues = snp_clue_count()
+  local toys = snp_toy_count()
+  local rank = (clues >= 6 and toys >= 6 and SNP.lockdowns == 0) and 'S' or ((clues >= 4 or SNP.lockdowns == 0) and 'A' or 'B')
+  pixos.set_state('detective_rank', rank)
+  pixos.play_cutscene('cutscenes/act5_miracle.pxc')
+  pixos.show_banner('CASE CLOSED — DETECTIVE RANK: ' .. rank .. '  (Clues ' .. clues .. '/6 · Toys ' .. toys .. '/6 · Lockdowns ' .. tostring(SNP.lockdowns) .. ')', '#fde047', 4200)
+end

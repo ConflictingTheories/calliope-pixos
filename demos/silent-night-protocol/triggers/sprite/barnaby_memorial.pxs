@@ -1,0 +1,3 @@
+-- Barnaby Memorial Tribute
+pixos.play_sfx('audio/sfx/chime.ogg')
+pixos.show_dialogue('Barnaby Dossier', 'Head Elf Barnaby — 412 winters of faithful service. He died protecting the manual override key so Christmas could still launch tonight. "Don’t let the lights go out, Inspector."', { portrait = 'textures/portraits/barnaby_dossier.png' })

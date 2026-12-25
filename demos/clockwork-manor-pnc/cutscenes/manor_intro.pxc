@@ -4,7 +4,8 @@
 @char DETECTIVE portrait=textures/portraits/detective.png
 @char EVELYN portrait=textures/portraits/lady_evelyn.png
 @mode live
-@music play audio/music/manor_mystery.ogg [volume=0.58]
+@atmosphere noir [duration=800]
+@bgm audio/music/manor_mystery.ogg [loop=true,volume=0.58]
 @transition fade_in [duration=1400]
 @sprite detective teleport 7.5 9.2 0
 @sprite lady_evelyn teleport 10.6 6.2 0
@@ -13,21 +14,29 @@
 
 @parallel
 @camera rail (7.5,11.0,3.8) (7.5,6.2,2.2) [duration=4200,distance=13.5,yaw=8,pitch=34]
+@sfx audio/sfx/thunder_distant.wav
 @subtitle "CLOCKWORK MANOR · 11:58 PM · A Rain-Slicked Crime Scene" [duration=3000]
 @endparallel
 @subtitle clear
 
+@flash [color=#dbeafe,duration=240,intensity=0.75]
+@sfx audio/sfx/door_latch.wav
 @camera focus 9.4,7.2,1.2 [duration=1400,distance=8.2,yaw=-14,pitch=28]
 @sprite lady_evelyn animate talk
+@portrait EVELYN textures/portraits/lady_evelyn.png [position=right,expression=worried]
+@bubble lady_evelyn "Inspector! Thank heavens..." [duration=1700,style=shout]
 EVELYN: Thank heavens you came through the storm, Inspector Finch. Father's study clock stopped at quarter to midnight—and the vault behind his bookcase is sealed tight.
 
+@portrait DETECTIVE textures/portraits/detective.png [position=left,expression=neutral]
 DETECTIVE: Three signatures in the foyer guestbook, a locked room, and an astronomer hiding in the east wing. Don't worry, Lady Evelyn—every gear leaves a trace.
 
+@sfx audio/sfx/magnify_ping.wav
 @camera focus 4.5,6.0,1.0 [duration=1300,distance=9.2,yaw=12,pitch=30]
 @vfx vfx/clue_glint.pxfx [target=foyer_guestbook]
 @subtitle "Press [N] for Silver-Noir Vision · Press [C] for Case Board · Interrogate Evelyn & Hale" [duration=2800]
 @subtitle clear
 
+@portrait clear
 @sprite lady_evelyn animate idle
 @camera focus 7.5,9.2,1.0 [duration=1100,distance=13.5,yaw=12,pitch=38]
 @set seen_manor_intro true

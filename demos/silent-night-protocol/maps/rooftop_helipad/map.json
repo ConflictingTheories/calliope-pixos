@@ -1,0 +1,241 @@
+{
+  "name": "Starlight Launch Deck — Epilogue",
+  "onLoad": "zone/rooftop_helipad_load",
+  "audioSrc": "audio/music/miracle_finale.ogg",
+  "skyboxShader": "texture",
+  "skyboxTexture": "textures/skybox_aurora_alert.png",
+  "atmosphere": {
+    "sunDirection": [-0.25, 0.5, 0.85],
+    "sunColor": [0.76, 0.88, 1],
+    "sunIntensity": 0.18,
+    "skyAmbient": [0.14, 0.22, 0.38],
+    "groundAmbient": [0.07, 0.11, 0.2],
+    "fogColor": [0.08, 0.14, 0.28],
+    "fogDensity": 0.006,
+    "fogNear": 40,
+    "fogFar": 120,
+    "rimLightColor": [1, 0.86, 0.52],
+    "rimLightStrength": 0.56,
+    "wetness": 0.26,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.08,
+      "contrast": 1.14,
+      "saturation": 1.16
+    },
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.76,
+      "intensity": 0.3,
+      "radius": 1.8
+    },
+    "focalShift": {
+      "enabled": true,
+      "focusY": 0.5,
+      "focusRange": 0.44,
+      "blurAmount": 0.35,
+      "bokehBoost": 0.28
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.24,
+      "softness": 0.74
+    }
+  },
+  "emitters": [
+    {
+      "id": "miracle_snow",
+      "position": [10.5, 7.5, 5.8],
+      "preset": "snow",
+      "rate": 22,
+      "area": [20, 14, 4.5]
+    },
+    {
+      "id": "miracle_sparkles",
+      "position": [10.5, 6.5, 3],
+      "preset": "fireflies",
+      "rate": 10,
+      "area": [10, 8, 2]
+    }
+  ],
+  "lights": [
+    {
+      "id": "deck_gold_l",
+      "type": "point",
+      "pos": [6.8, 7, 3.4],
+      "color": [1, 0.84, 0.44],
+      "intensity": 2.3,
+      "range": 9
+    },
+    {
+      "id": "deck_gold_r",
+      "type": "point",
+      "pos": [14.2, 7, 3.4],
+      "color": [1, 0.84, 0.44],
+      "intensity": 2.3,
+      "range": 9
+    },
+    {
+      "id": "aurora_fill",
+      "type": "point",
+      "pos": [10.5, 2.6, 4.2],
+      "color": [0.38, 0.94, 0.86],
+      "intensity": 2.1,
+      "range": 11
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_hangar",
+      "pos": [10.5, 12.6, 1],
+      "targetMap": "sleigh_hangar",
+      "targetPortal": "to_rooftop"
+    }
+  ],
+  "objects": [
+    {
+      "id": "r_sled",
+      "type": "sled-long",
+      "pos": [10.5, 4.2, 1],
+      "scale": [2.8, 2.8, 2.8]
+    },
+    {
+      "id": "r_reindeer_l",
+      "type": "reindeer",
+      "pos": [8.8, 2.8, 1],
+      "scale": [1.45, 1.45, 1.45]
+    },
+    {
+      "id": "r_reindeer_r",
+      "type": "reindeer",
+      "pos": [12.2, 2.8, 1],
+      "scale": [1.45, 1.45, 1.45]
+    },
+    {
+      "id": "r_tree_l",
+      "type": "tree-decorated-snow",
+      "pos": [4.2, 4.6, 1],
+      "scale": [3.2, 3.2, 3.2],
+      "swayWeight": 0.16
+    },
+    {
+      "id": "r_tree_r",
+      "type": "tree-decorated-snow",
+      "pos": [16.8, 4.6, 1],
+      "scale": [3.2, 3.2, 3.2],
+      "swayWeight": 0.16
+    },
+    {
+      "id": "r_lamp_l",
+      "type": "diorama-streetlamp",
+      "pos": [6.8, 6.2, 1],
+      "scale": [2.45, 2.45, 2.45],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "r_lamp_r",
+      "type": "diorama-streetlamp",
+      "pos": [14.2, 6.2, 1],
+      "scale": [2.45, 2.45, 2.45],
+      "emissiveStrength": 1.2
+    },
+    {
+      "id": "r_parapet_1",
+      "type": "diorama-parapet",
+      "pos": [7.2, 12, 1],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "r_parapet_2",
+      "type": "diorama-parapet",
+      "pos": [13.8, 12, 1],
+      "scale": [1.95, 1.95, 1.95],
+      "castShadow": false
+    },
+    {
+      "id": "r_present_1",
+      "type": "present-a-cube",
+      "pos": [5.4, 6, 1],
+      "scale": [0.48, 0.48, 0.48],
+      "blocking": false
+    },
+    {
+      "id": "r_present_2",
+      "type": "present-b-round",
+      "pos": [15.6, 6, 1],
+      "scale": [0.46, 0.46, 0.46],
+      "blocking": false
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "holly",
+      "pos": [10.5, 10.6, 1],
+      "facing": "N"
+    },
+    {
+      "id": "santa_epilogue",
+      "type": "santa_claus",
+      "pos": [9.4, 7, 1],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/rooftop_epilogue"
+      }
+    },
+    {
+      "id": "mrs_claus_epilogue",
+      "type": "mrs_claus",
+      "pos": [11.6, 7, 1],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/rooftop_epilogue"
+      }
+    },
+    {
+      "id": "seraphina_epilogue",
+      "type": "seraphina",
+      "pos": [6.4, 8.8, 1],
+      "facing": "E"
+    },
+    {
+      "id": "tinsel_epilogue",
+      "type": "tinsel",
+      "pos": [14.8, 8.8, 1],
+      "facing": "W"
+    },
+    {
+      "id": "pip_epilogue",
+      "type": "pip",
+      "pos": [5.2, 10, 1],
+      "facing": "E"
+    },
+    {
+      "id": "balthazar_epilogue",
+      "type": "balthazar",
+      "pos": [16, 10, 1],
+      "facing": "W"
+    }
+  ],
+  "tileset": "silent_night",
+  "bounds": [0, 0, 22, 16],
+  "voidZ": 0,
+  "mode": "noir_stealth"
+}

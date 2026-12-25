@@ -1,0 +1,7 @@
+-- Clue 3: Wax-Stained Wrench
+pixos.play_sfx('audio/sfx/clue.ogg')
+pixos.play_pixel_vfx('vfx/noir_scan.pxfx', { targetId = 'avatar' })
+pixos.set_flag('clue_wrench', true)
+pixos.hide_sprite('clue_wrench_sp')
+pixos.show_dialogue('Holly Vance', 'Balthazar’s spare brass wrench—slick with red sealing wax from the Archive vault, NOT sleigh grease. Someone framed the old engineer.', { portrait = 'textures/portraits/holly_smirk.png' })
+pixos.ui.toast('Clue Added: Wax-Stained Brass Wrench', { kind = 'success', durationMs = 2200 })

@@ -1,0 +1,74 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.1.0",
+  "id": "arcade-shooter-kit",
+  "name": "Arcade Shooter & Survival Meters Kit",
+  "version": "1.1.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Reusable FPS, rail shooter, survival horror, and endless runner utilities: ammo & reload state machine, combo multiplier decay, score tracking, and battery/sanity meter drain.",
+  "tags": ["gameplay", "fps", "shooter", "horror", "arcade", "plugin"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/arcade_shooter_kit.pxs",
+        "name": "Arcade Shooter Kit module",
+        "files": ["scripts/arcade_shooter_kit.pxs"]
+      }
+    ]
+  },
+  "plugin": {
+    "namespace": "arcade",
+    "entry": "scripts/arcade_shooter_kit.pxs",
+    "params": {
+      "maxAmmo": { "type": "number", "label": "Magazine Size", "min": 1, "max": 99, "default": 12 },
+      "reloadMs": {
+        "type": "number",
+        "label": "Reload Time (ms)",
+        "min": 200,
+        "max": 4000,
+        "default": 900
+      },
+      "comboWindowMs": {
+        "type": "number",
+        "label": "Combo Window (ms)",
+        "min": 500,
+        "max": 10000,
+        "default": 2500
+      }
+    },
+    "exports": [
+      {
+        "name": "create_weapon",
+        "params": ["opts"],
+        "doc": "Creates an ammo & reload weapon state."
+      },
+      {
+        "name": "fire",
+        "params": ["weapon"],
+        "doc": "Consumes 1 round if ready; returns true on shot."
+      },
+      {
+        "name": "start_reload",
+        "params": ["weapon"],
+        "doc": "Begins reload timer and emits arcade:reload."
+      },
+      {
+        "name": "tick_reload",
+        "params": ["weapon", "dtMs"],
+        "doc": "Advances reload timer and refills magazine when done."
+      },
+      {
+        "name": "add_score",
+        "params": ["state", "points"],
+        "doc": "Adds combo-multiplied points and refreshes combo window."
+      },
+      {
+        "name": "drain_meter",
+        "params": ["val", "ratePerSec", "dtMs", "minVal", "maxVal"],
+        "doc": "Clamped meter drain/regen for battery, sanity, or boost."
+      }
+    ],
+    "hooks": ["arcade:hit", "arcade:reload", "arcade:combo_milestone"]
+  }
+}

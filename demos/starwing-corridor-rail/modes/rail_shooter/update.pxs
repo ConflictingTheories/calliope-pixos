@@ -1,5 +1,6 @@
 local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked()) end
 return function(time, params)
+  local arcade = pixos.lib and pixos.lib.arcade
   if _pixos_locked() then return end
   local dt = (pixos.get_dt_ms and pixos.get_dt_ms()) or 16.67
   if Rail.fireCool > 0 then Rail.fireCool = Rail.fireCool - dt end
@@ -15,15 +16,20 @@ return function(time, params)
     Rail.rollTimer = 380; pixos.play_pixel_vfx('shield_aura', { targetId = 'starwing' })
   end
 
+  if arcade then arcade.tick_combo(Rail, dt) end
   if pixos.input_pressed('space') and Rail.fireCool <= 0 then
     Rail.fireCool = 150
     pixos.play_sfx('audio/sfx/laser.ogg')
     pixos.play_pixel_vfx('vfx/plasma_burst.pxfx', { targetId = 'starwing' })
     for _, d in ipairs(Rail.drones) do
       if math.abs(d.x - Rail.shipX) < 1.4 and d.y < Rail.shipY and d.y > 1 then
-        Rail.score = Rail.score + 250; Rail.combo = Rail.combo + 1
+        if arcade then
+          arcade.add_score(Rail, 250)
+        else
+          Rail.score = Rail.score + 250; Rail.combo = Rail.combo + 1
+        end
         pixos.play_sfx('audio/sfx/boom.ogg')
-        pixos.play_pixel_vfx('explosion', { targetId = d.id })
+        pixos.play_pixel_vfx('explosion', { origin = 'starwing', target = d.id })
         pixos.show_combo(Rail.combo, 'INTERCEPT!')
         d.y = 1.5; d.x = 3 + ((Rail.score / 250 * 3) % 6)
         rail_hud()

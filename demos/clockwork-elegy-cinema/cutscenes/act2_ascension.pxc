@@ -1,31 +1,60 @@
-# Clockwork Elegy — Act II: Resonance
+# ─────────────────────────────────────────────────────────────────────────────
+# CLOCKWORK ELEGY · ACT II · "The Brass Resonance"
+# ─────────────────────────────────────────────────────────────────────────────
 @mode live
+@atmosphere dusk [duration=900]
+@bgm audio/music/elegy_score.ogg [loop=true,volume=0.72]
+@sfx audio/sfx/gear_turn.wav
 @transition fade_in [duration=700]
+
 @parallel
 @camera rail (5.5,6.8,2.6) (10.5,5.5,2.2) [duration=3400,distance=11.6,yaw=14,pitch=28]
 @subtitle "CLOCKWORK ELEGY · Act II: The Brass Resonance" [duration=2600]
 @endparallel
 @subtitle clear
-@camera pan [x=8,y=5.5,duration=1100]
-@camera zoom [zoom=1.28,duration=1000]
-@subtitle "ACT II · The Brass Resonance" [duration=2200]
-@subtitle clear
+
+@sfx audio/sfx/act_title.wav
 @char Automaton portrait=textures/portraits/automaton.png
 @char Watchmaker portrait=textures/portraits/watchmaker.png
+@camera pan [x=8,y=5.5,duration=1100]
+@sfx audio/sfx/lens_focus.wav
+@camera zoom [zoom=1.28,duration=1000]
+
+@parallel
 @vfx lightning [target=automaton]
 @vfx vfx/clockwork_pulse.pxfx [target=watchmaker]
+@sfx audio/sfx/chime_bell.ogg
+@flash [color=#fde68a,duration=220,intensity=0.75]
+@endparallel
+
+@portrait Watchmaker textures/portraits/watchmaker.png [position=right,expression=surprised]
+@bubble watchmaker "Every pendulum in the valley!" [duration=1600,style=shout]
 Watchmaker: "Hear that chime? Every pendulum in the valley is answering yours."
+
 @camera pan [x=5.5,y=5.5,duration=1200]
+@sfx audio/sfx/clock_pulse.ogg
+@portrait Automaton textures/portraits/automaton.png [position=left,expression=neutral]
 Automaton: "The viaduct arches are vibrating in C-minor. My escapement is syncing with the belfry."
+
 @camera pan [x=10.5,y=5.5,duration=1200]
 @vfx vfx/clockwork_pulse.pxfx [target=automaton]
+@portrait Watchmaker textures/portraits/watchmaker.png [position=right,expression=determined]
 Watchmaker: "If you transfer your last six minutes into the Great Balance, the whole town wakes at dawn."
+
 @camera zoom [zoom=1.38,duration=900]
+@sfx audio/sfx/rain_gust.wav
+@portrait Automaton textures/portraits/automaton.png [position=left,expression=sad]
 Automaton: "And if I keep them, we watch one more sunrise—just the two of us."
+
 @camera pan [x=8,y=5.5,duration=1100]
 @vfx lightning [target=watchmaker]
-Watchmaker: "No, old friend. You were never built to count down alone."
+@flash [color=#ffffff,duration=200,intensity=0.85]
+@hitstop 100
+@cutin Watchmaker "No, old friend. You were never built to count down alone." [position=right,expression=determined]
+
+@sfx audio/sfx/gear_turn.wav
 @subtitle "High above the mist, the iron counterweight slips free..." [duration=2100]
 @subtitle clear
+@portrait clear
 @camera zoom [zoom=1.0,duration=900]
 @end

@@ -1,0 +1,2 @@
+-- Seraphina Frost confrontation
+pixos.play_cutscene('cutscenes/act3_seraphina_archives.pxc')

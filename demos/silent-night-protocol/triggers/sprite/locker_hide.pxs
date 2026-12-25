@@ -1,0 +1,8 @@
+-- Stealth Supply Locker Toggle
+SNP.inLocker = not SNP.inLocker
+pixos.play_sfx('audio/sfx/door_latch.wav')
+if SNP.inLocker then
+  pixos.show_banner('HIDDEN IN LOCKER — SAFE FROM VISION CONES', '#60a5fa', 1300)
+else
+  pixos.show_banner('EXITED LOCKER', '#60a5fa', 800)
+end

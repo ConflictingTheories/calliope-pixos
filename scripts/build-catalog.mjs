@@ -63,6 +63,7 @@ const MEDIUM_BY_DEMO = {
 };
 
 const FLAGSHIP_TIER_DEMOS = new Set([
+  'silent-night-protocol',
   'emberfall-haven',
   'verdant-sanctum',
   'astral-sanctum',

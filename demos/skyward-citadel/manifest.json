@@ -235,5 +235,18 @@
   },
   "modding": {
     "allowMods": true
-  }
+  },
+  "packs": [
+    {
+      "id": "platformer-kit",
+      "version": "1.1.0",
+      "enabled": true,
+      "params": {
+        "gravity": 28,
+        "jumpVelocity": 11.5,
+        "coyoteMs": 110,
+        "jumpBufferMs": 120
+      }
+    }
+  ]
 }
