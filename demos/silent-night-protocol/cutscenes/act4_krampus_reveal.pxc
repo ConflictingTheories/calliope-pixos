@@ -7,10 +7,10 @@
 @char MRSCLAUS portrait=textures/portraits/mrs_claus_determined.png [slot=left]
 
 @parallel
-@camera rail (12.5,17.0,1.2) (12.5,10.5,1.6) [duration=2400,distance=12.8,yaw=0,pitch=25]
-@sprite krampus_boss walk 12.5 11.2 [duration=1800,anim=walk]
-@sprite sentinel_h1 walk 7.6 13.5 [duration=1800,anim=walk]
-@sprite sentinel_h2 walk 17.4 13.5 [duration=1800,anim=walk]
+@camera rail (12.5,18.2,1.2) (12.5,10.2,1.8) [duration=2800,distance=19.8,yaw=-12,pitch=58]
+@sprite krampus_boss walk 12.5 11.4 [duration=2000,anim=walk]
+@sprite sentinel_h1 walk 9.2 13.5 [duration=2100,anim=walk]
+@sprite sentinel_h2 walk 15.8 13.5 [duration=2100,anim=walk]
 @endparallel
 @sprite krampus_boss animate attack
 @sfx audio/sfx/alarm.ogg
@@ -24,8 +24,8 @@
 
 *KRAMPUS: [cutin=size=large,expression=alert,position=right] PROTOCOL ABSOLUTE. NO GIFTS. NO INTRUDERS. TOTAL SILENCE.
 @parallel
-@sprite avatar walk 12.5 16.0 [duration=900,anim=dodge,lookAt=krampus_boss]
-@camera pan 14 [duration=1200]
+@sprite avatar walk 12.5 14.0 [duration=1200,anim=dodge,lookAt=krampus_boss]
+@camera pan 16 [duration=1300]
 @endparallel
 @emotion HOLLY shocked
 HOLLY: [expression=shocked,position=left] A clockwork juggernaut blocking the Enchanted Sleigh—and three crimson Shield Pylons feeding its core!

@@ -71,6 +71,13 @@
       "preset": "mist",
       "rate": 7,
       "area": [18, 4, 0.5]
+    },
+    {
+      "id": "toy_5_fx",
+      "position": [14.8, 15.2, 2.5],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
     }
   ],
   "lights": [
@@ -193,6 +200,90 @@
       "type": "diorama-rock-crag",
       "pos": [14.6, 16.4, 2],
       "scale": [2.2, 2.2, 2.2]
+    },
+    {
+      "id": "node_1_obj",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [12.5, 3, 2],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "node_1_brazier",
+      "type": "ashen-gothic-brazier",
+      "pos": [12.5, 3, 2],
+      "scale": [1.4, 1.4, 1.4],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "node_2_obj",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [12.5, 16.2, 2],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "node_2_brazier",
+      "type": "ashen-gothic-brazier",
+      "pos": [12.5, 16.2, 2],
+      "scale": [1.4, 1.4, 1.4],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "node_3_obj",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [21.5, 3, 2],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "node_3_brazier",
+      "type": "ashen-gothic-brazier",
+      "pos": [21.5, 3, 2],
+      "scale": [1.4, 1.4, 1.4],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "hangar_door_obj",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [25, 9.5, 1],
+      "scale": [1.25, 1.25, 1.25],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "hangar_door_lantern",
+      "type": "lantern",
+      "pos": [25, 9.5, 1],
+      "scale": [1.45, 1.45, 1.45],
+      "emissiveStrength": 1.5,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "toy_5_obj",
+      "type": "present-b-round",
+      "pos": [14.8, 15.2, 2],
+      "scale": [0.66, 0.66, 0.66],
+      "emissiveStrength": 1.3,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "locker_d1_crate",
+      "type": "diorama-crate",
+      "pos": [8.8, 11.2, 1],
+      "scale": [0.78, 0.78, 0.78],
+      "blocking": false
     }
   ],
   "sprites": [
@@ -201,54 +292,6 @@
       "type": "holly",
       "pos": [3, 9.5, 1],
       "facing": "E"
-    },
-    {
-      "id": "node_1_sp",
-      "type": "prop_terminal",
-      "pos": [12.5, 3, 2],
-      "scripts": {
-        "onInteract": "sprite/core_node"
-      }
-    },
-    {
-      "id": "node_2_sp",
-      "type": "prop_terminal",
-      "pos": [12.5, 16.2, 2],
-      "scripts": {
-        "onInteract": "sprite/core_node"
-      }
-    },
-    {
-      "id": "node_3_sp",
-      "type": "prop_terminal",
-      "pos": [21.5, 3, 2],
-      "scripts": {
-        "onInteract": "sprite/core_node"
-      }
-    },
-    {
-      "id": "hangar_door_sp",
-      "type": "prop_cryptex",
-      "pos": [25, 9.5, 1],
-      "scripts": {
-        "onInteract": "sprite/hangar_door"
-      }
-    },
-    {
-      "id": "toy_5_sp",
-      "type": "prop_rare_toy",
-      "pos": [14.8, 15.2, 2],
-      "scripts": {
-        "onInteract": "sprite/rare_toy"
-      }
-    },
-    {
-      "id": "locker_d1",
-      "type": "prop_locker",
-      "pos": [8.8, 11.2, 1],
-      "scripts": {
-        "onInteract": "sprite/locker_hide"
-      }
     },
     {
       "id": "sentinel_d1",

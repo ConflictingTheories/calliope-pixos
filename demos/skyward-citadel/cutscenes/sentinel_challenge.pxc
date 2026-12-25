@@ -1,16 +1,33 @@
 # Skyward Citadel — Act II: Guardian of the Sky Spire
 @char Hero sprite=sprites/hero.json portrait=textures/portraits/hero.png
 @char Lyra sprite=sprites/lyra_npc.json portrait=textures/portraits/lyra_npc.png
+@char Sentinel sprite=sprites/iron_sentinel.json portrait=textures/portraits/iron_sentinel.png
+@mode live
+@atmosphere celestial [duration=700]
+@bgm audio/music/skyward_theme.ogg [loop=true,volume=0.68]
 @transition bayer_fade [duration=500]
+
 @parallel
 @camera rail (8.0,10.5,3.2) (8.0,5.2,2.6) [duration=2800,distance=12.0,yaw=10,pitch=30]
 @subtitle "SKY SPIRE SUMMIT · Guardian of the Wind-Core" [duration=2500]
 @endparallel
 @subtitle clear
+
 @camera zoom 10.2 [duration=600]
+@flash [color=#7dd3fc,duration=220,intensity=0.85]
+@hitstop 100
+@sfx audio/sfx/slash.ogg
 @vfx vfx/sky_slash.vfx.json
 @effect shake 240
+
+@portrait Lyra textures/portraits/lyra_npc.png [position=right,expression=surprised]
+@bubble lyra_npc "Watch the Wind-Core!" [duration=1600,style=shout]
 Lyra: There it is—the Iron Sentinel! It's drawing power straight from the Spire's wind-core.
-Hero: Big armor, slow swing, wide open from above. Keep the grapple line ready—I'm taking the high ground!
+
+@portrait Sentinel textures/portraits/iron_sentinel.png [position=right,expression=angry]
+@sfx audio/sfx/jump.ogg
+@cutin Hero "Big armor, slow swing, wide open from above. Keep the grapple line ready—I'm taking the high ground!" [position=left,expression=determined]
+
+@portrait clear
 @camera pop 320
 @end

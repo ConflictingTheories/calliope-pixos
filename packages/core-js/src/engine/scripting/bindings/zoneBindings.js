@@ -410,6 +410,54 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       if (!zone || typeof zone.isLayerVisible !== 'function') return true;
       return zone.isLayerVisible(String(layerName));
     },
+    hide_object: id => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope?.zone;
+      if (!zone) return false;
+      const key = String(toPlainVal(id) ?? '');
+      const obj =
+        zone.getObjectById?.(key) ||
+        zone.objectDict?.[key] ||
+        zone.objectList?.find?.(o => o?.id === key) ||
+        null;
+      if (!obj) return false;
+      obj.visible = false;
+      return true;
+    },
+    show_object: id => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope?.zone;
+      if (!zone) return false;
+      const key = String(toPlainVal(id) ?? '');
+      const obj =
+        zone.getObjectById?.(key) ||
+        zone.objectDict?.[key] ||
+        zone.objectList?.find?.(o => o?.id === key) ||
+        null;
+      if (!obj || obj.removed) return false;
+      obj.visible = true;
+      return true;
+    },
+    destroy_object: id => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope?.zone;
+      if (!zone) return false;
+      const key = String(toPlainVal(id) ?? '');
+      if (typeof zone.removeObject === 'function') {
+        zone.removeObject(key);
+        return true;
+      }
+      const obj =
+        zone.getObjectById?.(key) ||
+        zone.objectDict?.[key] ||
+        zone.objectList?.find?.(o => o?.id === key) ||
+        null;
+      if (!obj) return false;
+      obj.removed = true;
+      obj.visible = false;
+      obj.blocking = false;
+      return true;
+    },
     push_zone: async (zoneId, optsTable = null) => {
       const world = engine.world || engine.spritz?.world;
       const requested = toPlainVal(zoneId);

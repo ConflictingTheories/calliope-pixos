@@ -308,7 +308,9 @@ export function drawZone(zone) {
       }
       if (rm.shadowManager?.config?.castFromObjects !== false) {
         for (let i = 0; i < zone.objectList.length; i++) {
-          zone.objectList[i].draw();
+          const obj = zone.objectList[i];
+          if (!obj || obj.removed || obj.visible === false) continue;
+          obj.draw();
         }
       }
       if (rm.shadowManager?.shouldSpritesCastDepthShadow?.() !== false) {
@@ -435,6 +437,7 @@ export function drawZone(zone) {
     const objScratch = zone._objScratchCenter || (zone._objScratchCenter = { x: 0, y: 0, z: 0 });
     for (let i = 0; i < zone.objectList.length; i++) {
       const obj = zone.objectList[i];
+      if (!obj || obj.removed || obj.visible === false) continue;
       if (!isLayerVisible(obj?.layer || obj?.biomeLayer)) continue;
       if (frustum && obj?.pos) {
         objScratch.x = Array.isArray(obj.pos) ? (obj.pos[0] ?? 0) : (obj.pos.x ?? 0);

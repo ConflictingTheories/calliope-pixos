@@ -516,27 +516,28 @@ The following bindings are generated from `packages/specs/scripting/pixoscript-a
 
 ### Sprites
 
-| Function                                                                                                    | Description                                                                                       |
-| :---------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| `pixos.destroy_object(objectId: string)`                                                                    | Removes a 3D object from the active zone and clears its physics and light.                        |
-| `pixos.destroy_sprite(spriteId: string)`                                                                    | Removes a sprite from the active zone and clears its physics and light.                           |
-| `pixos.get_avatar()`                                                                                        | Returns the active player avatar sprite.                                                          |
-| `pixos.get_caller()`                                                                                        | Gets the sprite that triggered this script.                                                       |
-| `pixos.get_sprite(spriteId: string)`                                                                        | Returns the sprite instance for the given ID, or nil.                                             |
-| `pixos.get_sprite_pos(spriteId: string)`                                                                    | Returns the current {x, y, z} position of a sprite.                                               |
-| `pixos.get_subject()`                                                                                       | Gets the subject sprite (e.g., the one being interacted with).                                    |
-| `pixos.hide_object(objectId: string)`                                                                       | Hides a 3D object and disables its blocking collision.                                            |
-| `pixos.hide_sprite(spriteId: string)`                                                                       | Hides a sprite and disables its blocking collision.                                               |
-| `pixos.move_sprite(sprite_id: string, location: table, running?: boolean)`                                  | Moves a sprite to a location.                                                                     |
-| `pixos.move_to(spriteId: string, x: number, y: number, opts?: table)`                                       | Pathfinds and smoothly moves a sprite to tile coordinates (x, y).                                 |
-| `pixos.play_sprite_anim(spriteId: string, animName: string, opts?: table)`                                  | Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).              |
-| `pixos.remove_sprite_layer(spriteId: string, slot: string)`                                                 | Removes an overlay layer slot from a sprite.                                                      |
-| `pixos.set_sprite_facing(spriteId: string, direction: string)`                                              | Sets the facing direction of a sprite (up, down, left, right).                                    |
-| `pixos.set_sprite_layer(spriteId: string, slot: string, defOrSrc: string \| table, tint?: string \| table)` | Attaches or replaces a modular overlay layer (hair, armor, weapon, etc.) on a sprite.             |
-| `pixos.set_sprite_layer_visible(spriteId: string, slot: string, visible: boolean)`                          | Toggles visibility of a modular overlay layer on a sprite.                                        |
-| `pixos.set_sprite_pos(spriteId: string, x: number, y: number, z?: number)`                                  | Teleports a sprite to the given coordinates.                                                      |
-| `pixos.set_sprite_tint(spriteId: string, slotOrTint: string \| table, maybeTint?: string \| table)`         | Sets the color tint of a sprite or a specific overlay layer slot.                                 |
-| `pixos.show_sprite(spriteId: string)`                                                                       | Makes a previously hidden sprite visible again and restores its blocking physics body if enabled. |
+| Function                                                                                                    | Description                                                                                          |
+| :---------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| `pixos.destroy_object(objectId: string)`                                                                    | Removes a 3D object from the active zone and clears its physics and light.                           |
+| `pixos.destroy_sprite(spriteId: string)`                                                                    | Removes a sprite from the active zone and clears its physics and light.                              |
+| `pixos.get_avatar()`                                                                                        | Returns the active player avatar sprite.                                                             |
+| `pixos.get_caller()`                                                                                        | Gets the sprite that triggered this script.                                                          |
+| `pixos.get_sprite(spriteId: string)`                                                                        | Returns the sprite instance for the given ID, or nil.                                                |
+| `pixos.get_sprite_pos(spriteId: string)`                                                                    | Returns the current {x, y, z} position of a sprite.                                                  |
+| `pixos.get_subject()`                                                                                       | Gets the subject sprite (e.g., the one being interacted with).                                       |
+| `pixos.hide_object(objectId: string)`                                                                       | Hides a 3D object and disables its blocking collision.                                               |
+| `pixos.hide_sprite(spriteId: string)`                                                                       | Hides a sprite and disables its blocking collision.                                                  |
+| `pixos.move_sprite(sprite_id: string, location: table, running?: boolean)`                                  | Moves a sprite to a location.                                                                        |
+| `pixos.move_to(spriteId: string, x: number, y: number, opts?: table)`                                       | Pathfinds and smoothly moves a sprite to tile coordinates (x, y).                                    |
+| `pixos.play_sprite_anim(spriteId: string, animName: string, opts?: table)`                                  | Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).                 |
+| `pixos.remove_sprite_layer(spriteId: string, slot: string)`                                                 | Removes an overlay layer slot from a sprite.                                                         |
+| `pixos.set_sprite_facing(spriteId: string, direction: string)`                                              | Sets the facing direction of a sprite (up, down, left, right).                                       |
+| `pixos.set_sprite_layer(spriteId: string, slot: string, defOrSrc: string \| table, tint?: string \| table)` | Attaches or replaces a modular overlay layer (hair, armor, weapon, etc.) on a sprite.                |
+| `pixos.set_sprite_layer_visible(spriteId: string, slot: string, visible: boolean)`                          | Toggles visibility of a modular overlay layer on a sprite.                                           |
+| `pixos.set_sprite_pos(spriteId: string, x: number, y: number, z?: number)`                                  | Teleports a sprite to the given coordinates.                                                         |
+| `pixos.set_sprite_tint(spriteId: string, slotOrTint: string \| table, maybeTint?: string \| table)`         | Sets the color tint of a sprite or a specific overlay layer slot.                                    |
+| `pixos.show_object(objectId: string)`                                                                       | Makes a previously hidden 3D object visible again and restores its static collision body if enabled. |
+| `pixos.show_sprite(spriteId: string)`                                                                       | Makes a previously hidden sprite visible again and restores its blocking physics body if enabled.    |
 
 ### State
 

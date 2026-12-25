@@ -4,7 +4,11 @@
 @char LIN portrait=textures/portraits/neighbor_lin.png
 @char MARMALADE portrait=textures/portraits/hearth_cat.png
 @mode live
+@atmosphere dusk [duration=1000]
+@bgm audio/music/cozy_day.ogg [loop=true,volume=0.65]
+@sfx audio/sfx/evening_cricket.wav
 @transition fade_in [duration=1200]
+
 @parallel
 @camera rail (4.0,7.5,3.2) (7.2,5.2,2.6) [duration=3600,distance=11.5,yaw=28,pitch=34]
 @subtitle "THE AUTUMN LANTERN FESTIVAL · Lantern Overlook" [duration=2800]
@@ -12,9 +16,14 @@
 @subtitle clear
 
 @vfx vfx/cozy_hearts.pxfx [target=festival_lantern]
+@sfx audio/sfx/hearth_crackle.wav
 @sfx audio/sfx/happy.ogg
+@portrait LIN textures/portraits/neighbor_lin.png [position=left,expression=happy]
+@bubble neighbor_lin "Every cottage lit a lantern!" [duration=1700,style=default]
 LIN: Look across the valley—every cottage lit a warm paper lantern to welcome you home to Maple Hearth.
 
+@portrait MARMALADE textures/portraits/hearth_cat.png [position=right,expression=smile]
+@bubble hearth_cat "Purrr... make a wish!" [duration=1600,style=whisper]
 MARMALADE: Purrr... Go ahead! Write your wish on the sky lantern and let the autumn breeze carry it above the oaks!
 
 @choice "What wish will you send into the twilight sky?"
@@ -22,26 +31,34 @@ MARMALADE: Purrr... Go ahead! Write your wish on the sky lantern and let the aut
   - "Slow mornings, sweet tea & cozy seasons with Lin & Marmalade" -> wish_friends
 
 @label wish_hearth
+@atmosphere dawn [duration=1000]
+@flash [color=#fde68a,duration=260,intensity=0.75]
+@sfx audio/sfx/task_complete.wav
 @vfx sparkle [target=festival_lantern]
 @parallel
 @camera rail (7.2,5.2,2.6) (7.2,8.4,4.2) [duration=3800,distance=14.0,yaw=20,pitch=30]
 @subtitle "ENDING I · BLESSING OF THE GOLDEN HARVEST" [duration=3200]
 @endparallel
 @subtitle clear
-LIN: Your golden lantern rises higher than the oak crowns. Here's to a wonderful year in the valley!
+@cutin LIN "Your golden lantern rises higher than the oak crowns. Here's to a wonderful year in the valley!" [position=left,expression=happy]
 @set festival_wish_hearth true
 @jump finish
 
 @label wish_friends
+@atmosphere clear [duration=1000]
+@flash [color=#fbcfe8,duration=260,intensity=0.75]
+@sfx audio/sfx/tea_pour.wav
+@sfx audio/sfx/ui_chime.wav
 @vfx vfx/cozy_hearts.pxfx [target=festival_lantern]
 @parallel
 @camera rail (7.2,5.2,2.6) (7.2,8.4,4.2) [duration=3800,distance=14.0,yaw=20,pitch=30]
 @subtitle "ENDING II · BLESSING OF KINDRED HEARTS" [duration=3200]
 @endparallel
 @subtitle clear
-MARMALADE: Mrrrow! Home is wherever the kettle is warm and friends are near.
+@cutin MARMALADE "Mrrrow! Home is wherever the kettle is warm and friends are near." [position=right,expression=happy]
 @set festival_wish_friends true
 
 @label finish
+@portrait clear
 @transition fade_out [duration=1500]
 @end

@@ -79,6 +79,34 @@
       "position": [8, 1.8, 5.4],
       "preset": "smoke",
       "rate": 4
+    },
+    {
+      "id": "memorial_embers",
+      "position": [11.5, 11.4, 2],
+      "preset": "embers",
+      "rate": 4,
+      "area": [0.6, 0.6, 0.4]
+    },
+    {
+      "id": "watch_glint_fx",
+      "position": [13.2, 10.8, 1.6],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
+    },
+    {
+      "id": "ribbon_glint_fx",
+      "position": [3.2, 12.2, 1.6],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
+    },
+    {
+      "id": "toy_1_fx",
+      "position": [2.8, 6.8, 1.5],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
     }
   ],
   "decals": [
@@ -179,6 +207,34 @@
       "color": [1, 0.78, 0.34],
       "intensity": 2.2,
       "range": 9.5
+    },
+    {
+      "id": "memorial_glow",
+      "type": "point",
+      "pos": [11.5, 11.4, 2.4],
+      "color": [1, 0.78, 0.34],
+      "intensity": 1.8,
+      "range": 4.5
+    },
+    {
+      "id": "watch_glow",
+      "type": "point",
+      "pos": [13.2, 10.8, 2],
+      "color": [1, 0.88, 0.45],
+      "intensity": 1.4,
+      "range": 3.5
+    },
+    {
+      "id": "fusebox_light",
+      "type": "point",
+      "pos": [19.4, 7.6, 2.2],
+      "color": [1, 0.25, 0.2],
+      "intensity": 1.8,
+      "range": 4.5,
+      "flicker": {
+        "amount": 0.4,
+        "speed": 7
+      }
     }
   ],
   "portals": [
@@ -289,6 +345,90 @@
       "scale": [1.15, 1.15, 1.15],
       "blocking": false,
       "contactMode": "none"
+    },
+    {
+      "id": "memorial_wreath",
+      "type": "wreath-decorated",
+      "pos": [11.5, 11.4, 1.55],
+      "scale": [1.25, 1.25, 1.25],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "memorial_lantern",
+      "type": "lantern",
+      "pos": [11.5, 11.4, 1],
+      "scale": [1.35, 1.35, 1.35],
+      "emissiveStrength": 1.4,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "clue_watch_obj",
+      "type": "lampRoundTable",
+      "pos": [13.2, 10.8, 1],
+      "scale": [0.95, 0.95, 0.95],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "clue_ribbon_obj",
+      "type": "chest",
+      "pos": [3.2, 12.2, 1],
+      "scale": [0.85, 0.85, 0.85],
+      "emissiveStrength": 1.25,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "toy_1_obj",
+      "type": "present-a-cube",
+      "pos": [2.8, 6.8, 1],
+      "scale": [0.64, 0.64, 0.64],
+      "emissiveStrength": 1.3,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "fusebox_obj",
+      "type": "ashen-gothic-brazier",
+      "pos": [19.4, 7.6, 1],
+      "scale": [1.4, 1.4, 1.4],
+      "emissiveStrength": 1.4,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "workshop_gate_obj",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [11.5, 2.8, 2],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "workshop_gate_lantern",
+      "type": "lantern",
+      "pos": [11.5, 2.8, 2],
+      "scale": [1.45, 1.45, 1.45],
+      "emissiveStrength": 1.5,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "locker_plaza_crate",
+      "type": "diorama-crate",
+      "pos": [7.9, 13, 1],
+      "scale": [0.78, 0.78, 0.78],
+      "blocking": false
+    },
+    {
+      "id": "locker_plaza_barrel",
+      "type": "diorama-barrel",
+      "pos": [8.5, 13.2, 1],
+      "scale": [0.76, 0.76, 0.76],
+      "blocking": false
     },
     {
       "id": "coast_crag_w",
@@ -527,62 +667,6 @@
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/pip_talk"
-      }
-    },
-    {
-      "id": "barnaby_memorial",
-      "type": "prop_memorial",
-      "pos": [11.5, 11.4, 1],
-      "scripts": {
-        "onInteract": "sprite/barnaby_memorial"
-      }
-    },
-    {
-      "id": "clue_watch_sp",
-      "type": "prop_clue",
-      "pos": [13.2, 10.8, 1],
-      "scripts": {
-        "onInteract": "sprite/clue_watch"
-      }
-    },
-    {
-      "id": "clue_ribbon_sp",
-      "type": "prop_clue",
-      "pos": [3.2, 12.2, 1],
-      "scripts": {
-        "onInteract": "sprite/clue_ribbon"
-      }
-    },
-    {
-      "id": "toy_1_sp",
-      "type": "prop_rare_toy",
-      "pos": [2.8, 6.8, 1],
-      "scripts": {
-        "onInteract": "sprite/rare_toy"
-      }
-    },
-    {
-      "id": "fusebox_east",
-      "type": "prop_fusebox",
-      "pos": [19.4, 7.6, 1],
-      "scripts": {
-        "onInteract": "sprite/fusebox_east"
-      }
-    },
-    {
-      "id": "locker_plaza",
-      "type": "prop_locker",
-      "pos": [8.2, 13, 1],
-      "scripts": {
-        "onInteract": "sprite/locker_hide"
-      }
-    },
-    {
-      "id": "workshop_gate_sp",
-      "type": "prop_terminal",
-      "pos": [11.5, 2.8, 2],
-      "scripts": {
-        "onInteract": "sprite/workshop_gate"
       }
     },
     {

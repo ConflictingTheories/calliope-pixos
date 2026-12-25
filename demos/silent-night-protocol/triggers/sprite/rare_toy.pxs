@@ -3,7 +3,8 @@ local idx = pixos.get_state('active_arg') or '1'
 local flag = 'toy_' .. tostring(idx)
 if pixos.get_flag(flag) then return end
 pixos.set_flag(flag, true)
-pixos.hide_sprite('toy_' .. tostring(idx) .. '_sp')
+pixos.hide_object('toy_' .. tostring(idx) .. '_obj')
+pixos.play_pixel_vfx('sparkle', { targetId = 'avatar' })
 pixos.add_item('vintage_toy')
 pixos.play_sfx('audio/sfx/pickup.ogg')
 pixos.play_pixel_vfx('vfx/aurora_miracle.pxfx', { targetId = 'avatar' })

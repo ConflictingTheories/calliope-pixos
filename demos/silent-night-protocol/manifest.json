@@ -1,7 +1,7 @@
 {
   "id": "silent-night-protocol",
   "title": "Silent Night Protocol: Operation Crimson Sleigh",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "format": "spritz",
   "kind": "game",
   "formatVersion": "1.2.0",
@@ -29,19 +29,7 @@
     "sentinel",
     "santa_claus",
     "mrs_claus",
-    "krampus_prime",
-    "prop_clue",
-    "prop_rare_toy",
-    "prop_terminal",
-    "prop_vent",
-    "prop_pylon",
-    "prop_emp",
-    "prop_cryptex",
-    "prop_memorial",
-    "prop_lever",
-    "prop_locker",
-    "prop_dial",
-    "prop_fusebox"
+    "krampus_prime"
   ],
   "models": [
     "models/ashen-gothic-brazier.obj",
@@ -265,9 +253,9 @@
     "focalShift": {
       "enabled": true,
       "focusY": 0.5,
-      "focusRange": 0.25,
-      "blurAmount": 1.15,
-      "bokehBoost": 0.45
+      "focusRange": 0.44,
+      "blurAmount": 0.35,
+      "bokehBoost": 0.28
     },
     "vignette": {
       "enabled": true,

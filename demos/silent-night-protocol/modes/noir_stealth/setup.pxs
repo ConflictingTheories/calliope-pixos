@@ -32,6 +32,7 @@ SNP = {
   interactCool = 0,
   hitCool = 0,
   noiseCool = 0,
+  stepCool = 0,
   z = 1.0,
   path = {},
   pathIdx = 1,
@@ -221,9 +222,11 @@ function snp_init_zone_guards(zoneId)
     }
     if pixos.get_flag('boss_defeated') then
       pixos.hide_sprite('krampus_boss')
-      pixos.hide_sprite('pylon_1')
-      pixos.hide_sprite('pylon_2')
-      pixos.hide_sprite('pylon_3')
+      for i = 1, 3 do
+        pixos.hide_object('pylon_' .. i .. '_obj')
+        pixos.hide_object('pylon_base_' .. i)
+        if pixos.update_light then pixos.update_light('pylon_l' .. i, { intensity = 0 }) end
+      end
     end
     if not pixos.get_flag('santa_freed') then
       pixos.hide_sprite('santa_freed_sp')
@@ -355,16 +358,25 @@ function snp_trigger_baton(px, py)
   local dmg = isFinisher and 36 or (SNP.comboStep == 2 and 24 or 18)
   local empGain = isFinisher and 12 or 8
   snp_set_anim('attack')
-  if pixos.squash_sprite then pixos.squash_sprite('avatar', 1.22, 0.84, 160) end
+  -- Kinetic forward lunge on every baton swing!
+  local lx, ly = SNP.lastMoveX * 0.36, SNP.lastMoveY * 0.36
+  if snp_can_stand(px + lx, py + ly, SNP.z) then
+    pixos.move_sprite('avatar', lx, ly)
+    px, py = px + lx, py + ly
+  end
+  if pixos.squash_sprite then pixos.squash_sprite('avatar', 1.26, 0.8, 170) end
   local fx = px + SNP.lastMoveX * 1.15
   local fy = py + SNP.lastMoveY * 1.15
   pixos.play_sfx(isFinisher and 'audio/sfx/impact.ogg' or 'audio/sfx/emp_zap.ogg')
+  pixos.play_pixel_vfx(isFinisher and 'dimension_slash' or 'slash', { targetId = 'avatar' })
   pixos.play_pixel_vfx(isFinisher and 'vfx/parry_spark.pxfx' or 'vfx/baton_slash.pxfx', { x = fx, y = fy, z = SNP.z + 0.55 })
+  if isFinisher and pixos.pulse_chromatic then pixos.pulse_chromatic(0.012, 180) end
+  if isFinisher and pixos.pulse_radial_blur then pixos.pulse_radial_blur(0.28, 180) end
   pixos.emit_particles({ fx, fy, SNP.z + 0.6 }, {
-    count = isFinisher and 20 or 10,
-    life = 360,
-    speed = isFinisher and 0.12 or 0.08,
-    size = isFinisher and 0.15 or 0.11,
+    count = isFinisher and 24 or 12,
+    life = 380,
+    speed = isFinisher and 0.14 or 0.09,
+    size = isFinisher and 0.16 or 0.12,
     color = isFinisher and { 1.0, 0.86, 0.3 } or { 0.45, 0.92, 1.0 },
   })
 
@@ -384,15 +396,22 @@ function snp_trigger_baton(px, py)
           g.hp = math.max(0, (g.hp or 60) - 30)
           SNP.emp = math.min(SNP.maxEmp, SNP.emp + 25)
           pixos.play_sfx('audio/sfx/impact.ogg')
+          pixos.play_sprite_anim(g.id, 'hit')
+          if pixos.squash_sprite then pixos.squash_sprite(g.id, 1.35, 0.7, 220) end
+          pixos.play_pixel_vfx('dimension_slash', { origin = 'avatar', target = g.id })
           pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { x = g.x, y = g.y, z = (g.z or 1.0) + 0.7 })
-          pixos.hit_stop(110)
-          pixos.screen_shake(0.38, 260)
+          pixos.hit_stop(120)
+          pixos.screen_shake(0.42, 280)
+          if pixos.pulse_chromatic then pixos.pulse_chromatic(0.016, 220) end
+          if pixos.pulse_radial_blur then pixos.pulse_radial_blur(0.36, 220) end
           pixos.show_damage_number(g.x, g.y, 30, { type = 'crit', label = 'PARRY! +25 EMP' })
           pixos.show_banner('PERFECT PARRY! GUARD STUNNED 7s', '#fde047', 1200)
           pixos.say(g.id, '*CLANG!*', { style = 'shout', duration = 1100 })
         else
           g.hp = math.max(0, (g.hp or 60) - dmg)
           g.hitFlash = 240
+          pixos.play_sprite_anim(g.id, 'hit')
+          if pixos.squash_sprite then pixos.squash_sprite(g.id, 1.3, 0.74, 170) end
           g.state = g.stun > 0 and 'stunned' or 'hunt'
           g.lureX, g.lureY = px, py
           g.invTimer = 2600
@@ -426,12 +445,17 @@ function snp_trigger_baton(px, py)
 
   -- Also allow Candy-Cane Baton strikes on Boss Pylons & staggered Boss Core!
   if SNP.zone == 'sleigh_hangar' and SNP.boss.active then
-    local pylonPos = { { 6.8, 7.6, 'pylon_1' }, { 18.2, 7.6, 'pylon_2' }, { 12.5, 15.8, 'pylon_3' } }
+    local pylonPos = { { 6.8, 7.6 }, { 18.2, 7.6 }, { 12.5, 15.8 } }
     for i, pp in ipairs(pylonPos) do
-      if SNP.boss.pylons[i] and math.sqrt((px - pp[1]) ^ 2 + (py - pp[2]) ^ 2) <= 2.4 then
+      if SNP.boss.pylons[i] and math.sqrt((px - pp[1]) ^ 2 + (py - pp[2]) ^ 2) <= 2.6 then
         SNP.boss.pylons[i] = false
-        pixos.hide_sprite(pp[3])
+        pixos.hide_object('pylon_' .. i .. '_obj')
+        pixos.hide_object('pylon_base_' .. i)
+        if pixos.update_light then pixos.update_light('pylon_l' .. i, { intensity = 0 }) end
+        pixos.play_pixel_vfx('supernova', { x = pp[1], y = pp[2], z = 1.6 })
         pixos.play_pixel_vfx('vfx/emp_burst.pxfx', { x = pp[1], y = pp[2], z = 1.6 })
+        if pixos.pulse_chromatic then pixos.pulse_chromatic(0.015, 220) end
+        if pixos.pulse_radial_blur then pixos.pulse_radial_blur(0.38, 260) end
         pixos.show_damage_number(pp[1], pp[2], 999, { type = 'crit' })
         pixos.show_banner('PYLON ' .. i .. ' SHATTERED!', '#38bdf8', 1300)
         hitAny = true
@@ -450,7 +474,11 @@ function snp_trigger_baton(px, py)
       pixos.hit_stop(isFinisher and 80 or 40)
       if SNP.boss.phase == 1 and SNP.boss.hp <= 80 and SNP.boss.hp > 0 then
         SNP.boss.phase = 2; SNP.boss.pylons = { true, true, false }; SNP.boss.staggerTimer = 0
-        pixos.show_sprite('pylon_1'); pixos.show_sprite('pylon_2')
+        for _, pi in ipairs({ 1, 2 }) do
+          pixos.show_object('pylon_' .. pi .. '_obj')
+          pixos.show_object('pylon_base_' .. pi)
+          if pixos.update_light then pixos.update_light('pylon_l' .. pi, { intensity = 2.2 }) end
+        end
         pixos.show_banner('PHASE 2 — FROST-MORTAR BARRAGE!', '#ef4444', 1800)
         pixos.play_sprite_anim('krampus_boss', 'charge')
       elseif SNP.boss.phase == 2 and SNP.boss.hp <= 40 and SNP.boss.hp > 0 then
@@ -502,13 +530,17 @@ function snp_trigger_emp(px, py)
   end
 
   if SNP.zone == 'sleigh_hangar' and SNP.boss.active then
-    local pylonPos = { { 6.8, 7.6, 'pylon_1' }, { 18.2, 7.6, 'pylon_2' }, { 12.5, 15.8, 'pylon_3' } }
+    local pylonPos = { { 6.8, 7.6 }, { 18.2, 7.6 }, { 12.5, 15.8 } }
     for i, pp in ipairs(pylonPos) do
-      if SNP.boss.pylons[i] and math.sqrt((px - pp[1]) ^ 2 + (py - pp[2]) ^ 2) <= 3.0 then
+      if SNP.boss.pylons[i] and math.sqrt((px - pp[1]) ^ 2 + (py - pp[2]) ^ 2) <= 3.2 then
         SNP.boss.pylons[i] = false
-        pixos.hide_sprite(pp[3])
+        pixos.hide_object('pylon_' .. i .. '_obj')
+        pixos.hide_object('pylon_base_' .. i)
+        if pixos.update_light then pixos.update_light('pylon_l' .. i, { intensity = 0 }) end
+        pixos.play_pixel_vfx('supernova', { x = pp[1], y = pp[2], z = 1.6 })
         pixos.play_sfx('audio/sfx/impact.ogg')
         pixos.screen_shake(0.55, 360)
+        if pixos.pulse_chromatic then pixos.pulse_chromatic(0.016, 260) end
         pixos.pulse_radial_blur(0.42, 320)
         pixos.show_damage_number(pp[1], pp[2], 999, { type = 'crit' })
         pixos.show_banner('SHIELD PYLON ' .. i .. ' OVERLOADED!', '#38bdf8', 1400)
@@ -534,8 +566,11 @@ function snp_trigger_emp(px, py)
           SNP.boss.phase = 2
           SNP.boss.pylons = { true, true, false }
           SNP.boss.staggerTimer = 0
-          pixos.show_sprite('pylon_1')
-          pixos.show_sprite('pylon_2')
+          for _, pi in ipairs({ 1, 2 }) do
+            pixos.show_object('pylon_' .. pi .. '_obj')
+            pixos.show_object('pylon_base_' .. pi)
+            if pixos.update_light then pixos.update_light('pylon_l' .. pi, { intensity = 2.2 }) end
+          end
           pixos.say('mrs_claus_freed_sp', 'EMP Cell on West Catwalk!', { style = 'shout', duration = 2200 })
           pixos.show_banner('PHASE 2 — FROST-MORTAR BARRAGE & PYLONS RE-ARMED!', '#ef4444', 2000)
           pixos.play_sprite_anim('krampus_boss', 'charge')
@@ -559,7 +594,8 @@ end
 pixos.register_mode('noir_stealth', {
   setup = function(zone)
     pixos.camera_hd2d_preset()
-    pixos.bind_camera('avatar', { snap = true, lerp = 0.16 })
+    pixos.camera_set_angle(-16, 58, 19.5, 0)
+    pixos.bind_camera('avatar', { snap = true, lerp = 0.14 })
     pixos.set_hud_theme({
       panelBg = 'rgba(11, 15, 28, 0.94)',
       panelBorder = '#d99a36',

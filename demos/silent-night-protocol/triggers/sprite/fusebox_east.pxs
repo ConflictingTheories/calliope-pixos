@@ -4,10 +4,12 @@ if pixos.get_flag('fusebox_cut') then
   return
 end
 pixos.set_flag('fusebox_cut', true)
-pixos.play_sprite_anim('fusebox_east', 'active')
+pixos.hide_object('fusebox_obj')
 pixos.play_sfx('audio/sfx/emp_zap.ogg')
+pixos.play_pixel_vfx('supernova', { x = 19.4, y = 7.6, z = 1.6 })
 if pixos.update_light then
   pixos.update_light('alert_east', { intensity = 0.14 })
+  pixos.update_light('fusebox_light', { intensity = 0 })
 end
 pixos.emit_particles({ 19.4, 7.6, 1.9 }, { count = 20, life = 480, speed = 0.1, size = 0.14, color = { 0.4, 0.9, 1.0 } })
 pixos.screen_shake(0.2, 180)

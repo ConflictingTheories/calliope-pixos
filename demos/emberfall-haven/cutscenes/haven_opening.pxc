@@ -1,10 +1,23 @@
 # Emberfall Haven — Prologue: The Dying Hearth
+@char Keeper_Orin portrait=textures/portraits/orin.png
 @mode live
+@atmosphere dusk [duration=800]
+@bgm audio/music/haven_base.ogg [loop=true,volume=0.62]
 @transition bayer_fade [duration=600]
+
+@parallel
+@camera rail (7.5,11.0,2.8) (7.5,7.4,1.8) [duration=2800,distance=11.6,yaw=8,pitch=32]
+@subtitle "EMBERFALL HAVEN · Lantern Square" [duration=2400]
+@endparallel
+@subtitle clear
+
 @camera zoom 10.4 [duration=700]
-@bubble orin "The hearth grows dim..." [duration=1600]
+@sfx audio/sfx/bell.ogg
+@bubble orin "The hearth grows dim..." [duration=1600,style=whisper]
 @vfx fire_burst
+@portrait Keeper_Orin textures/portraits/orin.png [position=right,expression=worried]
 Keeper Orin: Step softly across the hearthstones, Wanderer. The embers of Lantern Square have burned low since the Clockwork Bridge fell silent, and the mist is creeping up from the ravine.
+
 @camera zoom 11.3 [duration=400]
 Keeper Orin: Beyond the gears lies the Obsidian Sanctum, where Vespera—once sworn to guard the Haven's flame—now keeps vigil in cold ash. Without a living lantern to answer hers, the Sanctum gate will never open again.
 Keeper Orin: Tell me what draws you across the ash-fall tonight:
@@ -13,13 +26,19 @@ Keeper Orin: Tell me what draws you across the ash-fall tonight:
 
 @label pledge_flame
 @do setFlag emberfall_pledge flame
+@flash [color=#fb923c,duration=240,intensity=0.8]
+@sfx audio/sfx/chime.ogg
 @vfx sparkle
-Keeper Orin: Spoken like a true Lantern-Bearer. Claim the hearth relic from the courtyard chest, cross the Clockwork Bridge, and remind Vespera why the fire was first lit.
+@cutin Keeper_Orin "Spoken like a true Lantern-Bearer. Claim the hearth relic from the courtyard chest, cross the Clockwork Bridge, and remind Vespera why the fire was first lit." [position=right,expression=determined]
+@portrait clear
 @camera pop 350
 @end
 
 @label ask_bridge
 @do setFlag emberfall_pledge scholar
+@sfx audio/sfx/chime.ogg
+@portrait Keeper_Orin textures/portraits/orin.png [position=right,expression=smile]
 Keeper Orin: The Clockwork Bridge links our valley to distant worlds through Federated Portals. Should you carry a portable Avatar Memory Card, its memory endures even beyond the Obsidian Sanctum.
+@portrait clear
 @camera pop 350
 @end

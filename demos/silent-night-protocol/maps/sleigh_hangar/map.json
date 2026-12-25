@@ -65,6 +65,13 @@
       "preset": "alarm_sparks",
       "rate": 8,
       "area": [10, 8, 1.8]
+    },
+    {
+      "id": "toy_6_fx",
+      "position": [22, 10.5, 2.5],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
     }
   ],
   "decals": [
@@ -121,6 +128,14 @@
       "color": [1, 0.84, 0.46],
       "intensity": 2.2,
       "range": 8.5
+    },
+    {
+      "id": "emp_cell_glow",
+      "type": "point",
+      "pos": [3, 10.5, 3],
+      "color": [0.36, 0.9, 1],
+      "intensity": 2,
+      "range": 5
     }
   ],
   "portals": [
@@ -212,7 +227,16 @@
       "id": "pylon_base_1",
       "type": "pillar-stone",
       "pos": [6.8, 7.6, 1],
-      "scale": [1.2, 1.2, 1.2],
+      "scale": [1.8, 1.8, 1.8],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "pylon_1_obj",
+      "type": "ashen-gothic-brazier",
+      "pos": [6.8, 7.6, 1],
+      "scale": [1.7, 1.7, 1.7],
+      "emissiveStrength": 1.65,
       "blocking": false,
       "contactMode": "none"
     },
@@ -220,7 +244,16 @@
       "id": "pylon_base_2",
       "type": "pillar-stone",
       "pos": [18.2, 7.6, 1],
-      "scale": [1.2, 1.2, 1.2],
+      "scale": [1.8, 1.8, 1.8],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "pylon_2_obj",
+      "type": "ashen-gothic-brazier",
+      "pos": [18.2, 7.6, 1],
+      "scale": [1.7, 1.7, 1.7],
+      "emissiveStrength": 1.65,
       "blocking": false,
       "contactMode": "none"
     },
@@ -228,7 +261,51 @@
       "id": "pylon_base_3",
       "type": "pillar-stone",
       "pos": [12.5, 15.8, 1],
-      "scale": [1.2, 1.2, 1.2],
+      "scale": [1.8, 1.8, 1.8],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "pylon_3_obj",
+      "type": "ashen-gothic-brazier",
+      "pos": [12.5, 15.8, 1],
+      "scale": [1.7, 1.7, 1.7],
+      "emissiveStrength": 1.65,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "emp_cell_obj",
+      "type": "candy-cane-red",
+      "pos": [3, 10.5, 2],
+      "scale": [1.55, 1.55, 1.55],
+      "emissiveStrength": 1.5,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "claus_vault_obj",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [12.5, 2.6, 1],
+      "scale": [1.3, 1.3, 1.3],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "claus_vault_lantern",
+      "type": "lantern",
+      "pos": [12.5, 2.6, 1],
+      "scale": [1.5, 1.5, 1.5],
+      "emissiveStrength": 1.55,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "toy_6_obj",
+      "type": "present-a-cube",
+      "pos": [22, 10.5, 2],
+      "scale": [0.68, 0.68, 0.68],
+      "emissiveStrength": 1.35,
       "blocking": false,
       "contactMode": "none"
     }
@@ -247,37 +324,6 @@
       "facing": "S"
     },
     {
-      "id": "pylon_1",
-      "type": "prop_pylon",
-      "pos": [6.8, 7.6, 1]
-    },
-    {
-      "id": "pylon_2",
-      "type": "prop_pylon",
-      "pos": [18.2, 7.6, 1]
-    },
-    {
-      "id": "pylon_3",
-      "type": "prop_pylon",
-      "pos": [12.5, 15.8, 1]
-    },
-    {
-      "id": "emp_cell_drop",
-      "type": "prop_emp",
-      "pos": [3, 10.5, 2],
-      "scripts": {
-        "onInteract": "sprite/emp_overcharge"
-      }
-    },
-    {
-      "id": "claus_vault_sp",
-      "type": "prop_cryptex",
-      "pos": [12.5, 2.6, 1],
-      "scripts": {
-        "onInteract": "sprite/claus_vault"
-      }
-    },
-    {
       "id": "santa_freed_sp",
       "type": "santa_claus",
       "pos": [11.2, 2.8, 1],
@@ -288,14 +334,6 @@
       "type": "mrs_claus",
       "pos": [13.8, 2.8, 1],
       "facing": "S"
-    },
-    {
-      "id": "toy_6_sp",
-      "type": "prop_rare_toy",
-      "pos": [22, 10.5, 2],
-      "scripts": {
-        "onInteract": "sprite/rare_toy"
-      }
     },
     {
       "id": "sentinel_h1",

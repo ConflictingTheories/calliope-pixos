@@ -4,12 +4,13 @@
 @char HOLLY portrait=textures/portraits/holly_determined.png [slot=left]
 
 @parallel
-@camera zoom 9.2 [yaw=8,pitch=22,duration=1100]
-@sprite avatar walk 12.5 4.2 [duration=1000,anim=walk,lookAt=cryptex_sp]
+@camera zoom 16.0 [yaw=-14,pitch=54,duration=1200]
+@sprite avatar walk 12.5 4.2 [duration=1400,anim=walk]
 @endparallel
+@sprite avatar face N
 @sprite avatar animate interact
 @sfx audio/sfx/vault_open.ogg
-@vfx vfx/aurora_miracle.pxfx [target=cryptex_sp]
+@vfx vfx/aurora_miracle.pxfx [target=avatar]
 @camera shake [intensity=0.32,duration=420]
 @subtitle "CONCENTRIC RINGS ALIGNED — SUB-ZERO CONDUIT OPEN" [duration=2000]
 @bloom intensity=0.58 threshold=0.62 radius=2.2

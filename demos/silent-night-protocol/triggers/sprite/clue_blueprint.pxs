@@ -1,6 +1,6 @@
 -- Clue 4: Defense Blueprint
 pixos.play_sfx('audio/sfx/clue.ogg')
 pixos.set_flag('clue_blueprint', true)
-pixos.hide_sprite('clue_blueprint_sp')
+pixos.hide_object('clue_blueprint_obj')
 pixos.show_dialogue('Holly Vance', 'Schematic for MK-X Krampus-Prime! Someone soldered three external Shield Pylons in the Sleigh Hangar—and noted a manual override password: the Northern Lights name, AURORA.', { portrait = 'textures/portraits/holly_determined.png' })
 pixos.ui.toast('Clue Added: Krampus-Prime Blueprint (Cipher: AURORA)', { kind = 'success', durationMs = 2600 })

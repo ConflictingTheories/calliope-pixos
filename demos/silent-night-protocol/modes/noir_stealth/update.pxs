@@ -20,6 +20,7 @@ return function(time, params)
   if SNP.interactCool > 0 then SNP.interactCool = math.max(0, SNP.interactCool - dtMs) end
   if SNP.hitCool > 0 then SNP.hitCool = math.max(0, SNP.hitCool - dtMs) end
   if SNP.noiseCool > 0 then SNP.noiseCool = math.max(0, SNP.noiseCool - dtMs) end
+  SNP.stepCool = math.max(0, (SNP.stepCool or 0) - dtMs)
   if SNP.boss.staggerTimer > 0 then SNP.boss.staggerTimer = math.max(0, SNP.boss.staggerTimer - dtMs) end
   SNP.trapClock = SNP.trapClock + dtMs
   SNP.beaconClock = SNP.beaconClock + dtMs
@@ -59,6 +60,9 @@ return function(time, params)
         SNP.hp = SNP.maxHp
         SNP.emp = math.min(SNP.maxEmp, SNP.emp + 20)
         pixos.play_sfx('audio/sfx/chime.ogg')
+        pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+        local p = pixos.get_sprite_pos('avatar')
+        if p then pixos.show_damage_number(p[1], p[2], SNP.maxHp, { color = '#34d399', label = '+FULL HP' }) end
         pixos.ui.toast('Full HP & +20 EMP restored! (' .. tostring(SNP.cocoaCharges) .. ' left)', { kind = 'success', durationMs = 1700 })
       else
         pixos.ui.toast('Cocoa Flask empty for this sector!', { kind = 'warn', durationMs = 1400 })
@@ -163,7 +167,8 @@ return function(time, params)
     snp_set_anim('dodge')
     if pixos.squash_sprite then pixos.squash_sprite('avatar', 1.26, 0.76, 220) end
     pixos.play_sfx('audio/sfx/footstep.ogg')
-    pixos.emit_particles({ px, py, SNP.z + 0.2 }, { count = 8, life = 320, speed = 0.06, size = 0.12, color = { 0.9, 0.95, 1.0 } })
+    pixos.play_pixel_vfx('dash_blink', { targetId = 'avatar' })
+    pixos.emit_particles({ px, py, SNP.z + 0.2 }, { count = 14, life = 340, speed = 0.08, size = 0.14, color = { 0.9, 0.95, 1.0 } })
   end
 
   if SNP.dodgeTimer > 0 then
@@ -212,6 +217,13 @@ return function(time, params)
   end
 
   SNP.z = pixos.get_cell_height(px, py, SNP.z) or 1.0
+
+  -- Rhythmic running footsteps + snow puffs (silent when sneaking!)
+  if moving and not sneaking and SNP.dodgeTimer <= 0 and (SNP.stepCool or 0) <= 0 then
+    SNP.stepCool = 290
+    pixos.play_sfx('audio/sfx/footstep.ogg')
+    pixos.emit_particles({ px, py, SNP.z + 0.08 }, { count = 3, life = 240, speed = 0.03, size = 0.1, color = { 0.92, 0.96, 1.0 } })
+  end
 
   -- Running Footstep Noise Detection (rewards holding Shift sneak!)
   if moving and not sneaking and SNP.noiseCool <= 0 then
@@ -564,7 +576,7 @@ return function(time, params)
   -- Proximity Interaction Prompts (v2.0 coordinates!) & Silent Takedowns
   local nearPrompt, nearTrigger, nearArg = nil, nil, nil
   if closestTakedown then
-    nearPrompt = '[E] Silent Takedown (+15 EMP)'
+    nearPrompt = '[E] Silent Takedown (+20 EMP)'
     nearTrigger = '__TAKEDOWN__'
   else
     local targets = {}
@@ -642,18 +654,31 @@ return function(time, params)
     if SNP.interactCool <= 0 and pixos.is_action_pressed('interact') then
       SNP.interactCool = 320
       if nearTrigger == '__TAKEDOWN__' and closestTakedown then
+        -- Lunge toward unaware guard for snappy kinetic impact!
+        local tdx, tdy = closestTakedown.x - px, closestTakedown.y - py
+        local td = math.sqrt(tdx * tdx + tdy * tdy)
+        if td > 0.1 then
+          local lx, ly = (tdx / td) * math.min(0.38, td * 0.5), (tdy / td) * math.min(0.38, td * 0.5)
+          if snp_can_stand(px + lx, py + ly, SNP.z) then pixos.move_sprite('avatar', lx, ly) end
+        end
         closestTakedown.stun = 14000
         closestTakedown.state = 'stunned'
         closestTakedown.lureX, closestTakedown.lureY = nil, nil
-        SNP.emp = math.min(SNP.maxEmp, SNP.emp + 15)
+        SNP.emp = math.min(SNP.maxEmp, SNP.emp + 20)
         SNP.takedowns = SNP.takedowns + 1
         snp_set_anim('attack')
+        pixos.play_sprite_anim(closestTakedown.id, 'hit')
+        if pixos.squash_sprite then pixos.squash_sprite(closestTakedown.id, 1.38, 0.68, 220) end
+        pixos.play_pixel_vfx('dimension_slash', { origin = 'avatar', target = closestTakedown.id })
+        pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { x = closestTakedown.x, y = closestTakedown.y, z = (closestTakedown.z or 1.0) + 0.7 })
         pixos.play_sfx('audio/sfx/impact.ogg')
-        pixos.hit_stop(80)
-        pixos.screen_shake(0.24, 180)
+        pixos.hit_stop(105)
+        pixos.screen_shake(0.3, 220)
+        if pixos.pulse_chromatic then pixos.pulse_chromatic(0.014, 200) end
+        if pixos.pulse_radial_blur then pixos.pulse_radial_blur(0.32, 200) end
         pixos.say(closestTakedown.id, '*CLANK!*', { style = 'shout', duration = 1200 })
-        pixos.show_damage_number(closestTakedown.x, closestTakedown.y, 0, { label = 'TAKEDOWN! +15 EMP', color = '#34d399' })
-        pixos.show_banner('SILENT TAKEDOWN! (+15 EMP)', '#34d399', 1200)
+        pixos.show_damage_number(closestTakedown.x, closestTakedown.y, 0, { label = 'TAKEDOWN! +20 EMP', color = '#34d399' })
+        pixos.show_banner('SILENT TAKEDOWN! (+20 EMP)', '#34d399', 1200)
       else
         snp_set_anim('interact')
         if nearArg then pixos.set_state('active_arg', nearArg) end

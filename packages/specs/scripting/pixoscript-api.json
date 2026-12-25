@@ -1577,6 +1577,11 @@
       "description": "Shows an interaction prompt near an entity or on the HUD.",
       "category": "HUD"
     },
+    "pixos.show_object": {
+      "signature": "show_object(objectId: string)",
+      "description": "Makes a previously hidden 3D object visible again and restores its static collision body if enabled.",
+      "category": "Sprites"
+    },
     "pixos.show_sprite": {
       "signature": "show_sprite(spriteId: string)",
       "description": "Makes a previously hidden sprite visible again and restores its blocking physics body if enabled.",

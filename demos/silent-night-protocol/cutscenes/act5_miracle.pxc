@@ -8,11 +8,12 @@
 @char SERAPHINA portrait=textures/portraits/seraphina_worried.png [slot=left]
 
 @parallel
-@camera rail (6.5,8.0,1.2) (10.5,5.8,1.5) [duration=3000,distance=12.6,yaw=-8,pitch=24]
-@sprite avatar walk 10.5 8.4 [duration=2200,anim=walk,lookAt=santa_epilogue]
-@sprite santa_epilogue walk 9.8 7.5 [duration=1900,anim=walk,lookAt=avatar]
-@sprite mrs_claus_epilogue walk 11.2 7.5 [duration=1900,anim=walk,lookAt=avatar]
-@sprite seraphina_epilogue walk 8.0 8.6 [duration=2200,anim=walk,lookAt=santa_epilogue]
+@camera rail (5.2,9.2,1.2) (10.8,5.8,1.6) [duration=3400,distance=18.8,yaw=-15,pitch=56]
+@sprite avatar walk 10.5 8.0 [duration=2600,anim=walk,lookAt=santa_epilogue]
+@sprite santa_epilogue walk 9.8 7.5 [duration=2100,anim=walk,lookAt=avatar]
+@sprite mrs_claus_epilogue walk 11.2 7.5 [duration=2100,anim=walk,lookAt=avatar]
+@sprite seraphina_epilogue walk 8.6 8.6 [duration=2400,anim=walk,lookAt=santa_epilogue]
+@sprite tinsel_epilogue walk 12.8 8.6 [duration=2400,anim=walk,lookAt=mrs_claus_epilogue]
 @endparallel
 @sfx audio/sfx/decoy_bells.ogg
 @vfx vfx/aurora_miracle.pxfx [target=santa_epilogue]

@@ -1,6 +1,6 @@
 -- Clue 6: Secret Sleigh Manifest
 pixos.play_sfx('audio/sfx/clue.ogg')
 pixos.set_flag('clue_manifest', true)
-pixos.hide_sprite('clue_manifest_sp')
+pixos.hide_object('clue_manifest_obj')
 pixos.show_dialogue('Holly Vance', 'Santa and Mrs. Claus weren’t abducted to Frostfang at all—they’re locked inside the Claus Vault right behind the Crimson Sleigh Hangar!', { portrait = 'textures/portraits/holly_determined.png' })
 pixos.ui.toast('Clue Added: Secret Sleigh Manifest', { kind = 'success', durationMs = 2400 })

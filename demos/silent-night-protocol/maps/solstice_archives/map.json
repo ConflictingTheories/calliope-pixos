@@ -64,6 +64,34 @@
       "preset": "fireflies",
       "rate": 8,
       "area": [12, 10, 2.5]
+    },
+    {
+      "id": "cryptex_fx",
+      "position": [12.5, 3.6, 1.8],
+      "preset": "fireflies",
+      "rate": 5,
+      "area": [0.6, 0.6, 0.5]
+    },
+    {
+      "id": "ledger_fx",
+      "position": [20.6, 5.2, 1.6],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
+    },
+    {
+      "id": "manifest_fx",
+      "position": [4.6, 5.2, 1.6],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
+    },
+    {
+      "id": "toy_4_fx",
+      "position": [19.4, 14.6, 1.5],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
     }
   ],
   "lights": [
@@ -106,6 +134,30 @@
       "color": [0.38, 0.9, 1],
       "intensity": 1.8,
       "range": 6.5
+    },
+    {
+      "id": "dial_l1",
+      "type": "point",
+      "pos": [9.2, 8.8, 3.2],
+      "color": [1, 0.72, 0.3],
+      "intensity": 1.5,
+      "range": 4.2
+    },
+    {
+      "id": "dial_l2",
+      "type": "point",
+      "pos": [15.8, 8.8, 3.2],
+      "color": [1, 0.72, 0.3],
+      "intensity": 1.5,
+      "range": 4.2
+    },
+    {
+      "id": "dial_l3",
+      "type": "point",
+      "pos": [12.5, 6.2, 3.2],
+      "color": [1, 0.72, 0.3],
+      "intensity": 1.5,
+      "range": 4.2
     }
   ],
   "portals": [
@@ -205,6 +257,117 @@
       "pos": [12.5, 3.6, 1],
       "scale": [1.3, 1.3, 1.3],
       "blocking": false
+    },
+    {
+      "id": "cryptex_obj",
+      "type": "lantern",
+      "pos": [12.5, 3.6, 1],
+      "scale": [1.55, 1.55, 1.55],
+      "emissiveStrength": 1.6,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "dial_1_obj",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [9.2, 8.8, 2],
+      "scale": [1.18, 1.18, 1.18],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "dial_1_lantern",
+      "type": "lantern",
+      "pos": [9.2, 8.8, 2],
+      "scale": [1.35, 1.35, 1.35],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "dial_2_obj",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [15.8, 8.8, 2],
+      "scale": [1.18, 1.18, 1.18],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "dial_2_lantern",
+      "type": "lantern",
+      "pos": [15.8, 8.8, 2],
+      "scale": [1.35, 1.35, 1.35],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "dial_3_obj",
+      "type": "velvet-vitrine-pedestal",
+      "pos": [12.5, 6.2, 2],
+      "scale": [1.18, 1.18, 1.18],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "dial_3_lantern",
+      "type": "lantern",
+      "pos": [12.5, 6.2, 2],
+      "scale": [1.35, 1.35, 1.35],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "emp_drop_obj",
+      "type": "candy-cane-red",
+      "pos": [6, 14.8, 1],
+      "scale": [1.55, 1.55, 1.55],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "emp_drop_chest",
+      "type": "chest",
+      "pos": [6, 14.8, 1],
+      "scale": [0.82, 0.82, 0.82],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "clue_ledger_obj",
+      "type": "lampRoundTable",
+      "pos": [20.6, 5.2, 1],
+      "scale": [0.95, 0.95, 0.95],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "clue_manifest_obj",
+      "type": "chest",
+      "pos": [4.6, 5.2, 1],
+      "scale": [0.85, 0.85, 0.85],
+      "emissiveStrength": 1.25,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "toy_4_obj",
+      "type": "present-a-cube",
+      "pos": [19.4, 14.6, 1],
+      "scale": [0.66, 0.66, 0.66],
+      "emissiveStrength": 1.3,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "locker_a1_crate",
+      "type": "diorama-crate",
+      "pos": [22, 11.2, 1],
+      "scale": [0.78, 0.78, 0.78],
+      "blocking": false
     }
   ],
   "sprites": [
@@ -221,78 +384,6 @@
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/seraphina_talk"
-      }
-    },
-    {
-      "id": "dial_1",
-      "type": "prop_dial",
-      "pos": [9.2, 8.8, 2],
-      "scripts": {
-        "onInteract": "sprite/star_dial"
-      }
-    },
-    {
-      "id": "dial_2",
-      "type": "prop_dial",
-      "pos": [15.8, 8.8, 2],
-      "scripts": {
-        "onInteract": "sprite/star_dial"
-      }
-    },
-    {
-      "id": "dial_3",
-      "type": "prop_dial",
-      "pos": [12.5, 6.2, 2],
-      "scripts": {
-        "onInteract": "sprite/star_dial"
-      }
-    },
-    {
-      "id": "cryptex_sp",
-      "type": "prop_cryptex",
-      "pos": [12.5, 3.6, 1],
-      "scripts": {
-        "onInteract": "sprite/cryptex_pedestal"
-      }
-    },
-    {
-      "id": "clue_ledger_sp",
-      "type": "prop_clue",
-      "pos": [20.6, 5.2, 1],
-      "scripts": {
-        "onInteract": "sprite/clue_ledger"
-      }
-    },
-    {
-      "id": "clue_manifest_sp",
-      "type": "prop_clue",
-      "pos": [4.6, 5.2, 1],
-      "scripts": {
-        "onInteract": "sprite/clue_manifest"
-      }
-    },
-    {
-      "id": "emp_drop_sp",
-      "type": "prop_emp",
-      "pos": [6, 14.8, 1],
-      "scripts": {
-        "onInteract": "sprite/emp_pickup"
-      }
-    },
-    {
-      "id": "toy_4_sp",
-      "type": "prop_rare_toy",
-      "pos": [19.4, 14.6, 1],
-      "scripts": {
-        "onInteract": "sprite/rare_toy"
-      }
-    },
-    {
-      "id": "locker_a1",
-      "type": "prop_locker",
-      "pos": [22, 11.2, 1],
-      "scripts": {
-        "onInteract": "sprite/locker_hide"
       }
     },
     {

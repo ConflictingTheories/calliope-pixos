@@ -8,7 +8,11 @@ local expected = { 'red', 'gold', 'pine' }
 local nextIdx = #SNP.breakerSeq + 1
 if color == expected[nextIdx] then
   table.insert(SNP.breakerSeq, color)
-  pixos.play_sprite_anim('breaker_' .. tostring(color), 'active')
+  pixos.hide_object('breaker_' .. tostring(color) .. '_obj')
+  if pixos.update_light then
+    pixos.update_light('b_' .. tostring(color) .. '_l', { intensity = 0.25 })
+  end
+  pixos.play_pixel_vfx('sparkle', { targetId = 'avatar' })
   pixos.play_sfx('audio/sfx/chime.ogg')
   pixos.show_banner('LEVER ' .. string.upper(color) .. ' ENGAGED (' .. #SNP.breakerSeq .. '/3)', '#34d399', 1300)
   if #SNP.breakerSeq >= 3 then
@@ -18,9 +22,14 @@ if color == expected[nextIdx] then
   end
 else
   SNP.breakerSeq = {}
-  pixos.play_sprite_anim('breaker_red', 'idle')
-  pixos.play_sprite_anim('breaker_gold', 'idle')
-  pixos.play_sprite_anim('breaker_pine', 'idle')
+  pixos.show_object('breaker_red_obj')
+  pixos.show_object('breaker_gold_obj')
+  pixos.show_object('breaker_pine_obj')
+  if pixos.update_light then
+    pixos.update_light('b_red_l', { intensity = 1.9 })
+    pixos.update_light('b_gold_l', { intensity = 1.9 })
+    pixos.update_light('b_pine_l', { intensity = 1.9 })
+  end
   pixos.play_sfx('audio/sfx/alarm.ogg')
   pixos.screen_shake(0.2, 180)
   pixos.ui.toast('Wrong sequence! Levers reset. Order: RED → GOLD → PINE', { kind = 'error', durationMs = 2400 })

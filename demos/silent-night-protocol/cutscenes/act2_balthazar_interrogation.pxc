@@ -5,9 +5,9 @@
 @char BALTHAZAR portrait=textures/portraits/balthazar_neutral.png [slot=right]
 
 @parallel
-@camera rail (11.5,3.2,2.2) (8.6,2.8,2.0) [duration=2200,distance=10.2,yaw=10,pitch=24]
-@sprite avatar walk 9.8 2.8 [duration=1800,anim=walk,lookAt=balthazar_npc]
-@sprite balthazar_npc face E
+@camera rail (13.5,4.2,2.2) (8.2,2.6,2.0) [duration=2500,distance=17.5,yaw=-14,pitch=55]
+@sprite avatar walk 9.8 2.8 [duration=2100,anim=walk,lookAt=balthazar_npc]
+@sprite balthazar_npc walk 8.6 2.6 [duration=1400,anim=walk,lookAt=avatar]
 @endparallel
 @sprite balthazar_npc animate attack
 @sfx audio/sfx/door.ogg
@@ -45,7 +45,7 @@ BALTHAZAR: [expression=smirk,position=right] You didn’t hear it from me, detec
 
 @label end_balthazar
 @emotion HOLLY determined
-@sprite avatar walk 10.6 3.0 [duration=1100,anim=walk]
+@sprite avatar walk 13.8 3.2 [duration=1600,anim=walk]
 HOLLY: [expression=determined,position=left] Then someone framed you and hijacked the defense core from the Solstice Archives. Sit tight, Chief—I’m going up to ask Seraphina Frost a few pointed questions.
 @bubble balthazar_npc "Check the Blueprint on my desk!" [duration=2000,style=shout]
 @camera reset 420

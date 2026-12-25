@@ -12,10 +12,10 @@
 @hitstop 140
 @camera shake [intensity=0.6,duration=500]
 @transition white_out [duration=600]
-@vfx vfx/aurora_miracle.pxfx [target=claus_vault_sp]
+@vfx vfx/aurora_miracle.pxfx [target=santa_freed_sp]
 @parallel
-@camera rail (12.5,11.0,1.2) (12.5,4.2,1.6) [duration=2200,distance=11.0,yaw=0,pitch=24]
-@sprite avatar walk 12.5 5.2 [duration=2000,anim=walk,lookAt=claus_vault_sp]
+@camera rail (12.5,11.6,1.2) (12.5,3.8,1.6) [duration=2500,distance=17.5,yaw=-12,pitch=56]
+@sprite avatar walk 12.5 5.2 [duration=2200,anim=walk,lookAt=santa_freed_sp]
 @endparallel
 @subtitle "CRITICAL OVERLOAD — SILENT NIGHT PROTOCOL TERMINATED" [duration=2200]
 @wait 900

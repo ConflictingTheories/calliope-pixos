@@ -6,7 +6,13 @@ if pixos.get_flag(flag) then
   return
 end
 pixos.set_flag(flag, true)
+pixos.hide_object('node_' .. tostring(idx) .. '_brazier')
+if pixos.update_light then
+  local lightKey = (tostring(idx) == '1' and 'cryo_n') or (tostring(idx) == '2' and 'cryo_s') or 'cryo_ne'
+  pixos.update_light(lightKey, { intensity = 0.2 })
+end
 pixos.play_sfx('audio/sfx/chime.ogg')
+pixos.play_pixel_vfx('supernova', { targetId = 'avatar' })
 pixos.play_pixel_vfx('vfx/emp_burst.pxfx', { targetId = 'avatar' })
 local total = snp_node_count()
 pixos.show_banner('DEFENSE CORE NODE ' .. tostring(idx) .. ' OVERRIDDEN (' .. total .. '/3)', '#38bdf8', 1700)

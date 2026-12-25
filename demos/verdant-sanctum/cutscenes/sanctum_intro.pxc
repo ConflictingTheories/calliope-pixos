@@ -1,32 +1,51 @@
 # Verdant Sanctum — Act I: Song of the Sunlit Terrace
 @char Aurelia sprite=sprites/aurelia.json portrait=textures/portraits/aurelia.png
 @char Elder_Rowan sprite=sprites/elder_rowan.json portrait=textures/portraits/elder_rowan.png
+@mode live
+@atmosphere dawn [duration=800]
+@bgm audio/music/garden_serenade.ogg [loop=true,volume=0.62]
 @transition bayer_fade [duration=550]
+
 @parallel
 @camera rail (8.0,11.5,3.2) (8.0,7.5,2.0) [duration=3200,distance=12.8,yaw=12,pitch=34]
 @subtitle "VERDANT SANCTUM · Sunlit Terrace of the Conservatory" [duration=2600]
 @endparallel
 @subtitle clear
+
 @camera zoom 10.4 [duration=700]
+@sfx audio/sfx/chime.ogg
 @vfx vfx/verdant_bloom.vfx.json
+@portrait Aurelia textures/portraits/aurelia.png [position=left,expression=worried]
+@bubble aurelia "The roots beneath Bastion are groaning..." [duration=1700,style=whisper]
 Aurelia: The morning breeze still carries rosemary across the terrace... yet the roots beneath Rosewood Bastion are groaning. The Blight has returned to the eastern stones.
+
 @camera zoom 11.4 [duration=380]
+@portrait Elder_Rowan textures/portraits/elder_rowan.png [position=right,expression=serious]
 Elder_Rowan: Worse than a creeping rot, Aurelia—it is feeding on the Conservatory's ancient Geo Panels. Left unchecked, it will wither the Great Canopy before nightfall.
 Elder_Rowan: Before you and Bramble march on Rosewood Bastion, remember the northern Sun-Dial. Its resonance parts the ivy to the Whispering Grotto, where the Sunblade Relic sleeps.
+
+@portrait Aurelia textures/portraits/aurelia.png [position=left,expression=determined]
 Aurelia: And inside the Bastion, the Geo Panels still answer our call—Amber sharpens our blades, Azure shields our flank, and my Sunburst Nova sweeps in a full Cross-AoE.
+
 Elder_Rowan: Choose your opening counsel, Knight of the Terrace:
 ? Seek the Whispering Grotto first (Claim the Sunblade Relic) -> path_grotto
 ? Rally Bramble at the Eastern Bridge (Immediate Bastion Assault) -> path_bastion
 
 @label path_grotto
 @do setFlag verdant_intent grotto
+@flash [color=#fde047,duration=240,intensity=0.8]
+@sfx audio/sfx/spell.ogg
 @vfx vfx/grotto_resonance.vfx.json
-Aurelia: We awaken the Sun-Dial first. With the Sunblade in hand, the Blight in Rosewood Bastion won't endure a single dawn.
+@cutin Aurelia "We awaken the Sun-Dial first. With the Sunblade in hand, the Blight in Rosewood Bastion won't endure a single dawn." [position=left,expression=determined]
+@portrait clear
 @camera pop 340
 @end
 
 @label path_bastion
 @do setFlag verdant_intent bastion
-Aurelia: No time to lose—Bramble and I will hold the eastern stones and break the Blight before it reaches the Conservatory!
+@flash [color=#86efac,duration=240,intensity=0.8]
+@sfx audio/sfx/hit.ogg
+@cutin Aurelia "No time to lose—Bramble and I will hold the eastern stones and break the Blight before it reaches the Conservatory!" [position=left,expression=determined]
+@portrait clear
 @camera pop 340
 @end

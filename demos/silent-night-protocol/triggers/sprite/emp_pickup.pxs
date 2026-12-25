@@ -5,7 +5,8 @@ if pixos.get_flag('emp_acquired') then
 end
 pixos.set_flag('emp_acquired', true)
 pixos.add_item('emp_disruptor')
-pixos.hide_sprite('emp_drop_sp')
+pixos.hide_object('emp_drop_obj')
+if pixos.update_light then pixos.update_light('emp_glow', { intensity = 0.2 }) end
 SNP.emp = SNP.maxEmp
 pixos.play_sfx('audio/sfx/pickup.ogg')
 pixos.play_pixel_vfx('vfx/emp_burst.pxfx', { targetId = 'avatar' })

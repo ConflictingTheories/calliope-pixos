@@ -8,10 +8,10 @@
 @char SENTINEL portrait=textures/portraits/sentinel_alert.png [slot=right]
 
 @parallel
-@camera rail (11.5,5.5,2.0) (11.5,11.2,1.2) [duration=3400,distance=13.4,yaw=12,pitch=30]
-@sprite sentinel_p1 walk 10.6 11.4 [duration=3000,anim=walk]
-@sprite sentinel_p2 walk 13.4 8.0 [duration=3000,anim=walk]
-@sprite avatar walk 11.5 13.4 [duration=3100,anim=walk]
+@camera rail (11.5,4.2,2.2) (11.5,11.6,1.2) [duration=3800,distance=18.5,yaw=-14,pitch=58]
+@sprite sentinel_p1 walk 13.8 11.6 [duration=3200,anim=walk]
+@sprite sentinel_p2 walk 9.4 7.4 [duration=3200,anim=walk]
+@sprite avatar walk 11.5 11.8 [duration=3400,anim=walk]
 @subtitle "DECEMBER 24 — 11:52 PM — NORTH POLE SECTOR 01" [duration=2800]
 @endparallel
 
@@ -26,17 +26,17 @@
 SENTINEL: [expression=alert,position=right] ATTENTION. North Pole containment locked. Santa and Mrs. Claus are unaccounted for. Any unauthorized elf will be detained.
 
 @parallel
-@camera focus target=avatar [distance=10.6,pitch=26,duration=900]
-@sprite avatar walk 11.5 12.6 [duration=900,anim=walk]
-@sprite sentinel_p1 walk 8.8 11.6 [duration=1600,anim=walk]
+@camera focus target=avatar [distance=16.5,pitch=56,duration=950]
+@sprite avatar walk 11.5 11.2 [duration=1100,anim=walk]
+@sprite sentinel_p1 walk 8.8 11.6 [duration=2100,anim=walk]
 @endparallel
 @sprite avatar face N
 @bubble avatar "Quiet snow. Loud sirens. My kind of Christmas Eve." [duration=2200,style=whisper]
 HOLLY: [expression=neutral,position=left] Head Elf Barnaby found cold beside the Plaza Fountain. Commander Claus and Evelyn—gone without a sleigh track.
 
 @parallel
-@sprite tinsel_npc walk 15.2 12.2 [duration=1900,anim=walk,lookAt=avatar]
-@camera pan -18 [duration=1600]
+@sprite tinsel_npc walk 14.2 12.0 [duration=2200,anim=walk,lookAt=avatar]
+@camera pan -20 [duration=1700]
 @endparallel
 @sprite avatar face E
 @emotion TINSEL smirk
@@ -47,8 +47,8 @@ TINSEL: [expression=smirk,position=right] You’re late, Inspector. Those MK-IV 
 TINSEL: [expression=neutral,position=right] Check Barnaby’s stopped pocket watch beside the Fountain, then question Pip across the western bridge. Cut the East Alley Fuse Box if you want the alarm light dark!
 
 @parallel
-@sprite tinsel_npc walk 18.6 11.4 [duration=1800,anim=walk]
-@sprite avatar walk 11.5 14.2 [duration=1400,anim=walk]
+@sprite tinsel_npc walk 18.6 11.4 [duration=2200,anim=walk]
+@sprite avatar walk 11.5 14.5 [duration=1900,anim=walk]
 @endparallel
 @sprite avatar face N
 @sprite tinsel_npc face W

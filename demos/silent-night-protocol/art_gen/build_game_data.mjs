@@ -434,7 +434,7 @@ function listRel(dirRel, extFilter) {
 const manifest = {
   id: 'silent-night-protocol',
   title: 'Silent Night Protocol: Operation Crimson Sleigh',
-  version: '4.0.0',
+  version: '5.0.0',
   format: 'spritz',
   kind: 'game',
   formatVersion: '1.2.0',
@@ -449,7 +449,6 @@ const manifest = {
   tilesets: ['silent_night'],
   sprites: [
     'holly', 'balthazar', 'seraphina', 'tinsel', 'pip', 'sentinel', 'santa_claus', 'mrs_claus', 'krampus_prime',
-    ...propNames.map(([id]) => id),
   ],
   models: listRel('models', /\.obj$/i),
   textures: listRel('textures', /\.png$/i),
@@ -481,7 +480,7 @@ const manifest = {
   postProcessing: {
     toneMap: { enabled: true, mode: 'aces', exposure: 1.06, contrast: 1.12, saturation: 1.05 },
     bloom: { enabled: true, threshold: 0.74, intensity: 0.36, radius: 1.8 },
-    focalShift: { enabled: true, focusY: 0.5, focusRange: 0.25, blurAmount: 1.15, bokehBoost: 0.45 },
+    focalShift: { enabled: true, focusY: 0.5, focusRange: 0.44, blurAmount: 0.35, bokehBoost: 0.28 },
     vignette: { enabled: true, intensity: 0.36, softness: 0.68 },
   },
   theme: {

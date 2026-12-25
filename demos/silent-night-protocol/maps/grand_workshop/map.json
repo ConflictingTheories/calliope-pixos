@@ -64,6 +64,55 @@
       "preset": "embers",
       "rate": 8,
       "area": [2.2, 0.8, 0.6]
+    },
+    {
+      "id": "wrench_fx",
+      "position": [21.6, 8.8, 1.6],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
+    },
+    {
+      "id": "blueprint_fx",
+      "position": [17.8, 2.6, 2.6],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
+    },
+    {
+      "id": "toy_2_fx",
+      "position": [23.2, 8.8, 1.5],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
+    },
+    {
+      "id": "toy_3_fx",
+      "position": [3.2, 18.4, 1.5],
+      "preset": "fireflies",
+      "rate": 4,
+      "area": [0.5, 0.5, 0.4]
+    },
+    {
+      "id": "vent_boiler_fx",
+      "position": [22, 14, 1.2],
+      "preset": "mist",
+      "rate": 5,
+      "area": [0.8, 0.8, 0.4]
+    },
+    {
+      "id": "vent_study_fx",
+      "position": [22, 10.2, 1.2],
+      "preset": "mist",
+      "rate": 5,
+      "area": [0.8, 0.8, 0.4]
+    },
+    {
+      "id": "vent_mezz_fx",
+      "position": [22, 2.6, 2.2],
+      "preset": "mist",
+      "rate": 5,
+      "area": [0.8, 0.8, 0.4]
     }
   ],
   "lights": [
@@ -118,6 +167,30 @@
       "color": [1, 0.76, 0.38],
       "intensity": 1.8,
       "range": 8
+    },
+    {
+      "id": "b_red_l",
+      "type": "point",
+      "pos": [5.4, 16.4, 2.3],
+      "color": [1, 0.22, 0.22],
+      "intensity": 1.9,
+      "range": 4.8
+    },
+    {
+      "id": "b_gold_l",
+      "type": "point",
+      "pos": [11.5, 7.2, 2.3],
+      "color": [1, 0.78, 0.24],
+      "intensity": 1.9,
+      "range": 4.8
+    },
+    {
+      "id": "b_pine_l",
+      "type": "point",
+      "pos": [17.2, 14.4, 2.3],
+      "color": [0.24, 0.96, 0.56],
+      "intensity": 1.9,
+      "range": 4.8
     }
   ],
   "portals": [
@@ -278,6 +351,83 @@
       "pos": [16.4, 1.6, 2],
       "scale": [2.2, 2.2, 2.2],
       "blocking": false
+    },
+    {
+      "id": "breaker_red_obj",
+      "type": "ashen-gothic-brazier",
+      "pos": [5.4, 16.4, 1],
+      "scale": [1.4, 1.4, 1.4],
+      "emissiveStrength": 1.4,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "breaker_gold_obj",
+      "type": "ashen-gothic-brazier",
+      "pos": [11.5, 7.2, 1],
+      "scale": [1.4, 1.4, 1.4],
+      "emissiveStrength": 1.4,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "breaker_pine_obj",
+      "type": "ashen-gothic-brazier",
+      "pos": [17.2, 14.4, 1],
+      "scale": [1.4, 1.4, 1.4],
+      "emissiveStrength": 1.4,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "clue_wrench_obj",
+      "type": "chest",
+      "pos": [21.6, 8.8, 1],
+      "scale": [0.85, 0.85, 0.85],
+      "emissiveStrength": 1.25,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "clue_blueprint_obj",
+      "type": "lampRoundTable",
+      "pos": [17.8, 2.6, 2],
+      "scale": [0.95, 0.95, 0.95],
+      "emissiveStrength": 1.45,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "toy_2_obj",
+      "type": "present-a-rectangle",
+      "pos": [23.2, 8.8, 1],
+      "scale": [0.66, 0.66, 0.66],
+      "emissiveStrength": 1.3,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "toy_3_obj",
+      "type": "present-b-round",
+      "pos": [3.2, 18.4, 1],
+      "scale": [0.64, 0.64, 0.64],
+      "emissiveStrength": 1.3,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "locker_w1_barrel",
+      "type": "diorama-barrel",
+      "pos": [3.5, 15.8, 1],
+      "scale": [0.78, 0.78, 0.78],
+      "blocking": false
+    },
+    {
+      "id": "locker_w1_crate",
+      "type": "diorama-crate",
+      "pos": [4.1, 15.6, 1],
+      "scale": [0.76, 0.76, 0.76],
+      "blocking": false
     }
   ],
   "sprites": [
@@ -294,94 +444,6 @@
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/balthazar_talk"
-      }
-    },
-    {
-      "id": "clue_wrench_sp",
-      "type": "prop_clue",
-      "pos": [21.6, 8.8, 1],
-      "scripts": {
-        "onInteract": "sprite/clue_wrench"
-      }
-    },
-    {
-      "id": "clue_blueprint_sp",
-      "type": "prop_clue",
-      "pos": [17.8, 2.6, 2],
-      "scripts": {
-        "onInteract": "sprite/clue_blueprint"
-      }
-    },
-    {
-      "id": "toy_2_sp",
-      "type": "prop_rare_toy",
-      "pos": [23.2, 8.8, 1],
-      "scripts": {
-        "onInteract": "sprite/rare_toy"
-      }
-    },
-    {
-      "id": "toy_3_sp",
-      "type": "prop_rare_toy",
-      "pos": [3.2, 18.4, 1],
-      "scripts": {
-        "onInteract": "sprite/rare_toy"
-      }
-    },
-    {
-      "id": "breaker_red",
-      "type": "prop_lever",
-      "pos": [5.4, 16.4, 1],
-      "scripts": {
-        "onInteract": "sprite/breaker_relay"
-      }
-    },
-    {
-      "id": "breaker_gold",
-      "type": "prop_lever",
-      "pos": [11.5, 7.2, 1],
-      "scripts": {
-        "onInteract": "sprite/breaker_relay"
-      }
-    },
-    {
-      "id": "breaker_pine",
-      "type": "prop_lever",
-      "pos": [17.2, 14.4, 1],
-      "scripts": {
-        "onInteract": "sprite/breaker_relay"
-      }
-    },
-    {
-      "id": "vent_boiler",
-      "type": "prop_vent",
-      "pos": [22, 14, 1],
-      "scripts": {
-        "onInteract": "sprite/vent_shortcut"
-      }
-    },
-    {
-      "id": "vent_study",
-      "type": "prop_vent",
-      "pos": [22, 10.2, 1],
-      "scripts": {
-        "onInteract": "sprite/vent_shortcut"
-      }
-    },
-    {
-      "id": "vent_mezz",
-      "type": "prop_vent",
-      "pos": [22, 2.6, 2],
-      "scripts": {
-        "onInteract": "sprite/vent_shortcut"
-      }
-    },
-    {
-      "id": "locker_w1",
-      "type": "prop_locker",
-      "pos": [3.8, 15.8, 1],
-      "scripts": {
-        "onInteract": "sprite/locker_hide"
       }
     },
     {

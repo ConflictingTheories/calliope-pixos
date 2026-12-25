@@ -6,7 +6,11 @@ if pixos.get_flag(flag) then
   return
 end
 pixos.set_flag(flag, true)
-pixos.play_sprite_anim('dial_' .. tostring(idx), 'active')
+pixos.hide_object('dial_' .. tostring(idx) .. '_lantern')
+if pixos.update_light then
+  pixos.update_light('dial_l' .. tostring(idx), { intensity = 2.6, color = { 0.34, 0.92, 1.0 } })
+end
+pixos.play_pixel_vfx('sparkle', { targetId = 'avatar' })
 pixos.play_sfx('audio/sfx/chime.ogg')
 pixos.play_pixel_vfx('vfx/aurora_miracle.pxfx', { targetId = 'avatar' })
 local total = snp_dial_count()
