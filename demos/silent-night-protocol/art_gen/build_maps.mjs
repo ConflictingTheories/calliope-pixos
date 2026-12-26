@@ -309,9 +309,6 @@ writeMap('aurora_plaza', 22, 18, ({ fillRect, setTile, stairCell, bridgeCell }) 
       { id: 'avatar', type: 'holly', pos: [11.5, 14.5, 1.0], facing: 'N' },
       { id: 'tinsel_npc', type: 'tinsel', pos: [18.6, 11.4, 1.0], facing: 'W', scripts: { onInteract: 'sprite/tinsel_talk' } },
       { id: 'pip_npc', type: 'pip', pos: [2.8, 10.2, 1.0], facing: 'E', scripts: { onInteract: 'sprite/pip_talk' } },
-      { id: 'sentinel_p1', type: 'sentinel', pos: [8.8, 11.6, 1.0], facing: 'E' },
-      { id: 'sentinel_p2', type: 'sentinel', pos: [14.6, 7.4, 1.0], facing: 'W' },
-      { id: 'sentinel_p3', type: 'sentinel', pos: [18.2, 7.2, 1.0], facing: 'S' },
     ],
   };
 });
@@ -344,8 +341,10 @@ writeMap('grand_workshop', 26, 22, ({ fillRect, clearVoid, setTile, stairCell })
   setTile(22, 14, 'VENT_GRATE', 1.0, true);
   setTile(22, 10, 'VENT_GRATE', 1.0, true);
   setTile(22, 2, 'VENT_GRATE', 2.0, true);
-  setTile(7, 10, 'LASER_EMITTER_PAD', 1.0, true);
-  setTile(16, 10, 'LASER_EMITTER_PAD', 1.0, true);
+  setTile(7, 9, 'LASER_EMITTER_PAD', 1.0, true);
+  setTile(16, 9, 'LASER_EMITTER_PAD', 1.0, true);
+  setTile(7, 11, 'LASER_EMITTER_PAD', 1.0, true);
+  setTile(16, 11, 'LASER_EMITTER_PAD', 1.0, true);
   clearVoid(2, 20, 3, 20); clearVoid(17, 20, 18, 20);
   setTile(4, 15, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
   setTile(4, 16, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
@@ -432,9 +431,8 @@ writeMap('grand_workshop', 26, 22, ({ fillRect, clearVoid, setTile, stairCell })
     sprites: [
       { id: 'avatar', type: 'holly', pos: [11.5, 18.0, 1.0], facing: 'N' },
       { id: 'balthazar_npc', type: 'balthazar', pos: [8.2, 2.6, 2.0], facing: 'S', scripts: { onInteract: 'sprite/balthazar_talk' } },
-      { id: 'sentinel_w1', type: 'sentinel', pos: [8.0, 12.6, 1.0], facing: 'E' },
-      { id: 'sentinel_w2', type: 'sentinel', pos: [15.4, 7.8, 1.0], facing: 'W' },
-      { id: 'sentinel_w3', type: 'sentinel', pos: [15.2, 15.8, 1.0], facing: 'N' },
+      { id: 'sentinel_w1', type: 'sentinel', pos: [8.0, 14.0, 1.0], facing: 'E' },
+      { id: 'sentinel_w2', type: 'sentinel', pos: [15.2, 7.6, 1.0], facing: 'W' },
     ],
   };
 });
@@ -459,6 +457,8 @@ writeMap('solstice_archives', 26, 20, ({ fillRect, carveOctagon, setTile, stairC
   setTile(22, 9, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
   setTile(5, 14, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
   setTile(20, 14, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
+  setTile(7, 11, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
+  setTile(18, 11, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
 
   return {
     name: 'Solstice Archives — Astrolabe Rotunda',
@@ -553,13 +553,16 @@ writeMap('subzero_ducts', 28, 20, ({ fillRect, setTile, stairCell }) => {
   stairCell(10, 12, 'STAIR_S', 1.33, 'S', 1.66);
   stairCell(10, 13, 'STAIR_S', 1.67, 'S', 2.0);
   stairCell(22, 6, 'STAIR_N', 1.5, 'N', 2.0);
-  setTile(8, 9, 'CRYO_VENT_TILE', 1.0, true);
-  setTile(13, 10, 'CRYO_VENT_TILE', 1.0, true);
-  setTile(18, 9, 'CRYO_VENT_TILE', 1.0, true);
+  setTile(7, 9, 'CRYO_VENT_TILE', 1.0, true);
+  setTile(11, 10, 'CRYO_VENT_TILE', 1.0, true);
+  setTile(15, 9, 'CRYO_VENT_TILE', 1.0, true);
+  setTile(19, 10, 'CRYO_VENT_TILE', 1.0, true);
   setTile(3, 8, 'ALERT_BEACON', 1.0, true);
   setTile(24, 8, 'ALERT_BEACON', 1.0, true);
   setTile(9, 11, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
+  setTile(10, 8, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
   setTile(16, 8, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
+  setTile(17, 11, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
   setTile(20, 11, 'SHADOW_ALCOVE', 1.0, true, { cover: true });
 
   return {
@@ -792,4 +795,4 @@ writeMap('rooftop_helipad', 22, 16, ({ fillRect, carveOctagon, setTile }) => {
   };
 });
 
-console.log('[build_maps] All 6 v5.0 Midnight Noir 3D diorama zones generated & walkability-verified!');
+console.log('[build_maps] All 6 v6.0 Midnight Noir 3D diorama zones generated & walkability-verified!');

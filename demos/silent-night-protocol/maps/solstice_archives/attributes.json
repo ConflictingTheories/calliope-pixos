@@ -993,7 +993,8 @@
       "walkable": true
     },
     {
-      "walkable": true
+      "walkable": true,
+      "cover": true
     },
     {
       "walkable": true
@@ -1026,7 +1027,8 @@
       "walkable": true
     },
     {
-      "walkable": true
+      "walkable": true,
+      "cover": true
     },
     {
       "walkable": true

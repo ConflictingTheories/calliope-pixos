@@ -1,6 +1,0 @@
--- Yuletide Nocturne — Entity Trigger: Santa Cage
-if pixos.get_flag('santa_rescued') then
-  pixos.show_dialogue('The Candy-Cane Cage stands open! Santa is already heading back to the Workshop on his Sleigh.', { speaker = 'Noel', portrait = 'textures/portraits/noel.png' })
-else
-  pixos.show_dialogue('Santa Claus: Ho ho—careful, young courier! Bramblefrost Sasquatch isn’t wicked, just terribly lonely. Speak with him on the dais!', { speaker = 'Santa Claus', portrait = 'textures/portraits/santa_claus.png' })
-end

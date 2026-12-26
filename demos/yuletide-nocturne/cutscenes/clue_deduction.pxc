@@ -1,9 +1,0 @@
-# Clue Deduction — The Culprit Revealed
-@mode live
-@camera zoom 9.8 [duration=500]
-@vfx sparkle
-Noel: Giant frost-caked footprints... coarse silver-violet yeti fur... and the Naughty-or-Nice Ledger slashed open to "Bramblefrost Sasquatch — Frostfang Glacier Cavern"!
-Jingle: Of course! Bramblefrost Sasquatch lives atop Frostfang Peak! And he scribbled that nobody ever brings him presents!
-Noel: Head to Santa's Enchanted Sleigh on the East Terrace of North Pole Square—we're flying to Frostfang Glacier!
-@camera reset 350
-@end

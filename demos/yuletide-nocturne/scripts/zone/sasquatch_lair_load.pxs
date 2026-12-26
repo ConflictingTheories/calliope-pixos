@@ -1,3 +1,0 @@
--- Yuletide Nocturne — Zone Trigger: Sasquatch Lair Load
-pixos.play_bgm('audio/music/frostfang_lair.ogg', { fadeIn = 0.6, loop = true })
-pixos.ui.toast(pixos.t('zone.sasquatch_lair'), { kind = 'warning', durationMs = 2600 })

@@ -1,4 +1,4 @@
--- Silent Night Protocol v2.0 — Smooth 8-Dir Controls, Multi-Waypoint 4-State AI, Footstep Hearing & 3-Phase Boss
+-- Silent Night Protocol v6.0 — Smooth 8-Dir Controls, Perfect Dodge Counters, 3 Archetypes & Escalating Traps
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
@@ -17,6 +17,12 @@ return function(time, params)
   if SNP.dodgeCool > 0 then SNP.dodgeCool = math.max(0, SNP.dodgeCool - dtMs) end
   if SNP.smokeTimer > 0 then SNP.smokeTimer = math.max(0, SNP.smokeTimer - dtMs) end
   if SNP.dodgeTimer > 0 then SNP.dodgeTimer = math.max(0, SNP.dodgeTimer - dtMs) end
+  if (SNP.perfectDodgeTimer or 0) > 0 then SNP.perfectDodgeTimer = math.max(0, SNP.perfectDodgeTimer - dtMs) end
+  if (SNP.playerInvuln or 0) > 0 then SNP.playerInvuln = math.max(0, SNP.playerInvuln - dtMs) end
+  if (SNP.activeTargetTimer or 0) > 0 then
+    SNP.activeTargetTimer = math.max(0, SNP.activeTargetTimer - dtMs)
+    if SNP.activeTargetTimer <= 0 then SNP.activeTargetId = nil end
+  end
   if SNP.interactCool > 0 then SNP.interactCool = math.max(0, SNP.interactCool - dtMs) end
   if SNP.hitCool > 0 then SNP.hitCool = math.max(0, SNP.hitCool - dtMs) end
   if SNP.noiseCool > 0 then SNP.noiseCool = math.max(0, SNP.noiseCool - dtMs) end
@@ -25,7 +31,7 @@ return function(time, params)
   SNP.trapClock = SNP.trapClock + dtMs
   SNP.beaconClock = SNP.beaconClock + dtMs
 
-  -- Tactical EMP trickle: ONLY slowly recharges up to 35 when calm/unspotted!
+  -- Tactical EMP trickle: slowly recharges up to 35 when calm/unspotted!
   if SNP.alert < 30 and SNP.emp < 35 then
     SNP.emp = math.min(35, SNP.emp + 0.008 * dtMs)
   end
@@ -54,23 +60,12 @@ return function(time, params)
       else
         pixos.show_dialogue('Holly Vance', 'Gather the Pocket Watch (Plaza Fountain), Velvet Ribbon (Express Courtyard), and Master Ledger (Archives).', { portrait = 'textures/portraits/holly_neutral.png' })
       end
-    elseif boardChoice == 'Hot Cocoa Flask (Heal +20 EMP)' then
-      if SNP.cocoaCharges > 0 then
-        SNP.cocoaCharges = SNP.cocoaCharges - 1
-        SNP.hp = SNP.maxHp
-        SNP.emp = math.min(SNP.maxEmp, SNP.emp + 20)
-        pixos.play_sfx('audio/sfx/chime.ogg')
-        pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
-        local p = pixos.get_sprite_pos('avatar')
-        if p then pixos.show_damage_number(p[1], p[2], SNP.maxHp, { color = '#34d399', label = '+FULL HP' }) end
-        pixos.ui.toast('Full HP & +20 EMP restored! (' .. tostring(SNP.cocoaCharges) .. ' left)', { kind = 'success', durationMs = 1700 })
-      else
-        pixos.ui.toast('Cocoa Flask empty for this sector!', { kind = 'warn', durationMs = 1400 })
-      end
+    elseif boardChoice == 'Hot Cocoa Flask [H] (Heal +25 EMP)' then
+      snp_use_cocoa()
     elseif boardChoice == 'Toggle Noir Vision [N]' then
       snp_toggle_noir()
     elseif boardChoice == 'Review Evidence, Toys & Stats' then
-      pixos.show_dialogue('Case Dossier', 'Clues: ' .. snp_clue_count() .. '/6 · Toys: ' .. snp_toy_count() .. '/6 · Dials: ' .. snp_dial_count() .. '/3 · Nodes: ' .. snp_node_count() .. '/3 · Takedowns: ' .. tostring(SNP.takedowns) .. ' · Lockdowns: ' .. tostring(SNP.lockdowns), { portrait = 'textures/portraits/holly_neutral.png' })
+      pixos.show_dialogue('Case Dossier', 'Clues: ' .. snp_clue_count() .. '/6 · Toys: ' .. snp_toy_count() .. '/6 · Dials: ' .. snp_dial_count() .. '/3 · Nodes: ' .. snp_node_count() .. '/3 · KOs: ' .. tostring(SNP.takedowns) .. ' · Lockdowns: ' .. tostring(SNP.lockdowns), { portrait = 'textures/portraits/holly_neutral.png' })
     elseif boardChoice == 'Quick Save' then
       pixos.quick_save()
       pixos.play_sfx('audio/sfx/chime.ogg')
@@ -89,6 +84,7 @@ return function(time, params)
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
   if pixos.is_action_pressed('noir') then snp_toggle_noir() end
+  if pixos.is_action_pressed('heal') then snp_use_cocoa() end
 
   if pixos.is_action_pressed('caseboard') and not pixos.ui.has_open_menu() then
     pixos.play_sfx('audio/sfx/select.ogg')
@@ -97,7 +93,7 @@ return function(time, params)
       items = {
         'Deduction 1: Clear Balthazar (Wrench + Blueprint)',
         'Deduction 2: Expose Conspiracy (Watch + Ribbon + Ledger)',
-        'Hot Cocoa Flask (Heal +20 EMP)',
+        'Hot Cocoa Flask [H] (Heal +25 EMP)',
         'Toggle Noir Vision [N]',
         'Review Evidence, Toys & Stats',
         'Quick Save',
@@ -159,7 +155,7 @@ return function(time, params)
 
   if SNP.dodgeCool <= 0 and pixos.is_action_pressed('dodge') and not SNP.inLocker then
     SNP.dodgeCool = 880
-    SNP.dodgeTimer = 280
+    SNP.dodgeTimer = 300
     if rfx ~= 0 or rfy ~= 0 then SNP.dodgeDirX, SNP.dodgeDirY = rfx, rfy
     else SNP.dodgeDirX, SNP.dodgeDirY = SNP.lastMoveX, SNP.lastMoveY end
     SNP.facing = snp_dir8(SNP.dodgeDirX, SNP.dodgeDirY)
@@ -169,6 +165,32 @@ return function(time, params)
     pixos.play_sfx('audio/sfx/footstep.ogg')
     pixos.play_pixel_vfx('dash_blink', { targetId = 'avatar' })
     pixos.emit_particles({ px, py, SNP.z + 0.2 }, { count = 14, life = 340, speed = 0.08, size = 0.14, color = { 0.9, 0.95, 1.0 } })
+
+    -- Perfect Dodge (Shadow Step) check against imminent hazards & telegraphs!
+    local perfect = false
+    for _, h in ipairs(SNP.activeHazardTiles or {}) do
+      if math.sqrt((px - h.x) ^ 2 + (py - h.y) ^ 2) <= 1.45 then
+        perfect = true; break
+      end
+    end
+    if not perfect then
+      for _, g in ipairs(SNP.guards) do
+        if g.alive and g.windupTimer > 0 and g.windupTimer <= 420 and math.sqrt((px - g.x) ^ 2 + (py - g.y) ^ 2) <= 4.8 then
+          perfect = true; break
+        end
+      end
+    end
+    if not perfect and zone == 'sleigh_hangar' and SNP.boss.active and (SNP.boss.chargeWindup or 0) > 0 and SNP.boss.chargeWindup <= 460 then
+      perfect = true
+    end
+    if perfect then
+      SNP.perfectDodgeTimer = 2400
+      SNP.emp = math.min(SNP.maxEmp, SNP.emp + 20)
+      pixos.play_pixel_vfx('sparkle', { targetId = 'avatar' })
+      pixos.hit_stop(75)
+      if pixos.pulse_chromatic then pixos.pulse_chromatic(0.012, 180) end
+      pixos.show_banner('PERFECT DODGE! +20 EMP · NEXT [J] COUNTER-CRIT!', '#fde047', 1300)
+    end
   end
 
   if SNP.dodgeTimer > 0 then
@@ -229,7 +251,7 @@ return function(time, params)
   if moving and not sneaking and SNP.noiseCool <= 0 then
     SNP.noiseCool = 420
     for _, g in ipairs(SNP.guards) do
-      if g.stun <= 0 and g.state == 'patrol' and math.abs((g.z or 1.0) - SNP.z) < 0.75 then
+      if g.alive and g.stun <= 0 and g.state == 'patrol' and math.abs((g.z or 1.0) - SNP.z) < 0.75 then
         local gd = math.sqrt((g.x - px) ^ 2 + (g.y - py) ^ 2)
         if gd <= 2.8 then
           g.state = 'suspicious'
@@ -241,7 +263,7 @@ return function(time, params)
     end
   end
 
-  -- Combat & Gadgets: [J] 3-Hit Baton Combo / Perfect Parry, [F] EMP, [Q] Decoy, [C/K] Frost-Smoke
+  -- Combat & Gadgets: [J] 3-Hit Baton Combo / Perfect Parry / Counter, [F] EMP, [Q] Decoy, [C/K] Frost-Smoke
   if pixos.is_action_pressed('attack') and not SNP.inLocker then snp_trigger_baton(px, py) end
   if pixos.is_action_pressed('emp') then snp_trigger_emp(px, py) end
 
@@ -266,153 +288,215 @@ return function(time, params)
     pixos.emit_particles({ lx, ly, SNP.z + 0.4 }, { count = 18, life = 550, speed = 0.08, size = 0.13, color = { 1.0, 0.86, 0.35 } })
     pixos.show_banner('JINGLE DECOY TOSSED!', '#fbbf24', 950)
     for _, g in ipairs(SNP.guards) do
-      if g.stun <= 0 and math.sqrt((g.x - lx) ^ 2 + (g.y - ly) ^ 2) <= 7.5 then
+      if g.alive and g.stun <= 0 and math.sqrt((g.x - lx) ^ 2 + (g.y - ly) ^ 2) <= 7.5 then
         g.lureX, g.lureY = lx, ly; g.state = 'suspicious'; g.invTimer = 2800
         pixos.say(g.id, '? Jingle?', { style = 'whisper', duration = 1200 })
       end
     end
   end
 
-  -- Multi-Waypoint 4-State Guard AI (PATROL -> SUSPICIOUS -> HUNT -> STUNNED)
-  -- Batched tile highlight arrays guarantee EVERY cone, laser, spotlight & waypoint renders cleanly!
+  -- Multi-Waypoint 4-State Guard AI + 3 Archetypes (PATROL, MARKSMAN, HEAVY)
   local dangerTiles = {}
   local stunTiles = {}
   local accentTiles = {}
+  local nextHazards = {}
   local inShadow = snp_in_shadow(px, py)
   local spotted = false
   local closestTakedown = nil
+  local closestRiposte = nil
 
   for _, g in ipairs(SNP.guards) do
-    if g.shotCool > 0 then g.shotCool = math.max(0, g.shotCool - dtMs) end
-    if g.stun > 0 then
-      g.stun = math.max(0, g.stun - dtMs)
-      if math.floor(g.stun / 240) % 2 == 0 then table.insert(stunTiles, { x = math.floor(g.x), y = math.floor(g.y) }) end
-      if g.stun == 0 then g.state = 'patrol'; g.lureX = nil; g.lureY = nil end
-    else
-      -- Check Silent Takedown eligibility (behind unaware/suspicious Sentinel!)
+    if g.alive then
+      if g.shotCool > 0 then g.shotCool = math.max(0, g.shotCool - dtMs) end
+      if (g.staggerTimer or 0) > 0 then g.staggerTimer = math.max(0, g.staggerTimer - dtMs) end
+
       local gd = math.sqrt((px - g.x) ^ 2 + (py - g.y) ^ 2)
-      local gfx = (g.facing == 'E' and 1) or (g.facing == 'W' and -1) or 0
-      local gfy = (g.facing == 'S' and 1) or (g.facing == 'N' and -1) or 0
-      if g.state ~= 'hunt' and gd <= 1.9 and math.abs((g.z or 1.0) - SNP.z) < 0.75 then
-        local dotBehind = ((px - g.x) * gfx + (py - g.y) * gfy)
-        if dotBehind <= 0.45 then closestTakedown = g end
-      end
-
-      -- Noir Vision highlights guard patrol waypoints on overlay layer 3
-      if SNP.noirMode and g.waypoints then
-        for _, wp in ipairs(g.waypoints) do
-          table.insert(accentTiles, { x = math.floor(wp[1]), y = math.floor(wp[2]) })
+      if g.stun > 0 then
+        g.stun = math.max(0, g.stun - dtMs)
+        if math.floor(g.stun / 240) % 2 == 0 then table.insert(stunTiles, { x = math.floor(g.x), y = math.floor(g.y) }) end
+        if gd <= 2.15 and math.abs((g.z or 1.0) - SNP.z) < 0.85 then closestRiposte = g end
+        if g.stun == 0 and (g.staggerTimer or 0) <= 0 then
+          g.state = 'patrol'; g.lureX = nil; g.lureY = nil
+          if g.archetype == 'heavy' then g.poise = g.maxPoise end
         end
-      end
-
-      if g.state == 'hunt' then
-        local hdx, hdy = px - g.x, py - g.y
-        local hd = math.sqrt(hdx * hdx + hdy * hdy)
-        if inShadow and hd > 2.2 then
-          g.invTimer = g.invTimer - dtMs
-          if g.invTimer <= 0 then g.state = 'suspicious'; g.invTimer = 2000; g.lureX, g.lureY = g.x, g.y end
-        elseif hd > 0.3 then
-          local spd = g.speed * 1.48 * dtScale
-          local nx, ny = g.x + (hdx / hd) * spd, g.y + (hdy / hd) * spd
-          if pixos.can_walk(nx, ny, g.id, { z = g.z or 1.0 }) then g.x, g.y = nx, ny
-          elseif pixos.can_walk(nx, g.y, g.id, { z = g.z or 1.0 }) then g.x = nx
-          elseif pixos.can_walk(g.x, ny, g.id, { z = g.z or 1.0 }) then g.y = ny end
-          if math.abs(hdx) >= math.abs(hdy) then g.facing = hdx > 0 and 'E' or 'W' else g.facing = hdy > 0 and 'S' or 'N' end
+      else
+        -- Silent Takedown eligibility behind unaware/suspicious Sentinel
+        local gfx = (g.facing == 'E' and 1) or (g.facing == 'W' and -1) or 0
+        local gfy = (g.facing == 'S' and 1) or (g.facing == 'N' and -1) or 0
+        if g.state ~= 'hunt' and gd <= 1.95 and math.abs((g.z or 1.0) - SNP.z) < 0.75 then
+          local dotBehind = ((px - g.x) * gfx + (py - g.y) * gfy)
+          if dotBehind <= 0.45 then closestTakedown = g end
         end
-        -- Telegraphed windup shot (550ms window -> press [J] to PERFECT PARRY!)
-        if g.windupTimer and g.windupTimer > 0 then
-          g.windupTimer = g.windupTimer - dtMs
-          table.insert(accentTiles, { x = math.floor(g.x), y = math.floor(g.y) })
-          if g.windupTimer <= 0 then
-            g.shotCool = 1800
-            if not inShadow and SNP.dodgeTimer <= 0 and hd <= 3.1 then
-              SNP.hp = math.max(1, SNP.hp - 24)
-              pixos.play_sfx('audio/sfx/impact.ogg')
-              pixos.play_pixel_vfx('vfx/alert_pulse.pxfx', { x = px, y = py, z = SNP.z + 0.4 })
-              pixos.screen_shake(0.32, 220)
-              pixos.show_damage_number(px, py, 24, { color = '#ef4444', label = 'STUN BOLT!' })
+
+        -- Noir Vision highlights guard patrol waypoints on overlay layer 3
+        if SNP.noirMode and g.waypoints then
+          for _, wp in ipairs(g.waypoints) do
+            table.insert(accentTiles, { x = math.floor(wp[1]), y = math.floor(wp[2]) })
+          end
+        end
+
+        if g.state == 'hunt' then
+          SNP.activeTargetId = g.id
+          SNP.activeTargetTimer = 4500
+          local hdx, hdy = px - g.x, py - g.y
+          local hd = math.sqrt(hdx * hdx + hdy * hdy)
+          if inShadow and hd > 2.2 then
+            g.invTimer = g.invTimer - dtMs
+            if g.invTimer <= 0 then g.state = 'suspicious'; g.invTimer = 2000; g.lureX, g.lureY = g.x, g.y end
+          elseif (g.windupTimer or 0) <= 0 then
+            local stopDist = g.archetype == 'marksman' and 3.4 or 1.4
+            if hd > stopDist then
+              local spd = g.speed * (g.archetype == 'heavy' and 1.25 or 1.46) * dtScale
+              local nx, ny = g.x + (hdx / hd) * spd, g.y + (hdy / hd) * spd
+              if pixos.can_walk(nx, ny, g.id, { z = g.z or 1.0 }) then g.x, g.y = nx, ny
+              elseif pixos.can_walk(nx, g.y, g.id, { z = g.z or 1.0 }) then g.x = nx
+              elseif pixos.can_walk(g.x, ny, g.id, { z = g.z or 1.0 }) then g.y = ny end
             end
+            if math.abs(hdx) >= math.abs(hdy) then g.facing = hdx > 0 and 'E' or 'W' else g.facing = hdy > 0 and 'S' or 'N' end
           end
-        elseif not inShadow and SNP.dodgeTimer <= 0 and hd <= 2.8 and g.shotCool <= 0 then
-          g.windupTimer = 550
-          pixos.say(g.id, 'LOCKING ON! [J PARRY]', { style = 'shout', duration = 650 })
-        end
-      elseif g.lureX then
-        local ldx, ldy = g.lureX - g.x, g.lureY - g.y
-        local ld = math.sqrt(ldx * ldx + ldy * ldy)
-        if ld < 0.4 then
-          g.invTimer = g.invTimer - dtMs
-          if math.floor(g.invTimer / 550) % 2 == 0 then
-            g.facing = ({ 'N', 'E', 'S', 'W' })[(math.floor(g.invTimer / 550) % 4) + 1]
-          end
-          if g.invTimer <= 0 then g.lureX, g.lureY = nil, nil; g.state = 'patrol' end
-        else
-          local spd = g.speed * 1.18 * dtScale
-          local nx, ny = g.x + (ldx / ld) * spd, g.y + (ldy / ld) * spd
-          if pixos.can_walk(nx, ny, g.id, { z = g.z or 1.0 }) then g.x, g.y = nx, ny
-          else g.invTimer = g.invTimer - dtMs * 2 end
-          if math.abs(ldx) >= math.abs(ldy) then g.facing = ldx > 0 and 'E' or 'W' else g.facing = ldy > 0 and 'S' or 'N' end
-        end
-      elseif g.waypoints and #g.waypoints > 0 then
-        if g.pauseTimer > 0 then
-          g.pauseTimer = g.pauseTimer - dtMs
-          if g.pauseTimer > 450 and g.pauseTimer < 520 then
-            g.facing = ({ N = 'E', E = 'S', S = 'W', W = 'N' })[g.facing] or 'E'
-          end
-        else
-          local wp = g.waypoints[g.wpIdx]
-          local pvx, pvy = wp[1] - g.x, wp[2] - g.y
-          local pd = math.sqrt(pvx * pvx + pvy * pvy)
-          if pd < 0.25 then
-            g.wpIdx = (g.wpIdx % #g.waypoints) + 1
-            g.pauseTimer = 780 -- realistic corner pause + look-around!
-          else
-            local spd = g.speed * dtScale
-            g.x = g.x + (pvx / pd) * spd
-            g.y = g.y + (pvy / pd) * spd
-            if math.abs(pvx) >= math.abs(pvy) then g.facing = pvx > 0 and 'E' or 'W' else g.facing = pvy > 0 and 'S' or 'N' end
-          end
-        end
-      end
 
-      pixos.set_sprite_pos(g.id, g.x, g.y, g.z or 1.0)
-      pixos.set_sprite_facing(g.id, g.facing)
-
-      -- Wall-occluded 4-step fan vision cone
-      local fx = (g.facing == 'E' and 1) or (g.facing == 'W' and -1) or 0
-      local fy = (g.facing == 'S' and 1) or (g.facing == 'N' and -1) or 0
-      local sx_perp, sy_perp = -fy, fx
-      local coneCol = g.state == 'hunt' and '#dc2626' or (g.state == 'suspicious' and '#fbbf24' or '#ef4444')
-      local blocked = false
-      for step = 1, 4 do
-        local cx = math.floor(g.x + fx * step)
-        local cy = math.floor(g.y + fy * step)
-        if not pixos.can_walk(cx, cy, g.id, { z = g.z or 1.0 }) then blocked = true end
-        if not blocked then
-          local spread = step >= 3 and 1 or 0
-          for wOff = -spread, spread do
-            local vx, vy = cx + sx_perp * wOff, cy + sy_perp * wOff
-            if g.state == 'suspicious' then
-              table.insert(accentTiles, { x = vx, y = vy })
-            else
-              table.insert(dangerTiles, { x = vx, y = vy })
+          -- Archetype-specific telegraphed attack windups & execution!
+          if g.windupTimer and g.windupTimer > 0 then
+            g.windupTimer = g.windupTimer - dtMs
+            for _, t in ipairs(g.windupTiles or {}) do
+              table.insert(accentTiles, t)
+              table.insert(nextHazards, t)
             end
-            if not inShadow and SNP.dodgeTimer <= 0 and math.abs((g.z or 1.0) - SNP.z) < 0.75 and math.abs(px - vx) < 0.82 and math.abs(py - vy) < 0.82 then
-              spotted = true
-              g.lureX, g.lureY = px, py
-              g.invTimer = 2800
-              if (SNP.alert >= 60 or gd <= 2.0) and g.state ~= 'hunt' then
-                g.state = 'hunt'
-                pixos.say(g.id, 'CONTACT!', { style = 'shout', duration = 1200 })
-                pixos.play_sfx('audio/sfx/alarm.ogg')
-                -- Radio relay alerts nearby Sentinels within 6.5 tiles!
-                for _, other in ipairs(SNP.guards) do
-                  if other.id ~= g.id and other.stun <= 0 and math.sqrt((other.x - g.x) ^ 2 + (other.y - g.y) ^ 2) <= 6.5 then
-                    other.state = 'suspicious'; other.lureX, other.lureY = px, py; other.invTimer = 2800
+            if g.windupTimer <= 0 then
+              g.shotCool = g.archetype == 'heavy' and 2200 or (g.archetype == 'marksman' and 2100 or 1800)
+              local hit = false
+              if not inShadow and SNP.dodgeTimer <= 0 then
+                if g.windupKind == 'heavy_slam' then
+                  hit = hd <= 2.35
+                elseif g.windupKind == 'marksman_bolt' then
+                  for _, t in ipairs(g.windupTiles or {}) do
+                    if math.abs(px - t.x) < 0.85 and math.abs(py - t.y) < 0.85 then hit = true; break end
+                  end
+                else
+                  hit = hd <= 2.65
+                end
+              end
+              if hit then
+                local dmg = g.archetype == 'heavy' and 30 or (g.archetype == 'marksman' and 24 or 20)
+                local lbl = g.archetype == 'heavy' and 'CRUSH SLAM!' or (g.archetype == 'marksman' and 'FROST BOLT!' or 'CLEAVE!')
+                if g.archetype == 'heavy' then pixos.screen_shake(0.4, 260) end
+                pixos.play_pixel_vfx('vfx/alert_pulse.pxfx', { x = px, y = py, z = SNP.z + 0.4 })
+                snp_player_damage(dmg, lbl, '#ef4444')
+              end
+              g.windupTiles = {}
+            end
+          elseif not inShadow and SNP.dodgeTimer <= 0 and g.shotCool <= 0 then
+            local canStart = (g.archetype == 'marksman' and hd >= 2.2 and hd <= 5.0)
+              or (g.archetype == 'heavy' and hd <= 2.2)
+              or (g.archetype == 'patrol' and hd <= 2.5)
+            if canStart then
+              g.windupTimer = g.windupMax
+              g.windupTiles = {}
+              local fxw = (g.facing == 'E' and 1) or (g.facing == 'W' and -1) or 0
+              local fyw = (g.facing == 'S' and 1) or (g.facing == 'N' and -1) or 0
+              if g.archetype == 'heavy' then
+                g.windupKind = 'heavy_slam'
+                for ox = -1, 1 do
+                  for oy = -1, 1 do
+                    table.insert(g.windupTiles, { x = math.floor(g.x) + ox, y = math.floor(g.y) + oy })
                   end
                 end
-              elseif g.state == 'patrol' then
-                g.state = 'suspicious'
+                pixos.say(g.id, 'GROUND SLAM! [Space/J]', { style = 'shout', duration = 780 })
+              elseif g.archetype == 'marksman' then
+                g.windupKind = 'marksman_bolt'
+                for step = 1, 4 do
+                  local tx, ty = math.floor(g.x + fxw * step), math.floor(g.y + fyw * step)
+                  if not pixos.can_walk(tx, ty, g.id, { z = g.z or 1.0 }) then break end
+                  table.insert(g.windupTiles, { x = tx, y = ty })
+                end
+                pixos.say(g.id, 'AIMING! [J DEFLECT]', { style = 'shout', duration = 740 })
+              else
+                g.windupKind = 'patrol_cleave'
+                for step = 1, 2 do
+                  table.insert(g.windupTiles, { x = math.floor(g.x + fxw * step), y = math.floor(g.y + fyw * step) })
+                end
+                pixos.say(g.id, 'STRIKING! [J PARRY]', { style = 'shout', duration = 640 })
+              end
+            end
+          end
+        elseif g.lureX then
+          local ldx, ldy = g.lureX - g.x, g.lureY - g.y
+          local ld = math.sqrt(ldx * ldx + ldy * ldy)
+          if ld < 0.4 then
+            g.invTimer = g.invTimer - dtMs
+            if math.floor(g.invTimer / 550) % 2 == 0 then
+              g.facing = ({ 'N', 'E', 'S', 'W' })[(math.floor(g.invTimer / 550) % 4) + 1]
+            end
+            if g.invTimer <= 0 then g.lureX, g.lureY = nil, nil; g.state = 'patrol' end
+          else
+            local spd = g.speed * 1.18 * dtScale
+            local nx, ny = g.x + (ldx / ld) * spd, g.y + (ldy / ld) * spd
+            if pixos.can_walk(nx, ny, g.id, { z = g.z or 1.0 }) then g.x, g.y = nx, ny
+            else g.invTimer = g.invTimer - dtMs * 2 end
+            if math.abs(ldx) >= math.abs(ldy) then g.facing = ldx > 0 and 'E' or 'W' else g.facing = ldy > 0 and 'S' or 'N' end
+          end
+        elseif g.waypoints and #g.waypoints > 0 then
+          if g.pauseTimer > 0 then
+            g.pauseTimer = g.pauseTimer - dtMs
+            if g.pauseTimer > 450 and g.pauseTimer < 520 then
+              g.facing = ({ N = 'E', E = 'S', S = 'W', W = 'N' })[g.facing] or 'E'
+            end
+          else
+            local wp = g.waypoints[g.wpIdx]
+            local pvx, pvy = wp[1] - g.x, wp[2] - g.y
+            local pd = math.sqrt(pvx * pvx + pvy * pvy)
+            if pd < 0.25 then
+              g.wpIdx = (g.wpIdx % #g.waypoints) + 1
+              g.pauseTimer = 780
+            else
+              local spd = g.speed * dtScale
+              g.x = g.x + (pvx / pd) * spd
+              g.y = g.y + (pvy / pd) * spd
+              if math.abs(pvx) >= math.abs(pvy) then g.facing = pvx > 0 and 'E' or 'W' else g.facing = pvy > 0 and 'S' or 'N' end
+            end
+          end
+        end
+
+        pixos.set_sprite_pos(g.id, g.x, g.y, g.z or 1.0)
+        pixos.set_sprite_facing(g.id, g.facing)
+
+        -- Wall-occluded 4-step fan vision cone (Marksman sees 5 steps!)
+        local fx = (g.facing == 'E' and 1) or (g.facing == 'W' and -1) or 0
+        local fy = (g.facing == 'S' and 1) or (g.facing == 'N' and -1) or 0
+        local sx_perp, sy_perp = -fy, fx
+        local coneLen = g.archetype == 'marksman' and 5 or 4
+        local blocked = false
+        for step = 1, coneLen do
+          local cx = math.floor(g.x + fx * step)
+          local cy = math.floor(g.y + fy * step)
+          if not pixos.can_walk(cx, cy, g.id, { z = g.z or 1.0 }) then blocked = true end
+          if not blocked then
+            local spread = (step >= 3 and g.archetype ~= 'marksman') and 1 or 0
+            for wOff = -spread, spread do
+              local vx, vy = cx + sx_perp * wOff, cy + sy_perp * wOff
+              if g.state == 'suspicious' then
+                table.insert(accentTiles, { x = vx, y = vy })
+              else
+                table.insert(dangerTiles, { x = vx, y = vy })
+              end
+              if not inShadow and SNP.dodgeTimer <= 0 and math.abs((g.z or 1.0) - SNP.z) < 0.75 and math.abs(px - vx) < 0.82 and math.abs(py - vy) < 0.82 then
+                spotted = true
+                g.lureX, g.lureY = px, py
+                g.invTimer = 2800
+                if (SNP.alert >= 55 or gd <= 2.1) and g.state ~= 'hunt' then
+                  g.state = 'hunt'
+                  SNP.activeTargetId = g.id
+                  SNP.activeTargetTimer = 4500
+                  pixos.say(g.id, 'CONTACT!', { style = 'shout', duration = 1200 })
+                  pixos.play_sfx('audio/sfx/alarm.ogg')
+                  for _, other in ipairs(SNP.guards) do
+                    if other.alive and other.id ~= g.id and other.stun <= 0 and math.sqrt((other.x - g.x) ^ 2 + (other.y - g.y) ^ 2) <= 6.5 then
+                      other.state = 'suspicious'; other.lureX, other.lureY = px, py; other.invTimer = 2800
+                    end
+                  end
+                elseif g.state == 'patrol' then
+                  g.state = 'suspicious'
+                end
               end
             end
           end
@@ -421,13 +505,17 @@ return function(time, params)
     end
   end
 
-  -- Rotating Spotlights (Aurora Plaza Terrace, Solstice Rotunda, Sub-Zero Abyss)
+  -- Rotating Spotlights (Archives slow per Star-Seal Dial; Ducts disable via Core Nodes 1 & 3!)
+  local spotSpeedScale = (zone == 'solstice_archives') and math.max(0.35, 1.0 - snp_dial_count() * 0.22) or 1.0
   for _, sp in ipairs(SNP.spotlights) do
-    if sp.blindTimer > 0 then
+    local nodeOff = sp.nodeFlag and pixos.get_flag(sp.nodeFlag)
+    if nodeOff then
+      -- Permanently powered down by Core Node hack!
+    elseif sp.blindTimer > 0 then
       sp.blindTimer = math.max(0, sp.blindTimer - dtMs)
     else
-      local sx = sp.x + math.sin(SNP.trapClock * 0.00125 + sp.phase) * (sp.ampX or 2.6)
-      local sy = sp.y + math.cos(SNP.trapClock * 0.00095 + sp.phase) * (sp.ampY or 1.1)
+      local sx = sp.x + math.sin(SNP.trapClock * 0.00125 * spotSpeedScale + sp.phase) * (sp.ampX or 2.6)
+      local sy = sp.y + math.cos(SNP.trapClock * 0.00095 * spotSpeedScale + sp.phase) * (sp.ampY or 1.1)
       table.insert(accentTiles, { x = math.floor(sx), y = math.floor(sy) })
       if not inShadow and SNP.dodgeTimer <= 0 and math.abs((sp.z or 1.0) - SNP.z) < 0.8 and math.sqrt((px - sx) ^ 2 + (py - sy) ^ 2) < 1.35 then
         spotted = true
@@ -435,57 +523,127 @@ return function(time, params)
     end
   end
 
-  -- Workshop Rhythmic Tinsel Lasers
+  -- Zone 2: Dual Alternating Tinsel Lasers (y=11 & y=9; y=10 is a safe stepping lane!)
   if zone == 'grand_workshop' and not pixos.get_flag('breakers_solved') then
-    local phase = SNP.trapClock % 3800
-    if phase < 2200 then
-      for lx = 8, 15 do
-        if phase < 1750 then table.insert(dangerTiles, { x = lx, y = 10 })
-        else table.insert(accentTiles, { x = lx, y = 10 }) end
-        if phase < 1750 and SNP.hitCool <= 0 and SNP.dodgeTimer <= 0 and math.abs(py - 10) < 0.55 and px >= 7.5 and px <= 15.5 and SNP.z < 1.5 then
-          SNP.hitCool = 900; SNP.hp = math.max(1, SNP.hp - 18); SNP.alert = math.min(100, SNP.alert + 32)
-          pixos.play_sfx('audio/sfx/impact.ogg'); pixos.screen_shake(0.32, 240)
-          pixos.show_damage_number(px, py, 18, { color = '#ef4444' })
+    local phase = SNP.trapClock % 4200
+    local fire11 = phase < 1500
+    local warn11 = phase >= 3200 and phase < 3600
+    local fire9 = phase >= 2100 and phase < 3600
+    local warn9 = phase >= 1100 and phase < 1900
+    for lx = 8, 15 do
+      if fire11 then
+        table.insert(dangerTiles, { x = lx, y = 11 })
+        table.insert(nextHazards, { x = lx, y = 11 })
+        if SNP.hitCool <= 0 and SNP.dodgeTimer <= 0 and math.abs(py - 11) < 0.55 and px >= 7.5 and px <= 15.5 and SNP.z < 1.5 then
+          SNP.alert = math.min(100, SNP.alert + 28)
+          snp_player_damage(18, 'LASER!', '#ef4444')
+        end
+      elseif warn11 then
+        table.insert(accentTiles, { x = lx, y = 11 })
+        table.insert(nextHazards, { x = lx, y = 11 })
+      end
+      if fire9 then
+        table.insert(dangerTiles, { x = lx, y = 9 })
+        table.insert(nextHazards, { x = lx, y = 9 })
+        if SNP.hitCool <= 0 and SNP.dodgeTimer <= 0 and math.abs(py - 9) < 0.55 and px >= 7.5 and px <= 15.5 and SNP.z < 1.5 then
+          SNP.alert = math.min(100, SNP.alert + 28)
+          snp_player_damage(18, 'LASER!', '#ef4444')
+        end
+      elseif warn9 then
+        table.insert(accentTiles, { x = lx, y = 9 })
+        table.insert(nextHazards, { x = lx, y = 9 })
+      end
+    end
+  end
+
+  -- Zone 4: Staggered 4-Vent Cryo-Steam Wave (disabled by Core Node 2!)
+  if zone == 'subzero_ducts' and not pixos.get_flag('node_2_hacked') then
+    local vents = { { 7, 9 }, { 11, 10 }, { 15, 9 }, { 19, 10 } }
+    for i, v in ipairs(vents) do
+      local cycle = (SNP.trapClock + (i - 1) * 750) % 3600
+      if cycle >= 1500 and cycle < 2150 then
+        table.insert(accentTiles, { x = v[1], y = v[2] })
+        table.insert(nextHazards, { x = v[1], y = v[2] })
+      elseif cycle >= 2150 and cycle < 2950 then
+        table.insert(stunTiles, { x = v[1], y = v[2] })
+        table.insert(nextHazards, { x = v[1], y = v[2] })
+        if SNP.hitCool <= 0 and SNP.dodgeTimer <= 0 and SNP.z < 1.5 and math.abs(px - v[1]) < 0.85 and math.abs(py - v[2]) < 0.85 then
+          snp_player_damage(16, 'CRYO-STEAM!', '#38bdf8')
         end
       end
     end
   end
 
-  -- Sub-Zero Cryo-Steam Floor Traps
-  if zone == 'subzero_ducts' then
-    local cycle = SNP.trapClock % 3400
-    local vents = { { 8, 9 }, { 13, 10 }, { 18, 9 } }
-    if cycle > 1600 then
-      local danger = cycle > 2200
-      for _, v in ipairs(vents) do
-        if danger then table.insert(stunTiles, { x = v[1], y = v[2] })
-        else table.insert(accentTiles, { x = v[1], y = v[2] }) end
-        if danger and SNP.hitCool <= 0 and SNP.dodgeTimer <= 0 and SNP.z < 1.5 and math.abs(px - v[1]) < 0.85 and math.abs(py - v[2]) < 0.85 then
-          SNP.hitCool = 900; SNP.hp = math.max(1, SNP.hp - 16)
-          pixos.play_sfx('audio/sfx/impact.ogg')
-          pixos.show_damage_number(px, py, 16, { color = '#38bdf8' })
-        end
-      end
-    end
-  end
-
-  -- 3-Phase MK-X Krampus-Prime Boss (Twin Lasers + 3-Ring Frost-Mortars + P3 Shockwaves!)
+  -- Zone 5: 3-Phase MK-X Krampus-Prime Boss (Pylon Conduits + Lasers + Crimson Charge + Mortars + P3 Shockwaves!)
   if zone == 'sleigh_hangar' and SNP.boss.active then
+    -- Visible Pylon Shield Conduit Lines linking active pylons to Krampus-Prime
+    local pylonPos = { { 6.8, 7.6 }, { 18.2, 7.6 }, { 12.5, 15.8 } }
+    for i, pp in ipairs(pylonPos) do
+      if SNP.boss.pylons[i] then
+        for s = 1, 3 do
+          local frac = s / 4
+          table.insert(accentTiles, {
+            x = math.floor(pp[1] + (12.5 - pp[1]) * frac),
+            y = math.floor(pp[2] + (10.5 - pp[2]) * frac),
+          })
+        end
+      end
+    end
+
     SNP.boss.laserTimer = SNP.boss.laserTimer + dtMs
     SNP.boss.mortarTimer = SNP.boss.mortarTimer + dtMs
     SNP.boss.shockTimer = SNP.boss.shockTimer + dtMs
+    if SNP.boss.staggerTimer <= 0 then
+      SNP.boss.chargeTimer = (SNP.boss.chargeTimer or 0) + dtMs
+    end
+
+    -- Telegraphed Crimson Charge every 5400ms (Parry with [J] or Perfect Dodge with [Space]!)
+    if (SNP.boss.chargeWindup or 0) > 0 then
+      SNP.boss.chargeWindup = SNP.boss.chargeWindup - dtMs
+      for step = 1, 4 do
+        for wOff = -1, 1 do
+          local tx = math.floor(12.5 + SNP.boss.chargeDirX * step - SNP.boss.chargeDirY * wOff)
+          local ty = math.floor(10.5 + SNP.boss.chargeDirY * step + SNP.boss.chargeDirX * wOff)
+          table.insert(accentTiles, { x = tx, y = ty })
+          table.insert(nextHazards, { x = tx, y = ty })
+        end
+      end
+      if SNP.boss.chargeWindup <= 0 then
+        SNP.boss.chargeTimer = 0
+        pixos.play_pixel_vfx('vfx/boss_shockwave.pxfx', { x = 12.5, y = 10.5, z = 1.6 })
+        local cx = 12.5 + SNP.boss.chargeDirX * 2.5
+        local cy = 10.5 + SNP.boss.chargeDirY * 2.5
+        if SNP.hitCool <= 0 and SNP.dodgeTimer <= 0 and math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2) <= 2.6 then
+          snp_player_damage(26, 'CRIMSON CHARGE!', '#e11d48')
+        end
+      end
+    elseif SNP.boss.staggerTimer <= 0 and (SNP.boss.chargeTimer or 0) >= 5400 then
+      local cdx, cdy = px - 12.5, py - 10.5
+      local cmag = math.sqrt(cdx * cdx + cdy * cdy)
+      if cmag < 0.01 then cdx, cdy, cmag = 0, 1, 1 end
+      SNP.boss.chargeDirX, SNP.boss.chargeDirY = cdx / cmag, cdy / cmag
+      SNP.boss.chargeWindup = 750
+      pixos.say('krampus_boss', 'CHARGE! [J] PARRY / [Space] DODGE!', { style = 'shout', duration = 800 })
+      pixos.play_sprite_anim('krampus_boss', 'charge')
+    end
+
+    -- Sweeping Arena Laser Lanes
     local interval = SNP.boss.phase == 3 and 1900 or (SNP.boss.phase == 2 and 2400 or 3100)
     local stage = SNP.boss.laserTimer % interval
     local laneY = SNP.boss.laserLane == 0 and 12 or (SNP.boss.laserLane == 1 and 15 or 9)
     local behindPillar = (math.abs(px - 8.4) < 1.0 or math.abs(px - 16.6) < 1.0) and (math.abs(py - 9.2) < 1.1 or math.abs(py - 13.8) < 1.1)
     if stage < interval * 0.42 then
-      for lx = 6, 19 do table.insert(accentTiles, { x = lx, y = laneY }) end
+      for lx = 6, 19 do
+        table.insert(accentTiles, { x = lx, y = laneY })
+        if stage > interval * 0.25 then table.insert(nextHazards, { x = lx, y = laneY }) end
+      end
     elseif stage < interval * 0.68 then
-      for lx = 6, 19 do table.insert(dangerTiles, { x = lx, y = laneY }) end
+      for lx = 6, 19 do
+        table.insert(dangerTiles, { x = lx, y = laneY })
+        table.insert(nextHazards, { x = lx, y = laneY })
+      end
       if not behindPillar and SNP.hitCool <= 0 and SNP.dodgeTimer <= 0 and math.abs(py - laneY) < 0.65 and px >= 5.5 and px <= 19.5 then
-        SNP.hitCool = 900; SNP.hp = math.max(1, SNP.hp - 22)
-        pixos.play_sfx('audio/sfx/impact.ogg'); pixos.screen_shake(0.38, 280)
-        pixos.show_damage_number(px, py, 22, { color = '#ef4444' })
+        snp_player_damage(22, 'LASER BEAM!', '#ef4444')
       end
     elseif stage > interval - 35 then
       SNP.boss.laserLane = (SNP.boss.laserLane + 1) % 3
@@ -505,18 +663,18 @@ return function(time, params)
       for _, m in ipairs(SNP.boss.mortars) do
         if mStage < mInt * 0.6 then
           table.insert(stunTiles, { x = m[1], y = m[2] })
+          if mStage > mInt * 0.42 then table.insert(nextHazards, { x = m[1], y = m[2] }) end
         elseif mStage < mInt * 0.78 then
           table.insert(dangerTiles, { x = m[1], y = m[2] })
+          table.insert(nextHazards, { x = m[1], y = m[2] })
           if SNP.hitCool <= 0 and SNP.dodgeTimer <= 0 and math.sqrt((px - m[1]) ^ 2 + (py - m[2]) ^ 2) < 1.1 then
-            SNP.hitCool = 900; SNP.hp = math.max(1, SNP.hp - 18)
-            pixos.play_sfx('audio/sfx/impact.ogg'); pixos.screen_shake(0.3, 220)
-            pixos.show_damage_number(px, py, 18, { color = '#38bdf8' })
+            snp_player_damage(18, 'FROST MORTAR!', '#38bdf8')
           end
         end
       end
     end
 
-    -- Phase 3: Radial Core Shockwave Pulse (2.8-tile blast around boss!)
+    -- Phase 3: Radial Core Shockwave Pulse
     if SNP.boss.phase == 3 then
       local sInt = 3600
       local sStage = SNP.boss.shockTimer % sInt
@@ -528,18 +686,19 @@ return function(time, params)
           for oy = -2, 2 do
             if math.abs(ox) + math.abs(oy) >= 2 then
               table.insert(dangerTiles, { x = 12 + ox, y = 10 + oy })
+              table.insert(nextHazards, { x = 12 + ox, y = 10 + oy })
             end
           end
         end
         local bd = math.sqrt((px - 12.5) ^ 2 + (py - 10.5) ^ 2)
         if SNP.hitCool <= 0 and SNP.dodgeTimer <= 0 and bd <= 3.1 then
-          SNP.hitCool = 900; SNP.hp = math.max(1, SNP.hp - 20)
-          pixos.play_sfx('audio/sfx/impact.ogg'); pixos.screen_shake(0.45, 300)
-          pixos.show_damage_number(px, py, 20, { label = 'SHOCKWAVE!', color = '#e11d48' })
+          snp_player_damage(20, 'SHOCKWAVE!', '#e11d48')
         end
       end
     end
   end
+
+  SNP.activeHazardTiles = nextHazards
 
   -- Flush all tile overlays in 3 clean batched layer uploads!
   pixos.clear_tile_highlights()
@@ -557,26 +716,24 @@ return function(time, params)
     if SNP.alert >= 100 then
       SNP.lockdowns = SNP.lockdowns + 1
       SNP.alert = 25
-      SNP.hp = math.max(10, SNP.hp - 20)
       pixos.play_sfx('audio/sfx/alarm.ogg')
       pixos.play_pixel_vfx('vfx/alert_pulse.pxfx', { targetId = 'avatar' })
-      pixos.screen_shake(0.45, 360)
       pixos.show_banner('LOCKDOWN! -20 HP · RESET TO CHECKPOINT', '#ef4444', 1900)
-      for _, g in ipairs(SNP.guards) do g.state = 'patrol'; g.lureX, g.lureY = nil, nil end
-      if zone == 'aurora_plaza' then pixos.set_sprite_pos('avatar', 11.5, 14.5, 1.0); SNP.z = 1.0
-      elseif zone == 'grand_workshop' then pixos.set_sprite_pos('avatar', 11.5, 18.0, 1.0); SNP.z = 1.0
-      elseif zone == 'solstice_archives' then pixos.set_sprite_pos('avatar', 12.5, 16.0, 1.0); SNP.z = 1.0
-      elseif zone == 'subzero_ducts' then pixos.set_sprite_pos('avatar', 3.0, 9.5, 1.0); SNP.z = 1.0
-      else pixos.set_sprite_pos('avatar', 12.5, 17.8, 1.0); SNP.z = 1.0 end
+      for _, g in ipairs(SNP.guards) do if g.alive then g.state = 'patrol'; g.lureX, g.lureY = nil, nil end end
+      snp_player_damage(20, 'LOCKDOWN!', '#ef4444')
+      snp_reset_to_checkpoint(zone)
     end
   else
     SNP.alert = math.max(0, SNP.alert - 0.025 * dtMs)
   end
 
-  -- Proximity Interaction Prompts (v2.0 coordinates!) & Silent Takedowns
+  -- Proximity Interaction Prompts, Riposte Finishers & Silent Takedowns
   local nearPrompt, nearTrigger, nearArg = nil, nil, nil
-  if closestTakedown then
-    nearPrompt = '[E] Silent Takedown (+20 EMP)'
+  if closestRiposte then
+    nearPrompt = '[E] Riposte Finisher (+20 EMP +10 HP)'
+    nearTrigger = '__RIPOSTE__'
+  elseif closestTakedown then
+    nearPrompt = '[E] Silent Takedown (+20 EMP +10 HP)'
     nearTrigger = '__TAKEDOWN__'
   else
     local targets = {}
@@ -588,8 +745,7 @@ return function(time, params)
         { x = 13.2, y = 10.8, p = '[E] Inspect Stopped Pocket Watch (Clue)', t = 'sprite/clue_watch' },
         { x = 3.2, y = 12.2, p = '[E] Inspect Torn Velvet Ribbon (Clue)', t = 'sprite/clue_ribbon' },
         { x = 2.8, y = 6.8, p = '[E] Collect Toy #1: Clockwork Robin', t = 'sprite/rare_toy', arg = '1' },
-        { x = 19.4, y = 7.6, p = '[E] Cut East Alley Fuse Box', t = 'sprite/fusebox_east' },
-        { x = 8.2, y = 13.0, p = SNP.inLocker and '[E] Exit Locker' or '[E] Hide Inside Locker', t = 'sprite/locker_hide' },
+        { x = 19.4, y = 7.6, p = '[E] Cut East Alley Fuse Box (+35 EMP)', t = 'sprite/fusebox_east' },
         { x = 11.5, y = 2.8, p = '[E] Workshop Security Gate', t = 'sprite/workshop_gate' },
       }
     elseif zone == 'grand_workshop' then
@@ -653,32 +809,17 @@ return function(time, params)
     if SNP.lastPrompt ~= nearPrompt then pixos.show_interaction_prompt(nearPrompt); SNP.lastPrompt = nearPrompt end
     if SNP.interactCool <= 0 and pixos.is_action_pressed('interact') then
       SNP.interactCool = 320
-      if nearTrigger == '__TAKEDOWN__' and closestTakedown then
-        -- Lunge toward unaware guard for snappy kinetic impact!
-        local tdx, tdy = closestTakedown.x - px, closestTakedown.y - py
+      if (nearTrigger == '__RIPOSTE__' and closestRiposte) or (nearTrigger == '__TAKEDOWN__' and closestTakedown) then
+        local victim = nearTrigger == '__RIPOSTE__' and closestRiposte or closestTakedown
+        local tdx, tdy = victim.x - px, victim.y - py
         local td = math.sqrt(tdx * tdx + tdy * tdy)
         if td > 0.1 then
           local lx, ly = (tdx / td) * math.min(0.38, td * 0.5), (tdy / td) * math.min(0.38, td * 0.5)
           if snp_can_stand(px + lx, py + ly, SNP.z) then pixos.move_sprite('avatar', lx, ly) end
         end
-        closestTakedown.stun = 14000
-        closestTakedown.state = 'stunned'
-        closestTakedown.lureX, closestTakedown.lureY = nil, nil
-        SNP.emp = math.min(SNP.maxEmp, SNP.emp + 20)
-        SNP.takedowns = SNP.takedowns + 1
         snp_set_anim('attack')
-        pixos.play_sprite_anim(closestTakedown.id, 'hit')
-        if pixos.squash_sprite then pixos.squash_sprite(closestTakedown.id, 1.38, 0.68, 220) end
-        pixos.play_pixel_vfx('dimension_slash', { origin = 'avatar', target = closestTakedown.id })
-        pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { x = closestTakedown.x, y = closestTakedown.y, z = (closestTakedown.z or 1.0) + 0.7 })
-        pixos.play_sfx('audio/sfx/impact.ogg')
-        pixos.hit_stop(105)
-        pixos.screen_shake(0.3, 220)
-        if pixos.pulse_chromatic then pixos.pulse_chromatic(0.014, 200) end
-        if pixos.pulse_radial_blur then pixos.pulse_radial_blur(0.32, 200) end
-        pixos.say(closestTakedown.id, '*CLANK!*', { style = 'shout', duration = 1200 })
-        pixos.show_damage_number(closestTakedown.x, closestTakedown.y, 0, { label = 'TAKEDOWN! +20 EMP', color = '#34d399' })
-        pixos.show_banner('SILENT TAKEDOWN! (+20 EMP)', '#34d399', 1200)
+        pixos.play_pixel_vfx('dimension_slash', { origin = 'avatar', target = victim.id })
+        snp_ko_guard(victim, nearTrigger == '__RIPOSTE__' and 'RIPOSTE KO! +20 EMP +10 HP' or 'SILENT TAKEDOWN! +20 EMP +10 HP')
       else
         snp_set_anim('interact')
         if nearArg then pixos.set_state('active_arg', nearArg) end

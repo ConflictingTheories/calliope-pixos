@@ -1,13 +1,13 @@
 {
   "id": "silent-night-protocol",
   "title": "Silent Night Protocol: Operation Crimson Sleigh",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "format": "spritz",
   "kind": "game",
   "formatVersion": "1.2.0",
   "genre": "Holiday Noir Stealth-Detective Thriller",
   "author": "PixoSpritz",
-  "description": "Head Elf Barnaby is dead. Santa and Mrs. Claus have vanished. Slip past MK-IV Nutcracker Sentinels with multi-waypoint corner-turning patrols, footstep hearing, hunt/radio alerts, Silent Takedowns, lockers, Frost-Smoke cloaks, and Jingle Decoys across 6 non-rectangular, multi-tier 2.5HD worlds. Align the Solstice Star-Seals, crack the Cryptex, shatter two alibis, recover 6 heirloom toys, and survive 3-phase MK-X Krampus-Prime!",
+  "description": "Head Elf Barnaby is dead. Santa and Mrs. Claus have vanished. Progress from a peaceful Noir Investigation Plaza into guided stealth-combat inside the Grand Workshop, Marksman & Spotlight rotunda puzzles in the Solstice Archives, a staggered Cryo-Wave & Heavy Sentinel gauntlet in the Sub-Zero Ducts, and the 3-phase MK-X Krampus-Prime boss fight.",
   "aestheticLineage": "Da Vinci Code × Chinatown × Metal Gear Solid × Arthur Christmas × Die Hard × Sly Cooper",
   "initialZones": ["aurora_plaza"],
   "maps": [
@@ -345,12 +345,13 @@
   "controls": {
     "Move": "WASD / Arrows",
     "Sneak": "Shift",
-    "Dodge": "Space",
-    "Attack / Parry": "J",
+    "Dodge": "Space (Perfect Dodge Counter!)",
+    "Combo / Parry": "J (3-Hit Combo · Parry Telegraphs)",
+    "Hot Cocoa Heal": "H",
     "EMP Pulse": "F",
     "Jingle Decoy": "Q",
     "Frost-Smoke": "C / K",
-    "Interact / KO": "E",
+    "Interact / KO": "E (Silent Takedown / Riposte)",
     "Noir Lens": "N",
     "Caseboard": "X / Tab",
     "Camera": "[ / ] · P"

@@ -1,56 +1,60 @@
-# Silent Night Protocol v4.0 — Act I Opening: Live 3D North Pole Lockdown
+# Silent Night Protocol v6.0 — Act I Opening: Quiet Mystery Hub & Workshop Lockdown
 @mode live
 @live3d on
 @transition bayer_fade [duration=700]
 @char HOLLY sprite=sprites/holly.json portrait=textures/portraits/holly_neutral.png [slot=left]
 @char TINSEL sprite=sprites/tinsel.json portrait=textures/portraits/tinsel_neutral.png [slot=right]
+@char PIP sprite=sprites/pip.json portrait=textures/portraits/pip_worried.png [slot=left]
 @char BARNABY portrait=textures/portraits/barnaby_dossier.png [slot=center]
 @char SENTINEL portrait=textures/portraits/sentinel_alert.png [slot=right]
 
 @parallel
 @camera rail (11.5,4.2,2.2) (11.5,11.6,1.2) [duration=3800,distance=18.5,yaw=-14,pitch=58]
-@sprite sentinel_p1 walk 13.8 11.6 [duration=3200,anim=walk]
-@sprite sentinel_p2 walk 9.4 7.4 [duration=3200,anim=walk]
-@sprite avatar walk 11.5 11.8 [duration=3400,anim=walk]
+@sprite avatar walk 11.5 12.2 [duration=3200,anim=walk]
+@sprite pip_npc walk 6.8 11.8 [duration=3200,anim=walk]
+@sprite tinsel_npc walk 14.8 12.0 [duration=3200,anim=walk]
 @subtitle "DECEMBER 24 — 11:52 PM — NORTH POLE SECTOR 01" [duration=2800]
 @endparallel
 
 @sfx audio/sfx/alarm.ogg
-@vfx vfx/alert_pulse.pxfx [target=sentinel_p1]
+@vfx vfx/alert_pulse.pxfx [target=avatar]
 @camera shake [intensity=0.28,duration=340]
 @subtitle "EMERGENCY ALERT: SILENT NIGHT PROTOCOL ACTIVE" [duration=2200]
 @wait 1200
 @subtitle clear
 
-@sprite sentinel_p1 face S
-SENTINEL: [expression=alert,position=right] ATTENTION. North Pole containment locked. Santa and Mrs. Claus are unaccounted for. Any unauthorized elf will be detained.
+@sprite avatar face N
+SENTINEL: [expression=alert,position=right] (WORKSHOP GATE INTERCOM) North Pole containment locked. Santa and Mrs. Claus are unaccounted for. All unauthorized personnel must stay out of the Grand Workshop.
 
 @parallel
 @camera focus target=avatar [distance=16.5,pitch=56,duration=950]
-@sprite avatar walk 11.5 11.2 [duration=1100,anim=walk]
-@sprite sentinel_p1 walk 8.8 11.6 [duration=2100,anim=walk]
+@sprite avatar walk 11.5 11.8 [duration=900,anim=walk]
+@sprite pip_npc face E
+@sprite tinsel_npc face W
 @endparallel
-@sprite avatar face N
 @bubble avatar "Quiet snow. Loud sirens. My kind of Christmas Eve." [duration=2200,style=whisper]
 HOLLY: [expression=neutral,position=left] Head Elf Barnaby found cold beside the Plaza Fountain. Commander Claus and Evelyn—gone without a sleigh track.
 
 @parallel
-@sprite tinsel_npc walk 14.2 12.0 [duration=2200,anim=walk,lookAt=avatar]
-@camera pan -20 [duration=1700]
-@endparallel
+@camera pan -18 [duration=1500]
 @sprite avatar face E
+@endparallel
 @emotion TINSEL smirk
-TINSEL: [expression=smirk,position=right] You’re late, Inspector. Those MK-IV Nutcrackers aren’t malfunctioning—somebody fed them new orders.
+TINSEL: [expression=smirk,position=right] You’re late, Inspector. The plaza outside is clear for now—but the Grand Workshop beyond the north arch is crawling with reprogrammed MK-IV Sentinels.
+@emotion PIP worried
+PIP: [expression=worried,position=left] I heard glass shatter right at 11:47! Somebody bolted across the north bridge and dropped a ribbon by the Express Courtyard!
 @emotion HOLLY determined
-*HOLLY: [cutin=size=large,expression=determined,position=left] Then we bring a Candy-Cane Baton [J], an EMP [F], and zero mercy for bad clockwork.
+*HOLLY: [cutin=size=large,expression=determined,position=left] Good. I’ll sweep Aurora Plaza for clues first, crack the Workshop gate code, and then deal with those tin soldiers inside.
 @bubble tinsel_npc "Check the watch & question Pip!" [duration=2200,style=shout]
-TINSEL: [expression=neutral,position=right] Check Barnaby’s stopped pocket watch beside the Fountain, then question Pip across the western bridge. Cut the East Alley Fuse Box if you want the alarm light dark!
+TINSEL: [expression=neutral,position=right] Inspect Barnaby’s stopped pocket watch beside the Fountain, question Pip over by the West Express wagon, and cut the East Alley Fuse Box to drain emergency power into your EMP!
 
 @parallel
-@sprite tinsel_npc walk 18.6 11.4 [duration=2200,anim=walk]
-@sprite avatar walk 11.5 14.5 [duration=1900,anim=walk]
+@sprite pip_npc walk 2.8 10.2 [duration=2400,anim=walk]
+@sprite tinsel_npc walk 18.6 11.4 [duration=2400,anim=walk]
+@sprite avatar walk 11.5 14.2 [duration=1900,anim=walk]
 @endparallel
 @sprite avatar face N
+@sprite pip_npc face E
 @sprite tinsel_npc face W
 HOLLY: [expression=smirk,position=left] Time to unwrap a conspiracy.
 @camera reset 450

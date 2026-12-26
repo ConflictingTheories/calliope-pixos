@@ -1,3 +1,4 @@
 -- Solstice Archives on-load trigger
 pixos.crossfade_music('audio/music/archives_noir.ogg')
-pixos.show_banner('SOLSTICE ARCHIVES — ASTROLABE ROTUNDA', '#a78bfa', 1600)
+pixos.show_banner('SOLSTICE ARCHIVES — ASTROLABE ROTUNDA', '#a78bfa', 1700)
+pixos.ui.toast('Watch for Marksman laser sights! Align 3 Star-Seals to slow the spotlight & grab [F] EMP.', { kind = 'info', durationMs = 3000 })

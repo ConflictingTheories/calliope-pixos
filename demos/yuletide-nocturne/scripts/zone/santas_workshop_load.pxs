@@ -1,7 +1,0 @@
--- Yuletide Nocturne — Zone Trigger: Santas Workshop Load
-pixos.play_bgm('audio/music/workshop_cozy.ogg', { fadeIn = 0.7, loop = true })
-pixos.ui.toast(pixos.t('zone.santas_workshop'), { kind = 'info', durationMs = 2400 })
-if pixos.get_flag('santa_rescued') and not pixos.get_flag('first_gift_received') then
-  pixos.wait(300)
-  pixos.run_trigger('sprite/santa_workshop_talk')
-end

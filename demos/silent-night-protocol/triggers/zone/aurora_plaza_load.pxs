@@ -6,3 +6,4 @@ if not pixos.get_flag('opening_seen') then
 else
   pixos.show_banner('AURORA PLAZA — LOCKDOWN SECTOR 01', '#e8a849', 1500)
 end
+pixos.ui.toast('Inspect Barnaby’s memorial & pocket watch. Press [N] Noir Vision, [X] Caseboard.', { kind = 'info', durationMs = 2800 })

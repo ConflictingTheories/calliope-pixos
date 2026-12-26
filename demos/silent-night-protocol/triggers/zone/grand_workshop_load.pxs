@@ -1,6 +1,6 @@
 -- Grand Workshop on-load trigger
 pixos.crossfade_music('audio/music/workshop_stealth.ogg')
-pixos.show_banner('GRAND WORKSHOP — FORGE & DUCTS', '#fbbf24', 1600)
+pixos.show_banner('GRAND WORKSHOP — COMBAT & STEALTH ACADEMY', '#fbbf24', 1700)
 if not pixos.get_flag('breakers_solved') then
-  pixos.ui.toast('Tip: Pull Levers (Red → Gold → Pine) or vent into Barnaby’s Study!', { kind = 'info', durationMs = 2600 })
+  pixos.ui.toast('Sentinels ahead! [Shift]+[E] Takedown · [J] Combo/Parry · [Space] Dodge · [H] Cocoa', { kind = 'info', durationMs = 3000 })
 end

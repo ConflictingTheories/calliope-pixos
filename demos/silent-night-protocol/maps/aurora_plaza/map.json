@@ -668,24 +668,6 @@
       "scripts": {
         "onInteract": "sprite/pip_talk"
       }
-    },
-    {
-      "id": "sentinel_p1",
-      "type": "sentinel",
-      "pos": [8.8, 11.6, 1],
-      "facing": "E"
-    },
-    {
-      "id": "sentinel_p2",
-      "type": "sentinel",
-      "pos": [14.6, 7.4, 1],
-      "facing": "W"
-    },
-    {
-      "id": "sentinel_p3",
-      "type": "sentinel",
-      "pos": [18.2, 7.2, 1],
-      "facing": "S"
     }
   ],
   "tileset": "silent_night",

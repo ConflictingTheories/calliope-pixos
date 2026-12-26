@@ -15,7 +15,13 @@ pixos.play_sfx('audio/sfx/chime.ogg')
 pixos.play_pixel_vfx('supernova', { targetId = 'avatar' })
 pixos.play_pixel_vfx('vfx/emp_burst.pxfx', { targetId = 'avatar' })
 local total = snp_node_count()
-pixos.show_banner('DEFENSE CORE NODE ' .. tostring(idx) .. ' OVERRIDDEN (' .. total .. '/3)', '#38bdf8', 1700)
+if tostring(idx) == '1' then
+  pixos.show_banner('NODE 1 HACKED — WEST SPOTLIGHT OFFLINE! (' .. total .. '/3)', '#38bdf8', 1800)
+elseif tostring(idx) == '2' then
+  pixos.show_banner('NODE 2 HACKED — CRYO-STEAM WAVE DISABLED! (' .. total .. '/3)', '#38bdf8', 1800)
+else
+  pixos.show_banner('NODE 3 HACKED — EAST SPOTLIGHT OFFLINE! (' .. total .. '/3)', '#38bdf8', 1800)
+end
 if total >= 3 then
   pixos.play_sfx('audio/sfx/vault_open.ogg')
   pixos.show_banner('ALL NODES DOWN! SLEIGH HANGAR BLAST DOOR UNLOCKED', '#34d399', 2200)

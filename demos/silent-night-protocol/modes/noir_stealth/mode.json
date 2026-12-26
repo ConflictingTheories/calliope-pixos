@@ -13,6 +13,7 @@
     "dodge": [" "],
     "interact": ["e"],
     "attack": ["j"],
+    "heal": ["h"],
     "emp": ["f"],
     "decoy": ["q"],
     "smoke": ["c", "k"],

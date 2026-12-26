@@ -1,11 +1,12 @@
--- Silent Night Protocol v2.0 — Tactical Balance, Multi-Waypoint 4-State AI & 3-Phase Boss Setup
+-- Silent Night Protocol v6.0 — 5-Stage Pacing, 3 Enemy Archetypes, Poise/Parry/Counter & 3-Phase Boss
 SNP = {
   zone = 'aurora_plaza',
-  hp = 75,
-  maxHp = 75,
+  hp = 85,
+  maxHp = 85,
   emp = 65,
   maxEmp = 100,
-  cocoaCharges = 2,
+  cocoaCharges = 3,
+  cocoaMax = 3,
   alert = 0,
   lockdowns = 0,
   takedowns = 0,
@@ -13,6 +14,11 @@ SNP = {
   inLocker = false,
   smokeTimer = 0,
   dodgeTimer = 0,
+  perfectDodgeTimer = 0,
+  playerInvuln = 0,
+  activeTargetId = nil,
+  activeTargetTimer = 0,
+  activeHazardTiles = {},
   dodgeDirX = 0,
   dodgeDirY = -1,
   velX = 0,
@@ -50,6 +56,12 @@ SNP = {
     laserLane = 0,
     mortarTimer = 0,
     shockTimer = 0,
+    chargeTimer = 0,
+    chargeWindup = 0,
+    chargeDirX = 0,
+    chargeDirY = 1,
+    chargeTargetX = 12.5,
+    chargeTargetY = 14.5,
     mortars = {},
     active = false,
   },
@@ -133,16 +145,96 @@ function snp_check_trophies()
   end
 end
 
-local function make_guard(id, waypoints, speed, z, facing)
+function snp_reset_to_checkpoint(zoneId)
+  if zoneId == 'aurora_plaza' then
+    pixos.set_sprite_pos('avatar', 11.5, 14.5, 1.0); SNP.z = 1.0
+  elseif zoneId == 'grand_workshop' then
+    pixos.set_sprite_pos('avatar', 11.5, 18.0, 1.0); SNP.z = 1.0
+  elseif zoneId == 'solstice_archives' then
+    pixos.set_sprite_pos('avatar', 12.5, 16.0, 1.0); SNP.z = 1.0
+  elseif zoneId == 'subzero_ducts' then
+    pixos.set_sprite_pos('avatar', 3.0, 9.5, 1.0); SNP.z = 1.0
+  else
+    pixos.set_sprite_pos('avatar', 12.5, 17.8, 1.0); SNP.z = 1.0
+  end
+end
+
+function snp_use_cocoa()
+  if SNP.cocoaCharges <= 0 then
+    pixos.ui.toast('Cocoa Flask empty for this sector!', { kind = 'warn', durationMs = 1400 })
+    return false
+  end
+  if SNP.hp >= SNP.maxHp and SNP.emp >= SNP.maxEmp then
+    pixos.ui.toast('HP & EMP are already full!', { kind = 'info', durationMs = 1100 })
+    return false
+  end
+  SNP.cocoaCharges = SNP.cocoaCharges - 1
+  SNP.hp = SNP.maxHp
+  SNP.emp = math.min(SNP.maxEmp, SNP.emp + 25)
+  pixos.play_sfx('audio/sfx/chime.ogg')
+  pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+  local p = pixos.get_sprite_pos('avatar')
+  if p then
+    pixos.show_damage_number(p[1], p[2], SNP.maxHp, { color = '#34d399', label = '+FULL HP +25 EMP' })
+  end
+  pixos.ui.toast('Hot Cocoa Flask! Full HP & +25 EMP (' .. tostring(SNP.cocoaCharges) .. ' left)', { kind = 'success', durationMs = 1700 })
+  return true
+end
+
+function snp_player_damage(dmg, label, color)
+  if SNP.dodgeTimer > 0 or (SNP.playerInvuln or 0) > 0 then return false end
+  local p = pixos.get_sprite_pos('avatar')
+  local px, py = (p and p[1]) or 0, (p and p[2]) or 0
+  SNP.hp = SNP.hp - dmg
+  SNP.hitCool = 620
+  pixos.play_sfx('audio/sfx/impact.ogg')
+  pixos.screen_shake(0.32, 220)
+  if pixos.pulse_chromatic then pixos.pulse_chromatic(0.012, 160) end
+  pixos.show_damage_number(px, py, dmg, { color = color or '#ef4444', label = label })
+  if SNP.hp <= 0 then
+    SNP.lockdowns = SNP.lockdowns + 1
+    SNP.hp = math.floor(SNP.maxHp * 0.7)
+    SNP.playerInvuln = 1500
+    SNP.alert = 20
+    pixos.play_sfx('audio/sfx/alarm.ogg')
+    pixos.play_pixel_vfx('vfx/alert_pulse.pxfx', { targetId = 'avatar' })
+    pixos.hit_stop(110)
+    pixos.screen_shake(0.45, 340)
+    pixos.show_banner('AGENT DOWN — REGROUPING AT SECTOR ENTRY', '#ef4444', 2000)
+    for _, g in ipairs(SNP.guards) do
+      if g.alive then
+        g.state = 'patrol'
+        g.lureX, g.lureY = nil, nil
+        g.windupTimer = 0
+        g.windupTiles = {}
+      end
+    end
+    snp_reset_to_checkpoint(SNP.zone)
+  end
+  return true
+end
+
+local function make_guard(id, waypoints, speed, z, facing, archetype)
   local p0 = waypoints[1]
+  local kind = archetype or 'patrol'
+  local hp = kind == 'heavy' and 100 or (kind == 'marksman' and 55 or 65)
+  local poise = kind == 'heavy' and 2 or 1
   return {
     id = id,
+    archetype = kind,
+    alive = true,
     x = p0[1],
     y = p0[2],
     z = z or 1.0,
-    hp = 60,
-    maxHp = 60,
+    hp = hp,
+    maxHp = hp,
+    poise = poise,
+    maxPoise = poise,
+    staggerTimer = 0,
     windupTimer = 0,
+    windupMax = kind == 'heavy' and 780 or (kind == 'marksman' and 740 or 620),
+    windupKind = nil,
+    windupTiles = {},
     hitFlash = 0,
     waypoints = waypoints,
     wpIdx = 2,
@@ -166,59 +258,63 @@ function snp_init_zone_guards(zoneId)
   SNP.guards = {}
   SNP.spotlights = {}
   SNP.path = {}
+  SNP.activeHazardTiles = {}
+  SNP.activeTargetId = nil
+  SNP.activeTargetTimer = 0
+  SNP.perfectDodgeTimer = 0
   SNP.inLocker = false
   SNP.alert = 0
-  SNP.cocoaCharges = 2
+  SNP.cocoaCharges = SNP.cocoaMax
   SNP.velX, SNP.velY = 0, 0
   if zoneId == 'aurora_plaza' then
+    -- Stage 1: Peaceful Mystery Investigation Hub (ZERO enemies & ZERO spotlights!)
     SNP.z = 1.0
-    SNP.guards = {
-      make_guard('sentinel_p1', { { 8.8, 11.6 }, { 14.2, 11.6 }, { 14.2, 8.8 }, { 8.8, 8.8 } }, 0.031, 1.0, 'E'),
-      make_guard('sentinel_p2', { { 14.6, 7.4 }, { 9.2, 7.4 }, { 9.2, 6.4 }, { 14.6, 6.4 } }, 0.034, 1.0, 'W'),
-      make_guard('sentinel_p3', { { 18.2, 7.2 }, { 19.2, 7.2 }, { 19.2, 10.6 }, { 17.6, 10.6 } }, 0.032, 1.0, 'S'),
-    }
-    SNP.spotlights = {
-      { x = 11.5, y = 6.6, z = 1.0, radius = 1.8, ampX = 2.6, ampY = 0.7, phase = 0, blindTimer = 0 },
-    }
+    SNP.guards = {}
+    SNP.spotlights = {}
   elseif zoneId == 'grand_workshop' then
+    -- Stage 2: Guided Combat & Stealth Academy (2 spacious Patrol Sentinels)
     SNP.z = 1.0
     SNP.guards = {
-      make_guard('sentinel_w1', { { 8.0, 12.6 }, { 15.0, 12.6 }, { 15.0, 15.4 }, { 8.0, 15.4 } }, 0.034, 1.0, 'E'),
-      make_guard('sentinel_w2', { { 15.4, 7.8 }, { 8.2, 7.8 }, { 8.2, 9.2 }, { 15.4, 9.2 } }, 0.035, 1.0, 'W'),
-      make_guard('sentinel_w3', { { 15.2, 15.8 }, { 15.2, 18.2 }, { 7.6, 18.2 }, { 7.6, 15.8 } }, 0.033, 1.0, 'N'),
+      make_guard('sentinel_w1', { { 8.0, 14.0 }, { 13.6, 14.0 }, { 13.6, 16.4 }, { 8.0, 16.4 } }, 0.030, 1.0, 'E', 'patrol'),
+      make_guard('sentinel_w2', { { 15.2, 7.6 }, { 8.2, 7.6 }, { 8.2, 8.4 }, { 15.2, 8.4 } }, 0.032, 1.0, 'W', 'patrol'),
     }
   elseif zoneId == 'solstice_archives' then
+    -- Stage 3: Marksman Sightlines & Slowable Rotunda Spotlight
     SNP.z = 1.0
     SNP.guards = {
-      make_guard('sentinel_a1', { { 6.4, 7.2 }, { 6.4, 12.8 }, { 3.2, 11.4 }, { 3.2, 7.2 } }, 0.033, 1.0, 'S'),
-      make_guard('sentinel_a2', { { 18.6, 7.2 }, { 21.8, 7.2 }, { 21.8, 11.4 }, { 18.6, 12.8 } }, 0.033, 1.0, 'E'),
-      make_guard('sentinel_a3', { { 12.5, 14.2 }, { 16.4, 14.2 }, { 16.4, 15.4 }, { 8.6, 15.4 }, { 8.6, 14.2 } }, 0.034, 1.0, 'E'),
+      make_guard('sentinel_a1', { { 6.4, 7.2 }, { 6.4, 12.8 }, { 3.2, 11.4 }, { 3.2, 7.2 } }, 0.033, 1.0, 'S', 'patrol'),
+      make_guard('sentinel_a2', { { 18.6, 7.2 }, { 21.8, 7.2 }, { 21.8, 11.4 }, { 18.6, 12.8 } }, 0.032, 1.0, 'W', 'marksman'),
+      make_guard('sentinel_a3', { { 12.5, 14.2 }, { 16.4, 14.2 }, { 16.4, 15.4 }, { 8.6, 15.4 }, { 8.6, 14.2 } }, 0.034, 1.0, 'E', 'patrol'),
     }
     SNP.spotlights = {
       { x = 12.5, y = 8.5, z = 2.0, radius = 1.8, ampX = 2.8, ampY = 2.0, phase = 1.5, blindTimer = 0 },
     }
   elseif zoneId == 'subzero_ducts' then
+    -- Stage 4: Full Archetype Mastery (Patrol + Marksman + Heavy Juggernaut) & 4-Vent Cryo-Wave
     SNP.z = 1.0
     SNP.guards = {
-      make_guard('sentinel_d1', { { 7.5, 9.5 }, { 11.5, 9.5 }, { 11.5, 10.6 }, { 7.5, 10.6 } }, 0.036, 1.0, 'E'),
-      make_guard('sentinel_d2', { { 13.5, 9.2 }, { 18.5, 9.2 }, { 18.5, 10.6 }, { 13.5, 10.6 } }, 0.037, 1.0, 'E'),
-      make_guard('sentinel_d3', { { 17.8, 10.6 }, { 21.2, 10.6 }, { 21.2, 8.6 }, { 17.8, 8.6 } }, 0.036, 1.0, 'E'),
-      make_guard('sentinel_d4', { { 13.0, 4.0 }, { 21.5, 4.0 }, { 21.5, 3.2 }, { 13.0, 3.2 } }, 0.035, 2.0, 'E'),
+      make_guard('sentinel_d1', { { 7.5, 9.5 }, { 11.5, 9.5 }, { 11.5, 10.6 }, { 7.5, 10.6 } }, 0.035, 1.0, 'E', 'patrol'),
+      make_guard('sentinel_d2', { { 13.5, 9.2 }, { 17.5, 9.2 }, { 17.5, 10.6 }, { 13.5, 10.6 } }, 0.034, 1.0, 'E', 'marksman'),
+      make_guard('sentinel_d3', { { 17.8, 10.6 }, { 21.2, 10.6 }, { 21.2, 8.6 }, { 17.8, 8.6 } }, 0.031, 1.0, 'W', 'heavy'),
+      make_guard('sentinel_d4', { { 13.0, 4.0 }, { 21.5, 4.0 }, { 21.5, 3.2 }, { 13.0, 3.2 } }, 0.035, 2.0, 'E', 'patrol'),
     }
     SNP.spotlights = {
-      { x = 10.0, y = 9.5, z = 1.0, radius = 1.9, ampX = 2.8, ampY = 1.1, phase = 0, blindTimer = 0 },
-      { x = 17.0, y = 9.5, z = 1.0, radius = 1.9, ampX = 2.8, ampY = 1.1, phase = 3.14, blindTimer = 0 },
+      { x = 10.0, y = 9.5, z = 1.0, radius = 1.9, ampX = 2.8, ampY = 1.1, phase = 0, blindTimer = 0, nodeFlag = 'node_1_hacked' },
+      { x = 17.0, y = 9.5, z = 1.0, radius = 1.9, ampX = 2.8, ampY = 1.1, phase = 3.14, blindTimer = 0, nodeFlag = 'node_3_hacked' },
     }
   elseif zoneId == 'sleigh_hangar' then
+    -- Stage 5: 3-Phase MK-X Krampus-Prime Boss Arena
     SNP.z = 1.0
     SNP.boss.active = not pixos.get_flag('boss_defeated')
     SNP.boss.mortars = {}
+    SNP.boss.chargeTimer = 0
+    SNP.boss.chargeWindup = 0
     if SNP.boss.active and SNP.lockdowns == 0 then
       pixos.unlock_trophy('silent_night_ghost', 'Silent Night Ghost')
     end
     SNP.guards = {
-      make_guard('sentinel_h1', { { 6.5, 13.5 }, { 10.2, 13.5 }, { 10.2, 16.5 }, { 6.5, 16.5 } }, 0.034, 1.0, 'E'),
-      make_guard('sentinel_h2', { { 18.5, 13.5 }, { 18.5, 16.5 }, { 14.8, 16.5 }, { 14.8, 13.5 } }, 0.034, 1.0, 'S'),
+      make_guard('sentinel_h1', { { 6.5, 13.5 }, { 10.2, 13.5 }, { 10.2, 16.5 }, { 6.5, 16.5 } }, 0.034, 1.0, 'E', 'patrol'),
+      make_guard('sentinel_h2', { { 18.5, 13.5 }, { 18.5, 16.5 }, { 14.8, 16.5 }, { 14.8, 13.5 } }, 0.033, 1.0, 'W', 'marksman'),
     }
     if pixos.get_flag('boss_defeated') then
       pixos.hide_sprite('krampus_boss')
@@ -255,9 +351,13 @@ function snp_in_shadow(px, py)
       or (px >= 21.7 and px <= 23.2 and py >= 7.7 and py <= 10.2)
       or (px >= 4.7 and px <= 6.2 and py >= 13.7 and py <= 15.2)
       or (px >= 19.7 and px <= 21.2 and py >= 13.7 and py <= 15.2)
+      or (px >= 6.6 and px <= 7.8 and py >= 10.6 and py <= 11.8)
+      or (px >= 17.6 and px <= 18.8 and py >= 10.6 and py <= 11.8)
   elseif z == 'subzero_ducts' then
     return (px >= 8.6 and px <= 10.2 and py >= 10.6 and py <= 12.1)
+      or (px >= 9.6 and px <= 10.8 and py >= 7.6 and py <= 8.8)
       or (px >= 15.6 and px <= 17.2 and py >= 7.6 and py <= 9.2)
+      or (px >= 16.6 and px <= 17.8 and py >= 10.6 and py <= 11.8)
       or (px >= 19.6 and px <= 21.2 and py >= 10.6 and py <= 12.1)
   end
   return false
@@ -265,17 +365,17 @@ end
 
 function snp_objective()
   if not pixos.get_flag('workshop_unlocked') then
-    return 'Inspect Fountain watch & unlock Workshop Gate [Code: 1147]'
+    return 'Explore Aurora Plaza safely · Inspect Fountain watch [Code: 1147]'
   elseif not pixos.get_flag('breakers_solved') then
-    return 'Pull 3 Levers (Red → Gold → Pine) or vent into Barnaby’s Study'
+    return 'Workshop: Pull Levers (Red → Gold → Pine) or vent to Barnaby’s Study'
   elseif snp_dial_count() < 3 then
-    return 'Align Star-Seal Dials (' .. snp_dial_count() .. '/3) in Solstice Archives'
+    return 'Archives: Align Star-Seal Dials (' .. snp_dial_count() .. '/3) to slow spotlight'
   elseif not pixos.get_flag('cryptex_solved') then
-    return 'Grab EMP [F] & unlock Solstice Cryptex [AURORA]'
+    return 'Grab [F] EMP & unlock Solstice Cryptex [AURORA]'
   elseif snp_node_count() < 3 then
-    return 'Hack Defense Core Nodes (' .. snp_node_count() .. '/3) on Abyss Catwalks'
+    return 'Ducts: Hack Defense Core Nodes (' .. snp_node_count() .. '/3) to shut down traps'
   elseif not pixos.get_flag('boss_defeated') then
-    return 'Overload 3 Pylons [F] & defeat MK-X Krampus-Prime!'
+    return 'Overload 3 Pylons [F/J] & Parry Krampus-Prime’s Charge!'
   elseif not pixos.get_flag('santa_freed') then
     return 'Unlock the Golden Claus Vault!'
   end
@@ -285,29 +385,44 @@ end
 function snp_refresh_hud(inShadow)
   local clues = snp_clue_count()
   local toys = snp_toy_count()
-  pixos.ui.meter('snp_hp', { label = 'HP', value = math.floor(SNP.hp), max = SNP.maxHp, color = SNP.hp <= 25 and '#ef4444' or '#34d399', anchor = 'top-left' })
+  pixos.ui.meter('snp_hp', { label = 'HP', value = math.max(0, math.floor(SNP.hp)), max = SNP.maxHp, color = SNP.hp <= 28 and '#ef4444' or '#34d399', anchor = 'top-left' })
   pixos.ui.meter('snp_emp', { label = 'EMP', value = math.floor(SNP.emp), max = SNP.maxEmp, color = '#38bdf8', anchor = 'top-left' })
-  local anyHunt = false
-  for _, g in ipairs(SNP.guards) do if g.state == 'hunt' then anyHunt = true end end
-  local stealthLabel = SNP.inLocker and 'LOCKER' or (SNP.smokeTimer > 0 and 'SMOKE' or (anyHunt and 'HUNTED!' or (inShadow and 'HIDDEN' or (SNP.alert > 40 and 'ALERT!' or 'STEALTH'))))
-  pixos.ui.meter('snp_alert', {
-    label = stealthLabel,
-    value = math.floor(SNP.alert),
-    max = 100,
-    color = anyHunt and '#ef4444' or (SNP.alert > 40 and '#f97316' or (inShadow and '#60a5fa' or '#fbbf24')),
-    anchor = 'top-left',
-  })
+
+  if #SNP.guards == 0 then
+    pixos.ui.remove('snp_alert')
+  else
+    local anyHunt = false
+    for _, g in ipairs(SNP.guards) do if g.alive and g.state == 'hunt' then anyHunt = true end end
+    local stealthLabel = SNP.inLocker and 'LOCKER'
+      or (SNP.smokeTimer > 0 and 'SMOKE'
+      or (SNP.perfectDodgeTimer > 0 and 'COUNTER!'
+      or (anyHunt and 'HUNTED!'
+      or (inShadow and 'HIDDEN'
+      or (SNP.alert > 40 and 'ALERT!' or 'STEALTH')))))
+    pixos.ui.meter('snp_alert', {
+      label = stealthLabel,
+      value = math.floor(SNP.alert),
+      max = 100,
+      color = anyHunt and '#ef4444' or (SNP.perfectDodgeTimer > 0 and '#fde047' or (SNP.alert > 40 and '#f97316' or (inShadow and '#60a5fa' or '#fbbf24'))),
+      anchor = 'top-left',
+    })
+  end
+
   pixos.ui.remove('snp_clues')
   pixos.ui.remove('snp_toys')
   pixos.ui.panel('snp_obj', {
     title = SNP.noirMode and 'SILENT NIGHT [NOIR ON]' or 'SILENT NIGHT PROTOCOL',
-    body = snp_objective() .. '\nClues: ' .. tostring(clues) .. '/6 · Toys: ' .. tostring(toys) .. '/6 · Cocoa: ' .. tostring(SNP.cocoaCharges) .. ' · KOs: ' .. tostring(SNP.takedowns),
+    body = snp_objective() .. '\nClues: ' .. tostring(clues) .. '/6 · Toys: ' .. tostring(toys) .. '/6 · Cocoa [H]: ' .. tostring(SNP.cocoaCharges) .. ' · KOs: ' .. tostring(SNP.takedowns),
     anchor = 'top-right',
   })
+
   if SNP.zone == 'sleigh_hangar' and SNP.boss.active then
+    pixos.ui.remove('snp_target')
     local pLeft = snp_pylons_active()
+    local status = pLeft > 0 and ('SHIELD x' .. pLeft) or ('P' .. SNP.boss.phase .. (SNP.boss.staggerTimer > 0 and ' STAGGER!' or ''))
+    if (SNP.boss.chargeWindup or 0) > 0 then status = 'CHARGING! [J PARRY]' end
     pixos.ui.meter('snp_boss', {
-      label = pLeft > 0 and ('KRAMPUS-PRIME [SHIELD x' .. pLeft .. ']') or ('KRAMPUS-PRIME [P' .. SNP.boss.phase .. (SNP.boss.staggerTimer > 0 and ' STAGGER!' or '') .. ']'),
+      label = 'KRAMPUS-PRIME [' .. status .. ']',
       value = math.max(0, math.floor(SNP.boss.hp)),
       max = SNP.boss.maxHp,
       color = pLeft > 0 and '#f97316' or '#e11d48',
@@ -315,6 +430,27 @@ function snp_refresh_hud(inShadow)
     })
   else
     pixos.ui.remove('snp_boss')
+    local target = nil
+    if SNP.activeTargetId and (SNP.activeTargetTimer or 0) > 0 then
+      for _, g in ipairs(SNP.guards) do
+        if g.alive and g.id == SNP.activeTargetId then target = g; break end
+      end
+    end
+    if target then
+      local role = string.upper(target.archetype or 'patrol')
+      local tag = (target.staggerTimer > 0 or target.stun > 0) and '[STAGGERED — E RIPOSTE!]'
+        or ((target.archetype == 'heavy' and target.poise > 0) and '[ARMORED]'
+        or (target.windupTimer > 0 and '[PARRY NOW!]' or ('[' .. string.upper(target.state) .. ']')))
+      pixos.ui.meter('snp_target', {
+        label = 'MK-IV ' .. role .. ' ' .. tag,
+        value = math.max(0, math.floor(target.hp)),
+        max = target.maxHp,
+        color = (target.staggerTimer > 0 or target.stun > 0) and '#fde047' or (target.archetype == 'heavy' and '#a78bfa' or '#ef4444'),
+        anchor = 'top-center',
+      })
+    else
+      pixos.ui.remove('snp_target')
+    end
   end
 end
 
@@ -349,17 +485,79 @@ function snp_can_stand(tx, ty, z)
     and pixos.can_walk(tx, ty - r, 'avatar', { z = z })
 end
 
+function snp_ko_guard(g, reasonLabel)
+  if not g or not g.alive then return end
+  g.alive = false
+  g.hp = 0
+  g.windupTimer = 0
+  g.windupTiles = {}
+  g.staggerTimer = 0
+  g.stun = 0
+  pixos.hide_sprite(g.id)
+  if SNP.activeTargetId == g.id then
+    SNP.activeTargetId = nil
+    SNP.activeTargetTimer = 0
+  end
+  SNP.takedowns = SNP.takedowns + 1
+  SNP.emp = math.min(SNP.maxEmp, SNP.emp + 20)
+  SNP.hp = math.min(SNP.maxHp, SNP.hp + 10)
+  pixos.play_sfx('audio/sfx/impact.ogg')
+  pixos.play_pixel_vfx('supernova', { x = g.x, y = g.y, z = (g.z or 1.0) + 0.6 })
+  pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { x = g.x, y = g.y, z = (g.z or 1.0) + 0.7 })
+  pixos.hit_stop(105)
+  pixos.screen_shake(0.32, 220)
+  if pixos.pulse_chromatic then pixos.pulse_chromatic(0.014, 200) end
+  pixos.show_damage_number(g.x, g.y, 0, { type = 'crit', label = reasonLabel or 'KO! +20 EMP +10 HP' })
+  pixos.show_banner(reasonLabel or 'SENTINEL KO! +20 EMP +10 HP', '#34d399', 1350)
+end
+
+function snp_boss_check_phase()
+  if SNP.boss.phase == 1 and SNP.boss.hp <= 80 and SNP.boss.hp > 0 then
+    SNP.boss.phase = 2
+    SNP.boss.pylons = { true, true, false }
+    SNP.boss.staggerTimer = 0
+    for _, pi in ipairs({ 1, 2 }) do
+      pixos.show_object('pylon_' .. pi .. '_obj')
+      pixos.show_object('pylon_base_' .. pi)
+      if pixos.update_light then pixos.update_light('pylon_l' .. pi, { intensity = 2.2 }) end
+    end
+    pixos.say('mrs_claus_freed_sp', 'EMP Cell on West Catwalk!', { style = 'shout', duration = 2200 })
+    pixos.show_banner('PHASE 2 — FROST-MORTAR BARRAGE & PYLONS RE-ARMED!', '#ef4444', 2000)
+    pixos.play_sprite_anim('krampus_boss', 'charge')
+  elseif SNP.boss.phase == 2 and SNP.boss.hp <= 40 and SNP.boss.hp > 0 then
+    SNP.boss.phase = 3
+    SNP.boss.staggerTimer = 0
+    pixos.show_banner('PHASE 3 — MELTDOWN OVERDRIVE! DODGE SHOCKWAVES!', '#e11d48', 2100)
+    pixos.play_sprite_anim('krampus_boss', 'attack')
+  elseif SNP.boss.hp <= 0 then
+    SNP.boss.active = false
+    pixos.set_flag('boss_defeated', true)
+    pixos.unlock_trophy('silent_night_core_breaker', 'Krampus Unplugged')
+    pixos.hide_sprite('krampus_boss')
+    pixos.play_cutscene('cutscenes/act4_victory.pxc')
+  end
+end
+
 function snp_trigger_baton(px, py)
   if SNP.attackCool > 0 then return end
-  SNP.comboStep = (SNP.comboTimer > 0 and SNP.comboStep or 0) % 3 + 1
-  SNP.comboTimer = 760
-  SNP.attackCool = SNP.comboStep == 3 and 340 or 210
-  local isFinisher = SNP.comboStep == 3
-  local dmg = isFinisher and 36 or (SNP.comboStep == 2 and 24 or 18)
-  local empGain = isFinisher and 12 or 8
+  local isCounter = (SNP.perfectDodgeTimer or 0) > 0
+  if isCounter then
+    SNP.perfectDodgeTimer = 0
+    SNP.comboStep = 3
+    SNP.comboTimer = 0
+    SNP.attackCool = 300
+  else
+    SNP.comboStep = (SNP.comboTimer > 0 and SNP.comboStep or 0) % 3 + 1
+    SNP.comboTimer = 760
+    SNP.attackCool = SNP.comboStep == 3 and 340 or 210
+  end
+  local isFinisher = (SNP.comboStep == 3) or isCounter
+  local dmg = isCounter and 48 or (isFinisher and 36 or (SNP.comboStep == 2 and 24 or 18))
+  local empGain = isCounter and 16 or (isFinisher and 12 or 8)
   snp_set_anim('attack')
+
   -- Kinetic forward lunge on every baton swing!
-  local lx, ly = SNP.lastMoveX * 0.36, SNP.lastMoveY * 0.36
+  local lx, ly = SNP.lastMoveX * (isCounter and 0.48 or 0.36), SNP.lastMoveY * (isCounter and 0.48 or 0.36)
   if snp_can_stand(px + lx, py + ly, SNP.z) then
     pixos.move_sprite('avatar', lx, ly)
     px, py = px + lx, py + ly
@@ -372,6 +570,7 @@ function snp_trigger_baton(px, py)
   pixos.play_pixel_vfx(isFinisher and 'vfx/parry_spark.pxfx' or 'vfx/baton_slash.pxfx', { x = fx, y = fy, z = SNP.z + 0.55 })
   if isFinisher and pixos.pulse_chromatic then pixos.pulse_chromatic(0.012, 180) end
   if isFinisher and pixos.pulse_radial_blur then pixos.pulse_radial_blur(0.28, 180) end
+  if isCounter then pixos.show_banner('SHADOW COUNTER!', '#fde047', 950) end
   pixos.emit_particles({ fx, fy, SNP.z + 0.6 }, {
     count = isFinisher and 24 or 12,
     life = 380,
@@ -381,63 +580,122 @@ function snp_trigger_baton(px, py)
   })
 
   local hitAny = false
+
+  -- Check Boss Crimson Charge Parry FIRST!
+  if SNP.zone == 'sleigh_hangar' and SNP.boss.active and (SNP.boss.chargeWindup or 0) > 0 then
+    if math.sqrt((px - 12.5) ^ 2 + (py - 10.5) ^ 2) <= 4.2 then
+      SNP.boss.chargeWindup = 0
+      SNP.boss.chargeTimer = 0
+      local shieldsDown = snp_pylons_active() == 0
+      local counterDmg = shieldsDown and 35 or 15
+      SNP.boss.hp = math.max(0, SNP.boss.hp - counterDmg)
+      SNP.boss.staggerTimer = shieldsDown and 4500 or 3500
+      SNP.emp = math.min(SNP.maxEmp, SNP.emp + 30)
+      pixos.play_sfx('audio/sfx/impact.ogg')
+      pixos.play_pixel_vfx('dimension_slash', { origin = 'avatar', target = 'krampus_boss' })
+      pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { x = 12.5, y = 10.5, z = 1.8 })
+      pixos.play_sprite_anim('krampus_boss', 'stagger')
+      pixos.hit_stop(130)
+      pixos.screen_shake(0.48, 320)
+      if pixos.pulse_chromatic then pixos.pulse_chromatic(0.018, 240) end
+      if pixos.pulse_radial_blur then pixos.pulse_radial_blur(0.4, 260) end
+      pixos.show_damage_number(12.5, 10.5, counterDmg, { type = 'crit', label = 'CHARGE PARRIED! +30 EMP' })
+      pixos.show_banner('PERFECT PARRY! KRAMPUS STAGGERED!', '#fde047', 1600)
+      snp_boss_check_phase()
+      return true
+    end
+  end
+
   for _, g in ipairs(SNP.guards) do
-    local dx, dy = g.x - px, g.y - py
-    local dist = math.sqrt(dx * dx + dy * dy)
-    if dist <= 2.35 and math.abs((g.z or 1.0) - SNP.z) < 0.85 then
-      local dot = (dist > 0.01) and ((dx / dist) * SNP.lastMoveX + (dy / dist) * SNP.lastMoveY) or 1
-      if dot >= 0.05 or dist <= 1.25 then
-        hitAny = true
-        -- PERFECT PARRY check against telegraphed windup shot!
-        if g.windupTimer and g.windupTimer > 0 then
-          g.windupTimer = 0
-          g.stun = 7000
-          g.state = 'stunned'
-          g.hp = math.max(0, (g.hp or 60) - 30)
-          SNP.emp = math.min(SNP.maxEmp, SNP.emp + 25)
-          pixos.play_sfx('audio/sfx/impact.ogg')
-          pixos.play_sprite_anim(g.id, 'hit')
-          if pixos.squash_sprite then pixos.squash_sprite(g.id, 1.35, 0.7, 220) end
-          pixos.play_pixel_vfx('dimension_slash', { origin = 'avatar', target = g.id })
-          pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { x = g.x, y = g.y, z = (g.z or 1.0) + 0.7 })
-          pixos.hit_stop(120)
-          pixos.screen_shake(0.42, 280)
-          if pixos.pulse_chromatic then pixos.pulse_chromatic(0.016, 220) end
-          if pixos.pulse_radial_blur then pixos.pulse_radial_blur(0.36, 220) end
-          pixos.show_damage_number(g.x, g.y, 30, { type = 'crit', label = 'PARRY! +25 EMP' })
-          pixos.show_banner('PERFECT PARRY! GUARD STUNNED 7s', '#fde047', 1200)
-          pixos.say(g.id, '*CLANG!*', { style = 'shout', duration = 1100 })
-        else
-          g.hp = math.max(0, (g.hp or 60) - dmg)
-          g.hitFlash = 240
-          pixos.play_sprite_anim(g.id, 'hit')
-          if pixos.squash_sprite then pixos.squash_sprite(g.id, 1.3, 0.74, 170) end
-          g.state = g.stun > 0 and 'stunned' or 'hunt'
-          g.lureX, g.lureY = px, py
-          g.invTimer = 2600
-          SNP.emp = math.min(SNP.maxEmp, SNP.emp + empGain)
-          -- Safe knockback away from Holly
-          if dist > 0.05 then
-            local kb = isFinisher and 0.65 or 0.3
-            local kx, ky = g.x + (dx / dist) * kb, g.y + (dy / dist) * kb
-            if pixos.can_walk(kx, ky, g.id, { z = g.z or 1.0 }) then g.x, g.y = kx, ky end
-          end
-          pixos.show_damage_number(g.x, g.y, dmg, { type = isFinisher and 'crit' or 'damage', label = isFinisher and ('FINISHER ' .. tostring(dmg) .. '!') or nil })
-          if g.hp <= 0 then
-            g.stun = 18000
+    if g.alive then
+      local dx, dy = g.x - px, g.y - py
+      local dist = math.sqrt(dx * dx + dy * dy)
+      if dist <= 2.45 and math.abs((g.z or 1.0) - SNP.z) < 0.85 then
+        local dot = (dist > 0.01) and ((dx / dist) * SNP.lastMoveX + (dy / dist) * SNP.lastMoveY) or 1
+        if dot >= 0.05 or dist <= 1.3 then
+          hitAny = true
+          SNP.activeTargetId = g.id
+          SNP.activeTargetTimer = 4500
+
+          -- 1. RIPOSTE FINISHER on staggered/stunned guards!
+          if (g.staggerTimer > 0 or g.stun > 0) and isFinisher then
+            snp_ko_guard(g, 'RIPOSTE KO! +20 EMP +10 HP')
+          -- 2. PERFECT PARRY against any live telegraph!
+          elseif g.windupTimer and g.windupTimer > 0 then
+            local wasMarksman = g.archetype == 'marksman'
+            local pDmg = wasMarksman and 45 or 32
+            g.windupTimer = 0
+            g.windupTiles = {}
+            g.poise = 0
+            g.staggerTimer = 6500
+            g.stun = 6500
             g.state = 'stunned'
-            g.hp = g.maxHp or 60
-            SNP.takedowns = SNP.takedowns + 1
-            SNP.emp = math.min(SNP.maxEmp, SNP.emp + 15)
-            pixos.say(g.id, '*SHORT-CIRCUITED!*', { style = 'shout', duration = 1400 })
-            pixos.show_banner('SENTINEL KO! +15 EMP', '#34d399', 1100)
-          elseif isFinisher then
-            g.stun = 4500
-            g.state = 'stunned'
-            pixos.say(g.id, '*STUNNED!*', { style = 'shout', duration = 1000 })
+            g.hp = math.max(0, g.hp - pDmg)
+            SNP.emp = math.min(SNP.maxEmp, SNP.emp + 25)
+            pixos.play_sfx('audio/sfx/impact.ogg')
+            pixos.play_sprite_anim(g.id, 'hit')
+            if pixos.squash_sprite then pixos.squash_sprite(g.id, 1.35, 0.7, 220) end
+            pixos.play_pixel_vfx('dimension_slash', { origin = 'avatar', target = g.id })
+            pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { x = g.x, y = g.y, z = (g.z or 1.0) + 0.7 })
+            pixos.hit_stop(120)
+            pixos.screen_shake(0.42, 280)
+            if pixos.pulse_chromatic then pixos.pulse_chromatic(0.016, 220) end
+            if pixos.pulse_radial_blur then pixos.pulse_radial_blur(0.36, 220) end
+            if g.hp <= 0 then
+              snp_ko_guard(g, wasMarksman and 'DEFLECT KO! +20 EMP +10 HP' or 'PARRY KO! +20 EMP +10 HP')
+            else
+              pixos.show_damage_number(g.x, g.y, pDmg, { type = 'crit', label = wasMarksman and 'BOLT DEFLECTED!' or 'PARRY! GUARD BROKEN!' })
+              pixos.show_banner(wasMarksman and 'BOLT DEFLECTED! +25 EMP' or 'PERFECT PARRY! GUARD STAGGERED!', '#fde047', 1250)
+              pixos.say(g.id, '*CLANG!*', { style = 'shout', duration = 1100 })
+            end
+          -- 3. HEAVY ARMOR CHECK (light hits chip 8 dmg; finishers/counters shatter!)
+          elseif g.archetype == 'heavy' and g.poise > 0 and g.staggerTimer <= 0 and not isFinisher then
+            g.hp = math.max(1, g.hp - 8)
+            g.state = 'hunt'
+            g.lureX, g.lureY = px, py
+            g.invTimer = 2600
+            SNP.emp = math.min(SNP.maxEmp, SNP.emp + 6)
+            pixos.play_sfx('audio/sfx/impact.ogg')
+            pixos.play_pixel_vfx('vfx/parry_spark.pxfx', { x = g.x, y = g.y, z = (g.z or 1.0) + 0.6 })
+            pixos.show_damage_number(g.x, g.y, 8, { color = '#a78bfa', label = 'ARMORED!' })
+            pixos.ui.toast('Armored! Break with 3rd-hit Finisher, Parry, Counter, or [F] EMP!', { kind = 'info', durationMs = 1300 })
+          -- 4. NORMAL HIT (or armor shatter on finisher/counter!)
+          else
+            if g.archetype == 'heavy' and g.poise > 0 then
+              g.poise = 0
+              g.staggerTimer = 5000
+              g.stun = 5000
+              g.state = 'stunned'
+              pixos.show_banner('ARMOR SHATTERED! PRESS [E] OR [J] TO RIPOSTE!', '#fde047', 1300)
+            else
+              g.state = g.stun > 0 and 'stunned' or 'hunt'
+            end
+            g.hp = math.max(0, g.hp - dmg)
+            g.hitFlash = 240
+            pixos.play_sprite_anim(g.id, 'hit')
+            if pixos.squash_sprite then pixos.squash_sprite(g.id, 1.3, 0.74, 170) end
+            g.lureX, g.lureY = px, py
+            g.invTimer = 2600
+            SNP.emp = math.min(SNP.maxEmp, SNP.emp + empGain)
+            if dist > 0.05 then
+              local kb = isFinisher and 0.65 or 0.3
+              local kx, ky = g.x + (dx / dist) * kb, g.y + (dy / dist) * kb
+              if pixos.can_walk(kx, ky, g.id, { z = g.z or 1.0 }) then g.x, g.y = kx, ky end
+            end
+            if g.hp <= 0 then
+              snp_ko_guard(g, isCounter and 'COUNTER KO! +20 EMP +10 HP' or 'SENTINEL KO! +20 EMP +10 HP')
+            else
+              pixos.show_damage_number(g.x, g.y, dmg, { type = isFinisher and 'crit' or 'damage', label = isCounter and ('COUNTER ' .. tostring(dmg) .. '!') or (isFinisher and ('FINISHER ' .. tostring(dmg) .. '!') or nil) })
+              if isFinisher and g.archetype ~= 'heavy' then
+                g.staggerTimer = 4200
+                g.stun = 4200
+                g.state = 'stunned'
+                pixos.say(g.id, '*STAGGERED!*', { style = 'shout', duration = 1000 })
+              end
+              pixos.hit_stop(isFinisher and 90 or 45)
+              pixos.screen_shake(isFinisher and 0.32 or 0.14, isFinisher and 200 or 110)
+            end
           end
-          pixos.hit_stop(isFinisher and 90 or 45)
-          pixos.screen_shake(isFinisher and 0.32 or 0.14, isFinisher and 200 or 110)
         end
       end
     end
@@ -464,34 +722,15 @@ function snp_trigger_baton(px, py)
           pixos.show_banner('SHIELDS DOWN! STRIKE KRAMPUS-PRIME!', '#fde047', 1900)
           pixos.play_sprite_anim('krampus_boss', 'stagger')
         end
-        return
+        return true
       end
     end
     if math.sqrt((px - 12.5) ^ 2 + (py - 10.5) ^ 2) <= 3.6 and snp_pylons_active() == 0 then
-      local bDmg = isFinisher and 28 or 14
+      local bDmg = isCounter and 36 or (isFinisher and 28 or 14)
       SNP.boss.hp = math.max(0, SNP.boss.hp - bDmg)
       pixos.show_damage_number(12.5, 10.5, bDmg, { type = isFinisher and 'crit' or 'damage' })
       pixos.hit_stop(isFinisher and 80 or 40)
-      if SNP.boss.phase == 1 and SNP.boss.hp <= 80 and SNP.boss.hp > 0 then
-        SNP.boss.phase = 2; SNP.boss.pylons = { true, true, false }; SNP.boss.staggerTimer = 0
-        for _, pi in ipairs({ 1, 2 }) do
-          pixos.show_object('pylon_' .. pi .. '_obj')
-          pixos.show_object('pylon_base_' .. pi)
-          if pixos.update_light then pixos.update_light('pylon_l' .. pi, { intensity = 2.2 }) end
-        end
-        pixos.show_banner('PHASE 2 — FROST-MORTAR BARRAGE!', '#ef4444', 1800)
-        pixos.play_sprite_anim('krampus_boss', 'charge')
-      elseif SNP.boss.phase == 2 and SNP.boss.hp <= 40 and SNP.boss.hp > 0 then
-        SNP.boss.phase = 3; SNP.boss.staggerTimer = 0
-        pixos.show_banner('PHASE 3 — MELTDOWN OVERDRIVE!', '#e11d48', 1800)
-        pixos.play_sprite_anim('krampus_boss', 'attack')
-      elseif SNP.boss.hp <= 0 then
-        SNP.boss.active = false
-        pixos.set_flag('boss_defeated', true)
-        pixos.unlock_trophy('silent_night_core_breaker', 'Krampus Unplugged')
-        pixos.hide_sprite('krampus_boss')
-        pixos.play_cutscene('cutscenes/act4_victory.pxc')
-      end
+      snp_boss_check_phase()
     end
   end
   return hitAny
@@ -499,7 +738,7 @@ end
 
 function snp_trigger_emp(px, py)
   if SNP.empCool > 0 or SNP.emp < 30 then
-    pixos.ui.toast('Need 30 EMP charge (Silent Takedowns restore +15 EMP!)', { kind = 'info', durationMs = 1100 })
+    pixos.ui.toast('Need 30 EMP charge (Takedowns, Parries & Dodges restore EMP!)', { kind = 'info', durationMs = 1200 })
     return
   end
   SNP.empCool = 680
@@ -513,13 +752,24 @@ function snp_trigger_emp(px, py)
   pixos.trigger_haptics(0.6, 140)
 
   for _, g in ipairs(SNP.guards) do
-    if math.sqrt((g.x - px) ^ 2 + (g.y - py) ^ 2) <= 3.8 then
+    if g.alive and math.sqrt((g.x - px) ^ 2 + (g.y - py) ^ 2) <= 3.9 then
+      g.poise = 0
+      g.staggerTimer = 7500
       g.stun = 7500
+      g.windupTimer = 0
+      g.windupTiles = {}
       g.state = 'stunned'
       g.lureX = nil
       g.lureY = nil
-      pixos.say(g.id, '*ZAP!*', { style = 'shout', duration = 1200 })
-      pixos.show_damage_number(g.x, g.y, 0, { label = 'EMP STUN!', color = '#38bdf8' })
+      g.hp = math.max(0, g.hp - 20)
+      SNP.activeTargetId = g.id
+      SNP.activeTargetTimer = 4500
+      if g.hp <= 0 then
+        snp_ko_guard(g, 'EMP OVERLOAD KO! +20 EMP +10 HP')
+      else
+        pixos.say(g.id, '*ZAP!*', { style = 'shout', duration = 1200 })
+        pixos.show_damage_number(g.x, g.y, 20, { label = 'EMP STUN!', color = '#38bdf8' })
+      end
     end
   end
   for _, sp in ipairs(SNP.spotlights) do
@@ -561,31 +811,8 @@ function snp_trigger_emp(px, py)
         SNP.boss.hp = math.max(0, SNP.boss.hp - dmg)
         pixos.show_damage_number(12.5, 10.5, dmg, { type = 'crit' })
         pixos.play_sfx('audio/sfx/impact.ogg')
-        pixos.pulse_chromatic(0.014, 240)
-        if SNP.boss.phase == 1 and SNP.boss.hp <= 80 and SNP.boss.hp > 0 then
-          SNP.boss.phase = 2
-          SNP.boss.pylons = { true, true, false }
-          SNP.boss.staggerTimer = 0
-          for _, pi in ipairs({ 1, 2 }) do
-            pixos.show_object('pylon_' .. pi .. '_obj')
-            pixos.show_object('pylon_base_' .. pi)
-            if pixos.update_light then pixos.update_light('pylon_l' .. pi, { intensity = 2.2 }) end
-          end
-          pixos.say('mrs_claus_freed_sp', 'EMP Cell on West Catwalk!', { style = 'shout', duration = 2200 })
-          pixos.show_banner('PHASE 2 — FROST-MORTAR BARRAGE & PYLONS RE-ARMED!', '#ef4444', 2000)
-          pixos.play_sprite_anim('krampus_boss', 'charge')
-        elseif SNP.boss.phase == 2 and SNP.boss.hp <= 40 and SNP.boss.hp > 0 then
-          SNP.boss.phase = 3
-          SNP.boss.staggerTimer = 0
-          pixos.show_banner('PHASE 3 — MELTDOWN OVERDRIVE! DODGE SHOCKWAVES!', '#e11d48', 2100)
-          pixos.play_sprite_anim('krampus_boss', 'attack')
-        elseif SNP.boss.hp <= 0 then
-          SNP.boss.active = false
-          pixos.set_flag('boss_defeated', true)
-          pixos.unlock_trophy('silent_night_core_breaker', 'Krampus Unplugged')
-          pixos.hide_sprite('krampus_boss')
-          pixos.play_cutscene('cutscenes/act4_victory.pxc')
-        end
+        if pixos.pulse_chromatic then pixos.pulse_chromatic(0.014, 240) end
+        snp_boss_check_phase()
       end
     end
   end

@@ -3,9 +3,9 @@ pixos.play_sfx('audio/sfx/select.ogg')
 if not pixos.get_flag('pip_interviewed') then
   pixos.set_flag('pip_interviewed', true)
   pixos.say('pip_npc', 'I saw them run north!', { style = 'whisper', duration = 1500 })
-  pixos.show_dialogue('Pip (Station Clerk)', 'Inspector Vance! Right at 11:47 I heard glass shatter by the plaza fountain. A figure in a midnight-navy cloak vaulted across the north footbridge toward the Workshop—and dropped a shiny velvet ribbon on the south bridge rail!', { portrait = 'textures/portraits/pip_worried.png' })
-  pixos.show_dialogue('Pip (Station Clerk)', 'If the east alley floodlight gives you trouble, slip past the brick wall and cut the brass Fuse Box. Oh—and the green supply lockers hide you from Sentinel sweep cones!', { portrait = 'textures/portraits/pip_neutral.png' })
+  pixos.show_dialogue('Pip (Station Clerk)', 'Inspector Vance! Right at 11:47 I heard glass shatter by the plaza fountain. A figure in a midnight-navy cloak vaulted across the north footbridge toward the Workshop—and dropped a shiny velvet ribbon near the Express Courtyard! The plaza is safe right now, but the Workshop is crawling with Sentinels.', { portrait = 'textures/portraits/pip_worried.png' })
+  pixos.show_dialogue('Pip (Station Clerk)', 'Cut the brass Fuse Box in East Alley to drain +35 EMP into your kit before you head inside. Remember: [H] sips Hot Cocoa for a quick heal when things get rough!', { portrait = 'textures/portraits/pip_neutral.png' })
   pixos.ui.toast('Witness Lead: Check the South Bridge & East Alley Fuse Box', { kind = 'info', durationMs = 2500 })
 else
-  pixos.show_dialogue('Pip (Station Clerk)', 'Remember: hold [Shift] to sneak silently, press [J] for your 3-hit Baton Combo & Perfect Parry, [F] for EMP, [C] for Frost-Smoke, [Space] to roll, and [N] for Noir Vision!', { portrait = 'textures/portraits/pip_neutral.png' })
+  pixos.show_dialogue('Pip (Station Clerk)', 'Inside the Workshop: hold [Shift] to sneak, press [J] for your 3-hit Combo & Parry, [Space] to Perfect Dodge, [H] for Hot Cocoa, [F] for EMP, [C] for Frost-Smoke, and [N] for Noir Vision!', { portrait = 'textures/portraits/pip_neutral.png' })
 end

@@ -25,10 +25,11 @@ function writeText(rel, txt) {
 
 // 1. Tileset bundle (41 unique hand-painted tiles across Rows 0-3)
 fs.mkdirSync(path.join(DEMO, 'tilesets/silent_night'), { recursive: true });
-fs.copyFileSync(
-  path.join(REPO, 'demos/yuletide-nocturne/tilesets/yuletide/geometry.json'),
-  path.join(DEMO, 'tilesets/silent_night/geometry.json')
-);
+const geoDest = path.join(DEMO, 'tilesets/silent_night/geometry.json');
+const geoSrc = path.join(REPO, 'demos/yuletide-nocturne/tilesets/yuletide/geometry.json');
+if (!fs.existsSync(geoDest) && fs.existsSync(geoSrc)) {
+  fs.copyFileSync(geoSrc, geoDest);
+}
 
 writeJson('tilesets/silent_night/tileset.json', {
   name: 'silent_night',
@@ -412,7 +413,7 @@ writeJson('data/flags.json', [
 ].map(id => ({ id, type: 'boolean', default: false })));
 
 writeJson('locales/en.json', {
-  'hud.controls': 'WASD Move · Shift Sneak · Space Roll · J Attack/Parry · F EMP · Q Decoy · C Smoke · E Interact/KO · N Noir · X Board · [/] Cam',
+  'hud.controls': 'WASD Move · Shift Sneak · Space Dodge · J Combo/Parry · H Cocoa · F EMP · Q Decoy · C Smoke · E Interact/KO · N Noir · X Board',
 });
 writeJson('universe.json', { universeId: 'pixospritz-festival', name: 'PixoSpritz Shared Universe', cartridgeId: 'silent-night-protocol', version: '1.0.0' });
 
@@ -434,14 +435,14 @@ function listRel(dirRel, extFilter) {
 const manifest = {
   id: 'silent-night-protocol',
   title: 'Silent Night Protocol: Operation Crimson Sleigh',
-  version: '5.0.0',
+  version: '6.0.0',
   format: 'spritz',
   kind: 'game',
   formatVersion: '1.2.0',
   genre: 'Holiday Noir Stealth-Detective Thriller',
   author: 'PixoSpritz',
   description:
-    'Head Elf Barnaby is dead. Santa and Mrs. Claus have vanished. Slip past MK-IV Nutcracker Sentinels with multi-waypoint corner-turning patrols, footstep hearing, hunt/radio alerts, Silent Takedowns, lockers, Frost-Smoke cloaks, and Jingle Decoys across 6 non-rectangular, multi-tier 2.5HD worlds. Align the Solstice Star-Seals, crack the Cryptex, shatter two alibis, recover 6 heirloom toys, and survive 3-phase MK-X Krampus-Prime!',
+    'Head Elf Barnaby is dead. Santa and Mrs. Claus have vanished. Progress from a peaceful Noir Investigation Plaza into guided stealth-combat inside the Grand Workshop, Marksman & Spotlight rotunda puzzles in the Solstice Archives, a staggered Cryo-Wave & Heavy Sentinel gauntlet in the Sub-Zero Ducts, and the 3-phase MK-X Krampus-Prime boss fight.',
   aestheticLineage: 'Da Vinci Code × Chinatown × Metal Gear Solid × Arthur Christmas × Die Hard × Sly Cooper',
   initialZones: ['aurora_plaza'],
   maps: ['aurora_plaza', 'grand_workshop', 'solstice_archives', 'subzero_ducts', 'sleigh_hangar', 'rooftop_helipad'],
@@ -521,12 +522,13 @@ const manifest = {
   controls: {
     Move: 'WASD / Arrows',
     Sneak: 'Shift',
-    Dodge: 'Space',
-    'Attack / Parry': 'J',
+    Dodge: 'Space (Perfect Dodge Counter!)',
+    'Combo / Parry': 'J (3-Hit Combo · Parry Telegraphs)',
+    'Hot Cocoa Heal': 'H',
     'EMP Pulse': 'F',
     'Jingle Decoy': 'Q',
     'Frost-Smoke': 'C / K',
-    'Interact / KO': 'E',
+    'Interact / KO': 'E (Silent Takedown / Riposte)',
     'Noir Lens': 'N',
     Caseboard: 'X / Tab',
     Camera: '[ / ] · P',

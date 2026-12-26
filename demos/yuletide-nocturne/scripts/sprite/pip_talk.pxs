@@ -1,7 +1,0 @@
--- Yuletide Nocturne — Entity Trigger: Pip Talk
-pixos.play_sfx('audio/sfx/chime.ogg')
-if pixos.get_flag('santa_rescued') then
-  pixos.show_dialogue('Pip: The gears are humming again! Try the Festive Wardrobe Mirror in the corner whenever you want to swap into your Elf Costume or save your .pxa!', { speaker = 'Pip', portrait = 'textures/portraits/pip.png' })
-else
-  pixos.show_dialogue('Pip: Whoever snatched Santa knocked over the Naughty-or-Nice Ledger on the eastern bench! Go inspect it—there are huge icy claw marks on the page!', { speaker = 'Pip', portrait = 'textures/portraits/pip.png' })
-end

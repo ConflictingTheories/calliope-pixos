@@ -1,8 +1,8 @@
 -- Tinsel McJingle informant dialogue
 pixos.play_sfx('audio/sfx/select.ogg')
-pixos.say('tinsel_npc', 'Keep low, Inspector!', { style = 'whisper', duration = 1600 })
+pixos.say('tinsel_npc', 'The plaza is clear—inside isn’t!', { style = 'whisper', duration = 1700 })
 if not pixos.get_flag('workshop_unlocked') then
-  pixos.show_dialogue('Tinsel McJingle', 'Barnaby wasn’t killed by a glitch, Holly. Check his pocket watch beside the Plaza Fountain—the hands froze on the exact Workshop override code. Oh, and slip north to cut the East Alley Fuse Box if you want the alarm light killed!', { portrait = 'textures/portraits/tinsel_smirk.png' })
+  pixos.show_dialogue('Tinsel McJingle', 'Aurora Plaza outside is quiet for now, Holly, so take your time gathering clues. Barnaby’s stopped watch beside the Fountain holds the Workshop code. Cut this East Alley Fuse Box too—you can siphon +35 EMP straight out of the alarm circuit!', { portrait = 'textures/portraits/tinsel_smirk.png' })
 else
-  pixos.show_dialogue('Tinsel McJingle', 'Use [J] for a 3-hit Candy-Cane Baton Combo (or time it to PARRY guard shots!), [F] for EMP inside the Archives, [Q] for a Jingle Decoy, [C] for Frost-Smoke, and [E] behind Sentinels for a Silent Takedown!', { portrait = 'textures/portraits/tinsel_neutral.png' })
+  pixos.show_dialogue('Tinsel McJingle', 'Inside the Workshop, hold [Shift] to sneak behind Sentinels for [E] Silent Takedowns, tap [J] for a 3-hit Combo & Parry, press [Space] on telegraphs for a Perfect Dodge Counter, and hit [H] for your Hot Cocoa Flask!', { portrait = 'textures/portraits/tinsel_neutral.png' })
 end

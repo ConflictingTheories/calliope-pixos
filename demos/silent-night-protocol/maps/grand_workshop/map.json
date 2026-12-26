@@ -449,20 +449,14 @@
     {
       "id": "sentinel_w1",
       "type": "sentinel",
-      "pos": [8, 12.6, 1],
+      "pos": [8, 14, 1],
       "facing": "E"
     },
     {
       "id": "sentinel_w2",
       "type": "sentinel",
-      "pos": [15.4, 7.8, 1],
+      "pos": [15.2, 7.6, 1],
       "facing": "W"
-    },
-    {
-      "id": "sentinel_w3",
-      "type": "sentinel",
-      "pos": [15.2, 15.8, 1],
-      "facing": "N"
     }
   ],
   "tileset": "silent_night",

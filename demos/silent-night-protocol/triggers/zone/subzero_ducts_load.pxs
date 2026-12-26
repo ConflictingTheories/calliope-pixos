@@ -1,4 +1,4 @@
 -- Sub-Zero Ducts on-load trigger
 pixos.crossfade_music('audio/music/ducts_tension.ogg')
 pixos.show_banner('SUB-ZERO UTILITY TUNNELS — ALERT GRID ACTIVE', '#38bdf8', 1700)
-pixos.ui.toast('Tip: [J] EMP blinds spotlights & [Space] rolls over cryo-steam!', { kind = 'info', durationMs = 2600 })
+pixos.ui.toast('Tip: [F] EMP blinds spotlights · Time the Cryo-Wave · Hack 3 Core Nodes to disable traps!', { kind = 'info', durationMs = 3000 })
