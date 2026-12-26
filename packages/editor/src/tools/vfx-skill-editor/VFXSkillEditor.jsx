@@ -1,4 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { Copy, Download } from 'lucide-react';
+import { Button } from '@pixospritz/ui';
 import { useContextMenu } from '../../shared/components/ContextMenu.jsx';
 import {
   VFX_SKILL_PRESETS,
@@ -53,12 +55,13 @@ export default function VFXSkillEditor({
   const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
 
   const [rawMode, setRawMode] = useState(false);
-  const [showDsl, setShowDsl] = useState(true);
+  const [showDsl, setShowDsl] = useState(false);
+  const [studioTab, setStudioTab] = useState(() =>
+    initialShowPxfx || initialPxfxSource ? 'pxfx' : 'timeline'
+  ); // 'timeline' | 'pxfx' | 'wiring'
   const [showLibrary, setShowLibrary] = useState(false);
-  const [showPxfx, setShowPxfx] = useState(Boolean(initialShowPxfx || initialPxfxSource));
   const [pxfxDraftSource, setPxfxDraftSource] = useState(initialPxfxSource || null);
   const [pxfxVersion, setPxfxVersion] = useState(0);
-  const [showWiring, setShowWiring] = useState(false);
   const [libraryCategory, setLibraryCategory] = useState('all');
   const [playheadMs, setPlayheadMs] = useState(500);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -154,6 +157,7 @@ export default function VFXSkillEditor({
   }, [isPlaying, maxTimeMs]);
 
   useEffect(() => {
+    if (studioTab !== 'timeline') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -171,6 +175,7 @@ export default function VFXSkillEditor({
       },
     });
   }, [
+    studioTab,
     tracks,
     playheadMs,
     casterCoord,
@@ -216,6 +221,7 @@ export default function VFXSkillEditor({
       const cloned = preset.map((step, i) => ({ ...step, id: `p_${Date.now()}_${i}` }));
       commitState(presetName, cloned);
       setSelectedTrackId(cloned[0]?.id || null);
+      setStudioTab('timeline');
       setPlayheadMs(0);
       setIsPlaying(true);
     },
@@ -246,9 +252,9 @@ export default function VFXSkillEditor({
         companionPxc={companionPxc}
         hasSkillsDb={hasSkillsDb}
         hasItemsDb={hasItemsDb}
+        studioTab={studioTab}
+        onChangeStudioTab={setStudioTab}
         showLibrary={showLibrary}
-        showPxfx={showPxfx}
-        showWiring={showWiring}
         showDsl={showDsl}
         canUndo={canUndo}
         canRedo={canRedo}
@@ -260,66 +266,49 @@ export default function VFXSkillEditor({
         onCommitState={commitState}
         onSelectPreset={handleSelectPreset}
         onToggleLibrary={() => setShowLibrary(v => !v)}
-        onTogglePxfx={() => setShowPxfx(v => !v)}
-        onToggleWiring={() => setShowWiring(v => !v)}
         onToggleDsl={() => setShowDsl(v => !v)}
+        showLocalUndoRedo={typeof onRegisterUndoHandler !== 'function'}
         onUndo={undo}
         onRedo={redo}
         onSave={onSave ? handleSave : null}
         onExportPxc={onExportPxc}
       />
 
-      {/* Main 2-Column Studio Workstation: Left Stage + Timeline, Right Selected Cue Inspector */}
-      <div className="vfx-skill-editor__workstation">
-        <div className="vfx-skill-editor__stage-col">
-          {showLibrary && (
-            <VfxEffectLibraryPanel
-              category={libraryCategory}
-              categories={libraryCategories}
-              effects={libraryEffects}
-              playheadMs={playheadMs}
-              onChangeCategory={setLibraryCategory}
-              onInsert={insertLibraryEffect}
-              onEditPxfx={id => {
-                const src = getPixelVfxSource(id);
-                if (src) {
-                  setPxfxDraftSource(src);
-                  setShowPxfx(true);
-                }
-              }}
-            />
-          )}
+      {studioTab === 'pxfx' && (
+        <div className="vfx-skill-editor__full-tab" role="tabpanel" aria-label="PixoFX Workshop">
+          <PxfxWorkshopPanel
+            fullWorkspace
+            initialSource={pxfxDraftSource}
+            packagePxfxFiles={pxfxPackageFiles}
+            onReadPackageText={onReadPackageText}
+            onSavePxfx={async ({ id, path, source }) => {
+              setPxfxVersion(v => v + 1);
+              if (typeof onSavePxfx === 'function') {
+                await onSavePxfx({ id, path, source });
+                toast.success(`Saved ${path}`);
+              } else {
+                toast.success(`Registered ${id} in session`);
+              }
+            }}
+            onAddBeat={({ id }) => {
+              const newStep = {
+                id: `pxfx_${Date.now()}_${tracks.length}`,
+                timeMs: playheadMs,
+                command: '@vfx',
+                args: `${id} [anchor=${targeting.anchor || 'target'}] [scale=1]`,
+              };
+              commitState(skillName, [...tracks, newStep]);
+              setSelectedTrackId(newStep.id);
+              setStudioTab('timeline');
+              toast.success(`Added PixoFX beat ${id} at ${playheadMs}ms`);
+            }}
+          />
+        </div>
+      )}
 
-          {showPxfx && (
-            <PxfxWorkshopPanel
-              initialSource={pxfxDraftSource}
-              packagePxfxFiles={pxfxPackageFiles}
-              onReadPackageText={onReadPackageText}
-              onSavePxfx={async ({ id, path, source }) => {
-                setPxfxVersion(v => v + 1);
-                if (typeof onSavePxfx === 'function') {
-                  await onSavePxfx({ id, path, source });
-                  toast.success(`Saved ${path}`);
-                } else {
-                  toast.success(`Registered ${id} in session`);
-                }
-              }}
-              onAddBeat={({ id }) => {
-                const newStep = {
-                  id: `pxfx_${Date.now()}_${tracks.length}`,
-                  timeMs: playheadMs,
-                  command: '@vfx',
-                  args: `${id} [anchor=${targeting.anchor || 'target'}] [scale=1]`,
-                };
-                commitState(skillName, [...tracks, newStep]);
-                setSelectedTrackId(newStep.id);
-                toast.success(`Added PixoFX beat ${id} at ${playheadMs}ms`);
-              }}
-              onClose={() => setShowPxfx(false)}
-            />
-          )}
-
-          {showWiring && (
+      {studioTab === 'wiring' && (
+        <div className="vfx-skill-editor__wiring-tab" role="tabpanel" aria-label="Wiring & .pxc">
+          <div className="vfx-skill-editor__wiring-col">
             <VfxWiringPanel
               triggers={triggers}
               usedBy={usedBy}
@@ -338,69 +327,124 @@ export default function VFXSkillEditor({
               }
               onOpenAsset={onOpenAsset}
             />
+          </div>
+          <div className="vfx-skill-editor__pxc-card">
+            <div className="vfx-skill-editor__pxc-card-head">
+              <strong>Compiled Cutaway Source (.pxc)</strong>
+              <div className="ps-row-xs">
+                <Button
+                  size="small"
+                  variant="ghost"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(pxcSource);
+                    toast.success('Copied .pxc source');
+                  }}
+                >
+                  <Copy size={11} /> Copy
+                </Button>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onClick={() => onExportPxc?.(pxcSource, skillName)}
+                >
+                  <Download size={11} /> Export .pxc
+                </Button>
+              </div>
+            </div>
+            <pre className="vfx-skill-editor__pxc vfx-skill-editor__pxc--full">{pxcSource}</pre>
+          </div>
+        </div>
+      )}
+
+      {studioTab === 'timeline' && (
+        <div
+          className={`vfx-skill-editor__workstation${showLibrary ? ' has-drawer has-drawer--library' : ''}`}
+          role="tabpanel"
+          aria-label="Timeline & Stage"
+        >
+          {showLibrary && (
+            <aside className="vfx-skill-editor__drawer-col" aria-label="Effect Library">
+              <VfxEffectLibraryPanel
+                category={libraryCategory}
+                categories={libraryCategories}
+                effects={libraryEffects}
+                playheadMs={playheadMs}
+                onChangeCategory={setLibraryCategory}
+                onInsert={insertLibraryEffect}
+                onEditPxfx={id => {
+                  const src = getPixelVfxSource(id);
+                  if (src) {
+                    setPxfxDraftSource(src);
+                    setStudioTab('pxfx');
+                  }
+                }}
+              />
+            </aside>
           )}
 
-          <VfxStagePreviewCard
-            canvasRef={canvasRef}
-            stageDragMode={stageDragMode}
-            setStageDragMode={setStageDragMode}
-            casterCoord={casterCoord}
-            targetCoord={targetCoord}
-            isDraggingStage={isDraggingStage}
-            setIsDraggingStage={setIsDraggingStage}
-            applyStagePointer={applyStagePointer}
-            openContextMenu={openContextMenu}
-            rollRandomSimulation={rollRandomSimulation}
-            isPlaying={isPlaying}
-            setIsPlaying={setIsPlaying}
-            playheadMs={playheadMs}
-            setPlayheadMs={setPlayheadMs}
-            maxTimeMs={maxTimeMs}
-          />
+          <div className="vfx-skill-editor__stage-col">
+            <VfxStagePreviewCard
+              canvasRef={canvasRef}
+              stageDragMode={stageDragMode}
+              setStageDragMode={setStageDragMode}
+              casterCoord={casterCoord}
+              targetCoord={targetCoord}
+              isDraggingStage={isDraggingStage}
+              setIsDraggingStage={setIsDraggingStage}
+              applyStagePointer={applyStagePointer}
+              openContextMenu={openContextMenu}
+              rollRandomSimulation={rollRandomSimulation}
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              playheadMs={playheadMs}
+              setPlayheadMs={setPlayheadMs}
+              maxTimeMs={maxTimeMs}
+            />
 
-          <VfxTimelinePanel
+            <VfxTimelinePanel
+              skillName={skillName}
+              tracks={tracks}
+              activeStep={activeStep}
+              playheadMs={playheadMs}
+              maxTimeMs={maxTimeMs}
+              showDsl={showDsl}
+              pxcSource={pxcSource}
+              setIsPlaying={setIsPlaying}
+              setPlayheadMs={setPlayheadMs}
+              setSelectedTrackId={setSelectedTrackId}
+              addKeyframe={addKeyframe}
+              commitState={commitState}
+              openContextMenu={openContextMenu}
+            />
+          </div>
+
+          <VfxInspectorSidebar
             skillName={skillName}
             tracks={tracks}
             activeStep={activeStep}
-            playheadMs={playheadMs}
-            maxTimeMs={maxTimeMs}
-            showDsl={showDsl}
-            pxcSource={pxcSource}
-            setIsPlaying={setIsPlaying}
-            setPlayheadMs={setPlayheadMs}
-            setSelectedTrackId={setSelectedTrackId}
-            addKeyframe={addKeyframe}
+            activeStepIndex={activeStepIndex}
+            rawMode={rawMode}
+            setRawMode={setRawMode}
+            cloneSelectedVfx={cloneSelectedVfx}
             commitState={commitState}
-            openContextMenu={openContextMenu}
+            spriteIds={spriteIds}
+            audioFiles={audioFiles}
+            scriptFiles={scriptFiles}
+            characterIds={characterIds}
+            onOpenAsset={onOpenAsset}
+            targeting={targeting}
+            updateTargeting={updateTargeting}
+            previewCaster={previewCaster}
+            setPreviewCaster={setPreviewCaster}
+            simDamage={simDamage}
+            setSimDamage={setSimDamage}
+            simCrit={simCrit}
+            setSimCrit={setSimCrit}
+            simMultiTarget={simMultiTarget}
+            setSimMultiTarget={setSimMultiTarget}
           />
         </div>
-
-        <VfxInspectorSidebar
-          skillName={skillName}
-          tracks={tracks}
-          activeStep={activeStep}
-          activeStepIndex={activeStepIndex}
-          rawMode={rawMode}
-          setRawMode={setRawMode}
-          cloneSelectedVfx={cloneSelectedVfx}
-          commitState={commitState}
-          spriteIds={spriteIds}
-          audioFiles={audioFiles}
-          scriptFiles={scriptFiles}
-          characterIds={characterIds}
-          onOpenAsset={onOpenAsset}
-          targeting={targeting}
-          updateTargeting={updateTargeting}
-          previewCaster={previewCaster}
-          setPreviewCaster={setPreviewCaster}
-          simDamage={simDamage}
-          setSimDamage={setSimDamage}
-          simCrit={simCrit}
-          setSimCrit={setSimCrit}
-          simMultiTarget={simMultiTarget}
-          setSimMultiTarget={setSimMultiTarget}
-        />
-      </div>
+      )}
 
       {spriteIds.length > 0 && (
         <datalist id="vfx-sprite-ids">

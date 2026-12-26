@@ -227,12 +227,15 @@ describe('Phase 3 — GameDatabaseEditor, VFXSkillEditor, AssetCatalog & Map Bui
 
   it('toggles the .pxc DSL preview pane in VFXSkillEditor', () => {
     render(<VFXSkillEditor initialSkillName="Solar Flare" onExportPxc={vi.fn()} />);
+    expect(screen.queryByText(/# Skill Cutaway: Solar Flare/)).not.toBeInTheDocument();
+
+    const showToggle = screen.getByRole('button', { name: 'Show .pxc' });
+    fireEvent.click(showToggle);
     expect(screen.getByText(/# Skill Cutaway: Solar Flare/)).toBeInTheDocument();
 
-    const toggle = screen.getByRole('button', { name: 'Hide .pxc' });
-    fireEvent.click(toggle);
+    const hideToggle = screen.getByRole('button', { name: 'Hide .pxc' });
+    fireEvent.click(hideToggle);
     expect(screen.queryByText(/# Skill Cutaway: Solar Flare/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Show .pxc' })).toBeInTheDocument();
   });
 
   it('folds .mtl and companion textures under their .obj model in buildAssetCatalog and collapses managed files in AssetCatalog', () => {

@@ -1,5 +1,5 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CharacterSheet,
   resolveCharacterSchema,
@@ -31,6 +31,7 @@ import {
 } from './characterZipUtils.js';
 
 const EMPTY_FILES = [];
+const LazyAvatarArchiveViewer = lazy(() => import('./AvatarArchiveViewer.jsx'));
 
 /**
  * @param {{ documentPath?: string, filePath?: string, initialContent?: string, zip?: Record<string, any>, [key: string]: any }} props - Component props.
@@ -51,13 +52,28 @@ export default function CharacterBuilderTool({
   onSelectCharacter = null,
   onOpenAvatarHub = null,
   onRegisterUndoHandler = null,
+  initialViewMode = null,
 }) {
   const toast = useToast();
   const { confirm, ConfirmDialog } = useConfirm();
   const isStandaloneSchema = Boolean(
     (filePath || documentPath || '').endsWith('character-schema.json')
   );
-  const [viewMode, setViewMode] = useState(isStandaloneSchema ? 'schema' : 'character');
+  const [viewMode, setViewMode] = useState(
+    initialViewMode || (isStandaloneSchema ? 'schema' : 'character')
+  );
+  const [embeddedPxa, setEmbeddedPxa] = useState({ bytes: null, fileName: '' });
+
+  useEffect(() => {
+    const onModeSwitch = e => {
+      const next = e?.detail?.mode;
+      if (next === 'character' || next === 'avatar' || next === 'schema') {
+        setViewMode(next);
+      }
+    };
+    document.addEventListener('px:character-studio-mode', onModeSwitch);
+    return () => document.removeEventListener('px:character-studio-mode', onModeSwitch);
+  }, []);
   const [activeTab, setActiveTab] = useState('role'); // 'role' | 'appearance' | 'equipment' | 'status'
   const [schema, setSchema] = useState(() => resolveCharacterSchema('classic-rpg'));
   const [manifestDoc, setManifestDoc] = useState(null);
@@ -536,9 +552,14 @@ export default function CharacterBuilderTool({
           skillsCatalog,
           previewCanvas: previewCanvasRef.current,
         });
-        if (openInHub && typeof onOpenAvatarHub === 'function') {
-          onOpenAvatarHub(pxaBytes, fileName);
-          toast.success(`Opened ${fileName} in Avatar & BYOC Hub`);
+        if (openInHub) {
+          if (typeof onOpenAvatarHub === 'function') {
+            onOpenAvatarHub(pxaBytes, fileName);
+          } else {
+            setEmbeddedPxa({ bytes: pxaBytes, fileName });
+            setViewMode('avatar');
+          }
+          toast.success(`Opened ${fileName} in .pxa Avatar Hub`);
           return;
         }
         const blob = new Blob([pxaBytes], { type: 'application/zip' });
@@ -776,9 +797,9 @@ export default function CharacterBuilderTool({
         handleSaveCharacter={handleSaveCharacter}
       />
 
-      {/* Spacious 2-Column Studio Body (or single column in Schema mode) */}
+      {/* Spacious 2-Column Studio Body (or single column in Schema / Avatar mode) */}
       <div
-        className={`char-builder__body${viewMode === 'schema' ? ' char-builder__body--schema' : ''}`}
+        className={`char-builder__body${viewMode !== 'character' ? ' char-builder__body--schema' : ''}`}
       >
         {viewMode === 'character' && (
           <CharacterPreviewStage
@@ -804,12 +825,26 @@ export default function CharacterBuilderTool({
             onRandomizeLook={handleRandomizeLook}
             onExportFlattened={handleExportFlattened}
             onExportPxa={handleExportPxa}
-            onOpenAvatarHub={onOpenAvatarHub}
+            onOpenAvatarHub={onOpenAvatarHub || (() => setViewMode('avatar'))}
           />
         )}
 
         <main className="char-builder__workspace">
-          {viewMode === 'schema' ? (
+          {viewMode === 'avatar' ? (
+            <Suspense
+              fallback={<div className="char-builder__loading">Loading .pxa Avatar Hub…</div>}
+            >
+              <LazyAvatarArchiveViewer
+                embedded
+                projectManifest={manifestDoc}
+                initialBytes={embeddedPxa.bytes}
+                initialFileName={embeddedPxa.fileName}
+                onOpenSaveBindings={onOpenTool ? () => onOpenTool('game-database-editor') : null}
+                onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
+                onClose={() => setViewMode('character')}
+              />
+            </Suspense>
+          ) : viewMode === 'schema' ? (
             <CharacterSchemaEditor
               schema={schema}
               schemaDirty={schemaDirty}

@@ -37,8 +37,8 @@ describe('Sprint 2 — Studio Render/Behavior Parity & Starter Template Balance'
     );
   });
 
-  it('keeps DEMO_CATALOG scoped to the 21 public original demos', () => {
-    expect(DEMO_CATALOG).toHaveLength(21);
+  it('keeps DEMO_CATALOG scoped to the 20 public original demos', () => {
+    expect(DEMO_CATALOG).toHaveLength(20);
     expect(findDemoEntry('ashen-cathedral-souls')?.fileName).toBe('ashen-cathedral-souls.pxz');
     expect(findDemoEntry('clockwork-manor-pnc')?.fileName).toBe('clockwork-manor-pnc.pxz');
   });

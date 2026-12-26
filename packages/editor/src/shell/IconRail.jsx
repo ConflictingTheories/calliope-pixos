@@ -133,9 +133,13 @@ export function IconRail({
   assetsOpen,
   onToggleAssets,
   formatMode = 'game',
+  showAllTools: controlledShowAllTools,
+  onToggleShowAllTools,
+  creatorMode: controlledCreatorMode,
+  onToggleCreatorMode,
 }) {
   const [flyoutState, setFlyoutState] = useState(null); // { workspaceId, top, left, pinned, focusFirst }
-  const [showAllTools, setShowAllTools] = useState(() => {
+  const [internalShowAllTools, setInternalShowAllTools] = useState(() => {
     try {
       return (
         typeof localStorage !== 'undefined' && localStorage.getItem('pixos_rail_show_all') === '1'
@@ -144,7 +148,7 @@ export function IconRail({
       return false;
     }
   });
-  const [creatorMode, setCreatorMode] = useState(() => {
+  const [internalCreatorMode, setInternalCreatorMode] = useState(() => {
     try {
       return (
         typeof localStorage !== 'undefined' &&
@@ -154,8 +158,17 @@ export function IconRail({
       return false;
     }
   });
+  const showAllTools =
+    controlledShowAllTools !== undefined ? controlledShowAllTools : internalShowAllTools;
+  const creatorMode =
+    controlledCreatorMode !== undefined ? controlledCreatorMode : internalCreatorMode;
+
   const toggleShowAllTools = useCallback(() => {
-    setShowAllTools(prev => {
+    if (onToggleShowAllTools) {
+      onToggleShowAllTools();
+      return;
+    }
+    setInternalShowAllTools(prev => {
       const next = !prev;
       try {
         if (typeof localStorage !== 'undefined') {
@@ -166,9 +179,14 @@ export function IconRail({
       }
       return next;
     });
-  }, []);
+  }, [onToggleShowAllTools]);
+
   const toggleCreatorMode = useCallback(() => {
-    setCreatorMode(prev => {
+    if (onToggleCreatorMode) {
+      onToggleCreatorMode();
+      return;
+    }
+    setInternalCreatorMode(prev => {
       const next = !prev;
       try {
         if (typeof localStorage !== 'undefined') {
@@ -188,7 +206,7 @@ export function IconRail({
       }
       return next;
     });
-  }, [activeTool, formatMode, onSelectTool, showAllTools]);
+  }, [activeTool, formatMode, onSelectTool, onToggleCreatorMode, showAllTools]);
   const openTimerRef = useRef(null);
   const closeTimerRef = useRef(null);
   const railRef = useRef(null);

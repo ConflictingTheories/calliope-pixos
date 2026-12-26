@@ -1,81 +1,111 @@
 /* ==========================================================================
- * PixoSpritz Website-Specific Sky-Prism Surface, Gradient & Syntax Tokens
- * Scoped to packages/website so @pixospritz/tokens stays pure shared primitives.
+ * PixoSpritz Website-Specific Sky-Prism Diorama Palette & Surface Tokens
+ * Vibrant sunlit cerulean skies, fluffy cloud terraces, tactile 2.5HD
+ * elemental accents (cyan, meadow, solar gold, arcane violet, coral),
+ * and warm diorama depth. Scoped to packages/website.
  * ========================================================================== */
 
 :root {
-  /* Website Sky-Prism Surface, Gradient & Syntax Tokens (Aliased to @pixospritz/tokens where shared) */
-  --px-web-white: var(--px-text-on-accent);
-  --px-web-canvas: var(--px-bg-inverse);
-  --px-web-ink: #f6faff;
-  --px-web-deep: #edf5ff;
-  --px-web-hover: #f1f7ff;
-  --px-web-mist-top: #f2f8ff;
-  --px-web-mist-soft: #f5f9ff;
-  --px-web-mist-pill: #e8f5ff;
-  --px-web-mist-sky: #e6f6ff;
-  --px-web-mist-active: #e1f2ff;
-  --px-web-mist-notice: #eaf6ff;
-  --px-web-mist-quote: #eef6ff;
-  --px-web-footer-top: #f4f9ff;
-  --px-web-footer-bot: #e7f3ff;
+  /* Core Sunlit Sky-Diorama Surfaces */
+  --px-web-white: #ffffff;
+  --px-web-canvas: #f2f8ff;
+  --px-web-ink: #eef7ff;
+  --px-web-deep: #dff0ff;
+  --px-web-hover: #e5f3ff;
+
+  /* Airy Sky & Cloud Mist Layers */
+  --px-web-mist-top: #dff2ff;
+  --px-web-mist-soft: #eef7ff;
+  --px-web-mist-pill: #d9f1ff;
+  --px-web-mist-sky: #d6f1ff;
+  --px-web-mist-active: #c8ebff;
+  --px-web-mist-notice: #dff3ff;
+  --px-web-mist-quote: #e3f4ff;
+  --px-web-footer-top: #dcefff;
+  --px-web-footer-bot: #c3e4ff;
+
+  /* Sunlit Sky-Diorama Hero Backdrop (cerulean zenith, golden sunbeam, puffy horizon clouds) */
   --px-web-hero-bg:
-    radial-gradient(ellipse 52% 240px at 12% 96%, var(--px-text-on-accent) 0%, transparent 72%),
-    radial-gradient(ellipse 60% 280px at 52% 104%, var(--px-text-on-accent) 0%, transparent 72%),
-    radial-gradient(ellipse 48% 230px at 88% 95%, var(--px-text-on-accent) 0%, transparent 72%),
-    radial-gradient(circle 420px at 80% 10%, rgba(255, 255, 255, 0.62), transparent 68%),
+    radial-gradient(ellipse 46% 210px at 8% 100%, #ffffff 0%, rgba(255, 255, 255, 0.92) 48%, transparent 74%),
+    radial-gradient(ellipse 56% 245px at 46% 103%, #ffffff 0%, rgba(255, 255, 255, 0.94) 50%, transparent 74%),
+    radial-gradient(ellipse 50% 220px at 88% 99%, #ffffff 0%, rgba(255, 255, 255, 0.92) 48%, transparent 74%),
+    radial-gradient(circle 360px at 84% 12%, rgba(255, 232, 148, 0.65) 0%, rgba(255, 244, 198, 0.25) 45%, transparent 72%),
+    radial-gradient(circle 420px at 14% 18%, rgba(120, 236, 255, 0.42) 0%, transparent 68%),
     linear-gradient(
       180deg,
-      var(--px-palette-blue-hover) 0%,
-      #a9dcff 42%,
-      #e6f5ff 78%,
-      var(--px-bg-inverse) 100%
+      #278df5 0%,
+      #58b8ff 32%,
+      #9ad8ff 64%,
+      #d8f1ff 88%,
+      #f2f8ff 100%
     );
-  --px-web-page-hero-bg: linear-gradient(
-    180deg,
-    #cfe9ff 0%,
-    #eff7ff 68%,
-    var(--px-bg-inverse) 100%
-  );
-  --px-web-title-gradient: linear-gradient(115deg, #0b73e0 0%, #00a5d6 55%, #b638e6 100%);
-  --px-web-cta: var(--px-cta-gradient);
-  --px-web-cta-hover: linear-gradient(135deg, #1684f2 0%, #00a7d1 100%);
-  --px-web-foliage-btn: linear-gradient(135deg, #35c476 0%, #1ea65c 100%);
-  --px-web-stage-ink: var(--px-bg-surface);
-  --px-web-stage-deep: var(--px-bg-elevated);
-  --px-web-code-bg: #1b2540;
-  --px-web-code-fg: #edf3ff;
+
+  /* Subpage Sunlit Sky Header */
+  --px-web-page-hero-bg:
+    radial-gradient(circle 320px at 88% 14%, rgba(255, 232, 152, 0.45) 0%, transparent 68%),
+    radial-gradient(ellipse 60% 140px at 50% 104%, rgba(255, 255, 255, 0.92) 0%, transparent 72%),
+    linear-gradient(180deg, #74c5ff 0%, #bfe6ff 48%, #e8f6ff 85%, #f2f8ff 100%);
+
+  /* Vibrant Prism Typography & Playful Arcade CTAs */
+  --px-web-title-gradient: linear-gradient(115deg, #0066e6 0%, #00a8e8 48%, #b82ce8 100%);
+  --px-web-cta: linear-gradient(135deg, #1b8cff 0%, #00bde8 100%);
+  --px-web-cta-hover: linear-gradient(135deg, #0e7bf0 0%, #00a9d4 100%);
+  --px-web-foliage-btn: linear-gradient(135deg, #2ecc71 0%, #16a357 100%);
+
+  /* Tactile 2.5HD Code Diorama Stage */
+  --px-web-stage-ink: #121d38;
+  --px-web-stage-deep: #1b2a4d;
+  --px-web-code-bg: #15203b;
+  --px-web-code-fg: #edf4ff;
   --px-web-code-tab: #a9b8d6;
-  --px-web-code-tab-active: #7eeeff;
-  --px-web-code-note: #9db0d4;
+  --px-web-code-tab-active: #74f0ff;
+  --px-web-code-note: #9db2d8;
   --px-web-tok-kw: #5ee6ff;
   --px-web-tok-fn: #ffd15c;
   --px-web-tok-str: #7ef2ad;
-  --px-web-tok-com: #8496b8;
-  --px-web-text-hero: #13203b;
-  --px-web-text-primary: #17223b;
-  --px-web-text-lead: #294066;
-  --px-web-text-secondary: #4a5b7c;
-  --px-web-text-muted: #6e7f9f;
-  --px-web-link: var(--px-cart-sky);
+  --px-web-tok-com: #8aa0c7;
+
+  /* Crisp, High-Contrast Ink on Sunlit Sky */
+  --px-web-text-hero: #0e1d3b;
+  --px-web-text-primary: #142240;
+  --px-web-text-lead: #1d3560;
+  --px-web-text-secondary: #3b5075;
+  --px-web-text-muted: #5a6f94;
+
+  /* Elemental Accents */
+  --px-web-link: #0478d6;
   --px-web-link-bright: #00a8e8;
-  --px-web-link-hover: #0369a1;
-  --px-web-link-deep: #0b6eb8;
-  --px-web-link-tag: #0b73c2;
-  --px-web-link-code: #0b63a8;
-  --px-web-amber-bg: #fff3db;
-  --px-web-amber-fg: #a85f00;
-  --px-web-gold-bg: #fff4db;
-  --px-web-gold-fg: #a15c00;
-  --px-web-gold-deep: #c87d00;
-  --px-web-stone-bg: #edf3fb;
-  --px-web-stone-fg: #3c4d6e;
-  --px-web-foliage-bg: #e7f8ee;
-  --px-web-foliage-fg: #167c46;
+  --px-web-link-hover: #035ca6;
+  --px-web-link-deep: #0763ad;
+  --px-web-link-tag: #0569bd;
+  --px-web-link-code: #075b9e;
+
+  --px-web-amber-bg: #ffefc7;
+  --px-web-amber-fg: #9c5100;
+  --px-web-gold-bg: #fff0c2;
+  --px-web-gold-fg: #965200;
+  --px-web-gold-deep: #c47800;
+  --px-web-stone-bg: #e2eeff;
+  --px-web-stone-fg: #2b446e;
+  --px-web-foliage-bg: #d9f7e6;
+  --px-web-foliage-fg: #0f703d;
+  --px-web-violet-bg: #f3e2ff;
+  --px-web-violet-fg: #7e22ce;
+  --px-web-coral-bg: #ffe2ea;
+  --px-web-coral-fg: #be123c;
+
   --px-web-status-err: var(--px-error-dark);
   --px-web-status-ok: #15803d;
-  --px-web-dot-cyan: linear-gradient(135deg, var(--px-brand-secondary-hover), #0b9ce8);
-  --px-web-dot-foliage: linear-gradient(135deg, var(--px-success-text), #22a85f);
-  --px-web-dot-gold: linear-gradient(135deg, var(--px-gold-bright), #f29d16);
-  --px-web-dot-magenta: linear-gradient(135deg, var(--px-palette-violet-hover), #c032e6);
+
+  /* Elemental Gem Swatches */
+  --px-web-accent-coral: #f43f5e;
+  --px-web-accent-cyan: #00b8e6;
+  --px-web-accent-violet: #a855f7;
+  --px-web-accent-foliage: #22c55e;
+  --px-web-accent-gold: #f59e0b;
+  --px-web-dot-cyan: linear-gradient(135deg, #4ae8ff, #008ce6);
+  --px-web-dot-foliage: linear-gradient(135deg, #5ef09b, #17a356);
+  --px-web-dot-gold: linear-gradient(135deg, #ffe066, #f5940c);
+  --px-web-dot-magenta: linear-gradient(135deg, #f07aff, #b82ce8);
+  --px-web-dot-coral: linear-gradient(135deg, #ff7a98, #e11d48);
 }

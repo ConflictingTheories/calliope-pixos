@@ -481,9 +481,20 @@
         },
         "authority": {
           "type": "string",
-          "enum": ["client", "server", "hybrid"],
+          "enum": ["client", "host", "server", "hybrid"],
           "default": "server",
           "description": "State authority model for avatar sync and shared world events."
+        },
+        "room": {
+          "type": "string",
+          "default": "default",
+          "description": "Default multiplayer room or lobby channel identifier."
+        },
+        "syncMode": {
+          "type": "string",
+          "enum": ["realtime", "turn-batch", "hybrid"],
+          "default": "realtime",
+          "description": "Network synchronization cadence mode."
         },
         "allowedHosts": {
           "type": "array",
@@ -492,14 +503,31 @@
         },
         "maxPlayers": {
           "type": "integer",
-          "minimum": 2,
+          "minimum": 1,
+          "maximum": 64,
           "default": 16
         },
         "tickRate": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 60,
+          "maximum": 120,
           "default": 20
+        },
+        "reconnect": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically reconnect when the WebSocket connection drops."
+        },
+        "reconnectIntervalMs": {
+          "type": "integer",
+          "minimum": 500,
+          "default": 3000,
+          "description": "Base reconnect interval in milliseconds."
+        },
+        "chatEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable live multiplayer Zone Chat."
         }
       },
       "additionalProperties": false

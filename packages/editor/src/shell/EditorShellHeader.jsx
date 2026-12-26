@@ -24,8 +24,8 @@ import { formatShortcut } from './commands/keymap.js';
 import { playUndoTick } from '../shared/utils/uiSfx.js';
 
 /**
- * Top header bar for EditorShell: brand, workspace tool pills, play/save/undo transport,
- * quick export/publish controls, overflow menu, and validation status pill.
+ * Top header bar for EditorShell: brand, active workspace/document breadcrumb,
+ * play/save/undo transport, quick export/publish controls, overflow menu, and validation status pill.
  */
 export default function EditorShellHeader({
   zip,
@@ -37,7 +37,6 @@ export default function EditorShellHeader({
   handleSelectFormatMode,
   activeWorkspace,
   canonicalActiveTool,
-  openToolIds,
   activeTabId,
   activeTabLabel,
   isDirty,
@@ -52,7 +51,6 @@ export default function EditorShellHeader({
   undoLabel,
   redoLabel,
   historyStacks,
-  onToolChange,
   onPlay,
   onPlayGame,
   handlePlay,
@@ -83,8 +81,10 @@ export default function EditorShellHeader({
   saveCurrentLayout,
   clearSavedLayout,
   openProblemsDock,
-  toast,
 }) {
+  const activeToolMeta = activeWorkspace?.tools?.find(t => t.id === canonicalActiveTool) || null;
+  const contextTitle = activeTabLabel || activeTabId || activeToolMeta?.title || '';
+
   return (
     <header className="editor-shell__header">
       <div className="editor-shell__brand">
@@ -110,77 +110,13 @@ export default function EditorShellHeader({
       </div>
 
       <div className="editor-shell__header__center">
-        {onToolChange && activeWorkspace ? (
-          <div className="editor-shell__workspace-bar">
-            <span className="editor-shell__workspace-badge">{activeWorkspace.label}</span>
-            <div
-              className="editor-shell__workspace-tabs"
-              role="tablist"
-              aria-label={`${activeWorkspace.label} workspace tools`}
-              onKeyDown={e => {
-                if (
-                  e.key !== 'ArrowLeft' &&
-                  e.key !== 'ArrowRight' &&
-                  e.key !== 'Home' &&
-                  e.key !== 'End'
-                ) {
-                  return;
-                }
-                const tools = activeWorkspace.tools || [];
-                if (tools.length === 0) return;
-                const idx = tools.findIndex(t => t.id === canonicalActiveTool);
-                let nextIdx = idx;
-                if (e.key === 'Home') nextIdx = 0;
-                else if (e.key === 'End') nextIdx = tools.length - 1;
-                else if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tools.length;
-                else nextIdx = (idx - 1 + tools.length) % tools.length;
-                e.preventDefault();
-                const nextTool = tools[nextIdx];
-                onToolChange(nextTool.id);
-                if (typeof document !== 'undefined') {
-                  requestAnimationFrame(() => {
-                    document.getElementById(`editor-ws-tab-${nextTool.id}`)?.focus();
-                  });
-                }
-              }}
-            >
-              {activeWorkspace.tools.map((mode, idx) => {
-                const active = canonicalActiveTool === mode.id;
-                const isOpen = openToolIds.has(mode.id);
-                const tabIndex =
-                  active ||
-                  (!activeWorkspace.tools.some(t => t.id === canonicalActiveTool) && idx === 0)
-                    ? 0
-                    : -1;
-                return (
-                  <button
-                    key={mode.id}
-                    id={`editor-ws-tab-${mode.id}`}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    aria-controls="editor-main-stage"
-                    tabIndex={tabIndex}
-                    className={`editor-shell__workspace-pill${active ? ' is-active' : ''}${isOpen ? ' is-open' : ''}`}
-                    title={`${mode.title}${mode.hint ? ` — ${mode.hint}` : ''} · ${
-                      isOpen ? 'Focuses the open tab' : 'Opens in a new tab'
-                    }`}
-                    aria-label={mode.title}
-                    onClick={() => onToolChange(mode.id)}
-                  >
-                    {mode.label}
-                    {isOpen && (
-                      <span className="editor-shell__workspace-pill__dot" aria-hidden="true" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+        {(activeWorkspace || contextTitle) && (
+          <div className="editor-shell__context-pill" title={activeTabId || contextTitle}>
+            {activeWorkspace?.label && (
+              <span className="editor-shell__context-badge">{activeWorkspace.label}</span>
+            )}
+            {contextTitle && <span className="editor-shell__header__label">{contextTitle}</span>}
           </div>
-        ) : (
-          <span className="editor-shell__header__label" title={activeTabId || activeTabLabel}>
-            {activeTabId ? activeTabId : activeTabLabel}
-          </span>
         )}
       </div>
 

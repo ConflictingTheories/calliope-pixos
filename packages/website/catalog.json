@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "hub": "PixoSpritz Catalog",
-  "count": 23,
+  "count": 22,
   "cartridges": [
     {
       "id": "aether-chronicles",
@@ -42,7 +42,7 @@
       "archiveUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
       "archiveBytes": 6522561,
-      "archiveSha256": "bc966372d5146346d94baa4ac66bbb97f1c6d2e321cc8e8b3feeadbb1ae17b41",
+      "archiveSha256": "d8c61b22ffd96f9290c7bcf61421ddf5dfd1c44b788d1f615fb196edb1e3f501",
       "sourcePath": "demos/aether-chronicles"
     },
     {
@@ -86,7 +86,7 @@
       "archiveUrl": "/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
       "pxzUrl": "/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
       "archiveBytes": 6246754,
-      "archiveSha256": "27d59cf211d1d72e51e7aebcbcae698a48fe184ef76f61526f3defb09a174656",
+      "archiveSha256": "374b60df73ab102c7f11b108b167f250267f4c9c4054e4c504f6c1bf9645ad3d",
       "sourcePath": "demos/ashen-cathedral-souls"
     },
     {
@@ -130,7 +130,7 @@
       "archiveUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
       "pxzUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
       "archiveBytes": 7728147,
-      "archiveSha256": "3a3c2bbba07d531af68b2303b72a2a9bebe794b1d04210aae18d174f3e456d35",
+      "archiveSha256": "e1f4b942604b17f768d494430a854741109d8f5126ff230d7893119fc516bfe0",
       "sourcePath": "demos/astral-sanctum"
     },
     {
@@ -165,7 +165,7 @@
       "archiveUrl": "/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
       "pxzUrl": "/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
       "archiveBytes": 2105953,
-      "archiveSha256": "443d55ae7e08873d1c0b127eb5de5ee3e033534af6cdf6d4e4c5e97b15203a2c",
+      "archiveSha256": "84939843df54fe72be455cb8ecfab3628d3a63b75a733520defe49c87c3176a4",
       "sourcePath": "demos/blackwood-asylum-horror"
     },
     {
@@ -210,7 +210,7 @@
       "archiveUrl": "/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
       "pxzUrl": "/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
       "archiveBytes": 5205919,
-      "archiveSha256": "24430595b6956c42f881dc389074be7705fe5e4c7949de769dc077ea61071cb6",
+      "archiveSha256": "8ddf785fb4b7733508f549d86649fae208b5081c46f8a20f2a8a81a1289d6105",
       "sourcePath": "demos/clockwork-elegy-cinema"
     },
     {
@@ -254,7 +254,7 @@
       "archiveUrl": "/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
       "pxzUrl": "/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
       "archiveBytes": 4711352,
-      "archiveSha256": "aba40fae3969384a5cdcc9f8874284ff8153e1279659232638265eb4b59d9858",
+      "archiveSha256": "bdfd8b4f3742f3454515cfdf3ec861146e8d922c433228fe3ac88f4a99946ed9",
       "sourcePath": "demos/clockwork-manor-pnc"
     },
     {
@@ -288,8 +288,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/demos/emberfall-haven/emberfall-haven.pxz",
-      "archiveBytes": 9089992,
-      "archiveSha256": "0db6c05393c0a7d97e5295ca1ca9f4987faa5e9fb35efb80cc354d53a988d625",
+      "archiveBytes": 9090312,
+      "archiveSha256": "e8b60ccae201e3b078e7cd1049786626948b34d989c9b83e8a5be241915b2545",
       "sourcePath": "demos/emberfall-haven"
     },
     {
@@ -331,7 +331,7 @@
       "archiveUrl": "/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/demos/example-spritz/elemental-trials.pxz",
       "archiveBytes": 14469779,
-      "archiveSha256": "4d5bab06d4c89defa233b07a1878578c331e18a9262e7e4d7216ef0aafcde8ea",
+      "archiveSha256": "6f4ee8d1f47f2e45001eeb8f4b43451785f59dd26934639dc41150e39b00ffd1",
       "sourcePath": "demos/example-spritz"
     },
     {
@@ -366,7 +366,7 @@
       "archiveUrl": "/demos/harborcrest-builder/harborcrest-builder.pxz",
       "pxzUrl": "/demos/harborcrest-builder/harborcrest-builder.pxz",
       "archiveBytes": 5119595,
-      "archiveSha256": "bd7ab0ea959f7a0e82fc367b8edafb14132a1418eabbdf3cd7263444050a9837",
+      "archiveSha256": "80029474a63f4158dcefe05151fe5fce0e05dfb5a19a3a36f3fc360ccd199f19",
       "sourcePath": "demos/harborcrest-builder"
     },
     {
@@ -401,7 +401,7 @@
       "archiveUrl": "/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
       "pxzUrl": "/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
       "archiveBytes": 4630569,
-      "archiveSha256": "3d0872a00213decd7771a912fe2da9df715cf81ed9353c8b3be51df26f64cea2",
+      "archiveSha256": "80b248647d066841054276dba8feab3d105badb3a870079d2f5cfa3d475bd205",
       "sourcePath": "demos/horizon-drift-infinite"
     },
     {
@@ -443,7 +443,7 @@
       "archiveUrl": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "archiveBytes": 5683431,
-      "archiveSha256": "86052a9ebc5306300f90bb104a6ca4341ac8ba110a5d0be335f152e73bd95bc3",
+      "archiveSha256": "b9104835f67e2c6a80f25b2180d03321fa2c32cf65603c67f182d69ff55882db",
       "sourcePath": "demos/lantern-plaza-mp"
     },
     {
@@ -486,8 +486,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/maple-hearth-life/maple-hearth-life.pxz",
       "pxzUrl": "/demos/maple-hearth-life/maple-hearth-life.pxz",
-      "archiveBytes": 4939294,
-      "archiveSha256": "3c2a5cde899ed26da03aa29d7c717c9f8c7f22525b0e9451881702c5b8b6ff2d",
+      "archiveBytes": 4939573,
+      "archiveSha256": "9150265ddf5db5fadadf7d22cf27ec72de3635728f195b838fa86a47dc567305",
       "sourcePath": "demos/maple-hearth-life"
     },
     {
@@ -530,7 +530,7 @@
       "archiveUrl": "/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
       "pxzUrl": "/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
       "archiveBytes": 5284458,
-      "archiveSha256": "b10c8173d124bbdca7d94b606f5af27ecf3026b98c7766ba0a180c81e7933dce",
+      "archiveSha256": "61e5773f9eb5bfa821afca2022f9a439ed0d406a37f4a82a93a5cbb6237cbed6",
       "sourcePath": "demos/midnight-frequency-podcast"
     },
     {
@@ -574,7 +574,7 @@
       "archiveUrl": "/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
       "pxzUrl": "/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
       "archiveBytes": 6815058,
-      "archiveSha256": "384a9efe49dc1ef70d402601798df5e5faf5bede7e0d30516b47f7768c8a105d",
+      "archiveSha256": "979f9e9c546dc7718475425004c01c13d6fd08eaad9ef641a0ea74c6ec009747",
       "sourcePath": "demos/moonlit-conservatory-vn"
     },
     {
@@ -609,7 +609,7 @@
       "archiveUrl": "/demos/neon-breach-fps/neon-breach-fps.pxz",
       "pxzUrl": "/demos/neon-breach-fps/neon-breach-fps.pxz",
       "archiveBytes": 2578635,
-      "archiveSha256": "888d7bfae919cce0fbc25934df740a0b5fade75e5d6bae226594a2fb761c7779",
+      "archiveSha256": "c4f49ae0e39ad463cb70e85ad54c91d1224534c716b7ca64a56aebc8bc78fb71",
       "sourcePath": "demos/neon-breach-fps"
     },
     {
@@ -653,7 +653,7 @@
       "archiveUrl": "/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
       "pxzUrl": "/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
       "archiveBytes": 5294277,
-      "archiveSha256": "458b6c6b7f8367741cf347f89c1fdfa8a779fd74ce801a40d1a1229e04b4a1cb",
+      "archiveSha256": "c89c03c730f4621cf583d0539679e580e15b3409b161dbd028cf100f34c13710",
       "sourcePath": "demos/prism-sanctuary-puzzle"
     },
     {
@@ -663,9 +663,9 @@
       "medium": "game",
       "showcaseTier": "flagship",
       "title": "Silent Night Protocol: Operation Crimson Sleigh",
-      "version": "5.0.0",
+      "version": "6.0.0",
       "specVersion": "1.2.0",
-      "description": "Head Elf Barnaby is dead. Santa and Mrs. Claus have vanished. Slip past MK-IV Nutcracker Sentinels with multi-waypoint corner-turning patrols, footstep hearing, hunt/radio alerts, Silent Takedowns, lockers, Frost-Smoke cloaks, and Jingle Decoys across 6 non-rectangular, multi-tier 2.5HD worlds. Align the Solstice Star-Seals, crack the Cryptex, shatter two alibis, recover 6 heirloom toys, and survive 3-phase MK-X Krampus-Prime!",
+      "description": "Head Elf Barnaby is dead. Santa and Mrs. Claus have vanished. Progress from a peaceful Noir Investigation Plaza into guided stealth-combat inside the Grand Workshop, Marksman & Spotlight rotunda puzzles in the Solstice Archives, a staggered Cryo-Wave & Heavy Sentinel gauntlet in the Sub-Zero Ducts, and the 3-phase MK-X Krampus-Prime boss fight.",
       "author": "PixoSpritz",
       "genre": "Holiday Noir Stealth-Detective Thriller",
       "tags": [
@@ -687,14 +687,14 @@
       "zones": 6,
       "modes": ["noir_stealth"],
       "manifestUrl": "/demos/silent-night-protocol/manifest.json",
-      "manifestSha256": "5884cf487e299380c44224be6b64540e4ba72a3174a40cbacdb49fa65337a010",
-      "uncompressedMB": 12.33,
+      "manifestSha256": "391209c7876f799f184fdb66e151e1ec6c60ed44273f48fedd6de89dda2ba5e4",
+      "uncompressedMB": 12.35,
       "armReady": true,
       "pocketReady": true,
       "archiveUrl": "/demos/silent-night-protocol/silent-night-protocol.pxz",
       "pxzUrl": "/demos/silent-night-protocol/silent-night-protocol.pxz",
-      "archiveBytes": 10665994,
-      "archiveSha256": "639cc224fb0250993c3e73345cf26907e78c9781a4f3dfd36af6d3b0724b0edd",
+      "archiveBytes": 10670031,
+      "archiveSha256": "760c2185603bd1523dcd211e4d2abad14831dcd8d21d757880779a35114f7ff0",
       "sourcePath": "demos/silent-night-protocol"
     },
     {
@@ -728,8 +728,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/demos/skyward-citadel/skyward-citadel.pxz",
-      "archiveBytes": 6396179,
-      "archiveSha256": "7fa948fc0d120a537ad4689eb2088d84bbea392679243a6c105dbee6aaddcb2f",
+      "archiveBytes": 6396419,
+      "archiveSha256": "f2ccd44f7d4e5a4cee9d3cd244e3ed80e361770d9153510792aade91337f8128",
       "sourcePath": "demos/skyward-citadel"
     },
     {
@@ -764,7 +764,7 @@
       "archiveUrl": "/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
       "pxzUrl": "/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
       "archiveBytes": 1409798,
-      "archiveSha256": "39e3cd7e98d5e611fcd35bbcef760bd45059ff130e6d679dd36e98753e201f11",
+      "archiveSha256": "e849724ed2ee6f72734a367067a33f6a66e818b541a705fe36917f5ce99b349c",
       "sourcePath": "demos/starwing-corridor-rail"
     },
     {
@@ -799,7 +799,7 @@
       "archiveUrl": "/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
       "pxzUrl": "/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
       "archiveBytes": 5419689,
-      "archiveSha256": "ddb2389eac0e73318bc5247bee78b7bab6c2931d2a8a862f01d3e3a81b149e9e",
+      "archiveSha256": "58437c6da57f220176ccdfc40fae6d7393628d42cafb411f630e70d1f46de754",
       "sourcePath": "demos/velvet-heist-stealth"
     },
     {
@@ -840,8 +840,8 @@
       "pocketReady": true,
       "archiveUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "archiveBytes": 8105466,
-      "archiveSha256": "d45be035d8e01cabe63bc744221db0cb74c1891e5eade9de4c3a0add89632a1f",
+      "archiveBytes": 8105709,
+      "archiveSha256": "c80b32f48b0a9cdf41b9b5f16686152b2bf61972072e626993df5af13d50a4e6",
       "sourcePath": "demos/verdant-sanctum"
     },
     {
@@ -887,43 +887,8 @@
       "archiveUrl": "/demos/warden/warden.pxz",
       "pxzUrl": "/demos/warden/warden.pxz",
       "archiveBytes": 14217552,
-      "archiveSha256": "7f31f279060af86ad7a08676b63713e4c362253a45f883024cc9d3809946b03b",
+      "archiveSha256": "cbd09407e1ed733ac41cfce4e34de710e7fed8af50803d4b524757a838d1607e",
       "sourcePath": "demos/warden"
-    },
-    {
-      "id": "yuletide-nocturne",
-      "packageKind": "spritz",
-      "origin": "official_demo",
-      "medium": "game",
-      "showcaseTier": "flagship",
-      "title": "Yuletide Nocturne: The Stolen Solstice",
-      "version": "1.0.0",
-      "specVersion": "1.2.0",
-      "description": "A festive JRPG winter mystery in the spirit of classic holiday adventures. Investigate clues across North Pole Square and Santa's Workshop, fly Santa's Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch's Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
-      "author": "PixoSpritz",
-      "genre": "Festive JRPG Mystery",
-      "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
-      "capabilities": {
-        "hasCutscenes": true,
-        "hasVfx": true,
-        "hasCharacters": true,
-        "hasMultiplayer": false,
-        "hasSaveConfig": true
-      },
-      "featured": true,
-      "initialZones": ["north_pole_square"],
-      "zones": 4,
-      "modes": ["adventure"],
-      "manifestUrl": "/demos/yuletide-nocturne/manifest.json",
-      "manifestSha256": "afd11762ee23bba8a0c1e485f56d1a7b88047550c75cbb10c7c893693649bfd6",
-      "uncompressedMB": 10.21,
-      "armReady": true,
-      "pocketReady": true,
-      "archiveUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "pxzUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "archiveBytes": 8579340,
-      "archiveSha256": "e209f2dedf5eb3666e751750f3178bde5622a95c93e79bf0013afd223b832b84",
-      "sourcePath": "demos/yuletide-nocturne"
     }
   ],
   "packs": [

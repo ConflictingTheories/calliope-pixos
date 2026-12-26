@@ -8,6 +8,7 @@ import { buildPackageAssetList } from './packageAssetListBuilder.js';
 import { binaryToDataUri } from './projectScaffold.js';
 import { useProjectAssetMutations } from './useProjectAssetMutations.js';
 import { setDynamicPackApi } from '../pixoscriptLanguage.js';
+import { recordRecentProject } from '../utils/recentProjects.js';
 
 /**
  * Coordinates the full package lifecycle for PixoSpritz Studio:
@@ -630,7 +631,17 @@ export function useProjectLifecycle({
           const txt = manifestEntry.getText
             ? await manifestEntry.getText()
             : await manifestEntry.async('string');
-          if (!cancelled) setManifestData(JSON.parse(txt));
+          const parsed = JSON.parse(txt);
+          if (!cancelled) {
+            setManifestData(parsed);
+            if (parsed?.title) {
+              recordRecentProject({
+                id: `${zip.isExplodedFolder ? 'folder' : 'file'}:${parsed.title}`,
+                title: parsed.title,
+                kind: zip.isExplodedFolder ? 'folder' : 'file',
+              });
+            }
+          }
         } catch (e) {
           console.warn('Failed to parse manifest.json:', e);
         }

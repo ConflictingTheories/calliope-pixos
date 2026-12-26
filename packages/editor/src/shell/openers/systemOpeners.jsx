@@ -47,13 +47,21 @@ export function openSystemWorkspaceTab(toolId, ctx) {
   if (toolId === 'hud-editor') {
     openTab(
       'hud-editor',
-      'HUD & UI Studio',
+      'UI & HUD Studio',
       <HudEditorTool
         key="hud-editor"
         tabId="hud-editor"
+        initialSection={opts?.section || 'hud'}
         manifest={manifestDataRef.current}
+        readPackageText={readPackageText}
         onRegisterUndoHandler={handler => ctx.bus?.registerUndoHandler?.('hud-editor', handler)}
         onSaveManifest={nextManifest => handleSaveManifestRef.current?.(nextManifest)}
+        onSaveMenus={async serialized => {
+          if (!zip) return;
+          await writeFileRef.current?.('menus.json', serialized);
+          refreshPackageViewRef.current?.();
+          reportSaveOk('hud-editor', 'Saved menus.json');
+        }}
         onSaveUiTheme={async uiTheme => {
           if (!zip) return;
           await writeFileRef.current?.('ui/theme.json', JSON.stringify(uiTheme, null, 2));

@@ -14,7 +14,6 @@ describe('PixoSpritz Hub catalog.json generator', () => {
     expect(ids).toContain('skyward-citadel');
     expect(ids).toContain('aether-chronicles');
     expect(ids).toContain('example-spritz');
-    expect(ids).toContain('yuletide-nocturne');
     expect(ids).not.toContain('balamb-garden');
     expect(ids).not.toContain('traverse-town');
 

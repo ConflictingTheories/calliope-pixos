@@ -19,6 +19,12 @@
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
+.sprite-baker__header--embedded {
+  padding: 7px 14px;
+  background: var(--color-bg-elevated);
+  justify-content: flex-start;
+}
+
 .sprite-baker__title {
   display: flex;
   align-items: center;

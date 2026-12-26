@@ -197,7 +197,8 @@ describe('Editor audit regression suite', () => {
     });
     expect(onSelectVfxFile).toHaveBeenCalledWith('vfx/hellfire.vfx.json');
 
-    fireEvent.click(screen.getByRole('button', { name: /Skills DB/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Wiring & \.pxc/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Skills DB/i })[0]);
     expect(onOpenAsset).toHaveBeenCalledWith('data/skills.json');
   });
 

@@ -150,33 +150,23 @@
   min-width: 0;
 }
 
-.editor-shell__workspace-bar {
+.editor-shell__context-pill {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-md);
+  gap: 8px;
+  padding: 3px 10px 3px 6px;
+  border-radius: 999px;
   background: var(--color-bg-base);
-  border: 1px solid var(--color-border-default);
-  box-shadow: none;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+  border: 1px solid var(--color-border-subtle);
+  max-width: min(100%, 420px);
+  min-width: 0;
 }
 
-.editor-shell__workspace-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.editor-shell__workspace-tabs {
-  display: contents;
-}
-
-.editor-shell__workspace-badge {
-  padding: 2px 7px 2px 6px;
-  margin-right: 2px;
-  border-right: 1px solid var(--color-border-subtle);
-  color: var(--color-text-tertiary);
+.editor-shell__context-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--color-brand-secondary-muted);
+  color: var(--color-brand-secondary);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: var(--font-semibold);
@@ -185,51 +175,6 @@
   white-space: nowrap;
   flex-shrink: 0;
   user-select: none;
-}
-
-.editor-shell__workspace-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  padding: 4px 10px;
-  border-radius: calc(var(--radius-md) - 2px);
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.editor-shell__workspace-pill__dot {
-  width: 5px;
-  height: 5px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--color-brand-secondary);
-  opacity: 0.8;
-}
-
-.editor-shell__workspace-pill.is-open:not(.is-active) {
-  color: var(--color-text-primary);
-}
-
-.editor-shell__workspace-pill:hover {
-  color: var(--color-text-primary);
-  background: var(--color-bg-hover);
-}
-
-.editor-shell__workspace-pill.is-active {
-  background: var(--color-brand-secondary-muted);
-  color: var(--color-brand-secondary);
-  border-color: color-mix(in srgb, var(--color-brand-secondary) 42%, transparent);
 }
 
 .editor-shell__transport {

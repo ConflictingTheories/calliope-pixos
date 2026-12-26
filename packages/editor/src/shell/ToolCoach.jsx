@@ -20,8 +20,8 @@ const TIPS = {
     body: `Pick a tile, then click or drag on the map. Press 1–9 to switch modes and ${formatShortcut('Ctrl+T')} to test the zone.`,
   },
   'sprite-editor': {
-    title: 'Slice and animate',
-    body: 'Open a sprite sheet, set the frame grid, then map frames to directions. Use Auto-Fill to cover 8 directions fast.',
+    title: 'Unified Sprite Studio',
+    body: 'Slice sheets and map 8-dir animations, or switch to 3D Bake to render 3D models directly into pixel-aligned sheets.',
   },
   'tileset-editor': {
     title: 'Unified Tileset Studio',
@@ -48,8 +48,8 @@ const TIPS = {
     body: 'Flags, objects, items, factions and saves live here. Give entries stable ids; scripts read them by name.',
   },
   'character-builder': {
-    title: 'Design a character',
-    body: 'Pick an archetype (Hero, Player Avatar, NPC, or Enemy), bind sprite art or modular rig layers, and export a portable .pxa.',
+    title: 'Character & .pxa Avatar Studio',
+    body: 'Configure characters, rig layers, and party rules, then switch to .pxa Avatar to inspect exports and simulate BYOC rules.',
   },
   'avatar-viewer': {
     title: 'Inspect a .pxa avatar',
@@ -72,8 +72,8 @@ const TIPS = {
     body: 'Menus are data: a title and a list of items with actions. Preview the flow before wiring it to a mode.',
   },
   'hud-editor': {
-    title: 'Design the HUD',
-    body: 'Lay out meters, counters and prompts, then theme them. Keep the important numbers readable at 640×480 too.',
+    title: 'UI, HUD & Menu Studio',
+    body: 'Theme 9-slice HUD panels, lay out widgets and mobile pads, and design game menus sharing one manifest theme.',
   },
   'network-editor': {
     title: 'Multiplayer settings',

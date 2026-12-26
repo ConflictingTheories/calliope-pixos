@@ -46,6 +46,63 @@
   color: var(--color-text-primary);
 }
 
+.vfx-skill-editor__mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+}
+
+.vfx-skill-editor__mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: calc(var(--radius-md) - 2px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.vfx-skill-editor__mode-tab:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-hover);
+}
+
+.vfx-skill-editor__mode-tab.is-active {
+  background: var(--color-brand-secondary-muted);
+  color: var(--color-brand-secondary);
+  border-color: color-mix(in srgb, var(--color-brand-secondary) 45%, transparent);
+}
+
+.vfx-skill-editor__mode-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--color-text-primary);
+}
+
 .vfx-skill-editor__actions {
   display: flex;
   align-items: center;
@@ -60,13 +117,84 @@
   margin: 0 2px;
 }
 
-/* Main 2-Column Workstation */
-.vfx-skill-editor__workstation {
+/* Full-bleed dedicated PixoFX (.pxfx) Studio Tab */
+.vfx-skill-editor__full-tab {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 14px;
+  overflow: hidden;
+}
+
+/* 2-Column Dedicated Wiring & .pxc Studio Tab */
+.vfx-skill-editor__wiring-tab {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.15fr);
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px;
+  overflow: auto;
+}
+
+.vfx-skill-editor__wiring-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vfx-skill-editor__pxc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  min-height: 0;
+}
+
+.vfx-skill-editor__pxc-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.vfx-skill-editor__pxc--full {
+  flex: 1 1 auto;
+  min-height: 280px;
+  background: var(--color-bg-base);
+}
+
+@media (max-width: 960px) {
+  .vfx-skill-editor__wiring-tab {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Main Studio Workstation: Optional Effect Library Rail + Stage/Timeline + Docked Inspector */
+.vfx-skill-editor__workstation {
+  display: flex;
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+
+.vfx-skill-editor__drawer-col {
+  width: 310px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: var(--color-bg-surface);
+  border-right: 1px solid var(--color-border-default);
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .vfx-skill-editor__stage-col {
@@ -74,6 +202,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
@@ -83,11 +212,40 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
+  padding: 10px;
   background: var(--color-bg-surface);
-  border-left: 1px solid var(--color-border-default);
   overflow-y: auto;
   min-height: 0;
+}
+
+/* Fallback width when rendered standalone outside EditorShell's ShellInspectorPortal */
+.vfx-skill-editor__workstation > .vfx-skill-editor__inspector-col {
+  width: 340px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--color-border-default);
+}
+
+.editor-shell__inspector__portal .vfx-skill-editor__inspector-col {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border-left: none;
+}
+
+@media (max-width: 960px) {
+  .vfx-skill-editor__workstation {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .vfx-skill-editor__drawer-col,
+  .vfx-skill-editor__workstation.has-drawer--pxfx .vfx-skill-editor__drawer-col,
+  .vfx-skill-editor__workstation > .vfx-skill-editor__inspector-col {
+    width: 100%;
+    border-right: none;
+    border-left: none;
+    border-bottom: 1px solid var(--color-border-default);
+  }
 }
 
 /* Stage Card */

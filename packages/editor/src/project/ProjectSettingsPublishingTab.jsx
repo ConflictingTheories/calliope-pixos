@@ -27,6 +27,48 @@ export default function ProjectSettingsPublishingTab({
   const locales = Array.isArray(values.locales) ? values.locales : [];
   const permissions = values.permissions || {};
 
+  const preflightChecks = [
+    {
+      id: 'identity',
+      label: 'Title & description',
+      ok: Boolean(values.title?.trim() && values.description?.trim()),
+      detail: values.title?.trim()
+        ? values.description?.trim()
+          ? `${values.title.trim()} (${values.version || '1.0.0'})`
+          : 'Add a short description in General settings for Pixoverse discovery'
+        : 'Add a project title and description in General settings',
+    },
+    {
+      id: 'entry',
+      label: 'Playable entry zone',
+      ok:
+        Array.isArray(values.initialZones) &&
+        values.initialZones.length > 0 &&
+        Array.isArray(values.maps) &&
+        values.maps.length > 0,
+      detail:
+        Array.isArray(values.initialZones) && values.initialZones.length > 0
+          ? `Boots into ${values.initialZones[0]} (${(values.maps || []).length} map${(values.maps || []).length === 1 ? '' : 's'})`
+          : 'Set at least one initial zone and map',
+    },
+    {
+      id: 'byoc',
+      label: 'BYOC (.pxa) avatar support',
+      ok: values.byoc?.enabled !== false,
+      detail:
+        values.byoc?.enabled === false
+          ? 'Disabled — players will use the cartridge default hero only'
+          : 'Enabled — visitors can bring portable .pxa avatars into your world',
+    },
+    {
+      id: 'discovery',
+      label: 'Pixoverse visibility & remixing',
+      ok: (permissions.visibility || 'public') !== 'private',
+      detail: `Visibility: ${permissions.visibility || 'public'} · Remixing: ${permissions.fork || 'public'}`,
+    },
+  ];
+  const readyCount = preflightChecks.filter(c => c.ok).length;
+
   const addTrophy = () => {
     const id = trophyId.trim();
     const title = trophyTitle.trim();
@@ -50,6 +92,28 @@ export default function ProjectSettingsPublishingTab({
 
   return (
     <div className="ps-stack-lg">
+      <div className="ps-stack-md" aria-label="Pixoverse Publish Preflight Checklist">
+        <div className="ps-row-wrap">
+          <h3 className="ps-section-heading">Pixoverse Publish Preflight</h3>
+          <Badge variant={readyCount === preflightChecks.length ? 'success' : 'default'}>
+            {readyCount}/{preflightChecks.length} ready
+          </Badge>
+        </div>
+        <div className="ps-stack-sm">
+          {preflightChecks.map(check => (
+            <div key={check.id} className="ps-list-card">
+              <div className="ps-row-wrap">
+                <Badge variant={check.ok ? 'success' : 'warning'}>
+                  {check.ok ? 'Ready' : 'Review'}
+                </Badge>
+                <strong>{check.label}</strong>
+                <span className="ps-muted">{check.detail}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="ps-stack-md">
         <h3 className="ps-section-heading">Localization</h3>
         <div className="ps-grid-2-1">

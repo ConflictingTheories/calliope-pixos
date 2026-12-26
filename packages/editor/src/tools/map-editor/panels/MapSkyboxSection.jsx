@@ -5,6 +5,7 @@
 
 import { ExternalLink } from 'lucide-react';
 import { Button, Input } from '@pixospritz/ui';
+import { normRgbToHex, hexToNormRgb } from '../../../shared/colorUtils.js';
 import { SKYBOX_PRESETS } from '../render/mapWebGLRenderer.js';
 import { AtmosphereAndLensPanel } from './AtmosphereAndLensPanel.jsx';
 import { MapDecalsSection } from './MapDecalsSection.jsx';
@@ -101,6 +102,54 @@ export function MapSkyboxSection({
                   </button>
                 );
               })}
+          </div>
+          <div className="map-editor__row map-editor__row--between ps-mt-sm">
+            <label className="map-editor__label" htmlFor="map-skybox-timescale">
+              Sky Speed ({Number(map?.skyboxTimeScale ?? 1).toFixed(2)}x)
+            </label>
+            <input
+              id="map-skybox-timescale"
+              type="range"
+              min={0}
+              max={2}
+              step={0.05}
+              value={Number(map?.skyboxTimeScale ?? 1)}
+              onChange={e => {
+                const val = parseFloat(e.target.value);
+                setMap(prev => ({
+                  ...(prev || {}),
+                  skyboxTimeScale: Number.isFinite(val) ? val : 1,
+                }));
+                setDirty(true);
+              }}
+            />
+          </div>
+          <div className="map-editor__row map-editor__row--between ps-mt-xs">
+            <label className="map-editor__toggle">
+              <input
+                type="checkbox"
+                checked={Array.isArray(map?.skyboxTint)}
+                onChange={e => {
+                  setMap(prev => ({
+                    ...(prev || {}),
+                    skyboxTint: e.target.checked ? [1, 1, 1] : undefined,
+                  }));
+                  setDirty(true);
+                }}
+              />
+              <span>Sky Tint</span>
+            </label>
+            {Array.isArray(map?.skyboxTint) && (
+              <input
+                type="color"
+                aria-label="Skybox tint color"
+                value={normRgbToHex(map.skyboxTint, '#ffffff')}
+                onChange={e => {
+                  setMap(prev => ({ ...(prev || {}), skyboxTint: hexToNormRgb(e.target.value) }));
+                  setDirty(true);
+                }}
+              />
+            )}
           </div>
         </div>
 

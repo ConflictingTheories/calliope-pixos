@@ -1,10 +1,11 @@
-import { ExternalLink, Link2, Sparkles } from 'lucide-react';
+import { Code2, ExternalLink, Film, Link2, Sparkles } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 import { VFX_SKILL_PRESETS } from './vfxTimelineUtils.js';
 
 /**
- * Single-row Studio topbar for `VFXSkillEditor` (file switcher, skill name,
- * preset loader, cross-asset links, drawer toggles, undo/redo, save & export).
+ * Clean Studio topbar for `VFXSkillEditor` with dedicated Studio mode tabs
+ * (`Timeline & Stage`, `PixoFX (.pxfx)`, `Wiring & .pxc`), skill identity,
+ * contextual timeline actions, save, and export.
  *
  * @param {object} props
  * @returns {JSX.Element}
@@ -18,9 +19,9 @@ export default function VfxTopbar({
   companionPxc,
   hasSkillsDb,
   hasItemsDb,
+  studioTab,
+  onChangeStudioTab,
   showLibrary,
-  showPxfx,
-  showWiring,
   showDsl,
   canUndo,
   canRedo,
@@ -32,9 +33,8 @@ export default function VfxTopbar({
   onCommitState,
   onSelectPreset,
   onToggleLibrary,
-  onTogglePxfx,
-  onToggleWiring,
   onToggleDsl,
+  showLocalUndoRedo = true,
   onUndo,
   onRedo,
   onSave,
@@ -88,8 +88,64 @@ export default function VfxTopbar({
         </select>
       </div>
 
+      <div
+        className="vfx-skill-editor__mode-tabs"
+        role="tablist"
+        aria-label="VFX Studio workspaces"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={studioTab === 'timeline'}
+          className={`vfx-skill-editor__mode-tab${studioTab === 'timeline' ? ' is-active' : ''}`}
+          onClick={() => onChangeStudioTab('timeline')}
+        >
+          <Film size={13} aria-hidden="true" />
+          Timeline &amp; Stage
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={studioTab === 'pxfx'}
+          className={`vfx-skill-editor__mode-tab${studioTab === 'pxfx' ? ' is-active' : ''}`}
+          title="Full-workspace PixoFX (.pxfx) pixel shader & assembly workshop"
+          onClick={() => onChangeStudioTab('pxfx')}
+        >
+          <Code2 size={13} aria-hidden="true" />
+          PixoFX (.pxfx)
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={studioTab === 'wiring'}
+          className={`vfx-skill-editor__mode-tab${studioTab === 'wiring' ? ' is-active' : ''}`}
+          onClick={() => onChangeStudioTab('wiring')}
+        >
+          <Link2 size={13} aria-hidden="true" />
+          Wiring &amp; .pxc
+          {triggersCount > 0 && (
+            <span className="vfx-skill-editor__mode-badge">{triggersCount}</span>
+          )}
+        </button>
+      </div>
+
       <div className="vfx-skill-editor__actions">
-        {onOpenAsset && companionPxc && (
+        {studioTab === 'timeline' && (
+          <>
+            <Button
+              size="small"
+              variant={showLibrary ? 'primary' : 'secondary'}
+              aria-pressed={showLibrary}
+              onClick={onToggleLibrary}
+            >
+              {showLibrary ? 'Hide Library' : 'Effect Library'}
+            </Button>
+            <Button size="small" variant="ghost" aria-pressed={showDsl} onClick={onToggleDsl}>
+              {showDsl ? 'Hide .pxc' : 'Show .pxc'}
+            </Button>
+          </>
+        )}
+        {studioTab === 'wiring' && onOpenAsset && companionPxc && (
           <Button
             size="small"
             variant="ghost"
@@ -99,7 +155,7 @@ export default function VfxTopbar({
             <ExternalLink size={11} /> Cutaway .pxc
           </Button>
         )}
-        {onOpenAsset && hasSkillsDb && (
+        {studioTab === 'wiring' && onOpenAsset && hasSkillsDb && (
           <Button
             size="small"
             variant="ghost"
@@ -109,7 +165,7 @@ export default function VfxTopbar({
             <ExternalLink size={11} /> Skills DB
           </Button>
         )}
-        {onOpenAsset && hasItemsDb && (
+        {studioTab === 'wiring' && onOpenAsset && hasItemsDb && (
           <Button
             size="small"
             variant="ghost"
@@ -119,41 +175,17 @@ export default function VfxTopbar({
             <ExternalLink size={11} /> Items DB
           </Button>
         )}
-        <Button
-          size="small"
-          variant={showLibrary ? 'primary' : 'secondary'}
-          aria-pressed={showLibrary}
-          onClick={onToggleLibrary}
-        >
-          {showLibrary ? 'Hide Library' : 'Effect Library'}
-        </Button>
-        <Button
-          size="small"
-          variant={showPxfx ? 'primary' : 'secondary'}
-          aria-pressed={showPxfx}
-          onClick={onTogglePxfx}
-          title="Author custom pixel VFX in PixoFX (.pxfx) assembly"
-        >
-          {showPxfx ? 'Hide .pxfx' : 'PixoFX (.pxfx)'}
-        </Button>
-        <Button
-          size="small"
-          variant={showWiring ? 'primary' : 'secondary'}
-          aria-pressed={showWiring}
-          onClick={onToggleWiring}
-        >
-          <Link2 size={11} /> Wiring ({triggersCount})
-        </Button>
-        <Button size="small" variant="ghost" aria-pressed={showDsl} onClick={onToggleDsl}>
-          {showDsl ? 'Hide .pxc' : 'Show .pxc'}
-        </Button>
-        <span className="vfx-skill-editor__divider-v" aria-hidden="true" />
-        <Button size="small" variant="ghost" disabled={!canUndo} onClick={onUndo}>
-          Undo
-        </Button>
-        <Button size="small" variant="ghost" disabled={!canRedo} onClick={onRedo}>
-          Redo
-        </Button>
+        {showLocalUndoRedo && (
+          <>
+            <span className="vfx-skill-editor__divider-v" aria-hidden="true" />
+            <Button size="small" variant="ghost" disabled={!canUndo} onClick={onUndo}>
+              Undo
+            </Button>
+            <Button size="small" variant="ghost" disabled={!canRedo} onClick={onRedo}>
+              Redo
+            </Button>
+          </>
+        )}
         {onSave && (
           <Button size="small" variant="primary" onClick={onSave}>
             {dirty ? 'Save .vfx.json*' : 'Save .vfx.json'}

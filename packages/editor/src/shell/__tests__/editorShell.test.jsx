@@ -150,16 +150,16 @@ describe('EditorShell interactions', () => {
     expect(localStorage.getItem('pixospritz_workspace_layout')).toBeNull();
   });
 
-  it('routes dropped files and tool navigation without placeholder actions', () => {
+  it('routes dropped files and left-rail workspace navigation without placeholder actions', () => {
     const callbacks = renderShell();
     const file = new globalThis.File(['asset'], 'hero.png', { type: 'image/png' });
     const list = document.querySelector('.asset-catalog');
 
     fireEvent.drop(list, { dataTransfer: { files: [file] } });
-    fireEvent.click(screen.getByRole('tab', { name: 'Map / Zone Editor' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Tiles/i }));
 
     expect(callbacks.onAssetsDropFiles).toHaveBeenCalledWith([file]);
-    expect(callbacks.onToolChange).toHaveBeenCalledWith('map-editor');
+    expect(callbacks.onToolChange).toHaveBeenCalledWith('tileset-editor');
   });
 
   it('keeps collapsed assets and inspector panels reopenable', () => {
@@ -216,20 +216,14 @@ describe('EditorShell interactions', () => {
     }
   });
 
-  it('renders the active Workspace Mode Switcher in the header with zero hidden tools', () => {
-    const callbacks = renderShell({ activeTool: 'tileset-editor' });
+  it('renders a clean workspace breadcrumb in the header without a redundant top perspective pill bar', () => {
+    renderShell({ activeTool: 'tileset-editor', activeTabLabel: 'village.json' });
 
-    const tablist = screen.getByRole('tablist', { name: 'Tiles workspace tools' });
-    expect(tablist).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Tileset Studio' })).toHaveAttribute(
-      'aria-selected',
-      'true'
+    expect(screen.queryByRole('tablist', { name: /workspace tools/i })).not.toBeInTheDocument();
+    expect(document.querySelector('.editor-shell__context-badge')?.textContent).toBe('Tiles');
+    expect(document.querySelector('.editor-shell__header__label')?.textContent).toBe(
+      'village.json'
     );
-    expect(screen.queryByRole('tab', { name: 'Tile Definition Editor' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: '3D Block Geometry' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Tileset Studio' }));
-    expect(callbacks.onToolChange).toHaveBeenCalledWith('tileset-editor');
   });
 
   it('suppresses the shell inspector entirely when the active tool owns its inspector', () => {
@@ -239,7 +233,7 @@ describe('EditorShell interactions', () => {
     expect(screen.queryByRole('button', { name: 'Collapse inspector' })).not.toBeInTheDocument();
   });
 
-  it('automatically restores a saved workspace layout on mount and shows all Code workspace tools plus overflow utilities', () => {
+  it('automatically restores a saved workspace layout on mount and shows Code workspace tools in the left rail plus overflow utilities', () => {
     localStorage.setItem(
       'pixospritz_workspace_layout',
       JSON.stringify({ assetsOpen: false, inspectorOpen: false, consoleOpen: true })
@@ -259,12 +253,10 @@ describe('EditorShell interactions', () => {
         'aria-expanded',
         'false'
       );
-      expect(screen.getByRole('tablist', { name: 'Code workspace tools' })).toBeInTheDocument();
-      expect(screen.getByRole('tab', { name: 'Shader Editor' })).toBeInTheDocument();
       expect(
-        screen.getByRole('tab', { name: 'Multiplayer & Network Settings' })
-      ).toBeInTheDocument();
-      expect(screen.getByRole('tab', { name: 'Project Update History' })).toBeInTheDocument();
+        screen.queryByRole('tablist', { name: 'Code workspace tools' })
+      ).not.toBeInTheDocument();
+      expect(document.querySelector('.editor-shell__context-badge')?.textContent).toBe('Code');
 
       fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
       fireEvent.click(screen.getByRole('menuitem', { name: /Import Tiled/i }));

@@ -56,7 +56,8 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
 
     expect(getTool('world-overview')?.title).toBe('World Overview');
     expect(getTool('game-database-editor')?.title).toBe('State & World Database');
-    expect(ALL_WORKSPACE_TOOL_IDS).toContain('avatar-viewer');
+    expect(ALL_WORKSPACE_TOOL_IDS).toContain('character-builder');
+    expect(ALL_WORKSPACE_TOOL_IDS).toContain('hud-editor');
     expect(ALL_WORKSPACE_TOOL_IDS).toContain('shader-editor');
     expect(ALL_WORKSPACE_TOOL_IDS).toContain('update-tracker');
 

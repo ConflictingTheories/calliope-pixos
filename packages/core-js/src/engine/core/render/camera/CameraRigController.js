@@ -88,29 +88,45 @@ export function startCameraRigTween(cam, opts) {
   const startYawDeg = cam.getYawDeg();
   const startPitchDeg = cam.getPitchDeg();
   const startTarget = [cam.cameraPosition.x, cam.cameraPosition.y, cam.cameraPosition.z];
+  const targetYawDeg =
+    opts.targetYawDeg !== undefined ? finiteOr(opts.targetYawDeg, startYawDeg) : startYawDeg;
+  const targetPitchDeg =
+    opts.targetPitchDeg !== undefined
+      ? clampCameraNum(opts.targetPitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, startPitchDeg)
+      : startPitchDeg;
+  const targetDistance =
+    opts.targetDistance !== undefined
+      ? clampCameraNum(opts.targetDistance, MIN_DISTANCE, MAX_DISTANCE, cam.cameraDistance)
+      : cam.cameraDistance;
+  const targetFov =
+    opts.targetFov !== undefined
+      ? clampCameraNum(opts.targetFov, MIN_FOV, MAX_FOV, cam.fov)
+      : cam.fov;
+  const targetPos = opts.targetPos || startTarget;
+  const durMs = finiteOr(opts.durationMs, 220);
+
+  if (durMs <= 0) {
+    cam._rigTween = null;
+    cam._setFocusPoint(targetPos[0], targetPos[1], targetPos[2]);
+    cam._setOrientationDeg(targetYawDeg, targetPitchDeg, targetDistance, targetFov);
+    cam._rebuildViewMatrix();
+    opts.onDone?.();
+    return;
+  }
+
   cam._rigTween = {
     elapsed: 0,
-    duration: Math.max(0.01, finiteOr(opts.durationMs, 220) / 1000),
+    duration: Math.max(0.01, durMs / 1000),
     startYawDeg,
-    targetYawDeg:
-      opts.targetYawDeg !== undefined ? finiteOr(opts.targetYawDeg, startYawDeg) : startYawDeg,
+    targetYawDeg,
     startPitchDeg,
-    targetPitchDeg:
-      opts.targetPitchDeg !== undefined
-        ? clampCameraNum(opts.targetPitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, startPitchDeg)
-        : startPitchDeg,
+    targetPitchDeg,
     startDistance: cam.cameraDistance,
-    targetDistance:
-      opts.targetDistance !== undefined
-        ? clampCameraNum(opts.targetDistance, MIN_DISTANCE, MAX_DISTANCE, cam.cameraDistance)
-        : cam.cameraDistance,
+    targetDistance,
     startFov: cam.fov,
-    targetFov:
-      opts.targetFov !== undefined
-        ? clampCameraNum(opts.targetFov, MIN_FOV, MAX_FOV, cam.fov)
-        : cam.fov,
+    targetFov,
     startTarget,
-    targetPos: opts.targetPos || startTarget,
+    targetPos,
     onDone: opts.onDone || null,
   };
 }

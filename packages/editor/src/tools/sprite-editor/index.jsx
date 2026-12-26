@@ -14,8 +14,8 @@
  */
 
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Film, GitBranch, Settings } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Box, Clock, Film, GitBranch, Layers, Settings } from 'lucide-react';
 import { Button, Tabs } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -32,8 +32,10 @@ import SpriteEditorTabsBody from './SpriteEditorTabsBody.jsx';
 import SpritePreviewRail from './SpritePreviewRail.jsx';
 import SpriteEditorContextMenu from './SpriteEditorContextMenu.jsx';
 
+const LazySpriteBaker = lazy(() => import('../../previews/model-preview/SpriteBaker.jsx'));
+
 /**
- * @param {{ content: string, onSave: Function, resolveSpriteImage: Function, listPackageImages: Function, [key: string]: any }} props - Component props.
+ * @param {{ content?: string, onSave?: Function, resolveSpriteImage?: Function, listPackageImages?: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function SpriteEditor({
@@ -44,10 +46,16 @@ export default function SpriteEditor({
   tabId,
   documentPath,
   onRegisterUndoHandler = null,
+  initialStudioMode = 'slice',
+  initialModel = null,
+  hasPackage = false,
+  onImportBakedSprite = null,
+  onImportBakedLayerSet = null,
 }) {
   const effectiveTabId = tabId || documentPath;
   const toast = useToast();
   const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
+  const [studioMode, setStudioMode] = useState(initialStudioMode === 'bake' ? 'bake' : 'slice');
   const [spriteData, setSpriteData] = useState(null);
   const [spriteImage, setSpriteImage] = useState(null);
   const [packageImages, setPackageImages] = useState([]);
@@ -481,7 +489,7 @@ export default function SpriteEditor({
 
   useShellSave(effectiveTabId, () => (dirty ? handleSave() : undefined));
 
-  if (!spriteData) {
+  if (!spriteData && studioMode !== 'bake') {
     return (
       <div className="sprite-editor sprite-editor--loading" role="status">
         Loading sprite data…
@@ -500,171 +508,240 @@ export default function SpriteEditor({
       f[1] + tile[1] > sheet[1]
   ).length;
 
-  const tabItems = [
-    {
-      key: 'frames',
-      label: 'Frames',
-      icon: <Film size={13} aria-hidden="true" />,
-      badge: frameList.length,
-    },
-    {
-      key: 'animations',
-      label: 'Animations',
-      icon: <Clock size={13} aria-hidden="true" />,
-      badge: Object.keys(spriteData.animations || {}).length,
-    },
-    {
-      key: 'states',
-      label: 'States',
-      icon: <GitBranch size={13} aria-hidden="true" />,
-      badge: (spriteData.states || []).length,
-    },
-    { key: 'sprite', label: 'Sprite', icon: <Settings size={13} aria-hidden="true" /> },
-  ];
+  const tabItems = spriteData
+    ? [
+        {
+          key: 'frames',
+          label: 'Frames',
+          icon: <Film size={13} aria-hidden="true" />,
+          badge: frameList.length,
+        },
+        {
+          key: 'animations',
+          label: 'Animations',
+          icon: <Clock size={13} aria-hidden="true" />,
+          badge: Object.keys(spriteData.animations || {}).length,
+        },
+        {
+          key: 'states',
+          label: 'States',
+          icon: <GitBranch size={13} aria-hidden="true" />,
+          badge: (spriteData.states || []).length,
+        },
+        { key: 'sprite', label: 'Sprite', icon: <Settings size={13} aria-hidden="true" /> },
+      ]
+    : [];
 
   return (
     <div className="sprite-editor" ref={rootRef}>
       <header className="sprite-editor__header">
         <div className="sprite-editor__title">
-          <h2>{spriteData.type ? `Sprite · ${spriteData.type}` : 'Sprite'}</h2>
+          <h2>
+            {studioMode === 'bake'
+              ? 'Sprite Studio'
+              : spriteData?.type
+                ? `Sprite · ${spriteData.type}`
+                : 'Sprite Studio'}
+          </h2>
           <p>
-            {sheet[0]}×{sheet[1]}px sheet · {tile[0]}×{tile[1]}px cells
-            {error || imageError ? ' · sheet issue' : ''}
+            {studioMode === 'bake'
+              ? '3D-to-2.5HD offline WebGL2 & Blender baker'
+              : `${sheet[0]}×${sheet[1]}px sheet · ${tile[0]}×${tile[1]}px cells${error || imageError ? ' · sheet issue' : ''}`}
           </p>
         </div>
+
+        <div className="sprite-editor__mode-switch" role="tablist" aria-label="Sprite Studio modes">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={studioMode === 'slice'}
+            className={`sprite-editor__mode-tab${studioMode === 'slice' ? ' is-active' : ''}`}
+            disabled={!spriteData && studioMode === 'bake'}
+            onClick={() => setStudioMode('slice')}
+          >
+            <Layers size={13} aria-hidden="true" />
+            Slice &amp; Animate
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={studioMode === 'bake'}
+            className={`sprite-editor__mode-tab${studioMode === 'bake' ? ' is-active' : ''}`}
+            onClick={() => setStudioMode('bake')}
+          >
+            <Box size={13} aria-hidden="true" />
+            3D Model Baker
+          </button>
+        </div>
+
         <div className="sprite-editor__header-actions">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={undo}
-            disabled={historyIndex <= 0}
-            aria-label="Undo"
-            title="Undo (Ctrl+Z)"
-          >
-            Undo
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={redo}
-            disabled={historyIndex >= historyLength - 1}
-            aria-label="Redo"
-            title="Redo (Ctrl+Shift+Z)"
-          >
-            Redo
-          </Button>
-          <span className={`sprite-editor__dirty${dirty ? ' is-dirty' : ''}`} role="status">
-            {dirty ? '● Unsaved' : '✓ Saved'}
-          </span>
-          <Button variant="primary" size="sm" onClick={handleSave} disabled={!dirty}>
-            Save sprite
-          </Button>
+          {studioMode === 'slice' && (
+            <>
+              {typeof onRegisterUndoHandler !== 'function' && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={undo}
+                    disabled={historyIndex <= 0}
+                    aria-label="Undo"
+                    title="Undo (Ctrl+Z)"
+                  >
+                    Undo
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={redo}
+                    disabled={historyIndex >= historyLength - 1}
+                    aria-label="Redo"
+                    title="Redo (Ctrl+Shift+Z)"
+                  >
+                    Redo
+                  </Button>
+                </>
+              )}
+              <span className={`sprite-editor__dirty${dirty ? ' is-dirty' : ''}`} role="status">
+                {dirty ? '● Unsaved' : '✓ Saved'}
+              </span>
+              <Button variant="primary" size="sm" onClick={handleSave} disabled={!dirty}>
+                Save sprite
+              </Button>
+            </>
+          )}
         </div>
       </header>
 
-      <div className="ps-sprite-editor__status-strip">
-        Slice and animate imported sheets here. Draw or edit pixels in Aseprite (or any pixel
-        editor), then import the sheet.
-      </div>
+      {studioMode === 'bake' ? (
+        <div className="sprite-editor__bake-stage" role="tabpanel" aria-label="3D Model Baker">
+          <Suspense
+            fallback={
+              <div className="sprite-editor sprite-editor--loading" role="status">
+                Loading 3D Sprite Baker…
+              </div>
+            }
+          >
+            <LazySpriteBaker
+              embedded
+              initialModelUrl={initialModel?.url || null}
+              initialModelName={initialModel?.name || ''}
+              initialMtlContent={initialModel?.mtlContent || ''}
+              initialTextures={initialModel?.textures || null}
+              hasPackage={hasPackage}
+              onImportBakedSprite={onImportBakedSprite}
+              onImportBakedLayerSet={onImportBakedLayerSet}
+            />
+          </Suspense>
+        </div>
+      ) : (
+        <div className="sprite-editor__workspace" role="tabpanel" aria-label="Slice & Animate">
+          {(error || imageError) && (
+            <div className="sprite-editor__alert" role="alert">
+              {error || `Spritesheet: ${imageError}`}
+            </div>
+          )}
 
-      {(error || imageError) && (
-        <div className="sprite-editor__alert" role="alert">
-          {error || `Spritesheet: ${imageError}`}
+          <div className="sprite-editor__body">
+            {/* ---------- Left: sheet + framed inspector deck ---------- */}
+            <div className="sprite-editor__left">
+              <SpriteEditorSheetPanel
+                spriteData={spriteData}
+                selectedDirection={selectedDirection}
+                setSelectedDirection={setSelectedDirection}
+                setSelectedFrame={setSelectedFrame}
+                setIsPlaying={setIsPlaying}
+                openContextMenu={openContextMenu}
+                camera={camera}
+                setCamera={setCamera}
+                fitCamera={fitCamera}
+                hover={hover}
+                tile={tile}
+                wrapperRef={wrapperRef}
+                canvasRef={canvasRef}
+                panning={panning}
+                handlePointerDown={handlePointerDown}
+                handlePointerUp={handlePointerUp}
+                cancelPan={cancelPan}
+                handlePointerMove={handlePointerMove}
+                setHover={setHover}
+                handleContextMenu={handleContextMenu}
+              />
+
+              <section className="sprite-editor__deck" aria-label="Sprite configuration">
+                <div className="sprite-editor__tabs">
+                  <Tabs
+                    tabs={tabItems}
+                    activeKey={tab}
+                    onChange={setTab}
+                    ariaLabel="Sprite sections"
+                  />
+                </div>
+
+                <SpriteEditorTabsBody
+                  tab={tab}
+                  frameList={frameList}
+                  selectedFrame={selectedFrame}
+                  setSelectedFrame={setSelectedFrame}
+                  setIsPlaying={setIsPlaying}
+                  openContextMenu={openContextMenu}
+                  image={imageRef.current}
+                  tile={tile}
+                  sheet={sheet}
+                  currentFrameIndex={currentFrameIndex}
+                  currentFrame={currentFrame}
+                  addFrame={addFrame}
+                  updateFrameCoordinate={updateFrameCoordinate}
+                  duplicateFrame={duplicateFrame}
+                  sliceCurrentRow={sliceCurrentRow}
+                  autoFill8Directions={autoFill8Directions}
+                  removeFrame={removeFrame}
+                  framesOutOfRange={framesOutOfRange}
+                  directionFrameCount={spriteData.frames[selectedDirection].length}
+                  spriteData={spriteData}
+                  selectedAnimation={selectedAnimation}
+                  setSelectedAnimation={setSelectedAnimation}
+                  selectedDirection={selectedDirection}
+                  addAnimation={addAnimation}
+                  removeAnimation={removeAnimation}
+                  updateAnimation={updateAnimation}
+                  updateAnimationFrames={updateAnimationFrames}
+                  selectedStateIndex={selectedStateIndex}
+                  setSelectedStateIndex={setSelectedStateIndex}
+                  mut={mut}
+                  packageImages={packageImages}
+                  updateSpriteProperty={updateSpriteProperty}
+                />
+              </section>
+            </div>
+
+            {/* ---------- Right: docked ShellInspectorPortal preview rail ---------- */}
+            <SpritePreviewRail
+              previewCanvasRef={previewCanvasRef}
+              imageRef={imageRef}
+              spriteData={spriteData}
+              spriteImage={spriteImage}
+              selectedDirection={selectedDirection}
+              setSelectedDirection={setSelectedDirection}
+              selectedAnimation={selectedAnimation}
+              selectedFrame={selectedFrame}
+              setSelectedFrame={setSelectedFrame}
+              animOrder={animOrder}
+              currentFrame={currentFrame}
+              tile={tile}
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              togglePlay={togglePlay}
+              loop={loop}
+              setLoop={setLoop}
+              onionSkin={onionSkin}
+              setOnionSkin={setOnionSkin}
+              animationSpeed={animationSpeed}
+              setAnimationSpeed={setAnimationSpeed}
+              updateAnimation={updateAnimation}
+            />
+          </div>
         </div>
       )}
-
-      <div className="sprite-editor__body">
-        {/* ---------- Left: sheet + tabs ---------- */}
-        <div className="sprite-editor__left">
-          <SpriteEditorSheetPanel
-            spriteData={spriteData}
-            selectedDirection={selectedDirection}
-            setSelectedDirection={setSelectedDirection}
-            setSelectedFrame={setSelectedFrame}
-            setIsPlaying={setIsPlaying}
-            openContextMenu={openContextMenu}
-            camera={camera}
-            setCamera={setCamera}
-            fitCamera={fitCamera}
-            hover={hover}
-            tile={tile}
-            wrapperRef={wrapperRef}
-            canvasRef={canvasRef}
-            panning={panning}
-            handlePointerDown={handlePointerDown}
-            handlePointerUp={handlePointerUp}
-            cancelPan={cancelPan}
-            handlePointerMove={handlePointerMove}
-            setHover={setHover}
-            handleContextMenu={handleContextMenu}
-          />
-
-          <div className="sprite-editor__tabs">
-            <Tabs tabs={tabItems} activeKey={tab} onChange={setTab} ariaLabel="Sprite sections" />
-          </div>
-
-          <SpriteEditorTabsBody
-            tab={tab}
-            frameList={frameList}
-            selectedFrame={selectedFrame}
-            setSelectedFrame={setSelectedFrame}
-            setIsPlaying={setIsPlaying}
-            openContextMenu={openContextMenu}
-            image={imageRef.current}
-            tile={tile}
-            sheet={sheet}
-            currentFrameIndex={currentFrameIndex}
-            currentFrame={currentFrame}
-            addFrame={addFrame}
-            updateFrameCoordinate={updateFrameCoordinate}
-            duplicateFrame={duplicateFrame}
-            sliceCurrentRow={sliceCurrentRow}
-            autoFill8Directions={autoFill8Directions}
-            removeFrame={removeFrame}
-            framesOutOfRange={framesOutOfRange}
-            directionFrameCount={spriteData.frames[selectedDirection].length}
-            spriteData={spriteData}
-            selectedAnimation={selectedAnimation}
-            setSelectedAnimation={setSelectedAnimation}
-            selectedDirection={selectedDirection}
-            addAnimation={addAnimation}
-            removeAnimation={removeAnimation}
-            updateAnimation={updateAnimation}
-            updateAnimationFrames={updateAnimationFrames}
-            selectedStateIndex={selectedStateIndex}
-            setSelectedStateIndex={setSelectedStateIndex}
-            mut={mut}
-            packageImages={packageImages}
-            updateSpriteProperty={updateSpriteProperty}
-          />
-        </div>
-
-        {/* ---------- Right: always-visible sticky preview rail ---------- */}
-        <SpritePreviewRail
-          previewCanvasRef={previewCanvasRef}
-          imageRef={imageRef}
-          spriteData={spriteData}
-          spriteImage={spriteImage}
-          selectedDirection={selectedDirection}
-          setSelectedDirection={setSelectedDirection}
-          selectedAnimation={selectedAnimation}
-          selectedFrame={selectedFrame}
-          setSelectedFrame={setSelectedFrame}
-          animOrder={animOrder}
-          currentFrame={currentFrame}
-          tile={tile}
-          isPlaying={isPlaying}
-          setIsPlaying={setIsPlaying}
-          togglePlay={togglePlay}
-          loop={loop}
-          setLoop={setLoop}
-          onionSkin={onionSkin}
-          setOnionSkin={setOnionSkin}
-          animationSpeed={animationSpeed}
-          setAnimationSpeed={setAnimationSpeed}
-          updateAnimation={updateAnimation}
-        />
-      </div>
 
       <SpriteEditorContextMenu
         ctxMenu={ctxMenu}

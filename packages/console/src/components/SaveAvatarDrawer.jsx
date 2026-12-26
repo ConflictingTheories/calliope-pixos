@@ -37,6 +37,8 @@ export default function SaveAvatarDrawer({
   onExportPxa,
   onPushCloudCard = null,
   onPullCloudCard = null,
+  studioAvatarUrl = '../editor/index.html?mode=demo&tool=character-builder',
+  onCreateAvatarInStudio = null,
   onClose,
 }) {
   const [confirmOverwriteSlot, setConfirmOverwriteSlot] = useState(null);
@@ -311,6 +313,27 @@ export default function SaveAvatarDrawer({
           >
             Pull Cloud Card
           </Button>
+        )}
+        {onCreateAvatarInStudio ? (
+          <Button
+            variant="secondary"
+            size="small"
+            className="launcher-button secondary compact"
+            onClick={onCreateAvatarInStudio}
+          >
+            Create .pxa in Studio
+          </Button>
+        ) : (
+          studioAvatarUrl && (
+            <a
+              href={studioAvatarUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="launcher-button secondary compact"
+            >
+              Create .pxa in Studio
+            </a>
+          )
         )}
       </div>
       {saveNotice && <p className="drawer-save-notice">{saveNotice}</p>}

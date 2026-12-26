@@ -17,9 +17,10 @@
 .catalog-card {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-md);
+  border-radius: 20px;
   background: var(--px-web-white);
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid rgba(20, 88, 168, 0.14);
+  border-bottom: 5px solid rgba(20, 88, 168, 0.18);
   box-shadow: var(--cloud-bevel), var(--shadow-soft);
   overflow: hidden;
   transition:
@@ -29,9 +30,10 @@
 }
 
 .catalog-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-5px);
   box-shadow: var(--cloud-bevel), var(--shadow-lift);
-  border-color: rgba(11, 132, 216, 0.26);
+  border-color: rgba(0, 168, 232, 0.36);
+  border-bottom-color: var(--px-web-link-bright);
 }
 
 .catalog-card__cover {

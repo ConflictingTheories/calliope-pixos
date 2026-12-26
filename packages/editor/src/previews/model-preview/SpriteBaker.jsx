@@ -30,6 +30,7 @@ import './SpriteBaker.css';
  * @returns {JSX.Element}
  */
 export default function SpriteBaker({
+  embedded = false,
   initialModelUrl = null,
   initialModelName = '',
   initialMtlContent = '',
@@ -236,17 +237,21 @@ export default function SpriteBaker({
         if (e.dataTransfer?.files?.length) handleLoadModelFiles(e.dataTransfer.files);
       }}
     >
-      <header className="sprite-baker__header">
-        <div className="sprite-baker__title">
-          <Camera size={18} aria-hidden="true" />
-          <div>
-            <h2>3D-to-2.5HD Sprite Baker</h2>
-            <p>
-              Offline WebGL2 baker: capture any 3D character (.glb / .gltf) into a pixelated,
-              outlined 4/8-direction sprite sheet with auto-linked PixoScript action declarations.
-            </p>
+      <header
+        className={`sprite-baker__header${embedded ? ' sprite-baker__header--embedded' : ''}`}
+      >
+        {!embedded && (
+          <div className="sprite-baker__title">
+            <Camera size={18} aria-hidden="true" />
+            <div>
+              <h2>3D-to-2.5HD Sprite Baker</h2>
+              <p>
+                Offline WebGL2 baker: capture any 3D character (.glb / .gltf) into a pixelated,
+                outlined 4/8-direction sprite sheet with auto-linked PixoScript action declarations.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
         <div className="sprite-baker__tabs" role="tablist" aria-label="Baker modes">
           <button
             type="button"

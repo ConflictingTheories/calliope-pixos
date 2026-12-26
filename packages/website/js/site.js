@@ -25,7 +25,6 @@
     'game-velvet-heist-stealth': 'assets/worlds/velvet-heist-stealth.jpg',
     'game-verdant-sanctum': 'assets/worlds/verdant-sanctum.jpg',
     'game-warden': 'assets/worlds/warden.jpg',
-    'game-yuletide-nocturne': 'assets/worlds/yuletide-nocturne.jpg',
   };
 
   const PACK_ART_BY_ID = {

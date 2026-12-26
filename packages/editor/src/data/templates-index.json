@@ -126,7 +126,7 @@
       "difficulty": "beginner",
       "description": "Warm two-host 2.5HD diorama booth with speaker camera cuts, @subtitle captions, and ready-to-export 9:16 / 16:9 podcast episode framing.",
       "genre": "Animated Podcast / Audio Drama",
-      "formatMode": "podcast",
+      "formatMode": "cinema",
       "category": "beginner",
       "teaches": ["Multi-Host Portrait Staging", "@subtitle Captions", "Media Transport & Clips"],
       "tags": ["podcast", "audio-drama", "captions", "subtitles", "9:16", "2.5hd"],

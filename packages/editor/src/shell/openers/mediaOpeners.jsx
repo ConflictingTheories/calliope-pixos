@@ -107,17 +107,34 @@ export async function openAudioPreviewEntry({
 }
 
 /**
- * Opens sprite baker entry.
- * @param {{ initialModel?: any, openTab: any, zip: JSZip, SpriteBaker: any, [key: string]: any }} options - Options object.
+ * Opens sprite baker entry inside the unified Sprite Studio (3D Bake mode).
+ * @param {{ initialModel?: any, openTab: any, zip: JSZip, SpriteEditor?: any, SpriteBaker?: any, [key: string]: any }} options - Options object.
  */
 export function openSpriteBakerEntry({
   initialModel = null,
   openTab,
   zip,
+  SpriteEditor,
   SpriteBaker,
   handleImportBakedSprite,
   handleImportBakedLayerSet,
 }) {
+  if (SpriteEditor) {
+    openTab(
+      'sprite-baker',
+      'Sprite Studio · 3D Bake',
+      <SpriteEditor
+        key={`sprite-studio-bake-${initialModel?.name || 'default'}`}
+        initialStudioMode="bake"
+        initialModel={initialModel}
+        hasPackage={Boolean(zip)}
+        onImportBakedSprite={handleImportBakedSprite}
+        onImportBakedLayerSet={handleImportBakedLayerSet}
+      />,
+      'tool'
+    );
+    return;
+  }
   openTab(
     'sprite-baker',
     '3D Sprite Baker',
@@ -136,7 +153,7 @@ export function openSpriteBakerEntry({
 }
 
 /**
- * Opens sprite editor entry.
+ * Opens sprite editor entry (unified Sprite Studio with Slice & Animate + 3D Bake).
  * @param {{ entry: any, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
@@ -150,6 +167,8 @@ export async function openSpriteEditorEntry({
   openTab,
   toolCore,
   SpriteEditorTool,
+  handleImportBakedSprite,
+  handleImportBakedLayerSet,
 }) {
   const spriteContent = await getData(entry, true);
   const fullPath = getEntryFullPath(entry);
@@ -186,7 +205,12 @@ export async function openSpriteEditorEntry({
       documentPath={fullPath}
       core={toolCore}
       text={spriteContent}
-      initialProps={{ resolveSpriteImage }}
+      initialProps={{
+        resolveSpriteImage,
+        hasPackage: Boolean(zip),
+        onImportBakedSprite: handleImportBakedSprite,
+        onImportBakedLayerSet: handleImportBakedLayerSet,
+      }}
     />
   );
 }

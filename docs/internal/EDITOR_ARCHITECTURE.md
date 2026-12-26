@@ -6,21 +6,21 @@
 
 Workspace membership and tool IDs are declared in `STUDIO_WORKSPACES` (`src/shell/perspectives.js`):
 
-| Band      | Workspace            | Default Tool          | Tools (canonical IDs)                                                                           |
-| --------- | -------------------- | --------------------- | ----------------------------------------------------------------------------------------------- |
-| **Space** | `world` (World)      | `world-overview`      | `world-overview`, `map-editor`, `skybox-editor`                                                 |
-| **Space** | `tilesets` (Tiles)   | `tileset-editor`      | `tileset-editor`, `tile-editor`, `geometry-editor`                                              |
-| **Space** | `characters` (Chars) | `sprite-editor`       | `sprite-editor`, `character-builder`, `avatar-viewer`, `sprite-baker`, `model-preview`          |
-| **Play**  | `story` (Story)      | `cutscene-tool`       | `cutscene-tool`, `vfx-skill-editor`                                                             |
-| **Play**  | `systems` (Systems)  | `rpg-database-editor` | `rpg-database-editor`, `mode-editor`                                                            |
-| **Play**  | `ui` (UI)            | `hud-editor`          | `hud-editor`, `menu-editor`                                                                     |
-| **Tech**  | `code` (Code)        | `script-editor`       | `script-editor`, `shader-editor`, `network-editor`, `ai-generator` (optional), `update-tracker` |
+| Band      | Workspace            | Default Tool           | Tools (canonical IDs)                                                                                            |
+| --------- | -------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Space** | `world` (World)      | `world-overview`       | `world-overview`, `map-editor` (2.5HD Map + Skybox & Atmosphere)                                                 |
+| **Space** | `tilesets` (Tiles)   | `tileset-editor`       | `tileset-editor` (Tileset Studio: Atlas, 3D Bricks, Composite Tiles & Sandbox)                                   |
+| **Space** | `characters` (Chars) | `sprite-editor`        | `sprite-editor` (Sprite Studio: Slice + 3D Bake), `character-builder` (Character + .pxa Studio), `model-preview` |
+| **Play**  | `story` (Story)      | `cutscene-tool`        | `cutscene-tool`, `vfx-skill-editor`                                                                              |
+| **Play**  | `systems` (Systems)  | `game-database-editor` | `game-database-editor`, `mode-editor`, `pack-plugins`                                                            |
+| **Play**  | `ui` (UI)            | `hud-editor`           | `hud-editor` (UI & HUD Studio: HUD, 9-Slice Themes, Mobile Pad & Menus)                                          |
+| **Tech**  | `code` (Code)        | `script-editor`        | `script-editor`, `shader-editor`, `network-editor`, `ai-generator` (optional), `update-tracker`                  |
 
 _(Internal `PERSPECTIVES` is retained for compatibility grouping in `getPerspectiveForTool`, `useWorkspaceTabs`, and rail helpers.)_
 
 ### Tool ID normalization (`normalizeToolId`)
 
-`normalizeToolId(toolId)` in `src/shell/perspectives.js` normalizes falsy tool IDs to `'world-overview'` (`toolId || 'world-overview'`).
+`normalizeToolId(toolId)` in `src/shell/perspectives.js` normalizes consolidated and legacy tool IDs to their canonical Studio IDs (`'rpg-database-editor'` → `'game-database-editor'`, `'tile-editor' | 'geometry-editor' | 'tileset-studio'` → `'tileset-editor'`, `'skybox-editor'` → `'map-editor'`, `'sprite-baker'` → `'sprite-editor'`, `'avatar-viewer'` → `'character-builder'`, `'menu-editor'` → `'hud-editor'`, and falsy IDs → `'world-overview'`).
 
 ### Perspective lookup (`getPerspectiveForTool`)
 
@@ -31,8 +31,8 @@ _(Internal `PERSPECTIVES` is retained for compatibility grouping in `getPerspect
 Every file opened from the asset catalog or cross-tool links resolves through `toolRegistry.js`. Registered tool IDs and their loaders:
 
 - **World:** `world-overview`, `map-editor`, `portal-editor`, `light-editor`, `skybox-editor`, `image-preview`
-- **Story:** `cutscene-tool`, `rpg-database-editor`, `mode-editor`, `hud-editor`
-- **Craft:** `sprite-editor`, `character-builder`, `vfx-skill-editor`, `tileset-editor`, `tile-editor`, `avatar-viewer`, `model-preview`
+- **Story:** `cutscene-tool`, `game-database-editor`, `mode-editor`, `pack-plugins`, `hud-editor`
+- **Craft:** `sprite-editor` (consolidated with `sprite-baker`), `character-builder` (consolidated with `avatar-viewer`), `vfx-skill-editor`, `tileset-editor` (consolidated with `tile-editor` & `geometry-editor`), `model-preview`
 - **Code:** `script-editor`, `shader-editor`, `ai-generator`
 
 Auxiliary panels (`portal-editor`, `light-editor`, `behavior-editor`, `skybox-editor`, `image-preview`) each belong to the `world` perspective and are routed through the registry, not hardcoded in `app.jsx`.

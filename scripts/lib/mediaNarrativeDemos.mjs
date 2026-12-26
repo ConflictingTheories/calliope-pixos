@@ -1546,7 +1546,6 @@ Maya: "Question from Calgary: can I cut a 9:16 vertical clip straight out of Spr
     ],
     sprites: [
       { id: 'detective', fromDemo: 'emberfall-haven', fromSprite: 'scout', grade: { hue: 14, sat: 0.85, val: 0.94 } },
-      { id: 'desk_clue', fromDemo: 'yuletide-nocturne', fromSprite: 'clue_ledger' },
       { id: 'clock_gear', fromDemo: 'emberfall-haven', fromSprite: 'sundial' },
       { id: 'secret_shelf', fromDemo: 'emberfall-haven', fromSprite: 'chest' },
     ],

@@ -29,13 +29,7 @@ export const STUDIO_WORKSPACES = [
         id: 'map-editor',
         label: '2.5HD Map',
         title: 'Map / Zone Editor',
-        hint: 'Paint tiles, heights, portals, lights & entities',
-      },
-      {
-        id: 'skybox-editor',
-        label: 'Skybox',
-        title: 'Skybox & Atmosphere',
-        hint: 'Horizon gradients, fog & lighting presets',
+        hint: 'Paint tiles, heights, portals, lights, skybox & atmosphere',
       },
     ],
   },
@@ -62,32 +56,20 @@ export const STUDIO_WORKSPACES = [
     band: 'spatial',
     perspective: 'craft',
     description:
-      'Character & Sprite Studio — Sprite sheets, 48×64 Designer, .pxa Avatars, 3D Baker & Models',
+      'Character & Sprite Studio — Sprite & 3D Bake Studio, 48×64 Designer, .pxa Avatars & 3D Models',
     defaultTool: 'sprite-editor',
     tools: [
       {
         id: 'sprite-editor',
-        label: 'Sprites',
-        title: 'Sprite & Animation Editor',
-        hint: 'Slice sheets & map 8-dir walk animations',
+        label: 'Sprite Studio',
+        title: 'Sprite & 3D Bake Studio',
+        hint: 'Slice sheets, map 8-dir walk animations & bake 3D models into sprites',
       },
       {
         id: 'character-builder',
-        label: 'Designer',
-        title: 'Character Builder & Status Studio',
-        hint: '48×64 modular rig layers & character stats',
-      },
-      {
-        id: 'avatar-viewer',
-        label: '.pxa Viewer',
-        title: 'Universal Avatar (.pxa) Viewer',
-        hint: 'Inspect portable avatars & simulate BYOC rules',
-      },
-      {
-        id: 'sprite-baker',
-        label: '3D Baker',
-        title: '3D-to-2.5HD Sprite Baker',
-        hint: 'Render 3D models into pixel-aligned sheets',
+        label: 'Character Studio',
+        title: 'Character & .pxa Avatar Studio',
+        hint: '48×64 modular rig layers, stats, party rules & .pxa BYOC avatars',
       },
       {
         id: 'model-preview',
@@ -153,20 +135,14 @@ export const STUDIO_WORKSPACES = [
     label: 'UI',
     band: 'narrative',
     perspective: 'craft',
-    description: 'UI & HUD Studio — Declarative HUD, 9-slice UI themes & game menus',
+    description: 'UI & HUD Studio — Declarative HUD, 9-slice UI themes, mobile pad & game menus',
     defaultTool: 'hud-editor',
     tools: [
       {
         id: 'hud-editor',
-        label: 'HUD & Themes',
-        title: 'HUD & UI Theme Studio',
-        hint: 'Declarative HUD layout, 9-slice frames & UI SFX',
-      },
-      {
-        id: 'menu-editor',
-        label: 'Menus',
-        title: 'Menu Editor',
-        hint: 'Title, pause, shop & dialogue menu trees',
+        label: 'UI & HUD Studio',
+        title: 'UI, HUD & Menu Studio',
+        hint: 'Declarative HUD layout, 9-slice frames, mobile pad & game menus',
       },
     ],
   },
@@ -243,6 +219,10 @@ export function normalizeToolId(toolId) {
   if (toolId === 'tile-editor' || toolId === 'geometry-editor' || toolId === 'tileset-studio') {
     return 'tileset-editor';
   }
+  if (toolId === 'skybox-editor') return 'map-editor';
+  if (toolId === 'sprite-baker') return 'sprite-editor';
+  if (toolId === 'avatar-viewer') return 'character-builder';
+  if (toolId === 'menu-editor') return 'hud-editor';
   return toolId || 'world-overview';
 }
 

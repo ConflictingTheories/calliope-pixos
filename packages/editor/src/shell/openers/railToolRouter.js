@@ -106,6 +106,57 @@ export function dispatchRailToolSelect(toolId, opts, ctx) {
     return;
   }
   if (toolId === 'avatar-viewer') {
+    const existingCharTab = tabsRef.current.find(t => {
+      if (t.id === 'character-builder') return true;
+      try {
+        return resolveToolForFile(t.id)?.id === 'character-builder';
+      } catch {
+        return false;
+      }
+    });
+    if (existingCharTab) {
+      setActiveTabId(existingCharTab.id);
+      setTimeout(() => {
+        document.dispatchEvent(
+          new CustomEvent('px:character-studio-mode', { detail: { mode: 'avatar' } })
+        );
+      }, 0);
+      return;
+    }
+    if (
+      CharacterBuilder &&
+      openContentRailTab('character-builder', {
+        zip,
+        setZip,
+        assets,
+        assetCatalog,
+        bus,
+        getData,
+        toDataUri,
+        activeMapPath,
+        findEntryByPath,
+        openFileRef,
+        writeFile,
+        refreshPackageView,
+        buildAssetList,
+        handleAssetSelectRef,
+        handleRailToolSelectRef,
+        modals,
+        openTab,
+        toast,
+        VFXSkillEditor,
+        GameDatabaseEditor,
+        CharacterBuilder,
+        CutsceneTool,
+      })
+    ) {
+      setTimeout(() => {
+        document.dispatchEvent(
+          new CustomEvent('px:character-studio-mode', { detail: { mode: 'avatar' } })
+        );
+      }, 40);
+      return;
+    }
     void openAvatarViewerWorkspaceTab({
       zip,
       getData,
@@ -120,6 +171,94 @@ export function dispatchRailToolSelect(toolId, opts, ctx) {
       handleRailToolSelectRef,
       modals,
       AvatarArchiveViewer,
+    });
+    return;
+  }
+  if (
+    !opts?.standalone &&
+    openMapModeRailTool(toolId, {
+      zip,
+      manifestData,
+      tabsRef,
+      setActiveTabId,
+      getEntryFullPath,
+      openFileRef,
+      pendingMapModeRef,
+      modals,
+    })
+  ) {
+    return;
+  }
+  if (toolId === 'menu-editor') {
+    const existingHudTab = tabsRef.current.find(t => t.id === 'hud-editor');
+    if (existingHudTab) {
+      setActiveTabId(existingHudTab.id);
+      setTimeout(() => {
+        document.dispatchEvent(
+          new CustomEvent('px:hud-studio-section', { detail: { section: 'menus' } })
+        );
+      }, 0);
+      return;
+    }
+    if (
+      HudEditorTool &&
+      openSystemWorkspaceTab('hud-editor', {
+        opts: { ...opts, section: 'menus' },
+        zip,
+        bus,
+        assets,
+        assetCatalog,
+        manifestData,
+        manifestDataRef,
+        updateLog,
+        setUpdateLog,
+        modals,
+        playtest,
+        readPackageText,
+        writeFile,
+        writeFileRef,
+        refreshPackageViewRef,
+        handleSaveManifest,
+        handleSaveManifestRef,
+        handleSaveMode,
+        handleDeleteMode,
+        handleSaveShader,
+        handleDeleteShader,
+        readMapSkybox,
+        handleApplySkybox,
+        handleApplyShaderToMap,
+        handleAssetSelectRef,
+        handleRailToolSelectRef,
+        openTab,
+        doCloseTab,
+        HudEditorTool,
+        ModeEditor,
+        PackPluginsTool,
+        SkyboxEditor,
+        ShaderEditor,
+        NetworkEditor,
+        UpdateTracker,
+      })
+    ) {
+      return;
+    }
+    openMenuWorkspaceTab({
+      tabsRef,
+      setActiveTabId,
+      zip,
+      findEntryByPath,
+      openFileRef,
+      activeMapPath,
+      activeMapData,
+      setActiveMapData,
+      writeFileRef,
+      refreshPackageViewRef,
+      manifestData,
+      handleSaveManifest,
+      handleRailToolSelectRef,
+      openTab,
+      toolCore,
+      MenuEditorTool,
     });
     return;
   }
@@ -162,42 +301,6 @@ export function dispatchRailToolSelect(toolId, opts, ctx) {
       UpdateTracker,
     })
   ) {
-    return;
-  }
-  if (
-    openMapModeRailTool(toolId, {
-      zip,
-      manifestData,
-      tabsRef,
-      setActiveTabId,
-      getEntryFullPath,
-      openFileRef,
-      pendingMapModeRef,
-      modals,
-    })
-  ) {
-    return;
-  }
-
-  if (toolId === 'menu-editor') {
-    openMenuWorkspaceTab({
-      tabsRef,
-      setActiveTabId,
-      zip,
-      findEntryByPath,
-      openFileRef,
-      activeMapPath,
-      activeMapData,
-      setActiveMapData,
-      writeFileRef,
-      refreshPackageViewRef,
-      manifestData,
-      handleSaveManifest,
-      handleRailToolSelectRef,
-      openTab,
-      toolCore,
-      MenuEditorTool,
-    });
     return;
   }
 
@@ -261,6 +364,11 @@ export function dispatchRailToolSelect(toolId, opts, ctx) {
         return;
       }
     }
+  }
+
+  if (resolvedToolId === 'sprite-editor') {
+    renderSpriteBaker();
+    return;
   }
 
   if (resolvedToolId === 'model-preview') {

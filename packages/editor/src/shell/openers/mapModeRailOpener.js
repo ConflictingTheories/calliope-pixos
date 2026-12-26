@@ -5,6 +5,7 @@ const MAP_MODE_BY_TOOL = {
   'portal-editor': 'portals',
   'light-editor': 'lights',
   'behavior-editor': 'objects',
+  'skybox-editor': 'skybox',
 };
 
 /**
@@ -65,6 +66,7 @@ export function openMapModeRailTool(
     }
   }
 
+  if (toolId === 'skybox-editor') return false;
   if (toolId === 'portal-editor') modals.setPortalEditorOpen(true);
   else if (toolId === 'light-editor') modals.setLightEditorOpen(true);
   else modals.setBehaviorEditorOpen(true);

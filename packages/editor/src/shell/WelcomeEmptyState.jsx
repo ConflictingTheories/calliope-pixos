@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Button as UIButton } from '@pixospritz/ui';
 import { loadTemplatesIndex } from '../data/loadTemplates.js';
+import { DEMO_CATALOG } from '../shared/hooks/useDemoLoader.js';
+import {
+  clearRecentProjects,
+  loadRecentProjects,
+  recordRecentProject,
+} from '../shared/utils/recentProjects.js';
 
 /**
  * Empty workbench start screen shown when no document tabs are open.
@@ -22,6 +28,54 @@ export function WelcomeEmptyState({
   const [templateFormat, setTemplateFormat] = useState('all');
   const [showRemixGallery, setShowRemixGallery] = useState(false);
   const [loadingTemplateId, setLoadingTemplateId] = useState(null);
+  const [recentProjects, setRecentProjects] = useState(() => loadRecentProjects());
+
+  const openDemoTracked = demoId => {
+    const demo = DEMO_CATALOG.find(d => d.id === demoId);
+    setRecentProjects(
+      recordRecentProject({
+        id: `demo:${demoId}`,
+        title: demo?.title || demoId,
+        kind: 'demo',
+        refId: demoId,
+      })
+    );
+    return loadDemo(demoId);
+  };
+
+  const openTemplateTracked = async t => {
+    setLoadingTemplateId(t.id);
+    try {
+      setRecentProjects(
+        recordRecentProject({
+          id: `template:${t.id}`,
+          title: t.name || t.id,
+          kind: 'template',
+          refId: t.id,
+          formatMode: t.formatMode || 'game',
+        })
+      );
+      await handleLoadTemplate(t);
+    } finally {
+      setLoadingTemplateId(null);
+    }
+  };
+
+  const openRecentItem = item => {
+    if (item.kind === 'demo' && item.refId) {
+      void openDemoTracked(item.refId);
+      return;
+    }
+    if (item.kind === 'template' && item.refId) {
+      void openTemplateTracked({ id: item.refId, name: item.title, formatMode: item.formatMode });
+      return;
+    }
+    if (item.kind === 'folder' && handleOpenFolderProject) {
+      void handleOpenFolderProject();
+      return;
+    }
+    zipFileInputRef.current?.click();
+  };
 
   const FORMAT_FILTERS = [
     { id: 'all', label: 'All' },
@@ -107,6 +161,51 @@ export function WelcomeEmptyState({
           </span>
         </button>
       </div>
+      {recentProjects.length > 0 && (
+        <section className="editor-recent-projects" aria-label="Recent projects">
+          <div className="editor-recent-projects__head">
+            <span className="editor-recent-projects__label">Recent Projects</span>
+            <button
+              type="button"
+              className="editor-empty-state__textbtn"
+              onClick={() => {
+                clearRecentProjects();
+                setRecentProjects([]);
+              }}
+            >
+              Clear
+            </button>
+          </div>
+          <div className="editor-recent-projects__list">
+            {recentProjects.map(item => (
+              <button
+                key={item.id}
+                type="button"
+                className="editor-recent-projects__chip"
+                onClick={() => openRecentItem(item)}
+                title={
+                  item.kind === 'file'
+                    ? `Re-open ${item.title} from disk`
+                    : item.kind === 'folder'
+                      ? `Re-open local folder for ${item.title}`
+                      : `Open ${item.title}`
+                }
+              >
+                <span className="editor-recent-projects__title">{item.title}</span>
+                <span className="editor-recent-projects__kind">
+                  {item.kind === 'demo'
+                    ? 'Demo'
+                    : item.kind === 'template'
+                      ? 'Template'
+                      : item.kind === 'folder'
+                        ? 'Folder'
+                        : '.pxz'}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="editor-empty-state__secondary">
         <button
           type="button"
@@ -144,7 +243,7 @@ export function WelcomeEmptyState({
         <button
           type="button"
           className="editor-empty-state__textbtn"
-          onClick={() => void loadDemo('emberfall-haven')}
+          onClick={() => void openDemoTracked('emberfall-haven')}
         >
           Remix Emberfall Haven
         </button>
@@ -160,132 +259,16 @@ export function WelcomeEmptyState({
       </div>
       {modals.showMoreStart && (
         <div className="editor-empty-state__more">
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('astral-sanctum')}
-          >
-            Astral Sanctum (boss showcase)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('skyward-citadel')}
-          >
-            Skyward Citadel (platformer)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('verdant-sanctum')}
-          >
-            Verdant Sanctum (tactical)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('aether-chronicles')}
-          >
-            Aether Chronicles (2.5HD)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('lantern-plaza-mp')}
-          >
-            Lantern Plaza (multiplayer)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('elemental-trials')}
-          >
-            The Elemental Trials (starter)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('moonlit-conservatory-vn')}
-          >
-            Moonlit Conservatory (VN)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('clockwork-elegy-cinema')}
-          >
-            Clockwork Elegy (Film)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('clockwork-manor-pnc')}
-          >
-            Clockwork Manor (Point-n-Click)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('prism-sanctuary-puzzle')}
-          >
-            Prism Sanctuary (Puzzle)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('maple-hearth-life')}
-          >
-            Maple Hearth (Life Sim)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('harborcrest-builder')}
-          >
-            Harborcrest (City Builder)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('ashen-cathedral-souls')}
-          >
-            Ashen Cathedral (Souls-Lite)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('blackwood-asylum-horror')}
-          >
-            Blackwood Ward (Horror)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('velvet-heist-stealth')}
-          >
-            Velvet Heist (Stealth)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('horizon-drift-infinite')}
-          >
-            Horizon Drift (Infinite World)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('starwing-corridor-rail')}
-          >
-            Starwing Trench (Rail Shooter)
-          </UIButton>
-          <UIButton
-            variant="secondary"
-            size="medium"
-            onClick={() => void loadDemo('neon-breach-fps')}
-          >
-            Neon Breach (FPS)
-          </UIButton>
+          {DEMO_CATALOG.filter(d => d.id !== 'emberfall-haven').map(demo => (
+            <UIButton
+              key={demo.id}
+              variant="secondary"
+              size="medium"
+              onClick={() => void openDemoTracked(demo.id)}
+            >
+              {demo.title}
+            </UIButton>
+          ))}
           <UIButton
             variant="ghost"
             size="medium"
@@ -363,14 +346,7 @@ export function WelcomeEmptyState({
                 key={t.id}
                 className="editor-quickstart-card"
                 disabled={Boolean(loadingTemplateId)}
-                onClick={async () => {
-                  setLoadingTemplateId(t.id);
-                  try {
-                    await handleLoadTemplate(t);
-                  } finally {
-                    setLoadingTemplateId(null);
-                  }
-                }}
+                onClick={() => void openTemplateTracked(t)}
               >
                 <div className="editor-quickstart-card__title">
                   <span className="editor-quickstart-card__icon" aria-hidden="true">

@@ -46,6 +46,7 @@ const OPCODE_SNIPPETS = [
  * saves `vfx/<id>.pxfx` into the package, and inserts beats into the timeline.
  */
 export default function PxfxWorkshopPanel({
+  fullWorkspace = false,
   initialSource = null,
   initialEffectId = 'explosion',
   packagePxfxFiles = [],
@@ -198,7 +199,10 @@ export default function PxfxWorkshopPanel({
   const hasErrors = parsed.errors.length > 0;
 
   return (
-    <section className="vfx-pxfx-workshop" aria-label="PixoFX Assembly Workshop">
+    <section
+      className={`vfx-pxfx-workshop${fullWorkspace ? ' vfx-pxfx-workshop--full' : ''}`}
+      aria-label="PixoFX Assembly Workshop"
+    >
       <header className="vfx-pxfx-workshop__header">
         <div className="vfx-pxfx-workshop__title-group">
           <Code2 size={14} className="vfx-skill-editor__brand-icon" aria-hidden="true" />
@@ -277,7 +281,7 @@ export default function PxfxWorkshopPanel({
           <div className="vfx-pxfx-workshop__monaco">
             {MonacoEditorComp ? (
               <MonacoEditorComp
-                height="248px"
+                height={fullWorkspace ? '100%' : '248px'}
                 theme={getMonacoTheme(editorThemeMode)}
                 language="pxfx"
                 value={source}

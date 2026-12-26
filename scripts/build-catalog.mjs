@@ -39,7 +39,6 @@ const GENRE_BY_DEMO = {
   'verdant-sanctum': 'Tactical RPG',
   'aether-chronicles': 'Sci-Fantasy',
   'example-spritz': 'Adventure',
-  'yuletide-nocturne': 'Festive JRPG Mystery',
   'moonlit-conservatory-vn': 'Visual Novel',
   'clockwork-elegy-cinema': 'Animated Film',
   'midnight-frequency-podcast': 'Animated Podcast',
@@ -69,7 +68,6 @@ const FLAGSHIP_TIER_DEMOS = new Set([
   'astral-sanctum',
   'skyward-citadel',
   'aether-chronicles',
-  'yuletide-nocturne',
   'lantern-plaza-mp',
   'moonlit-conservatory-vn',
   'warden',
@@ -273,11 +271,11 @@ export function buildCatalog({ root = repoRoot } = {}) {
       pocketReady: armReady,
       ...(archive
         ? {
-            archiveUrl,
-            pxzUrl: archiveUrl,
-            archiveBytes: statSync(archive.fullPath).size,
-            archiveSha256: sha256File(archive.fullPath),
-          }
+          archiveUrl,
+          pxzUrl: archiveUrl,
+          archiveBytes: statSync(archive.fullPath).size,
+          archiveSha256: sha256File(archive.fullPath),
+        }
         : {}),
       sourcePath: `demos/${id}`,
     };

@@ -11,7 +11,6 @@ describe('useDemoLoader catalog & URL guards (ED-08)', () => {
       'lantern-plaza-mp',
       'elemental-trials',
       'astral-sanctum',
-      'yuletide-nocturne',
       'moonlit-conservatory-vn',
       'clockwork-elegy-cinema',
       'midnight-frequency-podcast',
@@ -27,7 +26,6 @@ describe('useDemoLoader catalog & URL guards (ED-08)', () => {
       'neon-breach-fps',
     ]);
     expect(findDemoEntry('astral-sanctum')?.fileName).toBe('astral-sanctum.pxz');
-    expect(findDemoEntry('yuletide-nocturne')?.fileName).toBe('yuletide-nocturne.pxz');
     expect(findDemoEntry('moonlit-conservatory-vn')?.fileName).toBe('moonlit-conservatory-vn.pxz');
     expect(findDemoEntry('neon-breach-fps')?.fileName).toBe('neon-breach-fps.pxz');
     expect(findDemoEntry('balamb-garden')).toBeNull();

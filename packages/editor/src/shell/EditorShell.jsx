@@ -29,10 +29,9 @@ import EditorDiagnosticsDock from './EditorDiagnosticsDock.jsx';
 import EditorShellStatusBar from './EditorShellStatusBar.jsx';
 import EditorTabContextMenu from './EditorTabContextMenu.jsx';
 import { useShellInspectorState } from './useShellInspectorState.js';
+import { useStudioModeState } from './useStudioModeState.js';
 import {
-  FORMAT_MODES,
   STUDIO_WORKSPACES,
-  getDefaultToolForFormatMode,
   getFormatModeById,
   getWorkspaceForTool,
   getWorkspacesForFormatMode,
@@ -157,71 +156,14 @@ function EditorShellInner({
         : 'Cloud Studio mode enabled — online publishing and sync re-enabled.'
     );
   }, [runtimeCaps.isStealthMode, toast]);
-  const [formatMode, setFormatMode] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const requested = new URLSearchParams(window.location.search).get('format');
-      if (requested && FORMAT_MODES.some(m => m.id === requested)) return requested;
-    }
-    return 'game';
-  });
-  const handleSelectFormatMode = useCallback(
-    nextModeId => {
-      const mode = FORMAT_MODES.find(m => m.id === nextModeId);
-      if (!mode) return;
-      setFormatMode(mode.id);
-      const hidden = new Set(mode.hiddenTools || []);
-      const activeWs = getWorkspaceForTool(activeTool);
-      const isAllowed =
-        activeWs &&
-        mode.workspaces.includes(activeWs.id) &&
-        !hidden.has(normalizeToolId(activeTool));
-      if (!isAllowed && onToolChange) {
-        onToolChange(getDefaultToolForFormatMode(mode.id));
-      }
-      toast.info(`Studio format: ${mode.label}`);
-    },
-    [activeTool, onToolChange, toast]
-  );
-  const appliedUrlFormatRef = useRef(false);
-  useEffect(() => {
-    if (appliedUrlFormatRef.current || !onToolChange || typeof window === 'undefined') return;
-    const requested = new URLSearchParams(window.location.search).get('format');
-    if (requested && FORMAT_MODES.some(m => m.id === requested)) {
-      appliedUrlFormatRef.current = true;
-      setFormatMode(requested);
-      onToolChange(getDefaultToolForFormatMode(requested));
-    }
-  }, [onToolChange]);
-  useEffect(() => {
-    const kind = String(manifest?.kind || '').toLowerCase();
-    const kindToMode = {
-      'visual-novel': 'visual-novel',
-      movie: 'cinema',
-      cinema: 'cinema',
-      game: 'game',
-    };
-    const resolved = kindToMode[kind] || manifest?.format;
-    if (resolved && FORMAT_MODES.some(m => m.id === resolved)) {
-      setFormatMode(resolved);
-    }
-  }, [manifest?.kind, manifest?.format]);
-  useEffect(() => {
-    const onSetFormat = event => {
-      const nextId = event?.detail?.modeId;
-      if (nextId) handleSelectFormatMode(nextId);
-    };
-    const onCycleFormat = () => {
-      const idx = FORMAT_MODES.findIndex(m => m.id === formatMode);
-      const next = FORMAT_MODES[(idx + 1) % FORMAT_MODES.length];
-      if (next) handleSelectFormatMode(next.id);
-    };
-    document.addEventListener('px:set-format-mode', onSetFormat);
-    document.addEventListener('px:cycle-format-mode', onCycleFormat);
-    return () => {
-      document.removeEventListener('px:set-format-mode', onSetFormat);
-      document.removeEventListener('px:cycle-format-mode', onCycleFormat);
-    };
-  }, [formatMode, handleSelectFormatMode]);
+  const {
+    formatMode,
+    handleSelectFormatMode,
+    showAllTools,
+    toggleShowAllTools,
+    creatorMode,
+    toggleCreatorMode,
+  } = useStudioModeState({ activeTool, manifest, onToolChange, toast });
   const [coachReplay, setCoachReplay] = useState(0);
   const [dockTab, setDockTab] = useState('console'); // 'console' | 'problems'
   const [isNarrow, setIsNarrow] = useState(
@@ -399,7 +341,7 @@ function EditorShellInner({
     lastWorkspaceRef.current = matchedWorkspace;
   }
   const baseActiveWorkspace = matchedWorkspace || lastWorkspaceRef.current;
-  const formatWorkspaces = getWorkspacesForFormatMode(formatMode);
+  const formatWorkspaces = getWorkspacesForFormatMode(formatMode, showAllTools, creatorMode);
   const activeWorkspace =
     formatWorkspaces.find(ws => ws.id === baseActiveWorkspace?.id) || baseActiveWorkspace;
   const activeFormatMeta = getFormatModeById(formatMode);
@@ -503,6 +445,10 @@ function EditorShellInner({
             assetsOpen={assetsOpen}
             onToggleAssets={handleAssetsVisibility}
             formatMode={formatMode}
+            showAllTools={showAllTools}
+            onToggleShowAllTools={toggleShowAllTools}
+            creatorMode={creatorMode}
+            onToggleCreatorMode={toggleCreatorMode}
           />
         </nav>
 

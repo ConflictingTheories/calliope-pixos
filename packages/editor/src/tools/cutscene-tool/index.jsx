@@ -106,7 +106,7 @@ function CutsceneTool({
 
   const [speed, setSpeed] = useState(60);
   const [autoAdvance, setAutoAdvance] = useState(false);
-  const [editorMode, setEditorMode] = useState('text');
+  const [editorMode, setEditorMode] = useState('visual');
   const [editorThemeMode, setEditorThemeMode] = useState(() =>
     getMonacoTheme(
       typeof document !== 'undefined' &&
@@ -703,25 +703,29 @@ function CutsceneTool({
               e.stopPropagation();
             }}
             onKeyUp={e => e.stopPropagation()}
-            onClick={e => e.stopPropagation()}
-            onMouseDown={e => e.stopPropagation()}
           >
             <div className="cutscene-tool__pane-header">
-              <h4 className="cutscene-tool__pane-title">SpritzCut DSL Editor</h4>
+              <h4 className="cutscene-tool__pane-title">
+                {editorMode === 'visual'
+                  ? 'Storyboard Director'
+                  : editorMode === 'flow'
+                    ? 'Branching Flow'
+                    : 'SpritzCut DSL'}
+              </h4>
               <Nav
                 appearance="subtle"
                 activeKey={editorMode}
                 onSelect={setEditorMode}
                 className="cutscene-tool__mode-nav"
               >
-                <Nav.Item eventKey="text" className="cutscene-tool__mode-item">
-                  Code
-                </Nav.Item>
                 <Nav.Item eventKey="visual" className="cutscene-tool__mode-item">
                   Visual
                 </Nav.Item>
                 <Nav.Item eventKey="flow" className="cutscene-tool__mode-item">
                   Flow
+                </Nav.Item>
+                <Nav.Item eventKey="text" className="cutscene-tool__mode-item">
+                  Code
                 </Nav.Item>
               </Nav>
             </div>
@@ -808,12 +812,16 @@ function CutsceneTool({
                 >
                   Save
                 </Button>
-                <Button variant="secondary" size="sm" onClick={undo} disabled={!canUndo}>
-                  Undo
-                </Button>
-                <Button variant="secondary" size="sm" onClick={redo} disabled={!canRedo}>
-                  Redo
-                </Button>
+                {typeof onRegisterUndoHandler !== 'function' && (
+                  <>
+                    <Button variant="secondary" size="sm" onClick={undo} disabled={!canUndo}>
+                      Undo
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={redo} disabled={!canRedo}>
+                      Redo
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           </div>

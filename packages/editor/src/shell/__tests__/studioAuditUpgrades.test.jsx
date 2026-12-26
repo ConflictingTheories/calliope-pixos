@@ -32,7 +32,7 @@ describe('Studio Audit Upgrades (Layout, Format Cohesion, HMR Parity, Spec Valid
     expect(css).not.toContain('.editor-shell__tool-stage .ps-tileset-editor__sheet-body');
   });
 
-  it('keeps top workspace pills synced with active formatMode and provides a statusbar format switcher', () => {
+  it('cycles active formatMode cleanly via the statusbar format switcher without a lingering top perspective bar', () => {
     const onToolChange = vi.fn();
     const { getByRole, queryByRole } = render(
       <EditorShell
@@ -44,7 +44,7 @@ describe('Studio Audit Upgrades (Layout, Format Cohesion, HMR Parity, Spec Valid
       </EditorShell>
     );
 
-    expect(queryByRole('tab', { name: 'World & Zone Linkages' })).toBeTruthy();
+    expect(queryByRole('tablist', { name: /workspace tools/i })).toBeNull();
 
     const formatBtn = getByRole('button', { name: /Studio format: Game/i });
     expect(formatBtn.textContent).toContain('Format: Game');
@@ -52,9 +52,8 @@ describe('Studio Audit Upgrades (Layout, Format Cohesion, HMR Parity, Spec Valid
     fireEvent.click(formatBtn); // Visual Novel
     expect(formatBtn.textContent).toContain('Format: Visual Novel');
 
-    fireEvent.click(formatBtn); // Movie (hides world-overview in world workspace)
+    fireEvent.click(formatBtn); // Movie
     expect(formatBtn.textContent).toContain('Format: Movie');
-    expect(queryByRole('tab', { name: 'World & Zone Linkages' })).toBeNull();
   });
 
   it('lazily mounts collapsed AssetCatalog categories so opening Assets never blocks on hidden thumbnails', () => {

@@ -123,10 +123,6 @@ describe('All Demo Packages Integrity & Script Parse Check', () => {
     await verifyPxzArchive(path.join(repoRoot, 'demos/skyward-citadel/skyward-citadel.pxz'));
   });
 
-  it('validates yuletide-nocturne.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(path.join(repoRoot, 'demos/yuletide-nocturne/yuletide-nocturne.pxz'));
-  });
-
   it('validates lantern-plaza-mp.pxz scripts, manifest, and portals', async () => {
     await verifyPxzArchive(path.join(repoRoot, 'demos/lantern-plaza-mp/lantern-plaza-mp.pxz'));
   });

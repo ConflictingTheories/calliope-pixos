@@ -7,7 +7,7 @@
  * typography, padding, anchor positions, scaling & zone themes).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_HUD_LAYOUT,
   DEFAULT_HUD_THEME,
@@ -15,7 +15,7 @@ import {
   resolveHudLayout,
   stripThemePresetMeta,
 } from '@pixospritz/ui/runtime';
-import { Button } from '@pixospritz/ui';
+import { Button, ShellInspectorPortal } from '@pixospritz/ui';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -27,14 +27,31 @@ import HudStagePreview from './HudStagePreview.jsx';
 import './hud-editor.css';
 import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 
+const LazyMenuEditor = lazy(() => import('../menu-editor/MenuEditor.jsx'));
+const DEFAULT_MENUS_JSON = JSON.stringify(
+  {
+    menus: {
+      main: {
+        title: 'Main Menu',
+        items: [{ id: 'start', label: 'Start Game', action: 'close_menu' }],
+      },
+    },
+  },
+  null,
+  2
+);
+
 /**
- * @param {{ manifest?: Record<string, any>, onSaveManifest?: Function, onSaveUiTheme?: Function, tabId?: string }} props - Component props.
+ * @param {{ manifest?: Record<string, any>, onSaveManifest?: Function, onSaveUiTheme?: Function, tabId?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function HudEditorTool({
   manifest = null,
   onSaveManifest = null,
   onSaveUiTheme = null,
+  readPackageText = null,
+  onSaveMenus = null,
+  initialSection = 'hud',
   tabId = 'hud-editor',
   onRegisterUndoHandler = null,
 }) {
@@ -55,8 +72,37 @@ export default function HudEditorTool({
   const themeDraft = history.current.theme;
   const hudDraft = history.current.hud;
   const touchDraft = history.current.touch || DEFAULT_TOUCH_CONFIG;
+  const [studioSection, setStudioSection] = useState(initialSection === 'menus' ? 'menus' : 'hud');
+  const [menuContent, setMenuContent] = useState(DEFAULT_MENUS_JSON);
+  const [menuLoaded, setMenuLoaded] = useState(false);
   const [inspectorTab, setInspectorTab] = useState('theme');
   const [showControllerPreview, setShowControllerPreview] = useState(false);
+
+  useEffect(() => {
+    const onSectionSwitch = e => {
+      const next = e?.detail?.section;
+      if (next === 'hud' || next === 'menus') setStudioSection(next);
+    };
+    document.addEventListener('px:hud-studio-section', onSectionSwitch);
+    return () => document.removeEventListener('px:hud-studio-section', onSectionSwitch);
+  }, []);
+
+  useEffect(() => {
+    if (studioSection !== 'menus' || menuLoaded || typeof readPackageText !== 'function') return;
+    let cancelled = false;
+    Promise.resolve(readPackageText('menus.json'))
+      .then(txt => txt || readPackageText('menu.json'))
+      .then(txt => {
+        if (!cancelled && txt) setMenuContent(txt);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setMenuLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [studioSection, menuLoaded, readPackageText]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [previewOverride, setPreviewOverride] = useState(null);
@@ -238,7 +284,25 @@ export default function HudEditorTool({
     <div className="ps-hud-studio">
       <header className="ps-hud-studio-header">
         <div className="ps-hud-studio-title">
-          <strong>HUD &amp; UI Theme Studio</strong>
+          <strong>UI &amp; HUD Studio</strong>
+          <div className="ps-hud-studio-mode-switch" role="group" aria-label="UI Studio section">
+            <Button
+              size="sm"
+              variant={studioSection === 'hud' ? 'primary' : 'ghost'}
+              aria-pressed={studioSection === 'hud'}
+              onClick={() => setStudioSection('hud')}
+            >
+              HUD &amp; Theme
+            </Button>
+            <Button
+              size="sm"
+              variant={studioSection === 'menus' ? 'primary' : 'ghost'}
+              aria-pressed={studioSection === 'menus'}
+              onClick={() => setStudioSection('menus')}
+            >
+              Menus
+            </Button>
+          </div>
           <span className="ps-hud-studio-badge">{activePresetLabel}</span>
           {dirty && <span className="ps-hud-studio-dirty">Unsaved</span>}
           {ioNotice && <span className="ps-hud-studio-notice">{ioNotice}</span>}
@@ -271,94 +335,119 @@ export default function HudEditorTool({
         </div>
       </header>
 
-      <div className="ps-hud-studio-body">
-        <aside className="ps-hud-studio-sidebar">
-          <div className="ps-hud-inspector-tabs" role="tablist" aria-label="HUD studio tabs">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={inspectorTab === 'theme'}
-              className={`ps-hud-inspector-tab${inspectorTab === 'theme' ? ' is-active' : ''}`}
-              onClick={() => setInspectorTab('theme')}
-            >
-              Theme &amp; Ornaments
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={inspectorTab === 'layout'}
-              className={`ps-hud-inspector-tab${inspectorTab === 'layout' ? ' is-active' : ''}`}
-              onClick={() => setInspectorTab('layout')}
-            >
-              HUD Layout &amp; Zones
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={inspectorTab === 'mobile'}
-              className={`ps-hud-inspector-tab${inspectorTab === 'mobile' ? ' is-active' : ''}`}
-              onClick={() => {
-                setInspectorTab('mobile');
-                setShowControllerPreview(true);
+      {studioSection === 'menus' ? (
+        <div className="ps-hud-studio-menus-stage">
+          <Suspense fallback={<div className="ps-hud-empty">Loading Menu Editor…</div>}>
+            <LazyMenuEditor
+              content={menuContent}
+              theme={themeDraft}
+              onSave={async nextMenu => {
+                const serialized =
+                  typeof nextMenu === 'string' ? nextMenu : JSON.stringify(nextMenu, null, 2);
+                setMenuContent(serialized);
+                if (typeof onSaveMenus === 'function') {
+                  await onSaveMenus(serialized);
+                }
               }}
-            >
-              Mobile Pad
-            </button>
-          </div>
+              onSaveTheme={nextTheme => {
+                setThemeDraft(stripThemePresetMeta(nextTheme));
+                setDirty(true);
+              }}
+            />
+          </Suspense>
+        </div>
+      ) : (
+        <div className="ps-hud-studio-body">
+          <ShellInspectorPortal title="UI & HUD Controls">
+            <aside className="ps-hud-studio-sidebar">
+              <div className="ps-hud-inspector-tabs" role="tablist" aria-label="HUD studio tabs">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inspectorTab === 'theme'}
+                  className={`ps-hud-inspector-tab${inspectorTab === 'theme' ? ' is-active' : ''}`}
+                  onClick={() => setInspectorTab('theme')}
+                >
+                  Theme &amp; Ornaments
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inspectorTab === 'layout'}
+                  className={`ps-hud-inspector-tab${inspectorTab === 'layout' ? ' is-active' : ''}`}
+                  onClick={() => setInspectorTab('layout')}
+                >
+                  HUD Layout &amp; Zones
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inspectorTab === 'mobile'}
+                  className={`ps-hud-inspector-tab${inspectorTab === 'mobile' ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setInspectorTab('mobile');
+                    setShowControllerPreview(true);
+                  }}
+                >
+                  Mobile Pad
+                </button>
+              </div>
 
-          <div className="ps-hud-studio-scroll">
-            {inspectorTab === 'theme' ? (
-              <ThemeControlsPanel
-                value={themeDraft}
-                onChange={next => {
-                  setThemeDraft(next);
-                  setPreviewOverride(null);
-                  setPreviewZoneName(null);
-                  setDirty(true);
-                }}
-              />
-            ) : inspectorTab === 'layout' ? (
-              <HudLayoutPanel
-                layout={hudDraft}
-                availableMaps={liveManifest?.maps || []}
-                onChange={next => {
-                  setHudDraft(next);
-                  setDirty(true);
-                }}
-                onPreviewZoneTheme={(presetId, zoneId) => {
-                  if (!presetId) {
-                    setPreviewOverride(null);
-                    setPreviewZoneName(null);
-                  } else {
-                    setPreviewOverride(stripThemePresetMeta(presetId));
-                    setPreviewZoneName(zoneId);
-                  }
-                }}
-              />
-            ) : (
-              <HudMobileControllerPanel
-                value={touchDraft}
-                onChange={next => {
-                  setTouchDraft(next);
-                  setShowControllerPreview(true);
-                  setDirty(true);
-                }}
-              />
-            )}
-          </div>
-        </aside>
+              <div className="ps-hud-studio-scroll">
+                {inspectorTab === 'theme' ? (
+                  <ThemeControlsPanel
+                    value={themeDraft}
+                    onChange={next => {
+                      setThemeDraft(next);
+                      setPreviewOverride(null);
+                      setPreviewZoneName(null);
+                      setDirty(true);
+                    }}
+                  />
+                ) : inspectorTab === 'layout' ? (
+                  <HudLayoutPanel
+                    layout={hudDraft}
+                    availableMaps={liveManifest?.maps || []}
+                    onChange={next => {
+                      setHudDraft(next);
+                      setDirty(true);
+                    }}
+                    onPreviewZoneTheme={(presetId, zoneId) => {
+                      if (!presetId) {
+                        setPreviewOverride(null);
+                        setPreviewZoneName(null);
+                      } else {
+                        setPreviewOverride(stripThemePresetMeta(presetId));
+                        setPreviewZoneName(zoneId);
+                      }
+                    }}
+                  />
+                ) : (
+                  <HudMobileControllerPanel
+                    value={touchDraft}
+                    onChange={next => {
+                      setTouchDraft(next);
+                      setShowControllerPreview(true);
+                      setDirty(true);
+                    }}
+                  />
+                )}
+              </div>
+            </aside>
+          </ShellInspectorPortal>
 
-        <main className="ps-hud-studio-main" aria-label="HUD live stage preview">
-          <HudStagePreview
-            theme={stageTheme}
-            hudLayout={hudDraft}
-            touchConfig={touchDraft}
-            showControllerPreview={showControllerPreview}
-            onToggleControllerPreview={setShowControllerPreview}
-            activeZoneLabel={previewZoneName}
-          />
-        </main>
-      </div>
+          <main className="ps-hud-studio-main" aria-label="HUD live stage preview">
+            <HudStagePreview
+              theme={stageTheme}
+              hudLayout={hudDraft}
+              touchConfig={touchDraft}
+              showControllerPreview={showControllerPreview}
+              onToggleControllerPreview={setShowControllerPreview}
+              activeZoneLabel={previewZoneName}
+            />
+          </main>
+        </div>
+      )}
     </div>
   );
 }

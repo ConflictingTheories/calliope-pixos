@@ -65,13 +65,6 @@ export const DEMO_CATALOG = Object.freeze([
     bundled: false,
   },
   {
-    id: 'yuletide-nocturne',
-    title: 'Yuletide Nocturne',
-    fileName: 'yuletide-nocturne.pxz',
-    url: '../demos/yuletide-nocturne/yuletide-nocturne.pxz',
-    bundled: false,
-  },
-  {
     id: 'moonlit-conservatory-vn',
     title: 'Moonlit Conservatory (VN)',
     fileName: 'moonlit-conservatory-vn.pxz',

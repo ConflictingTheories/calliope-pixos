@@ -662,25 +662,6 @@
       "showcaseTier": "flagship"
     },
     {
-      "id": "game-yuletide-nocturne",
-      "type": "game",
-      "title": "Yuletide Nocturne: The Stolen Solstice",
-      "category": "Festive JRPG Mystery",
-      "creatorId": "creator-studio",
-      "creatorName": "PixoSpritz Studio",
-      "universeId": "pixospritz-festival",
-      "priceCents": 0,
-      "format": ".pxz",
-      "featured": true,
-      "tags": ["JRPG", "Mystery", "Winter", "BYOC", "Free"],
-      "description": "Investigate clues across North Pole Square and Santa's Workshop, fly Santa's Sleigh to Frostfang Glacier, and earn portable .pxa solstice rewards.",
-      "manifestUrl": "/demos/yuletide-nocturne/manifest.json",
-      "pxzUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "downloadPath": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "previewBadge": "Free Mystery",
-      "showcaseTier": "flagship"
-    },
-    {
       "id": "game-astral-sanctum",
       "type": "game",
       "title": "Astral Sanctum — Sovereign of the Eclipse",
